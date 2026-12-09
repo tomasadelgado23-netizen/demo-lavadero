@@ -1,7 +1,7 @@
 # Demo lavadero
 
 Objetivo: demo de venta simple para un lavadero con dos locales, más el `CLAUDE.md` con el contexto.
-Rama: `tomas/demo-lavadero` · Entrega: local, sin publicar · Runner: `npm test` (`vitest run`).
+Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runner: `npm test` (`vitest run`).
 
 ## Specs
 
@@ -29,3 +29,4 @@ Rama: `tomas/demo-lavadero` · Entrega: local, sin publicar · Runner: `npm test
 - **L6** — Risk: none. No hay datos reales, login, contratos ni base.
 - **L7 (2026-12-08)** — Pedido: «ezequiel de la computadora colocalo en tamaño notebook». Interpretado así: la muestra Ezequiel desde su computadora. Las pantallas de menos de 720 px de alto usan la variante `bajita` de `globals.css`. Verificado en 1366×650 y 1280×600, además de 360 px.
 - **L8** — Trampa: `next build` reutilizó un `globals.css` viejo de la caché. Si un cambio de CSS no aparece, borrar `.next` y reconstruir.
+- **L9 (2026-12-08)** — Tomás aprobó publicar («dale»). En Vercel, proyecto `demo-lavadero`, desde la CLI y sin repo en GitHub. Flujo probado en la versión pública.

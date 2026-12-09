@@ -1,0 +1,16 @@
+# A Vercel sube solo lo que hace falta para compilar.
+interno
+*.pdf
+CLAUDE.md
+.impeccable.md
+.claude
+.atl
+.playwright-mcp
+spec
+docs
+odd
+.env*
+.git
+.next
+node_modules
+.DS_Store

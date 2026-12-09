@@ -1,5 +1,7 @@
 # Guion de la demo (5 minutos)
 
+Link: https://demo-lavadero.vercel.app
+
 Conviene mostrarla en la notebook: se ve a la vez lo que toca el encargado y el
 teléfono que recibe. Antes de empezar, tocá **Reiniciar**. Poné el
 navegador en pantalla completa, con el zoom en 100%.

@@ -9,6 +9,9 @@ npm run dev        # http://localhost:3000
 npm run verificar  # typecheck, lint y tests
 ```
 
+Publicada en https://demo-lavadero.vercel.app. Se actualiza a mano, desde esta carpeta:
+`vercel deploy --prod`. Lo que no sube está en `.vercelignore`.
+
 No usa base de datos, claves ni variables de entorno.
 
 - Cómo mostrarla: `docs/guion-demo.md`
