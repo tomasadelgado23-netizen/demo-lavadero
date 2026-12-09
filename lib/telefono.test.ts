@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { enlaceWhatsApp, normalizarTelefono } from "./telefono";
+
+describe("normalizarTelefono", () => {
+  it.each([
+    ["3541 55-5001", "3541555001"],
+    ["03541 15 555001", "3541555001"],
+    ["+54 9 351 555-1234", "3515551234"],
+    ["0351 15 555 1234", "3515551234"],
+    ["54 11 5555 1234", "1155551234"],
+  ])("%s → %s", (entrada, esperado) => {
+    expect(normalizarTelefono(entrada)).toBe(esperado);
+  });
+
+  it.each(["", "555", "hola", "35415550012345"])("rechaza %j", (entrada) => {
+    expect(normalizarTelefono(entrada)).toBeNull();
+  });
+});
+
+describe("enlaceWhatsApp", () => {
+  it("arma el enlace con código de país y el texto escapado", () => {
+    expect(enlaceWhatsApp("3515551234", "Listo & limpio")).toBe(
+      "https://wa.me/5493515551234?text=Listo%20%26%20limpio",
+    );
+  });
+
+  it("nunca arma un enlace a un teléfono de ejemplo", () => {
+    expect(enlaceWhatsApp("3541555001", "Hola")).toBeNull();
+  });
+});

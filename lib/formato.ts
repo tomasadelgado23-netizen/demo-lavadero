@@ -1,0 +1,40 @@
+/**
+ * El reloj de la demo es hora de pared guardada como si fuera UTC. Por eso todo
+ * se formatea con `timeZone: "UTC"`: así da lo mismo en cualquier máquina.
+ */
+export const MINUTO = 60_000;
+export const DIA = 86_400_000;
+
+export const inicioDelDia = (t: number) => Math.floor(t / DIA) * DIA;
+/** Días de calendario entre dos momentos, sin importar la hora. */
+export const diasEntre = (desde: number, hasta: number) =>
+  (inicioDelDia(hasta) - inicioDelDia(desde)) / DIA;
+export const minutosDelDia = (t: number) => Math.floor((t - inicioDelDia(t)) / MINUTO);
+
+const numero = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+export const pesos = (monto: number) => `$${numero.format(monto)}`;
+
+const fmt = (opciones: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("es-AR", { ...opciones, timeZone: "UTC" });
+const fHora = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const fSemana = fmt({ weekday: "long" });
+
+export const hora = (t: number) => fHora.format(t);
+/** "sábado 26/12" */
+export const diaCorto = (t: number) => {
+  const d = new Date(t);
+  return `${fSemana.format(t)} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+};
+
+/** "hoy", "ayer", "hace 12 días" */
+export function haceCuanto(desde: number, ahora: number): string {
+  const dias = diasEntre(desde, ahora);
+  if (dias <= 0) return "hoy";
+  return dias === 1 ? "ayer" : `hace ${dias} días`;
+}
+
+/** Hoy a las 0 hs en Córdoba, como hora de pared. */
+export function hoyEnCordoba(real: Date): number {
+  const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba" }).format(real);
+  return Date.parse(`${iso}T00:00:00Z`);
+}

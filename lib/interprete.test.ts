@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { interpretarCliente, interpretarDueno } from "./interprete";
+
+// Martes 8/12/2026, 17:30.
+const AHORA = Date.UTC(2026, 11, 8, 17, 30);
+const dia = (d: number) => Date.UTC(2026, 11, d);
+const leer = (t: string, esperaLocal = false) => interpretarCliente(t, AHORA, esperaLocal);
+
+describe("interpretarCliente: reservas", () => {
+  it.each([
+    ["Sábado a la mañana en el local 2", dia(12), 600, 2],
+    ["el sabado a las 11 en el 1", dia(12), 660, 1],
+    ["mañana a la tarde, local 1", dia(9), 960, 1],
+    ["mañana a la mañana local 2", dia(9), 600, 2],
+    ["pasado mañana 10:30 hs local dos", dia(10), 630, 2],
+    ["viernes a las 4 local 1", dia(11), 960, 1],
+    ["el martes en el local 1", dia(15), null, 1],
+  ])("%s", (texto, d, minutos, local) => {
+    expect(leer(texto)).toEqual({ tipo: "reserva", dia: d, minutos, local });
+  });
+
+  it("acepta datos sueltos", () => {
+    expect(leer("el jueves")).toEqual({ tipo: "reserva", dia: dia(10), minutos: null, local: null });
+    expect(leer("a la mañana")).toEqual({ tipo: "reserva", dia: null, minutos: 600, local: null });
+  });
+
+  it("un «2» pelado es el local solo si se lo preguntaron", () => {
+    expect(leer("2", true)).toMatchObject({ tipo: "reserva", local: 2 });
+    expect(leer("2")).toEqual({ tipo: "duda" });
+  });
+});
+
+describe("interpretarCliente: lo demás", () => {
+  it.each([
+    ["dale!", "si"],
+    ["Sí, quiero", "si"],
+    ["no, gracias", "no"],
+    ["Muchas gracias", "gracias"],
+    ["BAJA", "baja"],
+    ["no me manden más mensajes", "baja"],
+  ])("%s → %s", (texto, tipo) => {
+    expect(leer(texto)).toEqual({ tipo });
+  });
+
+  it.each([
+    "¿Hacen limpieza de tapizado?",
+    "El sábado no puedo",
+    "cuánto sale el sábado en el local 2",
+    "me quedó una raya en la puerta",
+    "quiero cancelar lo del sábado",
+    "sábado o domingo, local 1",
+    "el sábado 26 local 2",
+    "local 1 o local 2",
+    "local 3 el sábado",
+    "asdfgh",
+    "",
+  ])("ante la duda no inventa: %s", (texto) => {
+    expect(leer(texto)).toEqual({ tipo: "duda" });
+  });
+});
+
+describe("interpretarDueno", () => {
+  it.each([
+    ["¿Cuánto facturé hoy en cada local?", "facturacion"],
+    ["cuanto hicimos hoy", "facturacion"],
+    ["¿Quién no vuelve hace un mes?", "dormidos"],
+    ["que clientes no vienen hace mas de 30 dias", "dormidos"],
+    ["¿Cuánto facturé ayer?", "duda"],
+    ["cuánto facturé en el mes", "duda"],
+    ["¿Quién no vuelve hace una semana?", "duda"],
+    ["¿cuánto gasté en shampoo hoy?", "duda"],
+  ])("%s → %s", (texto, esperado) => {
+    expect(interpretarDueno(texto)).toBe(esperado);
+  });
+});

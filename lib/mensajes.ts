@@ -1,0 +1,76 @@
+import type { Dormido, Resumen } from "./consultas";
+import { DIA, MINUTO, diaCorto, hora, pesos } from "./formato";
+import { NEGOCIO, SERVICIOS, nombreLocal } from "./negocio";
+import type { Cliente, Lavado, LocalId } from "./tipos";
+
+/** Todos los textos de WhatsApp. Si cambia el tono, cambia acá. */
+
+const hola = (c: Cliente) => (c.nombre ? `¡Hola, ${c.nombre.split(" ")[0]}!` : "¡Hola!");
+const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
+
+export const autoListo = (c: Cliente, l: Lavado) =>
+  `${hola(c)} Tu auto ${c.patente} ya está listo 🚗\n` +
+  `Pasalo a buscar por ${NEGOCIO}, ${nombreLocal(l.local)}.\n\n` +
+  `${SERVICIOS[l.servicio].nombre}: ${pesos(l.importe)}`;
+
+export const recordatorio = (c: Cliente, dias: number, descuento: number) =>
+  `${hola(c)} Hace ${dias} días que lavaste el ${c.patente} en ${NEGOCIO}. ` +
+  `Si volvés, tenés ${descuento}% de descuento.\n\n` +
+  "Decime qué día te queda bien y en qué local, y te reservo.";
+
+export const promo = (c: Cliente, descuento: number) =>
+  `${hola(c)} Te extrañamos en ${NEGOCIO}. Tu próximo lavado tiene ${descuento}% de descuento.\n\n` +
+  "¿Qué día te reservo, y en qué local?\n\nSi no querés recibir promos, respondé BAJA.";
+
+export const reservaConfirmada = (dia: number, minutos: number, local: LocalId, descuento: number | null) =>
+  `¡Listo! Te espero el ${cuando(dia, minutos)} en ${nombreLocal(local)}` +
+  `${descuento ? `, con tu ${descuento}% de descuento` : ""}. 🙌`;
+
+export const cuando = (dia: number, minutos: number) =>
+  `${diaCorto(dia)} a las ${hora(dia + minutos * MINUTO)}`;
+
+export const pedirDia = "¡Buenísimo! ¿Qué día te queda bien?";
+export const pedirDiaYLocal = "¡Buenísimo! ¿Qué día te queda bien, y en qué local: 1 o 2?";
+export const pedirLocal = "Perfecto. ¿Lo traés al Local 1 o al Local 2?";
+export const cerradoAEsaHora = "A esa hora estamos cerrados: atendemos de 9 a 19. ¿Qué otro horario te sirve?";
+export const yaPaso = "Ese horario ya pasó. ¿Qué otro día te queda bien?";
+export const paseAPersona = "Eso prefiero que te lo conteste alguien del lavadero. Ya le avisé, te escribe por acá.";
+export const deNada = "¡Gracias a vos! Cualquier cosa, escribime por acá.";
+export const otraVez = "Ningún problema. Cuando quieras volver, escribime por acá.";
+export const bajaConfirmada = "Listo, no te mando más promos. Cuando traigas el auto te aviso igual que está listo.";
+
+/** "18% más que el martes pasado" */
+function comparar(total: number, antes: number, ahora: number): string {
+  if (antes === 0) return "sin datos de la semana pasada";
+  const referencia = `el ${diaCorto(ahora - 7 * DIA)}`;
+  const pct = Math.round(((total - antes) / antes) * 100);
+  return pct === 0 ? `igual que ${referencia}` : `${Math.abs(pct)}% ${pct > 0 ? "más" : "menos"} que ${referencia}`;
+}
+
+const porLocal = (r: Resumen, ahora: number) =>
+  r.locales
+    .map((l) => `*${nombreLocal(l.local)}*\n${pesos(l.total)} · ${autos(l.autos)}\n${comparar(l.total, l.totalAntes, ahora)}`)
+    .join("\n\n");
+
+export const reporte = (r: Resumen, ahora: number, dormidos: number) =>
+  `Así cerró el ${diaCorto(ahora)}:\n\n${porLocal(r, ahora)}\n\n` +
+  `*Los dos juntos*\n${pesos(r.total)} · ${autos(r.autos)}\n${comparar(r.total, r.totalAntes, ahora)}` +
+  (dormidos > 0 ? `\n\n${dormidos} clientes no vienen hace más de 30 días.` : "");
+
+export const facturacionHoy = (r: Resumen, ahora: number) =>
+  `Hoy, hasta las ${hora(ahora)}:\n\n${porLocal(r, ahora)}\n\n` +
+  `En total, ${pesos(r.total)}. Comparo contra la misma hora de la semana pasada.`;
+
+export function quienNoVuelve(lista: Dormido[]): string {
+  if (lista.length === 0) return "Nadie: todos tus clientes vinieron en los últimos 30 días.";
+  const filas = lista.slice(0, 5).map((d) => `• ${d.cliente.nombre ?? "Sin nombre"}, ${d.cliente.patente}: ${d.dias} días`);
+  const resto = lista.length > 5 ? `\ny ${lista.length - 5} más.` : "";
+  const titulo =
+    lista.length === 1
+      ? "1 cliente no viene hace más de 30 días:"
+      : `${lista.length} clientes no vienen hace más de 30 días:`;
+  return `${titulo}\n\n${filas.join("\n")}${resto}\n\nDesde Clientes les podés mandar una promo.`;
+}
+
+export const duenoNoEntiendo =
+  "Eso todavía no te lo sé contestar. Preguntame cuánto facturaste hoy en cada local, o quién no vuelve hace un mes.";

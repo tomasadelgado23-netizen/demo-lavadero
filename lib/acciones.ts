@@ -1,0 +1,123 @@
+import { buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
+import { clientesDormidos, destinatariosPromo, resumenDelDia, ultimosLavados } from "./consultas";
+import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
+import * as mensajes from "./mensajes";
+import { DESCUENTO_RECORDATORIO, DIAS_RECORDATORIO, HORA_REPORTE, nombreLocal, precioCon } from "./negocio";
+import { normalizarPatente } from "./patente";
+import { HORA_INICIO, crearJornada } from "./semilla";
+import { normalizarTelefono } from "./telefono";
+import type { Cliente, Estado, LocalId, ServicioId } from "./tipos";
+
+export type DatosAuto = { patente: string; telefono: string; servicio: ServicioId | null; local: LocalId };
+export type ErroresAuto = Partial<Record<"patente" | "telefono" | "servicio", string>>;
+export type ResultadoCarga = { ok: true; estado: Estado } | { ok: false; errores: ErroresAuto };
+
+export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
+  const patente = normalizarPatente(datos.patente);
+  const telefono = normalizarTelefono(datos.telefono);
+  const { servicio, local } = datos;
+  const conocido = e.clientes.find((c) => c.patente === patente);
+  const adentro = conocido && e.lavados.find((l) => l.clienteId === conocido.id && l.listo === null);
+
+  const errores: ErroresAuto = {};
+  if (patente === "") errores.patente = "Falta la patente.";
+  else if (adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(adentro.local)}.`;
+  if (!telefono) errores.telefono = "Poné el celular con característica, por ejemplo 351 555 1234.";
+  if (!servicio) errores.servicio = "Elegí un servicio.";
+  if (Object.keys(errores).length > 0 || !telefono || !servicio) return { ok: false, errores };
+
+  const id = conocido?.id ?? `n${e.secuencia}`;
+  const nuevo: Cliente = {
+    id, patente, telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null,
+  };
+  const base = pasarUnMinuto(e);
+  const estado: Estado = {
+    ...base,
+    secuencia: e.secuencia + 1,
+    // El descuento prometido se usa acá y se gasta. Deja de ser "habitual" para
+    // que, al adelantar el reloj, sea el cliente que no volvió.
+    clientes: conocido
+      ? e.clientes.map((c) => (c.id === id ? { ...c, telefono, habitual: false, descuento: null } : c))
+      : [...e.clientes, nuevo],
+    lavados: [
+      ...e.lavados,
+      {
+        id: `l${e.secuencia}`,
+        clienteId: id,
+        local,
+        servicio,
+        importe: precioCon(servicio, conocido?.descuento ?? null),
+        entro: base.ahora,
+        listo: null,
+      },
+    ],
+    clienteActivo: id,
+  };
+  return { ok: true, estado };
+}
+
+function terminar(e: Estado, lavadoId: string, foto?: string): Estado {
+  const lavado = e.lavados.find((l) => l.id === lavadoId);
+  const cliente = lavado && buscarCliente(e, lavado.clienteId);
+  if (!lavado || !cliente || lavado.listo !== null) return e;
+  const listo = { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, listo: e.ahora } : l)) };
+  return escribir(listo, cliente.id, { de: "bot", texto: mensajes.autoListo(cliente, lavado), foto });
+}
+
+/** El encargado toca Listo: sale el aviso y el teléfono en pantalla pasa a ser el de ese cliente. */
+export function marcarListo(e: Estado, lavadoId: string, foto: string): Estado {
+  const lavado = e.lavados.find((l) => l.id === lavadoId);
+  if (!lavado || lavado.listo !== null) return e;
+  return { ...terminar(pasarUnMinuto(e), lavadoId, foto), clienteActivo: lavado.clienteId };
+}
+
+/** Los autos que quedaron adentro se terminan (y se avisan) al cerrar. */
+const terminarTodos = (e: Estado): Estado =>
+  e.lavados.filter((l) => l.listo === null).reduce((x, l) => terminar(x, l.id), e);
+
+/** Son las 21: se cierra el día y al dueño le llega el reporte. */
+export function cerrarDia(e: Estado): Estado {
+  const alas21 = inicioDelDia(e.ahora) + HORA_REPORTE * MINUTO;
+  if (e.ahora >= alas21) return e;
+  const cerrado = { ...terminarTodos(e), ahora: alas21 };
+  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, clientesDormidos(cerrado).length);
+  return escribirDueno(cerrado, { de: "bot", texto });
+}
+
+/** Adelanta el reloj y manda los recordatorios que habrían salido en el medio. */
+export function adelantarDias(e: Estado, dias: number): Estado {
+  const cerrado = terminarTodos(cerrarDia(e));
+  const dia = inicioDelDia(e.ahora) + dias * DIA;
+  const futuro: Estado = {
+    ...cerrado,
+    ahora: dia + HORA_INICIO * MINUTO,
+    lavados: [...cerrado.lavados, ...crearJornada(dia, cerrado.clientes)],
+  };
+
+  const ultimos = ultimosLavados(futuro);
+  const adentro = new Set(futuro.lavados.filter((l) => l.listo === null).map((l) => l.clienteId));
+  const cumplio = (listo: number, ahora: number) => diasEntre(listo, ahora) >= DIAS_RECORDATORIO;
+
+  return futuro.clientes.reduce((x, c) => {
+    const listo = ultimos.get(c.id)?.listo;
+    if (!listo || c.sinPromos || adentro.has(c.id)) return x;
+    // Solo los que cumplieron los días en este salto: así nunca se repite.
+    if (!cumplio(listo, futuro.ahora) || cumplio(listo, e.ahora)) return x;
+    const descuento = Math.max(c.descuento ?? 0, DESCUENTO_RECORDATORIO);
+    const texto = mensajes.recordatorio(c, diasEntre(listo, futuro.ahora), descuento);
+    return escribir(cambiarCliente(x, c.id, { descuento }), c.id, { de: "bot", texto });
+  }, futuro);
+}
+
+export function mandarPromo(e: Estado, descuento: number): Estado {
+  const lista = destinatariosPromo(e);
+  if (lista.length === 0) return e;
+  const enviada = lista.reduce((x, { cliente }) => {
+    const mejor = Math.max(cliente.descuento ?? 0, descuento);
+    const marcado = cambiarCliente(x, cliente.id, { descuento: mejor, promoEn: x.ahora });
+    return escribir(marcado, cliente.id, { de: "bot", texto: mensajes.promo(cliente, mejor) });
+  }, pasarUnMinuto(e));
+  return { ...enviada, clienteActivo: lista[0].cliente.id };
+}
+
+export const verTelefonoDe = (e: Estado, clienteId: string): Estado => ({ ...e, clienteActivo: clienteId });

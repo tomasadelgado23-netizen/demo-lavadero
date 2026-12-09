@@ -1,0 +1,113 @@
+import { DIA, MINUTO } from "./formato";
+import { SERVICIOS } from "./negocio";
+import { PREFIJO_EJEMPLO } from "./telefono";
+import type { Cliente, Estado, Lavado, ServicioId } from "./tipos";
+
+/** La demo arranca a las 17:30: hay autos hechos y autos adentro. */
+export const HORA_INICIO = 17 * 60 + 30;
+const AUTOS_HOY = 25;
+const AUTOS_SEMANA_PASADA = 21;
+const DORMIDOS = 12;
+const INTERMEDIOS = 3;
+
+const NOMBRES = [
+  "Marta Quiroga", "Raúl Ledesma", "Silvia Bustos", "Jorge Peralta", "Nora Cabrera", "Hugo Maldonado",
+  "Carla Ferreyra", "Daniel Oviedo", "Paula Arias", "Oscar Villagra", "Lucía Moyano", "Sergio Toledo",
+  "Analía Farías", "Martín Godoy", "Vanina Luna", "Gustavo Heredia", "Romina Sosa", "Pablo Juárez",
+  "Cecilia Roldán", "Ariel Montenegro", "Julieta Brizuela", "Walter Ceballos", "Mónica Altamirano", "Diego Zárate",
+  "Florencia Nieto", "Ramiro Carranza", "Beatriz Olmos", "Iván Barrera", "Claudia Vera", "Nicolás Pereyra",
+  "Estela Guzmán", "Facundo Ríos", "Miriam Castro", "Leandro Páez", "Gabriela Torres", "Emilio Funes",
+  "Sandra Molina", "Tomás Aguirre", "Verónica Suárez", "Rubén Acosta",
+];
+
+/** Azar repetible: la misma semilla da siempre los mismos datos. */
+function crearAzar(semilla: number) {
+  let s = semilla >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function elegirServicio(azar: number): ServicioId {
+  if (azar < 0.36) return "exterior";
+  if (azar < 0.74) return "completo";
+  return azar < 0.92 ? "camioneta" : "encerado";
+}
+
+/** Un día de trabajo con los clientes habituales, hasta el momento `hasta`. */
+function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: number): Lavado[] {
+  const azar = crearAzar(dia / DIA);
+  return clientes
+    .filter((c) => c.habitual)
+    .map((c) => ({ c, orden: azar() }))
+    .sort((a, b) => a.orden - b.orden)
+    .slice(0, cantidad)
+    .map(({ c }, i) => {
+      const servicio = elegirServicio(azar());
+      const entro = dia + Math.round(9 * 60 + i * 20.5) * MINUTO;
+      const listo = entro + (60 + Math.floor(azar() * 10)) * MINUTO;
+      return {
+        id: `d${dia / DIA}-${i}`,
+        clienteId: c.id,
+        local: i % 5 < 3 ? 1 : 2,
+        servicio,
+        importe: SERVICIOS[servicio].precio,
+        entro,
+        listo: listo <= hasta ? listo : null,
+      };
+    });
+}
+
+/** El día `dia` y el mismo de la semana anterior, para poder comparar. */
+export const crearJornada = (dia: number, clientes: Cliente[]): Lavado[] => [
+  ...crearDia(dia - 7 * DIA, AUTOS_SEMANA_PASADA, clientes, dia),
+  ...crearDia(dia, AUTOS_HOY, clientes, dia + HORA_INICIO * MINUTO),
+];
+
+export function crearSemilla(hoy: number): Estado {
+  const azar = crearAzar(7);
+  const letra = () => "ABCDEFGHJKLMNPRSTVWXYZ"[Math.floor(azar() * 22)];
+  const numeros = () => String(Math.floor(azar() * 900) + 100);
+
+  const clientes: Cliente[] = NOMBRES.map((nombre, i) => ({
+    id: `c${i}`,
+    nombre,
+    patente:
+      i % 4 === 0 ? `${"KLMNOP"[i % 6]}${letra()}${letra()}${numeros()}` : `A${"BCDEFG"[i % 6]}${numeros()}${letra()}${letra()}`,
+    telefono: `${PREFIJO_EJEMPLO}${String(i + 1).padStart(3, "0")}`,
+    habitual: i >= DORMIDOS + INTERMEDIOS,
+    sinPromos: false,
+    descuento: null,
+    promoEn: null,
+  }));
+
+  const viejos: Lavado[] = clientes.slice(0, DORMIDOS + INTERMEDIOS).map((c, i) => {
+    const dias = i < DORMIDOS ? 32 + i * 4 : 10 + (i - DORMIDOS) * 2;
+    const servicio = elegirServicio(azar());
+    const entro = hoy - dias * DIA + (10 * 60 + i * 15) * MINUTO;
+    return {
+      id: `v${i}`,
+      clienteId: c.id,
+      local: i % 2 === 0 ? 1 : 2,
+      servicio,
+      importe: SERVICIOS[servicio].precio,
+      entro,
+      listo: entro + 60 * MINUTO,
+    };
+  });
+
+  return {
+    ahora: hoy + HORA_INICIO * MINUTO,
+    secuencia: 0,
+    clientes,
+    lavados: [...viejos, ...crearJornada(hoy, clientes)],
+    chats: {},
+    chatDueno: [],
+    avisos: [],
+    pendientes: {},
+    clienteActivo: null,
+  };
+}
