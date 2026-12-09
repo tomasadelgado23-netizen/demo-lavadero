@@ -1,0 +1,31 @@
+# Guion de la demo (5 minutos)
+
+Conviene mostrarla en la notebook: se ve a la vez lo que toca el encargado y el
+teléfono que recibe. Antes de empezar, tocá **Reiniciar**.
+
+**Primero preguntá, después mostrá.** Las preguntas están en `interno/`. La más
+importante es qué le interesa más: el aviso, que los clientes vuelvan o ver los dos
+locales. Según la respuesta, quedate más tiempo en ese paso.
+
+| # | Qué hacés | Qué decís |
+|---|---|---|
+| 1 | Pedile la patente y el celular. Elegí Local 2 y un servicio, y tocá **Cargar auto**. | "Esto es todo lo que carga tu empleado." |
+| 2 | Tocá **Listo** en su auto y mandá el aviso, con foto o con la de ejemplo. | "Nadie tuvo que escribir nada." |
+| 3 | Opcional: **Mandarlo de verdad desde mi WhatsApp**. Le llega a su teléfono. | "En la versión real sale solo, desde el número del lavadero y con la foto." |
+| 4 | Abrí **Clientes**. Su auto ya está en la lista. | "La base se arma sola." |
+| 5 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "El que no volvió recibe un mensaje, contesta y queda reservado." |
+| 6 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Autos**. | "Si no sabe, no inventa: le avisa a tu gente." |
+| 7 | En **Clientes**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
+| 8 | Tocá **Ir a las 21 hs** y después una de las dos preguntas del dueño. | "Los dos locales, sin abrir ningún sistema." |
+
+## Para no meter la pata
+
+- **El WhatsApp de la pantalla es simulado** y lo dice. El paso 3 sale de tu propio
+  WhatsApp, sin foto, y lo mandás vos: aclaralo.
+- Los clientes, los precios y los números son inventados. El auto que cargás sí se
+  suma al reporte.
+- El bot entiende reservas, sí, no, gracias y BAJA. Todo lo demás se lo pasa al
+  encargado. Al dueño le contesta solo las dos preguntas sugeridas.
+- No prometas precio, fecha, factura, caja ni agenda de turnos.
+- Si carga su número real, tocá **Reiniciar** al terminar. Se guarda solo en esa
+  pestaña, y se borra al cerrarla.
