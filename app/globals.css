@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+/* Único lugar con colores. Dirección en .impeccable.md: "chapa y gamuza". */
+:root {
+  --fondo: oklch(0.962 0.008 205);
+  --superficie: oklch(0.993 0.003 205);
+  --hundido: oklch(0.925 0.013 205);
+  --borde: oklch(0.86 0.018 205);
+  --borde-fuerte: oklch(0.6 0.03 210);
+  --tinta: oklch(0.24 0.035 220);
+  --tinta-suave: oklch(0.44 0.035 218);
+  --petroleo: oklch(0.31 0.052 215);
+  --petroleo-claro: oklch(0.41 0.058 213);
+  --sobre-petroleo: oklch(0.9 0.025 205);
+  --gamuza: oklch(0.86 0.165 90);
+  --gamuza-hover: oklch(0.82 0.165 88);
+  --gamuza-suave: oklch(0.955 0.055 95);
+  --error: oklch(0.47 0.16 28);
+  --listo: oklch(0.43 0.09 155);
+  --chat: oklch(0.915 0.022 185);
+  --burbuja: oklch(0.993 0.003 205);
+  --burbuja-propia: oklch(0.92 0.065 152);
+  --chapa: oklch(0.985 0.002 250);
+  --chapa-banda: oklch(0.42 0.14 262);
+  --chapa-negra: oklch(0.22 0.008 250);
+  --carroceria: oklch(0.52 0.16 28);
+  --carroceria-luz: oklch(0.66 0.15 30);
+  --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-hundido: var(--hundido);
+  --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-petroleo: var(--petroleo);
+  --color-petroleo-claro: var(--petroleo-claro);
+  --color-sobre-petroleo: var(--sobre-petroleo);
+  --color-gamuza: var(--gamuza);
+  --color-gamuza-hover: var(--gamuza-hover);
+  --color-gamuza-suave: var(--gamuza-suave);
+  --color-error: var(--error);
+  --color-listo: var(--listo);
+  --color-chat: var(--chat);
+  --color-burbuja: var(--burbuja);
+  --color-burbuja-propia: var(--burbuja-propia);
+  --color-chapa: var(--chapa);
+  --color-chapa-banda: var(--chapa-banda);
+  --color-chapa-negra: var(--chapa-negra);
+  --font-sans: var(--fuente-barlow), ui-sans-serif, sans-serif;
+  --font-cartel: var(--fuente-barlow-condensada), var(--fuente-barlow), sans-serif;
+}
+
+@layer base {
+  html {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--fondo);
+    color: var(--tinta);
+    font-family: var(--font-sans);
+  }
+  button,
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--petroleo-claro);
+    outline-offset: 2px;
+  }
+  .sobre-oscuro :focus-visible {
+    outline-color: var(--gamuza);
+  }
+}
+
+@utility boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 1.125rem;
+  border-radius: 8px;
+  font-weight: 600;
+  text-align: center;
+  transition:
+    transform 140ms var(--ease-salida),
+    background-color 140ms ease;
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+@utility boton-principal {
+  background: var(--gamuza);
+  color: var(--tinta);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--gamuza-hover);
+    }
+  }
+}
+
+@utility boton-secundario {
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--borde-fuerte);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--hundido);
+    }
+  }
+}
+
+@utility campo {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 8px;
+  background: var(--superficie);
+  font-size: 1.125rem;
+  &::placeholder {
+    color: var(--borde-fuerte);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--error);
+  }
+}
+
+/* El mensaje que llega: el único movimiento con protagonismo. */
+@utility llega {
+  animation: llega 260ms var(--ease-salida) both;
+  animation-delay: var(--espera, 0ms);
+}
+@keyframes llega {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes llega {
+    from {
+      opacity: 0;
+    }
+  }
+}
