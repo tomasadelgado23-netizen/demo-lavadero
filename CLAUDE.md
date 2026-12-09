@@ -1,0 +1,130 @@
+# Lavadero — Reglas de la demo
+
+@~/dev/coconut/CLAUDE.md
+@interno/cliente-y-propuesta.md
+
+> El primer import trae la metodología de COCONUT; el segundo, lo del cliente y
+> los números de la propuesta, que **no van al repo** (`interno/` está en
+> `.gitignore`). **Si falta alguno de los dos, no hay error: simplemente no
+> carga.** Ante una regla o un dato que no aparece, verificá que el archivo exista.
+
+## Qué es esto
+
+Una **demo de venta** de COCONUT para el rubro **lavaderos de autos** con más de
+un local. Le avisa por WhatsApp al cliente que el auto está listo (el piso) y
+además lo hace volver, arma la base de clientes y le cuenta al dueño cómo van sus
+locales (el diferencial).
+
+**Etapa: demo. No hay piloto pago.** Regla número uno de COCONUT: se vende antes
+de construir. Nada más allá de esta demo se construye sin un piloto pago firmado.
+Si aparece un pedido así, nombrá la regla para que la decisión sea consciente.
+
+**No es un sistema de gestión de lavaderos.** De esos ya hay al menos ocho en
+Argentina, baratos. COCONUT es implementador y pegamento: WhatsApp, recordatorios,
+promos y reportes encima de lo que el lavadero ya usa.
+
+**Fuente de verdad:** `spec/SPEC.md`. Si el código y el spec discrepan, se corrige
+uno de los dos en el mismo movimiento.
+
+### Qué va en cada lado
+
+| Qué | Dónde |
+|---|---|
+| Reglas del rubro y de la demo | este archivo |
+| Alcance, flujo y criterios de aceptación | `spec/SPEC.md` |
+| Lo que se sabe del cliente, precios, riesgos comerciales, preguntas | `interno/` (solo local) |
+| Dirección visual | `.impeccable.md` |
+| Avance y decisiones | `odd/tasks/demo-lavadero.md` |
+| Cómo mostrarla | `docs/guion-demo.md` |
+
+## Lo que no se construye
+
+- Caja, conciliación, comisiones, sueldos, inventario, POS.
+- Colas en tiempo real, agenda de turnos, membresías con cobro. La reserva que
+  confirma el bot es **un aviso al encargado**, no una agenda.
+- Facturación de ARCA propia: si hace falta, se conecta un servicio existente.
+- Gestión del taller: es otro negocio. Para eso existe Meca.
+- Leer un cuaderno viejo desde una foto: fase 2.
+
+## Tres usuarios
+
+| Quién | Qué hace | Qué necesita |
+|---|---|---|
+| Encargado | Carga patente, teléfono y servicio; toca **Listo** | Menos de 30 segundos, con una mano y el celular mojado |
+| Cliente | Recibe el aviso, el recordatorio y la promo; contesta para reservar | Que no suene a robot y que pueda hablar con una persona |
+| Dueño | Recibe el reporte y pregunta por WhatsApp; es quien decide la compra | Ver los locales juntos sin abrir un sistema |
+
+## Reglas duras de esta demo
+
+- **Solo datos ficticios.** El negocio es "Lavadero Sierras", con Local 1 y Local 2.
+  Nada del cliente real en el código, los tests ni las capturas.
+- **El bot no inventa.** Si no entiende, le avisa al encargado. Ante la duda, pasa
+  a una persona: una reserva mal interpretada es peor que una demora.
+- **Los números se calculan, nunca se escriben.** Todo importe, conteo o
+  comparación que se muestra sale de los lavados cargados, incluido el que se
+  agrega en la reunión.
+- **Solo factura lo terminado.** Un auto que se está lavando no suma.
+- **Lo que se promete se cumple.** Si la promo dice 15%, el próximo lavado de ese
+  cliente sale con 15% menos.
+- **El que pide la baja no recibe más promos.** El aviso de auto listo sí: es del
+  servicio que pagó.
+- **La simulación se dice.** La pantalla rotula que el WhatsApp es simulado. No se
+  le da a entender al dueño que ya está conectado.
+- **Ningún precio de COCONUT en la pantalla.**
+
+## Cómo está hecho
+
+Next.js 16 + React 19 + Tailwind 4 + TypeScript estricto. **Sin base, sin login y
+sin claves**, a propósito: no hay datos reales que cuidar.
+
+- `lib/` decide y `components/` muestra. `lib/` es puro: recibe un `Estado` y
+  devuelve otro. Todo lo que tenga una regla de negocio va ahí, con test.
+- `lib/acciones.ts`: lo que pasa en el lavadero (cargar, listo, promo, reloj).
+- `lib/bot.ts` y `lib/interprete.ts`: qué entiende y qué contesta. Es por reglas,
+  sin LLM: en una reunión tiene que responder siempre igual.
+- `lib/mensajes.ts`: todos los textos de WhatsApp, en un solo lugar.
+- `lib/semilla.ts`: los datos de ejemplo, relativos a la fecha de hoy.
+- `lib/almacen.ts`: guarda el estado en `sessionStorage`, para que recargar la
+  página o abrir la cámara no borre la demo.
+
+**El reloj es de la demo, no del sistema** (`estado.ahora`). Es hora de pared
+guardada como si fuera UTC: se formatea siempre con `timeZone: "UTC"`. No uses
+`Date.now()` ni la zona del navegador dentro de `lib/`.
+
+**Plata:** pesos enteros en `number`. Si esto pasa a producto, se copia
+`lib/dinero.ts` de Meca.
+
+De **Meca** se toma código de dominio probado (`lib/patente.ts`), nunca la
+interfaz. El simulador de WhatsApp y el adaptador de Kapso de referencia están en
+`~/dev/demo-concesionarios/src/asistente/`.
+
+### Si hay piloto
+
+WhatsApp por Kapso con la API oficial y un solo número; base de datos con
+`tenant_id` y RLS; LLM para interpretar (los textos y los números siguen saliendo
+de `lib/`). Si el lavadero ya usa un sistema, se lee de ahí en vez de cargar dos veces.
+
+## Skills de este proyecto
+
+Cargalas con `Skill` **antes** de trabajar en lo que cubren.
+
+| Cuándo | Skill |
+|---|---|
+| Siempre | `personal-workflow`, `karpathy-guidelines` |
+| Pantallas nuevas | `frontend-design`, `ui-ux-pro-max`, `emil-design-eng` |
+| Componentes React y Next | `vercel-react-best-practices` |
+| Textos de pantalla y de WhatsApp | `clarify` |
+| Celular, 360 px | `adapt` |
+| Datos raros y textos largos | `harden` |
+| Antes de mostrarla | `polish`, `web-design-guidelines` |
+| Cortar commits | `work-unit-commits` |
+| Antes de comprometer alcance o precio | `premortem` |
+| Solo con piloto pago | `supabase-postgres-best-practices`, `better-auth-best-practices`, `claude-api` |
+
+## Flujo
+
+- ODD con TDD: RED observado → GREEN → REFACTOR. Runner: `npm test`.
+- `npm run verificar` (typecheck, lint y tests) en verde antes de cada commit.
+- Pantalla tocada, pantalla mirada: captura a 360 px y a 1440 px.
+- Rama `tomas/...`, commits en español, en presente, sin prefijo ni atribución de IA.
+- Código, comentarios y documentos en español.

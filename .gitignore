@@ -1,0 +1,18 @@
+# Del cliente y comercial: NUNCA al repo (ver CLAUDE.md, "Qué va en cada lado")
+interno/
+*.pdf
+*.xls
+*.xlsx
+*.csv
+
+.env
+.env*.local
+node_modules/
+.next/
+out/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.atl/
+.playwright-mcp/
+.DS_Store

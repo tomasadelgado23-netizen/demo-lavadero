@@ -1,0 +1,64 @@
+# SPEC — Demo lavadero de autos con dos locales
+
+Adaptado del spec de Grok del 8/12/2026. Lo del cliente y lo comercial está en
+`interno/`, fuera del repo.
+
+## 1. El momento de la demo
+
+El dueño deja su propio número como cliente, el encargado toca Listo y a los
+segundos llega el WhatsApp con la foto del auto y el importe. Después se adelanta
+el reloj, llega el recordatorio con promo, contesta y el bot le reserva. Al final,
+el dueño pregunta cuánto facturó cada local.
+
+1. **Entra el auto.** El encargado carga patente, teléfono, servicio y local.
+2. **Listo.** Saca la foto y sale el WhatsApp con el nombre del local y el importe.
+3. **Queda en la base.** Cliente con patente, último lavado y local.
+4. **Recompra.** A los X días sale el recordatorio con promo; si responde, reserva.
+5. **Promo segmentada.** A los que no vienen hace más de 30 días.
+6. **Reporte.** A las 21 hs, los dos locales; también puede preguntar.
+
+## 2. Alcance
+
+| Función | Demo | Producto |
+|---|---|---|
+| Carga mínima y botón Listo | Sí | Sí |
+| WhatsApp de auto listo con local, foto e importe | Sí, simulado | Sí |
+| Base de clientes armada sola | Sí | Sí |
+| Recordatorio de recompra con promo | Sí, adelantando el reloj 15 días | Sí, entre 14 y 21 días |
+| Promo a los que no vienen hace más de 30 días | Sí | Sí |
+| Reporte de los dos locales al dueño | Sí | Sí |
+| El dueño le pregunta al bot | Sí, 2 preguntas | Sí |
+| Pase a una persona | Sí | Sí |
+| Factura electrónica | No | Solo si no factura con otra cosa |
+| Leer un cuaderno viejo desde una foto | No | Fase 2 |
+
+*(Cambios contra el original, 2026-12-08: el original pedía Kapso con un número
+real y un X de 2 minutos. La primera versión simula el WhatsApp en pantalla y
+adelanta el reloj con un botón: no depende de cuentas, claves ni plantillas
+aprobadas. La factura era opcional y queda afuera.)*
+
+## 3. Datos de ejemplo
+
+"Lavadero Sierras", Local 1 y Local 2. Unos 40 clientes, 12 de ellos sin venir
+hace más de 30 días, y un día con 25 autos entre los dos locales. Precios inventados:
+
+| Servicio | Precio |
+|---|---|
+| Lavado exterior | $12.000 |
+| Lavado completo | $20.000 |
+| Lavado de camioneta | $25.000 |
+| Encerado | $30.000 |
+
+## 4. Criterios de aceptación
+
+1. El encargado carga un auto (patente, teléfono, servicio, local) desde el celular en menos de 30 segundos.
+2. Al tocar Listo, el cliente recibe en menos de un minuto un WhatsApp con el nombre del local, la foto del auto y el importe.
+3. Cada lavado crea o actualiza al cliente en la base con patente, último lavado y local.
+4. Con el reloj adelantado, sale el recordatorio con promo al cliente que no volvió, y si responde con un día y un local, el bot confirma una reserva.
+5. El dueño puede mandar una promo a la lista de clientes que no vienen hace más de 30 días.
+6. El reporte de los dos locales llega por WhatsApp con autos, facturación por local y comparación con la semana anterior, calculado solo desde los datos de ejemplo.
+7. El bot responde dos preguntas del dueño por WhatsApp: cuánto facturó hoy cada local y quién no vuelve hace un mes.
+8. Si el cliente escribe algo que el bot no entiende, avisa al encargado en vez de inventar.
+9. La demo corre con datos ficticios, sin tocar producción, y hay capturas de pantalla del recorrido.
+
+En la demo, "WhatsApp" en estos criterios es el simulado.
