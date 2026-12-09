@@ -21,7 +21,7 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
     filtro === "dormidos" ? dormidos : estado.clientes.toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-5xl gap-x-8 gap-y-8 xl:grid-cols-[22rem_minmax(0,1fr)]">
       <PanelPromo estado={estado} hacer={hacer} />
       <section aria-labelledby="clientes">
         <h2 id="clientes" className="font-cartel text-2xl font-bold">Tus clientes</h2>

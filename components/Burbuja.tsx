@@ -19,7 +19,7 @@ export function Burbuja(props: {
     <div
       className={`w-fit max-w-[88%] rounded-xl p-1.5 shadow-sm ${
         propia ? "ml-auto rounded-tr-sm bg-burbuja-propia" : "rounded-tl-sm bg-burbuja"
-      }`}
+      } ${foto ? "bajita:max-w-72" : ""}`}
     >
       {foto === "ejemplo" ? <FotoAuto patente={patente} /> : null}
       {foto && foto !== "ejemplo" ? (
@@ -29,7 +29,7 @@ export function Burbuja(props: {
           width={360}
           height={270}
           unoptimized
-          className="max-h-72 w-full rounded-md object-cover"
+          className="max-h-72 w-full bajita:max-h-44 rounded-md object-cover"
         />
       ) : null}
       <div className="px-1.5 pt-1 pb-0.5 leading-snug">

@@ -56,9 +56,9 @@ export function Demo() {
   return (
     <div className="flex h-dvh flex-col">
       <BarraDemo estado={estado} hacer={hacer} alReiniciar={() => irA("autos")} />
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] xl:grid-cols-[minmax(0,1fr)_31rem]">
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_31rem]">
         <div className={`min-h-0 flex-1 flex-col ${vista === "whatsapp" ? "hidden lg:flex" : "flex"}`}>
-          <header className="flex items-center gap-6 border-b border-borde bg-superficie px-4 py-3 lg:px-8">
+          <header className="flex items-center gap-6 border-b border-borde bg-superficie px-4 py-3 lg:px-8 lg:py-1.5">
             <h1 className="font-cartel text-2xl font-bold">{NEGOCIO}</h1>
             <nav aria-label="Secciones" className="hidden gap-1 lg:flex">
               {VISTAS.slice(0, 2).map((v) => {
@@ -77,7 +77,7 @@ export function Demo() {
               })}
             </nav>
           </header>
-          <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7">
+          <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 bajita:py-4">
             {enClientes ? (
               <PantallaClientes estado={estado} hacer={hacer} verChat={verChat} />
             ) : (

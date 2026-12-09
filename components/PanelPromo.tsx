@@ -17,8 +17,8 @@ export function PanelPromo({ estado, hacer }: { estado: Estado; hacer: Hacer }) 
   const lista = destinatariosPromo(estado);
 
   return (
-    <section aria-labelledby="promo" className="space-y-4">
-      <h2 id="promo" className="font-cartel text-3xl leading-tight font-bold text-balance">
+    <section aria-labelledby="promo" className="space-y-4 bajita:space-y-3">
+      <h2 id="promo" className="font-cartel text-3xl leading-tight bajita:text-2xl font-bold text-balance">
         {dormidos === 1 ? "1 cliente no viene" : `${dormidos} clientes no vienen`} hace más de {DIAS_DORMIDO} días
       </h2>
       {lista.length > 0 ? (

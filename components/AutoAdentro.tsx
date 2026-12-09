@@ -41,7 +41,11 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
           </span>
         </p>
         </div>
-        {abierto ? null : (
+        {abierto ? (
+          <button type="button" onClick={() => setAbierto(false)} className="boton text-tinta-suave">
+            Todavía no
+          </button>
+        ) : (
           <button
             type="button"
             onClick={() => setAbierto(true)}
@@ -65,10 +69,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
             Sacar foto y avisar
           </label>
           <button type="button" onClick={() => avisar("ejemplo")} className="boton boton-secundario flex-1 whitespace-nowrap">
-            Avisar con foto de ejemplo
-          </button>
-          <button type="button" onClick={() => setAbierto(false)} className="boton text-tinta-suave">
-            Todavía no
+            Usar foto de ejemplo
           </button>
           {error ? <p role="alert" className="w-full font-medium text-error">{error}</p> : null}
         </div>

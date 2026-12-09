@@ -1,7 +1,8 @@
 # Guion de la demo (5 minutos)
 
 Conviene mostrarla en la notebook: se ve a la vez lo que toca el encargado y el
-teléfono que recibe. Antes de empezar, tocá **Reiniciar**.
+teléfono que recibe. Antes de empezar, tocá **Reiniciar**. Poné el
+navegador en pantalla completa, con el zoom en 100%.
 
 **Primero preguntá, después mostrá.** Las preguntas están en `interno/`. La más
 importante es qué le interesa más: el aviso, que los clientes vuelvan o ver los dos

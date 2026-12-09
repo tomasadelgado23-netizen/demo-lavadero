@@ -41,12 +41,12 @@ export function Telefono(props: {
 
   return (
     <div className="flex min-h-0 w-full flex-col bg-chat lg:border-l lg:border-borde">
-      <div className="sobre-oscuro space-y-2 bg-petroleo-claro px-4 py-2 text-superficie">
+      <div className="sobre-oscuro space-y-2 bg-petroleo-claro px-4 py-2 text-superficie lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-3 lg:space-y-0 lg:py-1">
         <Opciones nombre="persona" rotulo="De quién es el teléfono" opciones={PERSONAS} valor={persona} alCambiar={setPersona} oscuro />
-        <div className="leading-tight">
+        <div className="min-w-0 leading-tight">
           <h2 className="font-semibold">{NEGOCIO}</h2>
           <p className="text-sm text-sobre-petroleo">
-            WhatsApp simulado, {esDueno ? "teléfono del dueño" : cliente ? `cliente del ${cliente.patente}` : "teléfono del cliente"}
+            WhatsApp simulado{!esDueno && cliente ? `, ${cliente.patente}` : ""}
           </p>
         </div>
       </div>
@@ -69,7 +69,7 @@ export function Telefono(props: {
           href={enlace}
           target="_blank"
           rel="noopener noreferrer"
-          className="mx-3 mb-2 flex min-h-11 items-center justify-center text-center font-semibold text-petroleo underline underline-offset-4"
+          className="mx-3 mb-2 flex min-h-11 lg:mb-0 lg:min-h-9 items-center justify-center text-center font-semibold text-petroleo underline underline-offset-4"
         >
           Mandarlo de verdad desde mi WhatsApp
         </a>

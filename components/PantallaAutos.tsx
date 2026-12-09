@@ -19,12 +19,12 @@ export function PantallaAutos(props: {
   const adentro = enElLavadero(estado, local);
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-      <div className="space-y-5">
+    <div className="mx-auto grid max-w-5xl gap-x-8 gap-y-8 xl:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="space-y-5 bajita:space-y-3">
         <Opciones nombre="local" rotulo="Local" opciones={OPCIONES} valor={local} alCambiar={setLocal} />
         <FormularioAuto estado={estado} hacer={hacer} local={local} />
       </div>
-      <div className="space-y-8">
+      <div className="space-y-8 bajita:space-y-5">
         <Avisos estado={estado} hacer={hacer} />
         <section aria-labelledby="adentro">
           <h2 id="adentro" className="font-cartel text-2xl font-bold">

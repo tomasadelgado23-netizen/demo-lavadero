@@ -6,7 +6,7 @@ import type { Estado } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 
 const BOTON =
-  "min-h-11 rounded-md px-3 font-semibold whitespace-nowrap ring-1 ring-petroleo-claro ring-inset hover:bg-petroleo-claro disabled:opacity-45 disabled:hover:bg-transparent";
+  "min-h-11 lg:min-h-9 rounded-md px-3 font-semibold whitespace-nowrap ring-1 ring-petroleo-claro ring-inset hover:bg-petroleo-claro disabled:opacity-45 disabled:hover:bg-transparent";
 
 /** El reloj de la demo. Va aparte y oscuro: no es parte del producto. */
 export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: () => void }) {
@@ -16,7 +16,7 @@ export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: ()
   return (
     <section
       aria-label="Controles de la demo"
-      className="sobre-oscuro flex flex-wrap items-center gap-x-5 gap-y-2 bg-petroleo px-4 py-2 text-sm text-sobre-petroleo lg:px-8"
+      className="sobre-oscuro flex flex-wrap items-center gap-x-5 gap-y-2 bg-petroleo px-4 py-2 lg:py-1 text-sm text-sobre-petroleo lg:px-8"
     >
       <p className="mr-auto">
         Demo con datos ficticios.{" "}

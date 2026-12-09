@@ -28,6 +28,9 @@
   --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* Notebook: 768 px de alto menos la barra del navegador dejan unos 650. */
+@custom-variant bajita (@media (min-width: 64rem) and (max-height: 720px));
+
 @theme inline {
   --color-fondo: var(--fondo);
   --color-superficie: var(--superficie);
@@ -126,6 +129,9 @@
   border-radius: 8px;
   background: var(--superficie);
   font-size: 1.125rem;
+  @media (min-width: 64rem) {
+    min-height: 44px;
+  }
   &::placeholder {
     color: var(--borde-fuerte);
   }

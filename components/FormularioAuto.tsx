@@ -48,7 +48,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="space-y-4">
+    <form onSubmit={enviar} noValidate className="space-y-4 bajita:space-y-3">
       <div>
         <label htmlFor="campo-patente" className="mb-1 block font-semibold">Patente</label>
         <input
@@ -96,7 +96,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
           {SERVICIOS_EN_ORDEN.map((id) => (
             <label
               key={id}
-              className={`flex min-h-16 cursor-pointer flex-col justify-center rounded-lg px-3 py-2 leading-tight ring-inset has-focus-visible:outline-3 has-focus-visible:outline-petroleo-claro ${
+              className={`flex min-h-16 cursor-pointer flex-col justify-center rounded-lg px-2.5 py-2 bajita:min-h-14 bajita:py-1.5 leading-tight ring-inset has-focus-visible:outline-3 has-focus-visible:outline-petroleo-claro ${
                 servicio === id ? "bg-petroleo text-superficie ring-2 ring-petroleo" : "bg-superficie ring-1 ring-borde-fuerte"
               }`}
             >

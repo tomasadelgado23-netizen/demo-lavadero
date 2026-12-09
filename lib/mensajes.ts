@@ -9,7 +9,7 @@ const hola = (c: Cliente) => (c.nombre ? `¡Hola, ${c.nombre.split(" ")[0]}!` : 
 const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 
 export const autoListo = (c: Cliente, l: Lavado) =>
-  `${hola(c)} Tu auto ${c.patente} ya está listo 🚗\n` +
+  `${hola(c)} 🚗 Tu auto ${c.patente} ya está listo.\n` +
   `Pasalo a buscar por ${NEGOCIO}, ${nombreLocal(l.local)}.\n\n` +
   `${SERVICIOS[l.servicio].nombre}: ${pesos(l.importe)}`;
 

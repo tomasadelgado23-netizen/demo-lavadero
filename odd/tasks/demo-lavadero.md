@@ -27,3 +27,5 @@ Rama: `tomas/demo-lavadero` · Entrega: local, sin publicar · Runner: `npm test
 - **L4** — Límite conocido: un cliente es una patente. Alguien con dos autos figura dos veces y podría recibir dos promos. En producto, la persona es el teléfono.
 - **L5** — El criterio 1 (menos de 30 segundos) no se cronometró con una persona.
 - **L6** — Risk: none. No hay datos reales, login, contratos ni base.
+- **L7 (2026-12-08)** — Pedido: «ezequiel de la computadora colocalo en tamaño notebook». Interpretado así: la muestra Ezequiel desde su computadora. Las pantallas de menos de 720 px de alto usan la variante `bajita` de `globals.css`. Verificado en 1366×650 y 1280×600, además de 360 px.
+- **L8** — Trampa: `next build` reutilizó un `globals.css` viejo de la caché. Si un cambio de CSS no aparece, borrar `.next` y reconstruir.
