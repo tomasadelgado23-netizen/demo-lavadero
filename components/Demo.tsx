@@ -75,7 +75,7 @@ export function Demo() {
               {NEGOCIO}
             </h1>
           </header>
-          <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-8 bajita:py-5">
+          <main className="relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-8 bajita:py-5">
             {izquierda === "clientes" ? (
               <PantallaClientes estado={estado} hacer={hacer} verChat={verChat} />
             ) : izquierda === "caja" ? (

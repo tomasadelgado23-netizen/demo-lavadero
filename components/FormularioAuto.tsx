@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cargarAuto, type ErroresAuto } from "@/lib/acciones";
 import { clientesConTelefono, ultimoLavado } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
+import { subirAlPrincipio } from "@/lib/navegador";
 import { nombreLocal } from "@/lib/negocio";
 import { analizarPatente, normalizarPatente } from "@/lib/patente";
 import type { Estado, ExtraId, LocalId, ServicioId } from "@/lib/tipos";
@@ -58,6 +59,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
     setExtras([]);
     setNota("");
     setErrores({});
+    subirAlPrincipio();
   };
 
   return (
