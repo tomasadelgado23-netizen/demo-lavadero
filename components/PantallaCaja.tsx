@@ -67,9 +67,12 @@ export function PantallaCaja({ estado, hacer }: { estado: Estado; hacer: Hacer }
               </tbody>
             </table>
           </section>
-          <Arqueo estado={estado} hacer={hacer} />
         </div>
-        <FormularioGasto estado={estado} hacer={hacer} />
+        {/* En la computadora, contar la caja queda arriba a la derecha, a la vista. */}
+        <div className="space-y-8 bajita:space-y-5">
+          <Arqueo estado={estado} hacer={hacer} />
+          <FormularioGasto estado={estado} hacer={hacer} />
+        </div>
       </div>
     </div>
   );

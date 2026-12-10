@@ -12,7 +12,7 @@ export function Arqueo({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
     <section aria-labelledby="arqueo">
       <h2 id="arqueo" className="text-xl font-medium">Contar la caja</h2>
       <p className="mt-1 text-tinta-suave">El efectivo, sin el fondo para dar cambio</p>
-      <div className="mt-3 grid gap-3 2xl:grid-cols-2">
+      <div className="mt-3 grid gap-3">
         {cierreDelDia(estado).locales.map((l) => (
           <TarjetaArqueo key={l.local} caja={l} estado={estado} hacer={hacer} />
         ))}
