@@ -12,7 +12,7 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
 
   return (
     <section aria-labelledby="por-cobrar">
-      <h2 id="por-cobrar" className="font-cartel text-2xl font-bold">
+      <h2 id="por-cobrar" className="text-xl font-medium">
         Por cobrar <span className="text-tinta-suave">({lista.length})</span>
       </h2>
       {lista.length === 0 ? (
@@ -26,7 +26,7 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   <Chapa patente={patente} />
                   <p className="min-w-0 flex-1 leading-snug">
-                    <span className="block font-semibold">
+                    <span className="block font-medium">
                       {pesos(l.importe)} · {nombreTrabajo(l.servicio, l.extras)}
                     </span>
                     <span className="text-tinta-suave tabular-nums">
@@ -34,7 +34,7 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
                     </span>
                   </p>
                 </div>
-                <div role="group" aria-label={`Cómo pagó el ${patente}`} className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div role="group" aria-label={`Cómo pagó el ${patente}`} className="mt-2.5 grid grid-cols-2 gap-2 2xl:grid-cols-4">
                   {MEDIOS_EN_ORDEN.map((m) => (
                     <button
                       key={m}
@@ -42,7 +42,7 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
                       onClick={() =>
                         hacer((e) => cobrar(e, l.id, m), { texto: `${patente}: ${pesos(l.importe)} cobrados, ${MEDIOS[m].nombre}.` })
                       }
-                      className={`boton whitespace-nowrap ${m === "efectivo" ? "boton-principal" : "boton-secundario"}`}
+                      className="boton boton-secundario whitespace-nowrap"
                     >
                       {MEDIOS[m].nombre}
                     </button>

@@ -6,7 +6,7 @@ import type { Estado } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 
 const BOTON =
-  "min-h-11 lg:min-h-9 rounded-md px-3 font-semibold whitespace-nowrap ring-1 ring-petroleo-claro ring-inset hover:bg-petroleo-claro disabled:opacity-45 disabled:hover:bg-transparent";
+  "min-h-11 lg:min-h-8 rounded-lg px-3 whitespace-nowrap text-tinta-suave ring-1 ring-borde ring-inset transition-colors hover:bg-hundido hover:text-tinta disabled:opacity-40 disabled:hover:bg-transparent";
 
 /** El reloj de la demo. Va aparte y oscuro: no es parte del producto. */
 export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: () => void }) {
@@ -16,11 +16,11 @@ export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: ()
   return (
     <section
       aria-label="Controles de la demo"
-      className="sobre-oscuro flex flex-wrap items-center gap-x-5 gap-y-2 bg-petroleo px-4 py-2 lg:py-1 text-sm text-sobre-petroleo lg:px-8"
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-borde bg-lateral px-4 py-2 text-sm text-tinta-tenue lg:px-6 lg:py-1.5"
     >
       <p className="mr-auto">
-        Demo con datos ficticios.{" "}
-        <time className="font-semibold whitespace-nowrap text-superficie tabular-nums">
+        Demo con datos inventados, reloj de la demo{" "}
+        <time className="whitespace-nowrap text-tinta-suave tabular-nums">
           {diaCorto(estado.ahora)}, {hora(estado.ahora)}
         </time>
       </p>

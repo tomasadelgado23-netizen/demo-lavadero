@@ -1,18 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
 import { NEGOCIO } from "@/lib/negocio";
 import "./globals.css";
 
-const barlow = Barlow({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--fuente-barlow",
-});
-const condensada = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--fuente-barlow-condensada",
-});
+const geist = Geist({ subsets: ["latin"], weight: ["400", "500"], variable: "--fuente-geist" });
+const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--fuente-geist-mono" });
+/** Solo para la chapa: la tipografía de las patentes. */
+const condensada = Barlow_Condensed({ subsets: ["latin"], weight: ["700"], variable: "--fuente-barlow-condensada" });
 
 export const metadata: Metadata = {
   title: `${NEGOCIO} · Demo`,
@@ -28,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-AR" className={`${barlow.variable} ${condensada.variable} antialiased`}>
+    <html lang="es-AR" className={`${geist.variable} ${mono.variable} ${condensada.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );

@@ -63,7 +63,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
   return (
     <form onSubmit={enviar} noValidate className="space-y-4 bajita:space-y-3">
       <div>
-        <label htmlFor="campo-patente" className="mb-1 block font-semibold">Patente</label>
+        <label htmlFor="campo-patente" className="mb-1 block font-medium">Patente</label>
         <input
           id="campo-patente"
           value={patente}
@@ -86,7 +86,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
       </div>
 
       <div>
-        <label htmlFor="campo-telefono" className="mb-1 block font-semibold">WhatsApp del cliente</label>
+        <label htmlFor="campo-telefono" className="mb-1 block font-medium">WhatsApp del cliente</label>
         <input
           id="campo-telefono"
           type="tel"
@@ -98,7 +98,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
           maxLength={24}
           aria-invalid={Boolean(errores.telefono)}
           aria-describedby="ayuda-telefono error-telefono"
-          className="campo tabular-nums"
+          className="campo font-mono tabular-nums"
         />
         <div id="ayuda-telefono" aria-live="polite">
           {porTelefono.map((c) => (
@@ -106,7 +106,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
               <p className="flex flex-wrap items-center gap-x-3">
                 Ya vino{c.nombre ? `: ${c.nombre}` : ""}.
                 {c.autos.map((p) => (
-                  <button key={p} type="button" onClick={() => escribirPatente(p)} className="font-semibold text-petroleo underline underline-offset-2">
+                  <button key={p} type="button" onClick={() => escribirPatente(p)} className="font-medium text-tinta underline decoration-tinta-tenue underline-offset-2">
                     Usar {p}
                   </button>
                 ))}
@@ -128,7 +128,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
       />
 
       <div>
-        <label htmlFor="campo-nota" className="mb-1 block font-semibold">
+        <label htmlFor="campo-nota" className="mb-1 block font-medium">
           Nota <span className="font-normal text-tinta-suave">(opcional)</span>
         </label>
         <input
@@ -143,7 +143,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
         <p className="mt-1.5 text-tinta-suave">Queda guardada para la próxima vez que venga.</p>
       </div>
 
-      <button type="submit" className="boton boton-principal w-full text-lg">Cargar auto</button>
+      <button type="submit" className="boton boton-claro w-full text-lg">Cargar auto</button>
     </form>
   );
 }

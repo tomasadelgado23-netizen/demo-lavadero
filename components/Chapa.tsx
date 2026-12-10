@@ -7,7 +7,7 @@ export function Chapa({ patente, grande = false }: { patente: string; grande?: b
   return (
     <span
       className={`inline-flex shrink-0 flex-col overflow-hidden rounded-[5px] border text-center font-cartel font-bold leading-none whitespace-nowrap ${
-        vieja ? "border-chapa-negra bg-chapa-negra text-chapa" : "border-tinta bg-chapa text-chapa-negra"
+        vieja ? "border-white/30 bg-chapa-negra text-chapa" : "border-black/30 bg-chapa text-chapa-negra"
       } ${grande ? "min-w-36 text-3xl" : "min-w-27 text-[1.375rem]"}`}
     >
       <span aria-hidden className={vieja ? "h-1" : "h-1.5 bg-chapa-banda"} />

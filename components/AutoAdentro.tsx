@@ -34,14 +34,19 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
         <div className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
         <Chapa patente={lavado.patente} />
         <p className="leading-snug">
-          <span className="block font-semibold">{nombreTrabajo(lavado.servicio, lavado.extras)}</span>
+          <span className="block font-medium">{nombreTrabajo(lavado.servicio, lavado.extras)}</span>
           <span className="text-tinta-suave tabular-nums">
             {pesos(lavado.importe)} · entró {hora(lavado.entro)}
             <span className="sr-only">, hace {Math.round((estado.ahora - lavado.entro) / MINUTO)} minutos</span>
           </span>
           {cliente.nota ? (
-            <span className="mt-1 block w-fit rounded bg-gamuza-suave px-2 py-0.5 font-semibold">
-              <span className="sr-only">Nota: </span>⚠ {cliente.nota}
+            <span className="mt-1.5 flex w-fit items-center gap-1.5 rounded-md bg-ambar-suave px-2 py-0.5 text-sm text-ambar">
+              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+              </svg>
+              <span className="sr-only">Nota: </span>{cliente.nota}
             </span>
           ) : null}
         </p>
@@ -63,7 +68,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
       </div>
       {abierto ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <label className="boton boton-principal flex-1 cursor-pointer whitespace-nowrap has-focus-visible:outline-3 has-focus-visible:outline-petroleo-claro">
+          <label className="boton boton-principal flex-1 cursor-pointer whitespace-nowrap has-focus-visible:outline-3 has-focus-visible:outline-ambar">
             <input
               type="file"
               accept="image/*"

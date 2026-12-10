@@ -12,8 +12,8 @@ type Props = {
 };
 
 const opcion = (elegida: boolean) =>
-  `flex cursor-pointer flex-col justify-center rounded-lg px-2.5 py-2 leading-tight ring-inset has-focus-visible:outline-3 has-focus-visible:outline-petroleo-claro ${
-    elegida ? "bg-petroleo text-superficie ring-2 ring-petroleo" : "bg-superficie ring-1 ring-borde-fuerte"
+  `flex cursor-pointer flex-col justify-center rounded-[10px] px-3 py-2 leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-ambar ${
+    elegida ? "bg-hundido ring-2 ring-ambar" : "bg-superficie ring-1 ring-borde hover:bg-hundido"
   }`;
 
 /** Servicio, adicionales y el total que va a pagar, con el descuento ya aplicado. */
@@ -24,7 +24,7 @@ export function ElegirTrabajo({ servicio, extras, descuento, error, onServicio, 
   return (
     <>
       <fieldset aria-describedby="error-servicio">
-        <legend className="mb-1 font-semibold">Servicio</legend>
+        <legend className="mb-1 font-medium">Servicio</legend>
         <div className="grid grid-cols-2 gap-2">
           {SERVICIOS_EN_ORDEN.map((id) => (
             <label key={id} className={`${opcion(servicio === id)} min-h-16 bajita:min-h-14 bajita:py-1.5`}>
@@ -36,8 +36,8 @@ export function ElegirTrabajo({ servicio, extras, descuento, error, onServicio, 
                 onChange={() => onServicio(id)}
                 className="sr-only"
               />
-              <span className="font-semibold">{SERVICIOS[id].nombre}</span>
-              <span className="tabular-nums">{pesos(precioCon(id, [], descuento))}</span>
+              <span className="font-medium">{SERVICIOS[id].nombre}</span>
+              <span className="font-mono text-sm text-tinta-suave tabular-nums">{pesos(precioCon(id, [], descuento))}</span>
             </label>
           ))}
         </div>
@@ -45,25 +45,25 @@ export function ElegirTrabajo({ servicio, extras, descuento, error, onServicio, 
       </fieldset>
 
       <fieldset>
-        <legend className="mb-1 font-semibold">Adicionales</legend>
+        <legend className="mb-1 font-medium">Adicionales</legend>
         <div className="flex flex-wrap gap-2">
           {EXTRAS_EN_ORDEN.map((id) => (
             <label key={id} className={`${opcion(extras.includes(id))} min-h-11 flex-row items-center gap-1.5`}>
               <input type="checkbox" checked={extras.includes(id)} onChange={() => alternar(id)} className="sr-only" />
-              <span className="font-semibold">{EXTRAS[id].nombre}</span>
-              <span className="tabular-nums">+{pesos(EXTRAS[id].precio)}</span>
+              <span className="font-medium">{EXTRAS[id].nombre}</span>
+              <span className="font-mono text-sm text-tinta-suave tabular-nums">+{pesos(EXTRAS[id].precio)}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
       {servicio ? (
-        <p className="flex items-baseline justify-between rounded-md bg-gamuza-suave px-3 py-2 font-medium">
+        <p className="flex items-baseline justify-between rounded-[10px] bg-superficie px-3 py-2 ring-1 ring-borde ring-inset">
           <span>{descuento ? `Total, con ${descuento}% de descuento por la promo` : "Total"}</span>
-          <span className="font-cartel text-xl font-bold tabular-nums">{pesos(precioCon(servicio, extras, descuento))}</span>
+          <span className="font-mono text-lg font-medium tabular-nums">{pesos(precioCon(servicio, extras, descuento))}</span>
         </p>
       ) : descuento ? (
-        <p className="rounded-md bg-gamuza-suave px-3 py-2 font-medium">
+        <p className="rounded-[10px] bg-superficie px-3 py-2 ring-1 ring-borde ring-inset">
           Tiene {descuento}% de descuento por la promo. Ya está aplicado.
         </p>
       ) : null}

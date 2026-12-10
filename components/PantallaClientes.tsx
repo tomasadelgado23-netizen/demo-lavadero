@@ -21,10 +21,10 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
     filtro === "dormidos" ? dormidos : estado.clientes.toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-x-8 gap-y-8 xl:grid-cols-[22rem_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-5xl gap-x-8 gap-y-8 xl:grid-cols-[20rem_minmax(0,1fr)]">
       <PanelPromo estado={estado} hacer={hacer} />
       <section aria-labelledby="clientes">
-        <h2 id="clientes" className="font-cartel text-2xl font-bold">Tus clientes</h2>
+        <h2 id="clientes" className="text-xl font-medium">Tus clientes</h2>
         <p className="mt-1 mb-3 text-tinta-suave">Se arma sola con cada auto que cargás.</p>
         <Opciones
           nombre="filtro"
@@ -52,7 +52,7 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
                     ))}
                   </span>
                   <span className="min-w-0 flex-1 leading-snug">
-                    <span className="block truncate font-semibold">{c.nombre ?? c.telefono}</span>
+                    <span className="block truncate font-medium">{c.nombre ?? c.telefono}</span>
                     <span className="text-tinta-suave">
                       {adentro.has(c.id)
                         ? "Lavando ahora"
@@ -63,7 +63,7 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
                     </span>
                     {c.nota ? <span className="block truncate text-sm font-medium">Nota: {c.nota}</span> : null}
                   </span>
-                  <span className="shrink-0 pr-1 text-sm font-semibold text-petroleo-claro">Ver chat</span>
+                  <span className="shrink-0 pr-1 text-sm font-medium text-tinta-suave">Ver chat</span>
                 </button>
               </li>
             );

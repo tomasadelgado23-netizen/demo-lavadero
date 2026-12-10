@@ -29,7 +29,7 @@ export function Chat({ mensajes, patente, vacio }: { mensajes: Mensaje[]; patent
             return (
               <li key={m.id}>
                 {diaNuevo ? (
-                  <p className="mx-auto mb-2 w-fit rounded-md bg-superficie px-3 py-1 text-sm text-tinta-suave">
+                  <p className="mx-auto mb-2 w-fit rounded-md bg-chat-barra px-3 py-1 text-sm text-tinta-suave">
                     {diaCorto(m.hora)}
                   </p>
                 ) : null}

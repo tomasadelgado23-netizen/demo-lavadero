@@ -11,14 +11,14 @@ export function Compositor({ sugerencias, alEnviar }: { sugerencias: string[]; a
   };
 
   return (
-    <div className="space-y-2 border-t border-borde bg-fondo p-3 bajita:py-2">
+    <div className="space-y-2 p-3 bajita:py-2">
       <div className="-mx-3 flex gap-2 overflow-x-auto px-3 py-0.5 lg:flex-wrap lg:gap-1.5 bajita:flex-nowrap">
         {sugerencias.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => alEnviar(s)}
-            className="min-h-11 shrink-0 rounded-full bg-superficie px-4 lg:min-h-9 lg:px-2 lg:text-[0.8125rem] text-left text-sm font-medium ring-1 ring-borde-fuerte ring-inset hover:bg-hundido"
+            className="min-h-11 shrink-0 rounded-full bg-chat-barra px-4 text-left text-sm text-chat-tinta ring-1 ring-borde ring-inset transition-colors hover:bg-hundido lg:min-h-8 lg:px-3 lg:text-[0.8125rem]"
           >
             {s}
           </button>
@@ -32,9 +32,9 @@ export function Compositor({ sugerencias, alEnviar }: { sugerencias: string[]; a
           placeholder="Escribí un mensaje"
           maxLength={500}
           autoComplete="off"
-          className="campo min-w-0 flex-1"
+          className="campo min-w-0 flex-1 rounded-full! border-0 bg-chat-barra"
         />
-        <button type="submit" className="boton bg-petroleo text-superficie">Enviar</button>
+        <button type="submit" className="boton boton-claro rounded-full!">Enviar</button>
       </form>
     </div>
   );

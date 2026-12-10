@@ -10,9 +10,12 @@ export function Avisos({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
   const abiertos = estado.avisos.filter((a) => !a.resuelto);
   if (abiertos.length === 0) return null;
   return (
-    <section aria-labelledby="avisos" className="rounded-lg bg-gamuza-suave p-4">
-      <h2 id="avisos" className="font-cartel text-2xl font-bold">Para vos</h2>
-      <ul className="mt-2 space-y-5">
+    <section aria-labelledby="avisos" className="rounded-2xl bg-superficie p-5 ring-1 ring-borde ring-inset bajita:p-4">
+      <h2 id="avisos" className="flex items-center gap-2 text-xl font-medium">
+        <span aria-hidden className="size-2 rounded-full bg-ambar" />
+        Para vos
+      </h2>
+      <ul className="mt-3 divide-y divide-borde">
         {abiertos.map((a) => (
           <FilaAviso key={a.id} aviso={a} estado={estado} hacer={hacer} />
         ))}
@@ -38,12 +41,12 @@ function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hac
   };
 
   return (
-    <li className="llega">
+    <li className="llega py-4 first:pt-0 last:pb-0">
       <div className="flex items-center gap-4">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
         <Chapa patente={patente} />
         <p className="min-w-0 leading-snug wrap-anywhere whitespace-pre-line">
-          <span className="block font-semibold">{TITULOS[aviso.tipo]}</span>
+          <span className="block font-medium">{TITULOS[aviso.tipo]}</span>
           {aviso.tipo === "persona" ? `«${aviso.texto}»` : aviso.texto}
         </p>
         </div>

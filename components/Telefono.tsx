@@ -41,12 +41,17 @@ export function Telefono(props: {
     });
 
   return (
-    <div className="flex min-h-0 w-full flex-col bg-chat lg:border-l lg:border-borde">
-      <div className="sobre-oscuro space-y-2 bg-petroleo-claro px-4 py-2 text-superficie lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-3 lg:space-y-0 lg:py-1">
+    // En escritorio se dibuja un celular; en el celular de verdad, el chat ocupa la pantalla.
+    <div className="flex min-h-0 w-full lg:my-6 lg:mr-5 lg:rounded-[44px] lg:bg-linear-to-b lg:from-[#3a3a3e] lg:to-[#222225] lg:p-2.5 lg:shadow-[0_24px_48px_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.14)] bajita:my-3 bajita:mr-3">
+    <div className="flex min-h-0 w-full flex-col bg-chat text-chat-tinta lg:overflow-hidden lg:rounded-[34px]">
+      <div aria-hidden className="hidden h-7 justify-center bg-chat-barra pt-2.5 lg:flex bajita:hidden">
+        <span className="h-6 w-22 rounded-full bg-black" />
+      </div>
+      <div className="space-y-2 bg-chat-barra px-4 py-2 lg:flex lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-3 lg:space-y-0 lg:py-1.5">
         <Opciones nombre="persona" rotulo="De quién es el teléfono" opciones={PERSONAS} valor={persona} alCambiar={setPersona} oscuro />
         <div className="min-w-0 leading-tight">
-          <h2 className="font-semibold">{NEGOCIO}</h2>
-          <p className="text-sm text-sobre-petroleo">
+          <h2 className="font-medium">{NEGOCIO}</h2>
+          <p className="text-sm text-tinta-suave">
             WhatsApp simulado{!esDueno && cliente ? `, ${cliente.nombre ?? cliente.autos.join(" y ")}` : ""}
           </p>
         </div>
@@ -70,7 +75,7 @@ export function Telefono(props: {
           href={enlace}
           target="_blank"
           rel="noopener noreferrer"
-          className="mx-3 mb-2 flex min-h-11 lg:mb-0 lg:min-h-9 items-center justify-center text-center font-semibold text-petroleo underline underline-offset-4"
+          className="mx-3 mb-2 flex min-h-11 lg:mb-0 lg:min-h-9 items-center justify-center text-center font-medium text-tinta underline decoration-tinta-tenue underline-offset-4"
         >
           Mandarlo de verdad desde mi WhatsApp
         </a>
@@ -78,6 +83,7 @@ export function Telefono(props: {
       {esDueno || cliente ? (
         <Compositor key={`compositor-${persona}`} sugerencias={SUGERENCIAS[persona]} alEnviar={enviar} />
       ) : null}
+    </div>
     </div>
   );
 }

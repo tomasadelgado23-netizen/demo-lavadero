@@ -38,11 +38,11 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
 
   return (
     <section aria-labelledby="gastos" className="space-y-4">
-      <h2 id="gastos" className="font-cartel text-2xl font-bold">Gastos de hoy</h2>
+      <h2 id="gastos" className="text-xl font-medium">Gastos de hoy</h2>
       <form onSubmit={enviar} noValidate className="space-y-3">
         <Opciones nombre="local-gasto" rotulo="Local del gasto" opciones={OPCIONES} valor={local} alCambiar={setLocal} />
         <div>
-          <label htmlFor="campo-concepto" className="mb-1 block font-semibold">En qué</label>
+          <label htmlFor="campo-concepto" className="mb-1 block font-medium">En qué</label>
           <input
             id="campo-concepto"
             value={concepto}
@@ -57,7 +57,7 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
           <Error id="error-concepto" texto={errores.concepto} />
         </div>
         <div>
-          <label htmlFor="campo-monto" className="mb-1 block font-semibold">Cuánto</label>
+          <label htmlFor="campo-monto" className="mb-1 block font-medium">Cuánto</label>
           <input
             id="campo-monto"
             inputMode="numeric"
@@ -68,11 +68,11 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
             autoComplete="off"
             aria-invalid={Boolean(errores.monto)}
             aria-describedby="error-monto"
-            className="campo tabular-nums"
+            className="campo font-mono tabular-nums"
           />
           <Error id="error-monto" texto={errores.monto} />
         </div>
-        <button type="submit" className="boton boton-principal w-full text-lg">Cargar gasto</button>
+        <button type="submit" className="boton boton-claro w-full text-lg">Cargar gasto</button>
       </form>
       {gastos.length > 0 ? (
         <ul className="divide-y divide-borde border-y border-borde">
@@ -80,7 +80,7 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
             <li key={g.id} className="flex items-baseline gap-3 py-2.5">
               <span className="min-w-0 flex-1 truncate">{g.concepto}</span>
               <span className="text-tinta-suave tabular-nums">{nombreLocal(g.local)} · {hora(g.hora)}</span>
-              <span className="font-semibold tabular-nums">{pesos(g.monto)}</span>
+              <span className="font-medium font-mono tabular-nums">{pesos(g.monto)}</span>
             </li>
           ))}
         </ul>

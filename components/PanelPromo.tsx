@@ -18,13 +18,13 @@ export function PanelPromo({ estado, hacer }: { estado: Estado; hacer: Hacer }) 
 
   return (
     <section aria-labelledby="promo" className="space-y-4 bajita:space-y-3">
-      <h2 id="promo" className="font-cartel text-3xl leading-tight bajita:text-2xl font-bold text-balance">
+      <h2 id="promo" className="text-3xl leading-tight bajita:text-2xl font-normal text-balance">
         {dormidos === 1 ? "1 cliente no viene" : `${dormidos} clientes no vienen`} hace más de {DIAS_DORMIDO} días
       </h2>
       {lista.length > 0 ? (
         <>
           <div>
-            <p className="mb-1 font-semibold">Descuento para que vuelvan</p>
+            <p className="mb-1 font-medium">Descuento para que vuelvan</p>
             <Opciones nombre="descuento" rotulo="Descuento" opciones={DESCUENTOS} valor={descuento} alCambiar={setDescuento} />
           </div>
           <div className="rounded-lg bg-chat p-3">
