@@ -2,17 +2,19 @@ import { useState } from "react";
 import { cargarAuto, type ErroresAuto } from "@/lib/acciones";
 import { clientesConTelefono, ultimoLavado } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
-import { subirAlPrincipio } from "@/lib/navegador";
 import { nombreLocal } from "@/lib/negocio";
 import { analizarPatente, normalizarPatente } from "@/lib/patente";
 import type { Estado, ExtraId, LocalId, ServicioId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
-import { ElegirTrabajo } from "./ElegirTrabajo";
+import { ElegirTrabajo, TotalTrabajo } from "./ElegirTrabajo";
+import { Renglon } from "./Renglon";
 
 const Error = ({ id, texto }: { id: string; texto?: string }) =>
   texto ? <p id={id} className="mt-1.5 font-medium text-error">{texto}</p> : null;
 
-export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer: Hacer; local: LocalId }) {
+/** `alCargar` corre después de cargar: la demo pasa a «Lavando», donde aparece el auto. */
+export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; alCargar: () => void }) {
+  const { estado, hacer, local, alCargar } = props;
   const [patente, setPatente] = useState("");
   const [telefono, setTelefono] = useState("");
   const [servicio, setServicio] = useState<ServicioId | null>(null);
@@ -59,53 +61,47 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
     setExtras([]);
     setNota("");
     setErrores({});
-    subirAlPrincipio();
+    alCargar();
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="space-y-4 lg:space-y-3">
-      {/* Patente y WhatsApp lado a lado: en la notebook el formulario entra sin bajar. */}
-      <div>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="campo-patente" className="mb-1 block font-medium">Patente</label>
-            <input
-              id="campo-patente"
-              value={patente}
-              onChange={(e) => escribirPatente(e.target.value)}
-              placeholder="AA 000 AA"
-              maxLength={12}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              aria-invalid={Boolean(errores.patente)}
-              aria-describedby="ayuda-patente error-patente"
-              className="campo font-cartel text-2xl! font-bold tracking-wide placeholder:text-lg placeholder:font-normal placeholder:tracking-normal"
-            />
-          </div>
-          <div>
-            <label htmlFor="campo-telefono" className="mb-1 block font-medium">WhatsApp</label>
-            <input
-              id="campo-telefono"
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
-              value={telefono}
-              onChange={(e) => setTelefono(e.target.value)}
-              placeholder="351 555 1234"
-              maxLength={24}
-              aria-invalid={Boolean(errores.telefono)}
-              aria-describedby="ayuda-telefono error-telefono"
-              className="campo font-mono text-base! tabular-nums"
-            />
-          </div>
-        </div>
+    <form onSubmit={enviar} noValidate className="border-t-2 border-tinta">
+      <Renglon rotulo="Patente" para="campo-patente">
+        <input
+          id="campo-patente"
+          value={patente}
+          onChange={(e) => escribirPatente(e.target.value)}
+          placeholder="AA 000 AA"
+          maxLength={12}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-invalid={Boolean(errores.patente)}
+          aria-describedby="ayuda-patente error-patente"
+          className="campo font-cartel text-2xl! font-bold tracking-wide placeholder:text-lg placeholder:font-normal placeholder:tracking-normal md:max-w-xs"
+        />
         <p id="ayuda-patente" className="mt-1.5 text-tinta-suave empty:hidden">
           {conocido && ultimo?.listo
             ? `${conocido.nombre ?? "Ya es cliente"}. Último lavado ${haceCuanto(ultimo.listo, estado.ahora)}, en ${nombreLocal(ultimo.local)}.`
             : rara ? "No parece una patente argentina. Revisala; si está bien, seguí." : null}
         </p>
         <Error id="error-patente" texto={errores.patente} />
+      </Renglon>
+
+      <Renglon rotulo="WhatsApp" para="campo-telefono">
+        <input
+          id="campo-telefono"
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          value={telefono}
+          onChange={(e) => setTelefono(e.target.value)}
+          placeholder="351 555 1234"
+          maxLength={24}
+          aria-invalid={Boolean(errores.telefono)}
+          aria-describedby="ayuda-telefono error-telefono"
+          className="campo font-mono text-base! tabular-nums md:max-w-xs"
+        />
         <div id="ayuda-telefono" aria-live="polite">
           {porTelefono.map((c) => (
             <div key={c.id} className="mt-1.5 text-tinta-suave">
@@ -122,7 +118,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
           ))}
         </div>
         <Error id="error-telefono" texto={errores.telefono} />
-      </div>
+      </Renglon>
 
       <ElegirTrabajo
         servicio={servicio}
@@ -133,10 +129,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
         onExtras={setExtras}
       />
 
-      <div>
-        <label htmlFor="campo-nota" className="mb-1 block font-medium">
-          Nota <span className="font-normal text-tinta-suave">(queda guardada)</span>
-        </label>
+      <Renglon rotulo="Nota" detalle="Queda guardada" para="campo-nota">
         <input
           id="campo-nota"
           value={nota}
@@ -146,9 +139,13 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
           autoComplete="off"
           className="campo"
         />
-      </div>
+      </Renglon>
 
-      <button type="submit" className="boton boton-claro w-full text-lg">Cargar en {nombreLocal(local)}</button>
+      {/* En la computadora, el botón arranca donde arrancan los campos. */}
+      <div className="flex flex-col-reverse gap-3 pt-5 sm:flex-row sm:items-center sm:gap-6 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
+        <button type="submit" className="boton boton-claro text-lg sm:px-10">Cargar en {nombreLocal(local)}</button>
+        <TotalTrabajo servicio={servicio} extras={extras} descuento={conocido?.descuento ?? null} />
+      </div>
     </form>
   );
 }

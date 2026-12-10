@@ -1,6 +1,7 @@
 import { pesos } from "@/lib/formato";
 import { EXTRAS, EXTRAS_EN_ORDEN, SERVICIOS, SERVICIOS_EN_ORDEN, precioCon } from "@/lib/negocio";
 import type { ExtraId, ServicioId } from "@/lib/tipos";
+import { Renglon } from "./Renglon";
 
 type Props = {
   servicio: ServicioId | null;
@@ -12,22 +13,21 @@ type Props = {
 };
 
 const opcion = (elegida: boolean) =>
-  `flex cursor-pointer flex-col justify-center rounded-[10px] px-3 py-2 leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-ambar ${
+  `flex min-h-14 cursor-pointer flex-col justify-center rounded-[10px] px-3 py-2 leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-ambar bajita:min-h-12 bajita:py-1.5 ${
     elegida ? "bg-hundido ring-2 ring-ambar" : "bg-superficie ring-1 ring-borde hover:bg-hundido"
   }`;
 
-/** Servicio, adicionales y el total que va a pagar, con el descuento ya aplicado. */
+/** Servicio y adicionales, cada uno en su renglón, con el precio ya descontado. */
 export function ElegirTrabajo({ servicio, extras, descuento, error, onServicio, onExtras }: Props) {
   const alternar = (id: ExtraId) =>
     onExtras(extras.includes(id) ? extras.filter((x) => x !== id) : EXTRAS_EN_ORDEN.filter((x) => x === id || extras.includes(x)));
 
   return (
     <>
-      <fieldset aria-describedby="error-servicio">
-        <legend className="mb-1 font-medium">Servicio</legend>
-        <div className="grid grid-cols-2 gap-2">
+      <Renglon rotulo="Servicio" describe="error-servicio">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {SERVICIOS_EN_ORDEN.map((id) => (
-            <label key={id} className={`${opcion(servicio === id)} min-h-14 lg:min-h-12 lg:py-1.5`}>
+            <label key={id} className={opcion(servicio === id)}>
               <input
                 id={`servicio-${id}`}
                 type="radio"
@@ -42,31 +42,32 @@ export function ElegirTrabajo({ servicio, extras, descuento, error, onServicio, 
           ))}
         </div>
         {error ? <p id="error-servicio" className="mt-1.5 font-medium text-error">{error}</p> : null}
-      </fieldset>
+      </Renglon>
 
-      <fieldset>
-        <legend className="mb-1 font-medium">Adicionales</legend>
-        <div className="grid grid-cols-3 gap-2">
+      <Renglon rotulo="Adicionales" detalle="Opcional">
+        <div className="grid grid-cols-3 gap-2 md:grid-cols-4">
           {EXTRAS_EN_ORDEN.map((id) => (
-            <label key={id} className={`${opcion(extras.includes(id))} min-h-12 py-1.5 text-sm`}>
-              <input type="checkbox" checked={extras.includes(id)} onChange={() => alternar(id)} className="sr-only" />
-              <span className="font-medium">{EXTRAS[id].nombre}</span>
+            <label key={id} className={opcion(extras.includes(id))}>
+              <input type="checkbox" name="adicionales" checked={extras.includes(id)} onChange={() => alternar(id)} className="sr-only" />
+              <span className="font-medium max-md:text-sm">{EXTRAS[id].nombre}</span>
               <span className="font-mono text-sm text-tinta-suave tabular-nums">+{pesos(EXTRAS[id].precio)}</span>
             </label>
           ))}
         </div>
-      </fieldset>
-
-      {servicio ? (
-        <p className="flex items-baseline justify-between rounded-[10px] bg-superficie px-3 py-1.5 ring-1 ring-borde ring-inset">
-          <span>{descuento ? `Total, con ${descuento}% de descuento por la promo` : "Total"}</span>
-          <span className="font-mono text-lg font-medium tabular-nums">{pesos(precioCon(servicio, extras, descuento))}</span>
-        </p>
-      ) : descuento ? (
-        <p className="rounded-[10px] bg-superficie px-3 py-1.5 ring-1 ring-borde ring-inset">
-          Tiene {descuento}% de descuento por la promo. Ya está aplicado.
-        </p>
-      ) : null}
+      </Renglon>
     </>
   );
+}
+
+/** Lo que va a pagar, con el descuento de la promo ya aplicado. */
+export function TotalTrabajo({ servicio, extras, descuento }: Pick<Props, "servicio" | "extras" | "descuento">) {
+  if (servicio) {
+    return (
+      <p className="flex items-baseline gap-3">
+        <span className="text-tinta-suave">{descuento ? `Total, con ${descuento}% de descuento por la promo` : "Total"}</span>
+        <span className="font-mono text-xl font-medium tabular-nums">{pesos(precioCon(servicio, extras, descuento))}</span>
+      </p>
+    );
+  }
+  return descuento ? <p className="text-tinta-suave">Tiene {descuento}% de descuento por la promo. Ya está aplicado.</p> : null;
 }

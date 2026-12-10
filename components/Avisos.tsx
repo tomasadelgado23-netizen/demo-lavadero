@@ -6,20 +6,23 @@ import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
 /** Notificaciones al equipo: reservas, mensajes que el bot no entendió y ceras vencidas. */
-export function Avisos({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
+export function PantallaAvisos({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
   const abiertos = estado.avisos.filter((a) => !a.resuelto);
-  if (abiertos.length === 0) return null;
   return (
-    <section aria-labelledby="avisos" className="rounded-2xl bg-superficie p-5 ring-1 ring-borde ring-inset bajita:p-4">
-      <h2 id="avisos" className="flex items-center gap-2 text-xl font-medium">
-        <span aria-hidden className="size-2 rounded-full bg-ambar" />
-        Para vos
+    <section aria-labelledby="avisos" className="mx-auto max-w-4xl">
+      <h2 id="avisos" className="text-xl font-medium">
+        Notificaciones <span className="text-tinta-suave">({abiertos.length})</span>
       </h2>
-      <ul className="mt-3 divide-y divide-borde">
-        {abiertos.map((a) => (
-          <FilaAviso key={a.id} aviso={a} estado={estado} hacer={hacer} />
-        ))}
-      </ul>
+      <p className="mt-1 text-tinta-suave">Lo que el WhatsApp no puede resolver solo: reservas, preguntas y a quién ofrecerle un premium.</p>
+      {abiertos.length === 0 ? (
+        <p className="mt-6 border-t-2 border-tinta pt-4 text-tinta-suave">No hay nada pendiente. Cuando un cliente reserve o pregunte algo, aparece acá.</p>
+      ) : (
+        <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
+          {abiertos.map((a) => (
+            <FilaAviso key={a.id} aviso={a} estado={estado} hacer={hacer} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -41,23 +44,21 @@ function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hac
   };
 
   return (
-    <li className="llega py-4 first:pt-0 last:pb-0">
-      <div className="flex items-center gap-4">
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
+    // En la computadora, el aviso a la izquierda y lo que se puede hacer, a la derecha.
+    <li className="llega grid grid-cols-[minmax(0,1fr)] items-center gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6 bajita:py-3">
+      <div className="flex min-w-0 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
         <Chapa patente={patente} />
         <p className="min-w-0 leading-snug wrap-anywhere whitespace-pre-line">
           <span className="block font-medium">{TITULOS[aviso.tipo]}</span>
           {aviso.tipo === "persona" ? `«${aviso.texto}»` : aviso.texto}
         </p>
-        </div>
-        {aviso.tipo === "reserva" ? (
-          <button type="button" onClick={() => hacer((e) => resolverAviso(e, aviso.id))} className="boton boton-secundario">
-            Visto
-          </button>
-        ) : null}
       </div>
-      {aviso.tipo === "premium" ? (
-        <div className="mt-3 flex gap-2">
+      {aviso.tipo === "reserva" ? (
+        <button type="button" onClick={() => hacer((e) => resolverAviso(e, aviso.id))} className="boton boton-secundario lg:justify-self-end">
+          Visto
+        </button>
+      ) : aviso.tipo === "premium" ? (
+        <div className="flex gap-2">
           <button
             type="button"
             onClick={() => hacer((e) => ofrecerPremium(e, aviso.id), { texto: "Oferta enviada por WhatsApp.", persona: "cliente" })}
@@ -69,11 +70,11 @@ function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hac
             Ahora no
           </button>
         </div>
-      ) : null}
-      {aviso.tipo === "persona" ? (
-        <form onSubmit={responder} className="mt-3 flex gap-2">
+      ) : (
+        <form onSubmit={responder} className="flex gap-2">
           <input
             aria-label={`Respuesta para ${patente}`}
+            name="respuesta"
             value={respuesta}
             onChange={(e) => setRespuesta(e.target.value)}
             placeholder="Escribí tu respuesta"
@@ -83,7 +84,7 @@ function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hac
           />
           <button type="submit" className="boton boton-secundario">Responder</button>
         </form>
-      ) : null}
+      )}
     </li>
   );
 }

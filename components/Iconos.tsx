@@ -40,3 +40,18 @@ export const IconoCaja = () => (
     <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
   </Base>
 );
+
+export const IconoCargar = () => (
+  <Base>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 8v8" />
+    <path d="M8 12h8" />
+  </Base>
+);
+
+export const IconoAvisos = () => (
+  <Base>
+    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    <path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33" />
+  </Base>
+);

@@ -39,10 +39,3 @@ export function sonar() {
     // Sin sonido la demo funciona igual.
   }
 }
-
-/** En el celular la lista de autos está arriba del formulario: se sube para ver el que se cargó. */
-export function subirAlPrincipio() {
-  if (window.matchMedia("(min-width: 80rem)").matches) return;
-  const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.querySelector("main")?.scrollTo({ top: 0, behavior: quieto ? "auto" : "smooth" });
-}

@@ -1,12 +1,17 @@
-import { resumenDelDia } from "@/lib/consultas";
+import { enElLavadero, resumenDelDia } from "@/lib/consultas";
 import { LOCALES, NEGOCIO, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
-import { IconoAuto, IconoCaja, IconoClientes } from "./Iconos";
+import { IconoAuto, IconoAvisos, IconoCaja, IconoCargar, IconoClientes } from "./Iconos";
 
-export type Seccion = "autos" | "clientes" | "caja";
+export type Seccion = "cargar" | "lavando" | "avisos" | "clientes" | "caja";
+
+/** Las secciones que trabajan sobre un local: la barra marca cuál. */
+export const DE_UN_LOCAL: readonly Seccion[] = ["cargar", "lavando"];
 
 const SECCIONES: { id: Seccion; texto: string; Icono: () => React.ReactNode }[] = [
-  { id: "autos", texto: "Autos", Icono: IconoAuto },
+  { id: "cargar", texto: "Cargar auto", Icono: IconoCargar },
+  { id: "lavando", texto: "Lavando", Icono: IconoAuto },
+  { id: "avisos", texto: "Notificaciones", Icono: IconoAvisos },
   { id: "clientes", texto: "Clientes", Icono: IconoClientes },
   { id: "caja", texto: "Caja", Icono: IconoCaja },
 ];
@@ -30,6 +35,8 @@ export function Lateral(props: {
   const { estado, seccion, irA, local, verLocal } = props;
   const resumen = resumenDelDia(estado);
   const avisos = estado.avisos.filter((a) => !a.resuelto).length;
+  const adentro = enElLavadero(estado, local).length;
+  const conLocal = DE_UN_LOCAL.includes(seccion);
 
   return (
     <nav aria-label="Secciones" className="hidden min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-borde bg-lateral px-3 py-6 lg:flex 2xl:px-4 bajita:py-4">
@@ -49,10 +56,16 @@ export function Lateral(props: {
         >
           <Icono />
           {texto}
-          {id === "autos" && avisos > 0 ? (
+          {id === "avisos" && avisos > 0 ? (
             <span className="ml-auto font-mono text-xs text-ambar tabular-nums">
               {avisos}
-              <span className="sr-only"> avisos</span>
+              <span className="sr-only"> pendientes</span>
+            </span>
+          ) : null}
+          {id === "lavando" && adentro > 0 ? (
+            <span className="ml-auto font-mono text-xs text-tinta-tenue tabular-nums">
+              {adentro}
+              <span className="sr-only"> en {nombreLocal(local)}</span>
             </span>
           ) : null}
         </button>
@@ -63,9 +76,9 @@ export function Lateral(props: {
         <button
           key={l}
           type="button"
-          aria-current={seccion === "autos" && local === l ? "true" : undefined}
+          aria-current={conLocal && local === l ? "true" : undefined}
           onClick={() => verLocal(l)}
-          className={`${FILA} ${seccion === "autos" && local === l ? ACTIVA : QUIETA}`}
+          className={`${FILA} ${conLocal && local === l ? ACTIVA : QUIETA}`}
         >
           <span aria-hidden className="mx-[5px] size-2 rounded-full" style={{ background: COLOR_LOCAL[l] }} />
           {nombreLocal(l)}
