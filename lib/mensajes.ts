@@ -61,8 +61,26 @@ const porLocal = (r: Resumen, ahora: number) =>
     .map((l) => `*${nombreLocal(l.local)}*\n${pesos(l.total)} · ${autos(l.autos)}\n${comparar(l.total, l.totalAntes, ahora)}`)
     .join("\n\n");
 
+type Caja = Omit<CierreLocal, "local" | "arqueo">;
+
+/** "Contado: $139.000, faltan $500", o que todavía no contó. */
+function arqueo(l: CierreLocal): string[] {
+  const a = l.arqueo;
+  if (!a) return [`${nombreLocal(l.local)} todavía no contó la caja`];
+  const cuanto = Math.abs(a.diferencia);
+  const resultado = a.diferencia === 0 ? "coincide" : `${a.diferencia < 0 ? "faltan" : "sobran"} ${pesos(cuanto)}`;
+  return [
+    `Contado: ${pesos(a.contado)}, ${resultado}`,
+    ...(a.nota ? [`Nota: ${a.nota}`] : []),
+    ...(a.cambioDespues ? ["Hubo movimientos en efectivo después de contar"] : []),
+  ];
+}
+
+/** La caja de un local, con el arqueo al final. */
+const cajaDe = (l: CierreLocal) => `*${nombreLocal(l.local)}*\n${cuentas(l)}\n${arqueo(l).join("\n")}`;
+
 /** "Gastos: $40.000 (Insumos $28.000, Personal $12.000)", y lo que no salió de la caja. */
-function gastos(c: Omit<CierreLocal, "local">): string[] {
+function gastos(c: Caja): string[] {
   if (c.gastos === 0) return ["Gastos: $0"];
   const partes = CATEGORIAS_EN_ORDEN.filter((k) => c.porCategoria[k] > 0).map(
     (k) => `${CATEGORIAS[k].nombre} ${pesos(c.porCategoria[k])}`,
@@ -75,7 +93,7 @@ function gastos(c: Omit<CierreLocal, "local">): string[] {
 }
 
 /** Efectivo y cada cuenta que tuvo movimiento, gastos y lo que queda en la caja. */
-function cuentas(c: Omit<CierreLocal, "local">): string {
+function cuentas(c: Caja): string {
   const medios = MEDIOS_EN_ORDEN.filter((m) => m === "efectivo" || c.porMedio[m] > 0).map(
     (m) => `${MEDIOS[m].nombre}: ${pesos(c.porMedio[m])}`,
   );
@@ -89,13 +107,13 @@ function cuentas(c: Omit<CierreLocal, "local">): string {
 
 export const caja = (c: Cierre, ahora: number) =>
   `La caja de hoy, hasta las ${hora(ahora)}:\n\n` +
-  c.locales.map((l) => `*${nombreLocal(l.local)}*\n${cuentas(l)}`).join("\n\n") +
+  c.locales.map(cajaDe).join("\n\n") +
   `\n\n*Los dos juntos*\nCobrado: ${pesos(c.cobrado)}\nEfectivo en caja: ${pesos(c.enCaja)}`;
 
 export const reporte = (r: Resumen, ahora: number, dormidos: number, c: Cierre) =>
   `Así cerró el ${diaCorto(ahora)}:\n\n${porLocal(r, ahora)}\n\n` +
   `*Los dos juntos*\n${pesos(r.total)} · ${autos(r.autos)}\n${comparar(r.total, r.totalAntes, ahora)}\n\n` +
-  `*Caja*\n${cuentas(c)}` +
+  `*Caja*\n\n${c.locales.map(cajaDe).join("\n\n")}` +
   (dormidos > 0 ? `\n\n${dormidos} clientes no vienen hace más de 30 días.` : "");
 
 export const facturacionHoy = (r: Resumen, ahora: number) =>

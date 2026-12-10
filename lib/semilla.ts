@@ -149,6 +149,7 @@ export function crearSemilla(hoy: number): Estado {
     clientes,
     lavados: [...viejos, ...crearJornada(hoy, clientes)],
     gastos: gastosDe(hoy),
+    arqueos: [],
     chats: {},
     chatDueno: [],
     avisos: [],

@@ -2,13 +2,14 @@ import { cierreDelDia, type CierreLocal } from "@/lib/consultas";
 import { pesos } from "@/lib/formato";
 import { MEDIOS, MEDIOS_EN_ORDEN, nombreLocal } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
+import { Arqueo } from "./Arqueo";
 import { CierreDelDia, CobradoPorMedio } from "./CierreDelDia";
 import type { Hacer } from "./Demo";
 import { GraficoHoras } from "./GraficoHoras";
 import { FormularioGasto } from "./FormularioGasto";
 import { PorCobrar } from "./PorCobrar";
 
-type Columna = Omit<CierreLocal, "local">;
+type Columna = Omit<CierreLocal, "local" | "arqueo">;
 type Fila = { texto: string; valor: (c: Columna) => number; fuerte?: boolean; resta?: boolean };
 
 const FILAS: Fila[] = [
@@ -66,6 +67,7 @@ export function PantallaCaja({ estado, hacer }: { estado: Estado; hacer: Hacer }
               </tbody>
             </table>
           </section>
+          <Arqueo estado={estado} hacer={hacer} />
         </div>
         <FormularioGasto estado={estado} hacer={hacer} />
       </div>

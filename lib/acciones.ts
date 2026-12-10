@@ -113,6 +113,20 @@ export function cargarGasto(e: Estado, datos: DatosGasto): ResultadoGasto {
   return { ok: true, estado: { ...e, secuencia: e.secuencia + 1, gastos: [...e.gastos, gasto] } };
 }
 
+export type DatosArqueo = { local: LocalId; contado: string; nota: string };
+export type ResultadoArqueo = { ok: true; estado: Estado } | { ok: false; errores: { contado?: string } };
+
+/** El encargado cuenta el efectivo de su local, sin el fondo. Volver a contar pisa el de hoy. */
+export function arquear(e: Estado, datos: DatosArqueo): ResultadoArqueo {
+  const digitos = datos.contado.replace(/\D/g, "");
+  if (digitos === "") return { ok: false, errores: { contado: "Poné cuánto efectivo contaste, por ejemplo 139500." } };
+  const nota = datos.nota.trim();
+  const arqueo = { local: datos.local, contado: Number(digitos), nota: nota === "" ? null : nota, hora: e.ahora };
+  const otros = e.arqueos.filter((a) => a.local !== datos.local || inicioDelDia(a.hora) !== inicioDelDia(e.ahora));
+  // El reloj avanza: lo que se cobre o gaste después queda después del arqueo.
+  return { ok: true, estado: { ...pasarUnMinuto(e), arqueos: [...otros, arqueo] } };
+}
+
 /** Los autos que quedaron adentro se terminan (y se avisan) al cerrar. */
 const terminarTodos = (e: Estado): Estado =>
   e.lavados.filter((l) => l.listo === null).reduce((x, l) => terminar(x, l.id), e);

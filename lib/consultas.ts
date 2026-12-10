@@ -98,8 +98,19 @@ export type CierreLocal = {
   enCaja: number;
   /** Terminados hoy que todavía no se pagaron. */
   porCobrar: number;
+  arqueo: ArqueoDelDia | null;
 };
-export type Cierre = Omit<CierreLocal, "local"> & { locales: CierreLocal[] };
+/** El arqueo de hoy, con el esperado del momento. */
+export type ArqueoDelDia = {
+  contado: number;
+  nota: string | null;
+  hora: number;
+  /** Contado menos efectivo en caja: negativo si falta. */
+  diferencia: number;
+  /** Se cobró o se gastó en efectivo después de contar: hay que volver a contar. */
+  cambioDespues: boolean;
+};
+export type Cierre = Omit<CierreLocal, "local" | "arqueo"> & { locales: CierreLocal[] };
 
 /** La caja de hoy, calculada solo desde los cobros y los gastos cargados. */
 export function cierreDelDia(e: Estado): Cierre {
@@ -118,6 +129,19 @@ export function cierreDelDia(e: Estado): Cierre {
     const porCategoria = Object.fromEntries(
       CATEGORIAS_EN_ORDEN.map((c) => [c, gastar(gastosLocal.filter((g) => g.categoria === c))]),
     ) as Record<CategoriaId, number>;
+    const enCaja = porMedio.efectivo - gastosEfectivo;
+    const contado = e.arqueos.find((a) => a.local === local && hoy(a.hora));
+    const arqueo = contado
+      ? {
+          contado: contado.contado,
+          nota: contado.nota,
+          hora: contado.hora,
+          diferencia: contado.contado - enCaja,
+          cambioDespues:
+            cobrados.some((l) => l.cobro?.medio === "efectivo" && l.cobro.hora > contado.hora) ||
+            gastosLocal.some((g) => g.medio === "efectivo" && g.hora > contado.hora),
+        }
+      : null;
     return {
       local,
       porMedio,
@@ -125,8 +149,9 @@ export function cierreDelDia(e: Estado): Cierre {
       gastos: gastar(gastosLocal),
       gastosEfectivo,
       porCategoria,
-      enCaja: porMedio.efectivo - gastosEfectivo,
+      enCaja,
       porCobrar: sumar(sinCobrar(e).filter((l) => l.local === local)),
+      arqueo,
     };
   });
 

@@ -21,7 +21,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 7 | En **Autos**, mirá **Para vos**: a tres clientes se les venció la cera del premium. Tocá **Ofrecérselo**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |
 | 8 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Autos**. | "Si no sabe, no inventa: le avisa a tu gente." |
 | 9 | En **Clientes**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
-| 10 | Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema." |
+| 10 | En **Caja**, en **Contar la caja** del Local 1, poné $500 menos que lo esperado y la nota "faltó cambio". Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema. Si falta plata, te enterás esa misma noche y sabés en qué local." |
 
 ## Para no meter la pata
 

@@ -91,5 +91,6 @@ con precios inventados del mismo orden.)*
 10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo cobrado menos los gastos en efectivo) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados. Cada gasto lleva con qué se pagó y de qué tipo es (insumos, personal, servicios u otro): un gasto pagado desde una cuenta no cambia el efectivo en caja, y el dueño ve los gastos por tipo.
 11. Un auto nuevo con un teléfono conocido se suma a la ficha de esa persona; la promo le llega una vez aunque tenga dos autos.
 12. A los 60 días de un premium sin otro, el equipo recibe un aviso con un botón para ofrecérselo por WhatsApp. No a quien pidió la baja.
+13. El encargado carga el efectivo que contó en cada local, sin el fondo para dar cambio. La pantalla muestra lo esperado (el efectivo en caja), lo contado y la diferencia: verde si coincide, y si falta o sobra dice cuánto. Volver a contar pisa el anterior. Solo se guarda lo contado, la nota y la hora. La respuesta de caja y el reporte de las 21 traen lo contado y la diferencia de cada local, o avisan que el local todavía no contó la caja. No bloquea la carga.
 
 En la demo, "WhatsApp" en estos criterios es el simulado.

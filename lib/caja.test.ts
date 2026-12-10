@@ -128,7 +128,7 @@ describe("gastos por medio y categoría (S13)", () => {
     const texto = recibirDeDueno(e, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
     const reporte = cerrarDia(e).chatDueno[0].texto;
     expect(texto).toContain(`Insumos ${pesos(cierre.locales[0].porCategoria.insumos)}`);
-    expect(reporte).toContain(`Insumos ${pesos(cierreDelDia(cerrarDia(e)).porCategoria.insumos)}`);
+    for (const c of cierreDelDia(cerrarDia(e)).locales) expect(reporte).toContain(`Insumos ${pesos(c.porCategoria.insumos)}`);
   });
 });
 
@@ -151,9 +151,8 @@ describe("el dueño y la caja (S8)", () => {
     }
   });
 
-  it("el reporte de las 21 trae la caja de los dos juntos", () => {
+  it("el reporte de las 21 trae la caja de cada local", () => {
     const e = cerrarDia(nuevo());
-    const cierre = cierreDelDia(e);
-    expect(e.chatDueno[0].texto).toContain(`Efectivo en caja: ${pesos(cierre.enCaja)}`);
+    for (const c of cierreDelDia(e).locales) expect(e.chatDueno[0].texto).toContain(`Efectivo en caja: ${pesos(c.enCaja)}`);
   });
 });

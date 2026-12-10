@@ -54,6 +54,15 @@ export type Gasto = {
   hora: number;
 };
 
+/** Lo que el encargado contó en la caja. El esperado y la diferencia se calculan. */
+export type Arqueo = {
+  local: LocalId;
+  /** Pesos enteros, sin el fondo para dar cambio. */
+  contado: number;
+  nota: string | null;
+  hora: number;
+};
+
 export type Mensaje = {
   id: string;
   de: "cliente" | "dueno" | "bot" | "encargado";
@@ -88,6 +97,8 @@ export type Estado = {
   clientes: Cliente[];
   lavados: Lavado[];
   gastos: Gasto[];
+  /** Uno por local y por día: volver a contar pisa el anterior. */
+  arqueos: Arqueo[];
   chats: Record<string, Mensaje[]>;
   chatDueno: Mensaje[];
   avisos: Aviso[];
