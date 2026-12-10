@@ -15,7 +15,9 @@ el dueño pregunta cuánto facturó cada local.
 3. **Queda en la base.** Cliente con patente, último lavado y local.
 4. **Recompra.** A los X días sale el recordatorio con promo; si responde, reserva.
 5. **Promo segmentada.** A los que no vienen hace más de 30 días.
-6. **Reporte.** A las 21 hs, los dos locales; también puede preguntar.
+6. **Reporte.** A las 21 hs, los dos locales y la caja; también puede preguntar.
+7. **Caja.** Cada auto terminado se cobra en efectivo o a una cuenta; los gastos se
+   cargan por local; el cierre del día sale solo.
 
 ## 2. Alcance
 
@@ -25,6 +27,8 @@ el dueño pregunta cuánto facturó cada local.
 | Servicios y adicionales del lavadero | Sí | Sí, con sus precios |
 | Buscar al cliente por teléfono | Sí | Sí |
 | Nota por cliente ("sin siliconas") | Sí | Sí |
+| Caja del día: cobro por medio, gastos y cierre | Sí | Sí |
+| Conciliar contra el extracto del banco | No | A definir |
 | WhatsApp de auto listo con local, foto e importe | Sí, simulado | Sí |
 | Base de clientes armada sola | Sí | Sí |
 | Recordatorio de recompra con promo | Sí, adelantando el reloj 15 días | Sí, entre 14 y 21 días |
@@ -58,6 +62,10 @@ hace más de 30 días, y un día con 25 autos entre los dos locales. Precios inv
 | Chasis | +$25.000 |
 | Recarga de matafuego | +$20.000 |
 
+Medios de pago: efectivo, Banco Nación, Bancor y Mercado Pago (cuentas de ejemplo).
+Hoy tiene tres gastos cargados y los autos terminados en los últimos 45 minutos
+siguen por cobrar.
+
 El descuento prometido se aplica al total, adicionales incluidos. Algunos clientes
 traen una nota de ejemplo.
 
@@ -72,8 +80,9 @@ con precios inventados del mismo orden.)*
 4. Con el reloj adelantado, sale el recordatorio con promo al cliente que no volvió, y si responde con un día y un local, el bot confirma una reserva.
 5. El dueño puede mandar una promo a la lista de clientes que no vienen hace más de 30 días.
 6. El reporte de los dos locales llega por WhatsApp con autos, facturación por local y comparación con la semana anterior, calculado solo desde los datos de ejemplo.
-7. El bot responde dos preguntas del dueño por WhatsApp: cuánto facturó hoy cada local y quién no vuelve hace un mes.
+7. El bot responde tres preguntas del dueño por WhatsApp: cuánto facturó hoy cada local, cómo cerró la caja y quién no vuelve hace un mes.
 8. Si el cliente escribe algo que el bot no entiende, avisa al encargado en vez de inventar.
 9. La demo corre con datos ficticios, sin tocar producción, y hay capturas de pantalla del recorrido.
+10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo menos gastos) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados.
 
 En la demo, "WhatsApp" en estos criterios es el simulado.

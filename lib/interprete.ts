@@ -81,17 +81,18 @@ export function interpretarCliente(entrada: string, ahora: number, esperaLocal: 
   return { tipo: "reserva", dia: [...dias][0] ?? null, minutos, local: [...locales][0] ?? null };
 }
 
-export type IntencionDueno = "facturacion" | "dormidos" | "duda";
+export type IntencionDueno = "facturacion" | "dormidos" | "caja" | "duda";
 
 const OTRO_PERIODO =
   /\b(ayer|anteayer|semanas?|mes|meses|ano|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/;
 
-/** Solo dos preguntas (criterio 7). De otro período no contesta: no hay que inventar. */
+/** Pocas preguntas (criterio 7 y S8). De otro período no contesta: no hay que inventar. */
 export function interpretarDueno(entrada: string): IntencionDueno {
   const t = normalizar(entrada);
   if (/\b(no|sin) (vuelv|volv|vien|venir|vino)/.test(t) && /\b(un mes|30 dias|treinta dias)\b/.test(t)) {
     return "dormidos";
   }
+  if (/\b(caja|efectivo|transferencias?|cierre)\b/.test(t)) return OTRO_PERIODO.test(t) ? "duda" : "caja";
   const habla = /\b(factur\w*|recaud\w*|hicimos|hice|vendi|vendimos)\b/.test(t);
   return habla && !OTRO_PERIODO.test(t) ? "facturacion" : "duda";
 }

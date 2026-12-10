@@ -1,7 +1,7 @@
 import { DIA, MINUTO } from "./formato";
 import { precioCon } from "./negocio";
 import { PREFIJO_EJEMPLO } from "./telefono";
-import type { Cliente, Estado, ExtraId, Lavado, ServicioId } from "./tipos";
+import type { Cliente, Estado, ExtraId, Gasto, Lavado, MedioId, ServicioId } from "./tipos";
 
 /** La demo arranca a las 17:30: hay autos hechos y autos adentro. */
 export const HORA_INICIO = 17 * 60 + 30;
@@ -40,6 +40,23 @@ function elegirServicio(azar: number): ServicioId {
   return azar < 0.92 ? "premium" : "superPremium";
 }
 
+function elegirMedio(azar: number): MedioId {
+  if (azar < 0.37) return "efectivo";
+  if (azar < 0.67) return "mercadoPago";
+  return azar < 0.87 ? "nacion" : "bancor";
+}
+
+/** Se paga al retirar; los terminados en los últimos 45 minutos siguen por cobrar. */
+const cobroDe = (listo: number | null, hasta: number, azar: number): Lavado["cobro"] =>
+  listo !== null && listo <= hasta - 45 * MINUTO ? { medio: elegirMedio(azar), hora: listo } : null;
+
+/** Gastos de ejemplo de hoy, del tipo de los de un lavadero. */
+const gastosDe = (dia: number): Gasto[] => [
+  { id: "gs0", local: 1, concepto: "Shampoo y cera", monto: 18500, hora: dia + 9 * 60 * MINUTO },
+  { id: "gs1", local: 1, concepto: "Viandas del personal", monto: 12000, hora: dia + 13 * 60 * MINUTO },
+  { id: "gs2", local: 2, concepto: "Paños de microfibra", monto: 9500, hora: dia + 11 * 60 * MINUTO },
+];
+
 function elegirExtras(azar: number): ExtraId[] {
   if (azar < 0.08) return ["matafuego"];
   if (azar < 0.12) return ["motor"];
@@ -59,6 +76,7 @@ function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: num
       const extras = elegirExtras(azar());
       const entro = dia + Math.round(9 * 60 + i * 20.5) * MINUTO;
       const listo = entro + (60 + Math.floor(azar() * 10)) * MINUTO;
+      const terminado = listo <= hasta ? listo : null;
       return {
         id: `d${dia / DIA}-${i}`,
         clienteId: c.id,
@@ -67,7 +85,8 @@ function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: num
         extras,
         importe: precioCon(servicio, extras, null),
         entro,
-        listo: listo <= hasta ? listo : null,
+        listo: terminado,
+        cobro: cobroDe(terminado, hasta, azar()),
       };
     });
 }
@@ -109,6 +128,7 @@ export function crearSemilla(hoy: number): Estado {
       importe: precioCon(servicio, [], null),
       entro,
       listo: entro + 60 * MINUTO,
+      cobro: { medio: elegirMedio(azar()), hora: entro + 60 * MINUTO },
     };
   });
 
@@ -117,6 +137,7 @@ export function crearSemilla(hoy: number): Estado {
     secuencia: 0,
     clientes,
     lavados: [...viejos, ...crearJornada(hoy, clientes)],
+    gastos: gastosDe(hoy),
     chats: {},
     chatDueno: [],
     avisos: [],

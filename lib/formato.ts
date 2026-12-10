@@ -12,7 +12,8 @@ export const diasEntre = (desde: number, hasta: number) =>
 export const minutosDelDia = (t: number) => Math.floor((t - inicioDelDia(t)) / MINUTO);
 
 const numero = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
-export const pesos = (monto: number) => `$${numero.format(monto)}`;
+/** "-$5.000" si los gastos superan al efectivo. */
+export const pesos = (monto: number) => `${monto < 0 ? "-" : ""}$${numero.format(Math.abs(monto))}`;
 
 const fmt = (opciones: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("es-AR", { ...opciones, timeZone: "UTC" });

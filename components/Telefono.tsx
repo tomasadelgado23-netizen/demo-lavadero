@@ -16,7 +16,7 @@ const PERSONAS = [
 
 const SUGERENCIAS: Record<Persona, string[]> = {
   cliente: ["Sábado a la mañana en el local 2", "¿Hacen limpieza de tapizado?"],
-  dueno: ["¿Cuánto facturé hoy en cada local?", "¿Quién no vuelve hace un mes?"],
+  dueno: ["¿Cuánto facturé hoy en cada local?", "¿Cómo cerró la caja?", "¿Quién no vuelve hace un mes?"],
 };
 
 /** El teléfono de quien recibe los mensajes. En escritorio está siempre a la vista. */
@@ -75,7 +75,7 @@ export function Telefono(props: {
         </a>
       ) : null}
       {esDueno || cliente ? (
-        <Compositor key={persona} sugerencias={SUGERENCIAS[persona]} alEnviar={enviar} />
+        <Compositor key={`compositor-${persona}`} sugerencias={SUGERENCIAS[persona]} alEnviar={enviar} />
       ) : null}
     </div>
   );

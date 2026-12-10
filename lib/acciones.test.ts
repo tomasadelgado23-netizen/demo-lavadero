@@ -73,7 +73,7 @@ describe("marcarListo", () => {
     expect(mensaje?.foto).toBe("ejemplo");
     expect(mensaje?.texto).toContain("AB123CD");
     expect(mensaje?.texto).toContain("Lavadero Sierras, Local 2");
-    expect(mensaje?.texto).toContain(".000");
+    expect(mensaje?.texto).toContain("$30.000");
     expect(ultimoLavado(listo, lavado.clienteId)).toMatchObject({ local: 2, id: lavado.id });
   });
 

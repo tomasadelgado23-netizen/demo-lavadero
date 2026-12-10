@@ -1,6 +1,6 @@
-import type { Dormido, Resumen } from "./consultas";
+import type { Cierre, CierreLocal, Dormido, Resumen } from "./consultas";
 import { DIA, MINUTO, diaCorto, hora, pesos } from "./formato";
-import { NEGOCIO, nombreLocal, nombreTrabajo } from "./negocio";
+import { MEDIOS, MEDIOS_EN_ORDEN, NEGOCIO, nombreLocal, nombreTrabajo } from "./negocio";
 import type { Cliente, Lavado, LocalId } from "./tipos";
 
 /** Todos los textos de WhatsApp. Si cambia el tono, cambia acá. */
@@ -52,9 +52,28 @@ const porLocal = (r: Resumen, ahora: number) =>
     .map((l) => `*${nombreLocal(l.local)}*\n${pesos(l.total)} · ${autos(l.autos)}\n${comparar(l.total, l.totalAntes, ahora)}`)
     .join("\n\n");
 
-export const reporte = (r: Resumen, ahora: number, dormidos: number) =>
+/** Efectivo y cada cuenta que tuvo movimiento, gastos y lo que queda en la caja. */
+function cuentas(c: Omit<CierreLocal, "local">): string {
+  const medios = MEDIOS_EN_ORDEN.filter((m) => m === "efectivo" || c.porMedio[m] > 0).map(
+    (m) => `${MEDIOS[m].nombre}: ${pesos(c.porMedio[m])}`,
+  );
+  return [
+    ...medios,
+    `Gastos: ${pesos(c.gastos)}`,
+    `Efectivo en caja: ${pesos(c.enCaja)}`,
+    ...(c.porCobrar > 0 ? [`Por cobrar: ${pesos(c.porCobrar)}`] : []),
+  ].join("\n");
+}
+
+export const caja = (c: Cierre, ahora: number) =>
+  `La caja de hoy, hasta las ${hora(ahora)}:\n\n` +
+  c.locales.map((l) => `*${nombreLocal(l.local)}*\n${cuentas(l)}`).join("\n\n") +
+  `\n\n*Los dos juntos*\nCobrado: ${pesos(c.cobrado)}\nEfectivo en caja: ${pesos(c.enCaja)}`;
+
+export const reporte = (r: Resumen, ahora: number, dormidos: number, c: Cierre) =>
   `Así cerró el ${diaCorto(ahora)}:\n\n${porLocal(r, ahora)}\n\n` +
-  `*Los dos juntos*\n${pesos(r.total)} · ${autos(r.autos)}\n${comparar(r.total, r.totalAntes, ahora)}` +
+  `*Los dos juntos*\n${pesos(r.total)} · ${autos(r.autos)}\n${comparar(r.total, r.totalAntes, ahora)}\n\n` +
+  `*Caja*\n${cuentas(c)}` +
   (dormidos > 0 ? `\n\n${dormidos} clientes no vienen hace más de 30 días.` : "");
 
 export const facturacionHoy = (r: Resumen, ahora: number) =>
@@ -73,4 +92,4 @@ export function quienNoVuelve(lista: Dormido[]): string {
 }
 
 export const duenoNoEntiendo =
-  "Eso todavía no te lo sé contestar. Preguntame cuánto facturaste hoy en cada local, o quién no vuelve hace un mes.";
+  "Eso todavía no te lo sé contestar. Preguntame cuánto facturaste hoy en cada local, cómo cerró la caja, o quién no vuelve hace un mes.";

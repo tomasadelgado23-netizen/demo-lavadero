@@ -1,6 +1,8 @@
 export type LocalId = 1 | 2;
 export type ServicioId = "tradicional" | "intermedio" | "premium" | "superPremium";
 export type ExtraId = "motor" | "chasis" | "matafuego";
+/** Efectivo o una de las cuentas donde entran las transferencias. */
+export type MedioId = "efectivo" | "nacion" | "bancor" | "mercadoPago";
 
 /** Un cliente es una patente: es lo que el encargado tiene adelante. */
 export type Cliente = {
@@ -31,6 +33,17 @@ export type Lavado = {
   entro: number;
   /** `null` mientras se está lavando. Solo lo listo factura. */
   listo: number | null;
+  /** `null` mientras no lo pagó: está "por cobrar". */
+  cobro: { medio: MedioId; hora: number } | null;
+};
+
+export type Gasto = {
+  id: string;
+  local: LocalId;
+  concepto: string;
+  /** Pesos enteros. */
+  monto: number;
+  hora: number;
 };
 
 export type Mensaje = {
@@ -65,6 +78,7 @@ export type Estado = {
   secuencia: number;
   clientes: Cliente[];
   lavados: Lavado[];
+  gastos: Gasto[];
   chats: Record<string, Mensaje[]>;
   chatDueno: Mensaje[];
   avisos: Aviso[];

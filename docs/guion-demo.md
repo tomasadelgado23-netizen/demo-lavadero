@@ -15,11 +15,12 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 1 | Pedile la patente y el celular. Elegí Local 2 y un servicio, y tocá **Cargar auto**. | "Esto es todo lo que carga tu empleado." |
 | 2 | Tocá **Listo** en su auto y mandá el aviso, con foto o con la de ejemplo. | "Nadie tuvo que escribir nada." |
 | 3 | Opcional: **Mandarlo de verdad desde mi WhatsApp**. Le llega a su teléfono. | "En la versión real sale solo, desde el número del lavadero y con la foto." |
-| 4 | Abrí **Clientes**. Su auto ya está en la lista. | "La base se arma sola." |
-| 5 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "El que no volvió recibe un mensaje, contesta y queda reservado." |
-| 6 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Autos**. | "Si no sabe, no inventa: le avisa a tu gente." |
-| 7 | En **Clientes**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
-| 8 | Tocá **Ir a las 21 hs** y después una de las dos preguntas del dueño. | "Los dos locales, sin abrir ningún sistema." |
+| 4 | Abrí **Caja**. Su auto está en **Por cobrar**: tocá cómo pagó. Cargá un gasto. | "Al final del día ya sabés cuánto es efectivo y cuánto entró a cada cuenta. Sin sumar a mano." |
+| 5 | Abrí **Clientes**. Su auto ya está en la lista. | "La base se arma sola." |
+| 6 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "El que no volvió recibe un mensaje, contesta y queda reservado." |
+| 7 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Autos**. | "Si no sabe, no inventa: le avisa a tu gente." |
+| 8 | En **Clientes**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
+| 9 | Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema." |
 
 ## Para no meter la pata
 
@@ -28,7 +29,8 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 - Los clientes, los precios y los números son inventados. El auto que cargás sí se
   suma al reporte.
 - El bot entiende reservas, sí, no, gracias y BAJA. Todo lo demás se lo pasa al
-  encargado. Al dueño le contesta solo las dos preguntas sugeridas.
-- No prometas precio, fecha, factura, caja ni agenda de turnos.
+  encargado. Al dueño le contesta solo las tres preguntas sugeridas.
+- No prometas precio, fecha, factura ni agenda de turnos. La caja de la demo
+  suma cobros y gastos; conciliar contra el extracto del banco no está.
 - Si carga su número real, tocá **Reiniciar** al terminar. Se guarda solo en esa
   pestaña, y se borra al cerrarla.

@@ -7,6 +7,7 @@ import { NEGOCIO } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { BarraDemo } from "./BarraDemo";
 import { PantallaAutos } from "./PantallaAutos";
+import { PantallaCaja } from "./PantallaCaja";
 import { PantallaClientes } from "./PantallaClientes";
 import { Telefono, type Persona } from "./Telefono";
 
@@ -15,10 +16,11 @@ export type Novedad = { texto: string; persona?: Persona };
 /** Cambia el estado y, si a alguien le llegó un WhatsApp, lo hace sonar. */
 export type Hacer = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
 
-type Vista = "autos" | "clientes" | "whatsapp";
+type Vista = "autos" | "clientes" | "caja" | "whatsapp";
 const VISTAS: { id: Vista; texto: string }[] = [
   { id: "autos", texto: "Autos" },
   { id: "clientes", texto: "Clientes" },
+  { id: "caja", texto: "Caja" },
   { id: "whatsapp", texto: "WhatsApp" },
 ];
 
@@ -51,7 +53,7 @@ export function Demo() {
 
   const avisosAbiertos = estado.avisos.filter((a) => !a.resuelto).length;
   // En escritorio el teléfono está siempre: "whatsapp" deja Autos a la izquierda.
-  const enClientes = vista === "clientes";
+  const izquierda = vista === "whatsapp" ? "autos" : vista;
 
   return (
     <div className="flex h-dvh flex-col">
@@ -61,8 +63,8 @@ export function Demo() {
           <header className="flex items-center gap-6 border-b border-borde bg-superficie px-4 py-3 lg:px-8 lg:py-1.5">
             <h1 className="font-cartel text-2xl font-bold">{NEGOCIO}</h1>
             <nav aria-label="Secciones" className="hidden gap-1 lg:flex">
-              {VISTAS.slice(0, 2).map((v) => {
-                const actual = (v.id === "clientes") === enClientes;
+              {VISTAS.filter((v) => v.id !== "whatsapp").map((v) => {
+                const actual = v.id === izquierda;
                 return (
                   <button
                     key={v.id}
@@ -78,8 +80,10 @@ export function Demo() {
             </nav>
           </header>
           <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 bajita:py-4">
-            {enClientes ? (
+            {izquierda === "clientes" ? (
               <PantallaClientes estado={estado} hacer={hacer} verChat={verChat} />
+            ) : izquierda === "caja" ? (
+              <PantallaCaja estado={estado} hacer={hacer} />
             ) : (
               <PantallaAutos estado={estado} hacer={hacer} local={local} setLocal={setLocal} />
             )}
@@ -104,7 +108,7 @@ export function Demo() {
         ) : null}
       </div>
 
-      <nav aria-label="Principal" className="grid grid-cols-3 border-t border-borde bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Principal" className="grid grid-cols-4 border-t border-borde bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
         {VISTAS.map((v) => (
           <button
             key={v.id}

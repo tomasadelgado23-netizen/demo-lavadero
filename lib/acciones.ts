@@ -1,12 +1,12 @@
 import { buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
-import { clientesDormidos, destinatariosPromo, resumenDelDia, ultimosLavados } from "./consultas";
+import { cierreDelDia, clientesDormidos, destinatariosPromo, resumenDelDia, ultimosLavados } from "./consultas";
 import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
 import { DESCUENTO_RECORDATORIO, DIAS_RECORDATORIO, HORA_REPORTE, nombreLocal, precioCon } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { HORA_INICIO, crearJornada } from "./semilla";
 import { normalizarTelefono } from "./telefono";
-import type { Cliente, Estado, ExtraId, LocalId, ServicioId } from "./tipos";
+import type { Cliente, Estado, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
 
 export type DatosAuto = {
   patente: string;
@@ -59,6 +59,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
         importe: precioCon(servicio, extras, conocido?.descuento ?? null),
         entro: base.ahora,
         listo: null,
+        cobro: null,
       },
     ],
     clienteActivo: id,
@@ -81,6 +82,29 @@ export function marcarListo(e: Estado, lavadoId: string, foto: string): Estado {
   return { ...terminar(pasarUnMinuto(e), lavadoId, foto), clienteActivo: lavado.clienteId };
 }
 
+/** El cliente pagó un auto ya terminado. Solo una vez. */
+export function cobrar(e: Estado, lavadoId: string, medio: MedioId): Estado {
+  const lavado = e.lavados.find((l) => l.id === lavadoId);
+  if (!lavado || lavado.listo === null || lavado.cobro) return e;
+  const cobro = { medio, hora: e.ahora };
+  return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro } : l)) };
+}
+
+export type DatosGasto = { local: LocalId; concepto: string; monto: string };
+export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores: Partial<Record<"concepto" | "monto", string>> };
+
+/** Un gasto del día, como lo escriba el encargado: "$ 12.500". */
+export function cargarGasto(e: Estado, datos: DatosGasto): ResultadoGasto {
+  const concepto = datos.concepto.trim();
+  const monto = Number(datos.monto.replace(/\D/g, ""));
+  const errores: Partial<Record<"concepto" | "monto", string>> = {};
+  if (concepto === "") errores.concepto = "Escribí en qué se gastó.";
+  if (!(monto > 0)) errores.monto = "Poné el monto en pesos, por ejemplo 12500.";
+  if (Object.keys(errores).length > 0) return { ok: false, errores };
+  const gasto = { id: `g${e.secuencia}`, local: datos.local, concepto, monto, hora: e.ahora };
+  return { ok: true, estado: { ...e, secuencia: e.secuencia + 1, gastos: [...e.gastos, gasto] } };
+}
+
 /** Los autos que quedaron adentro se terminan (y se avisan) al cerrar. */
 const terminarTodos = (e: Estado): Estado =>
   e.lavados.filter((l) => l.listo === null).reduce((x, l) => terminar(x, l.id), e);
@@ -90,7 +114,7 @@ export function cerrarDia(e: Estado): Estado {
   const alas21 = inicioDelDia(e.ahora) + HORA_REPORTE * MINUTO;
   if (e.ahora >= alas21) return e;
   const cerrado = { ...terminarTodos(e), ahora: alas21 };
-  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, clientesDormidos(cerrado).length);
+  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, clientesDormidos(cerrado).length, cierreDelDia(cerrado));
   return escribirDueno(cerrado, { de: "bot", texto });
 }
 

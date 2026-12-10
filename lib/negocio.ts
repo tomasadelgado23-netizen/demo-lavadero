@@ -1,4 +1,4 @@
-import type { ExtraId, LocalId, ServicioId } from "./tipos";
+import type { ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. */
 export const NEGOCIO = "Lavadero Sierras";
@@ -20,6 +20,15 @@ export const EXTRAS: Record<ExtraId, { nombre: string; precio: number }> = {
   matafuego: { nombre: "Recarga de matafuego", precio: 20000 },
 };
 export const EXTRAS_EN_ORDEN = Object.keys(EXTRAS) as ExtraId[];
+
+/** Cómo paga el cliente. Las cuentas son de ejemplo. */
+export const MEDIOS: Record<MedioId, { nombre: string }> = {
+  efectivo: { nombre: "Efectivo" },
+  nacion: { nombre: "Banco Nación" },
+  bancor: { nombre: "Bancor" },
+  mercadoPago: { nombre: "Mercado Pago" },
+};
+export const MEDIOS_EN_ORDEN = Object.keys(MEDIOS) as MedioId[];
 
 export const DIAS_RECORDATORIO = 15;
 export const DESCUENTO_RECORDATORIO = 15;

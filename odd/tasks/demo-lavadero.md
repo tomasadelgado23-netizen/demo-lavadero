@@ -12,6 +12,7 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 - **S5 — Servicios reales.** "arranca por lo otro del excel": los servicios y adicionales que usa el lavadero (tradicional, intermedio, premium, super premium; motor, chasis, recarga de matafuego). Precios inventados del mismo orden (regla de datos ficticios). El descuento prometido se aplica al total.
 - **S6 — Buscar por teléfono.** Si el encargado escribe un teléfono que ya vino, la pantalla muestra quién es y con qué patente, y la completa con un toque.
 - **S7 — Notas del cliente.** Una nota por cliente ("sin siliconas", "no tocar baúl") que se carga con el auto, queda guardada y se ve en el auto adentro y en la próxima visita.
+- **S8 — Finanzas.** «entran con la demo, para vendersela» y «segui». Del pedido del cliente: saber al final del día cuánto es efectivo y cuánto transferencia, a cuál de sus 2 o 3 cuentas entró, los gastos y el balance diario. En la demo: al cobrar un auto listo se elige efectivo o la cuenta; se cargan gastos por local; el cierre del día por local y de los dos juntos sale calculado (por medio, gastos, efectivo en caja, por cobrar); el dueño lo pregunta por WhatsApp y le llega en el reporte de las 21. Fuera: conciliar contra el banco, pagos mixtos (supuesto: un medio por auto).
 
 ## Tasks
 
@@ -24,6 +25,7 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 | T5 | S5 | inline | [x] | RED: 27 tests caídos por los servicios nuevos. GREEN: `lib/negocio.ts`, `ElegirTrabajo.tsx` |
 | T6 | S6 | inline | [x] | `clientesConTelefono` + aviso "Ya vino" en el formulario |
 | T7 | S7 | inline | [x] | `Cliente.nota`, se ve en el auto adentro y en Clientes |
+| T8 | S8 | inline | [x] | RED: 12 tests de `caja.test.ts`. GREEN: `cobrar`, `cargarGasto`, `cierreDelDia`, pantalla Caja |
 
 ## Log
 
@@ -38,3 +40,7 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 - **L9 (2026-12-08)** — Tomás aprobó publicar («dale»). En Vercel, proyecto `demo-lavadero`, desde la CLI y sin repo en GitHub. Flujo probado en la versión pública.
 - **L10 (2026-12-10)** — Primera reunión directa con el cliente y su planilla (resumen en `interno/reunion-2026-12-10.md`, solo local). Tomás decidió que las finanzas entran a la demo («entran con la demo, para vendersela»), pero después de esto. Pedido: «arranca por lo otro del excel». Interpretado como S5 a S7. Cliente con varios autos queda para después: hoy un cliente sigue siendo una patente (L4).
 - **L11 (2026-12-10)** — T5 a T7: 93 tests en verde (8 nuevos). Probado en navegador a 360 y 1440 px, sin errores de consola: teléfono conocido → "Ya vino", la patente se completa con un toque, la nota vuelve sola; premium + matafuego = $78.000; la nota aparece en el auto adentro. La clave de `sessionStorage` pasa a `v2` porque cambió la forma de `Estado`. Risk: none.
+- **L12 (2026-12-10)** — Pedido: «segui». Arranca T8 (finanzas). Se cambia la línea «Caja, conciliación» de `CLAUDE.md` para que diga lo decidido en L10.
+- **L13 (2026-12-10)** — T8: 106 tests en verde. Probado en navegador a 360 y 1440 px: cobrar con Mercado Pago mueve el importe de «por cobrar» a la cuenta, el dueño pregunta «¿Cómo cerró la caja?» y recibe el cierre. Supuesto: un medio por auto (sin pago mixto). En el celular, la caja va antes que el formulario de gastos. Clave de `sessionStorage` a `v3`.
+- **L14** — Arreglado de paso: el chat y el compositor del dueño compartían la clave `dueno` (error de React en consola, ya estaba antes). Y un test de T5 había quedado comprobando solo «.000» en vez de «$30.000»: `sd` tomó `$3` como grupo de captura. Con `$` en el reemplazo, no usar `sd`.
+- **L15** — Risk: none. `pesos()` cambia solo para montos negativos (antes no había); no hay datos reales, login, contratos ni base.

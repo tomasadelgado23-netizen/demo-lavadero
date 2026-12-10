@@ -1,7 +1,7 @@
 import { DIA, diasEntre, inicioDelDia } from "./formato";
-import { DIAS_DORMIDO, LOCALES } from "./negocio";
+import { DIAS_DORMIDO, LOCALES, MEDIOS_EN_ORDEN } from "./negocio";
 import { normalizarTelefono } from "./telefono";
-import type { Cliente, Estado, Lavado, LocalId } from "./tipos";
+import type { Cliente, Estado, Lavado, LocalId, MedioId } from "./tipos";
 
 /** El último lavado terminado de cada cliente. */
 export function ultimosLavados(e: Estado): Map<string, Lavado> {
@@ -74,5 +74,59 @@ export function resumenDelDia(e: Estado): Resumen {
     total: suma("total"),
     autosAntes: suma("autosAntes"),
     totalAntes: suma("totalAntes"),
+  };
+}
+
+const esDeHoy = (e: Estado, hora: number) => hora >= inicioDelDia(e.ahora) && hora < inicioDelDia(e.ahora) + DIA;
+
+/** Terminados hoy que todavía no se pagaron; el que salió primero, primero. */
+export const sinCobrar = (e: Estado) =>
+  e.lavados.filter((l) => l.listo !== null && !l.cobro && esDeHoy(e, l.listo)).sort((a, b) => (a.listo ?? 0) - (b.listo ?? 0));
+
+/** Los gastos de hoy, el último arriba. */
+export const gastosDeHoy = (e: Estado) => e.gastos.filter((g) => esDeHoy(e, g.hora)).toReversed();
+
+export type CierreLocal = {
+  local: LocalId;
+  porMedio: Record<MedioId, number>;
+  cobrado: number;
+  gastos: number;
+  /** Efectivo menos gastos: los gastos se pagan de la caja. */
+  enCaja: number;
+  /** Terminados hoy que todavía no se pagaron. */
+  porCobrar: number;
+};
+export type Cierre = Omit<CierreLocal, "local"> & { locales: CierreLocal[] };
+
+/** La caja de hoy, calculada solo desde los cobros y los gastos cargados. */
+export function cierreDelDia(e: Estado): Cierre {
+  const hoy = (hora: number) => esDeHoy(e, hora);
+  const sumar = (lavados: Lavado[]) => lavados.reduce((t, l) => t + l.importe, 0);
+
+  const locales = LOCALES.map((local): CierreLocal => {
+    const delLocal = e.lavados.filter((l) => l.local === local);
+    const cobrados = delLocal.filter((l) => l.cobro && hoy(l.cobro.hora));
+    const porMedio = Object.fromEntries(
+      MEDIOS_EN_ORDEN.map((m) => [m, sumar(cobrados.filter((l) => l.cobro?.medio === m))]),
+    ) as Record<MedioId, number>;
+    const gastos = gastosDeHoy(e).filter((g) => g.local === local).reduce((t, g) => t + g.monto, 0);
+    return {
+      local,
+      porMedio,
+      cobrado: sumar(cobrados),
+      gastos,
+      enCaja: porMedio.efectivo - gastos,
+      porCobrar: sumar(sinCobrar(e).filter((l) => l.local === local)),
+    };
+  });
+
+  const total = (f: (c: CierreLocal) => number) => locales.reduce((t, c) => t + f(c), 0);
+  return {
+    locales,
+    porMedio: Object.fromEntries(MEDIOS_EN_ORDEN.map((m) => [m, total((c) => c.porMedio[m])])) as Record<MedioId, number>,
+    cobrado: total((c) => c.cobrado),
+    gastos: total((c) => c.gastos),
+    enCaja: total((c) => c.enCaja),
+    porCobrar: total((c) => c.porCobrar),
   };
 }

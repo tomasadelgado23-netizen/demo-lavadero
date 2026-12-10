@@ -39,7 +39,9 @@ uno de los dos en el mismo movimiento.
 
 ## Lo que no se construye
 
-- Caja, conciliación, comisiones, sueldos, inventario, POS.
+- Conciliación bancaria, comisiones, sueldos, inventario, POS. La caja del día
+  (cobro por medio, gastos y cierre) sí entra a la demo: es lo que más le importa
+  al dueño (decisión de Tomás, 2026-12-10).
 - Colas en tiempo real, agenda de turnos, membresías con cobro. La reserva que
   confirma el bot es **un aviso al encargado**, no una agenda.
 - Facturación de ARCA propia: si hace falta, se conecta un servicio existente.

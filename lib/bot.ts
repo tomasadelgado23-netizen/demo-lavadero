@@ -1,5 +1,5 @@
 import { avisar, buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
-import { clientesDormidos, resumenDelDia } from "./consultas";
+import { cierreDelDia, clientesDormidos, resumenDelDia } from "./consultas";
 import { MINUTO } from "./formato";
 import { interpretarCliente, interpretarDueno } from "./interprete";
 import * as mensajes from "./mensajes";
@@ -106,6 +106,7 @@ export function recibirDeDueno(e: Estado, entrada: string): Estado {
   const respuestas = {
     facturacion: () => mensajes.facturacionHoy(resumenDelDia(x), x.ahora),
     dormidos: () => mensajes.quienNoVuelve(clientesDormidos(x)),
+    caja: () => mensajes.caja(cierreDelDia(x), x.ahora),
     duda: () => mensajes.duenoNoEntiendo,
   };
   return escribirDueno(x, { de: "bot", texto: respuestas[interpretarDueno(texto)]() });
