@@ -20,7 +20,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 6 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "El que no volvió recibe un mensaje, contesta y queda reservado." |
 | 7 | Abrí **Notificaciones**: a tres clientes se les venció la cera del premium. Tocá **Ofrecérselo**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |
 | 8 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Notificaciones**. | "Si no sabe, no inventa: le avisa a tu gente." |
-| 9 | En **Clientes**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
+| 9 | En **Clientes**, pestaña **No vienen**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
 | 10 | En **Caja**, pestaña **Contar la caja**, en el Local 1 poné $500 menos que lo esperado y la nota "faltó cambio". Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema. Si falta plata, te enterás esa misma noche y sabés en qué local." |
 
 ## Para no meter la pata

@@ -7,6 +7,7 @@ import type { Estado } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import type { Hacer } from "./Demo";
 import { Opciones } from "./Opciones";
+import { Renglon } from "./Renglon";
 
 const DESCUENTOS = [10, 15, 20].map((d) => ({ valor: d, texto: `${d}%` }));
 const clientes = (n: number) => (n === 1 ? "1 cliente" : `${n} clientes`);
@@ -17,38 +18,44 @@ export function PanelPromo({ estado, hacer }: { estado: Estado; hacer: Hacer }) 
   const lista = destinatariosPromo(estado);
 
   return (
-    <section aria-labelledby="promo" className="space-y-4 bajita:space-y-3">
-      <h2 id="promo" className="text-3xl leading-tight bajita:text-2xl font-normal text-balance">
-        {dormidos === 1 ? "1 cliente no viene" : `${dormidos} clientes no vienen`} hace más de {DIAS_DORMIDO} días
-      </h2>
+    <section aria-labelledby="promo">
+      <h2 id="promo" className="text-xl font-medium">Promo para que vuelvan</h2>
+      <p className="mt-1 mb-5 text-tinta-suave bajita:mb-3">
+        {dormidos === 1 ? "1 cliente no viene" : `${dormidos} clientes no vienen`} hace más de {DIAS_DORMIDO} días. Les llega por WhatsApp.
+      </p>
       {lista.length > 0 ? (
-        <>
-          <div>
-            <p className="mb-1 font-medium">Descuento para que vuelvan</p>
-            <Opciones nombre="descuento" rotulo="Descuento" opciones={DESCUENTOS} valor={descuento} alCambiar={setDescuento} />
+        <div className="border-t-2 border-tinta">
+          <Renglon rotulo="Descuento">
+            <div className="md:max-w-xs">
+              <Opciones nombre="descuento" rotulo="Descuento" opciones={DESCUENTOS} valor={descuento} alCambiar={setDescuento} />
+            </div>
+          </Renglon>
+          <Renglon rotulo="Mensaje" detalle="Así le llega">
+            <div className="rounded-lg bg-chat p-3 md:max-w-md">
+              <Burbuja texto={promo(lista[0].cliente, descuento)} />
+            </div>
+          </Renglon>
+          <div className="pt-5 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
+            <button
+              type="button"
+              className="boton boton-principal w-full text-lg sm:w-auto sm:px-10"
+              onClick={() =>
+                hacer((e) => mandarPromo(e, descuento), {
+                  texto: `Promo enviada a ${clientes(lista.length)}.`,
+                  persona: "cliente",
+                })
+              }
+            >
+              Mandar a {clientes(lista.length)}
+            </button>
           </div>
-          <div className="rounded-lg bg-chat p-3">
-            <Burbuja texto={promo(lista[0].cliente, descuento)} />
-          </div>
-          <button
-            type="button"
-            className="boton boton-principal w-full text-lg"
-            onClick={() =>
-              hacer((e) => mandarPromo(e, descuento), {
-                texto: `Promo enviada a ${clientes(lista.length)}.`,
-                persona: "cliente",
-              })
-            }
-          >
-            Mandar a {clientes(lista.length)}
-          </button>
-        </>
+        </div>
       ) : dormidos > 0 ? (
-        <p className="font-medium text-listo">
+        <p className="border-t-2 border-tinta pt-4 font-medium text-listo">
           Promo enviada. Para no cansarlos, no se les puede mandar otra por {DIAS_DORMIDO} días.
         </p>
       ) : (
-        <p className="text-tinta-suave">Todos vinieron hace poco. No hace falta mandar nada.</p>
+        <p className="border-t-2 border-tinta pt-4 text-tinta-suave">Todos vinieron hace poco. No hace falta mandar nada.</p>
       )}
     </section>
   );

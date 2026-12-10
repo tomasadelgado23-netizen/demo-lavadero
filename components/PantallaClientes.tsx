@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { clientesDormidos, ultimosLavados } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
-import { nombreLocal } from "@/lib/negocio";
+import { DIAS_DORMIDO, nombreLocal } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
-import { Opciones } from "./Opciones";
 import { PanelPromo } from "./PanelPromo";
+import { Pestanas } from "./Pestanas";
 
 type Filtro = "todos" | "dormidos";
 
@@ -20,23 +20,27 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
   const lista =
     filtro === "dormidos" ? dormidos : estado.clientes.toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
 
+  // Dos pestañas, como en Caja: la base entera, y los que no vienen con su promo arriba.
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-8 xl:grid-cols-[20rem_minmax(0,1fr)]">
-      <PanelPromo estado={estado} hacer={hacer} />
-      <section aria-labelledby="clientes">
-        <h2 id="clientes" className="text-xl font-medium">Tus clientes</h2>
-        <p className="mt-1 mb-3 text-tinta-suave">Se arma sola con cada auto que cargás.</p>
-        <Opciones
-          nombre="filtro"
-          rotulo="Qué clientes ver"
-          valor={filtro}
-          alCambiar={setFiltro}
-          opciones={[
-            { valor: "todos", texto: `Todos (${estado.clientes.length})` },
-            { valor: "dormidos", texto: `No vienen (${dormidos.length})` },
-          ]}
-        />
-        <ul className="mt-3 divide-y divide-borde border-y border-borde">
+    <div className="mx-auto max-w-4xl">
+      <Pestanas
+        rotulo="Clientes"
+        activa={filtro}
+        alElegir={setFiltro}
+        pestanas={[
+          { id: "todos", texto: "Tus clientes", cuenta: estado.clientes.length },
+          { id: "dormidos", texto: "No vienen", cuenta: dormidos.length },
+        ]}
+      />
+      {filtro === "dormidos" ? <PanelPromo estado={estado} hacer={hacer} /> : null}
+      <section aria-labelledby="clientes" className={filtro === "dormidos" ? "mt-10 bajita:mt-8" : ""}>
+        <h2 id="clientes" className="text-xl font-medium">
+          {filtro === "dormidos" ? "Los que no vienen" : "Tus clientes"} <span className="text-tinta-suave">({lista.length})</span>
+        </h2>
+        <p className="mt-1 text-tinta-suave">
+          {filtro === "dormidos" ? `El último lavado de cada uno fue hace más de ${DIAS_DORMIDO} días.` : "Se arma sola con cada auto que cargás."}
+        </p>
+        <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
           {lista.map((c) => {
             const ultimo = ultimos.get(c.id);
             return (

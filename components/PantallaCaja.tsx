@@ -7,6 +7,7 @@ import { Arqueo } from "./Arqueo";
 import { CierreDelDia, CobradoPorMedio } from "./CierreDelDia";
 import type { Hacer } from "./Demo";
 import { FormularioGasto } from "./FormularioGasto";
+import { Pestanas } from "./Pestanas";
 import { PorCobrar } from "./PorCobrar";
 
 type Pestana = "resumen" | "cobrar" | "gastos" | "contar";
@@ -28,22 +29,7 @@ export function PantallaCaja({ estado, hacer }: { estado: Estado; hacer: Hacer }
 
   return (
     <div className="mx-auto max-w-4xl">
-      <nav aria-label="Caja" className="-mx-1 mb-6 flex gap-1 overflow-x-auto max-sm:gap-0 border-b border-borde px-1 bajita:mb-4">
-        {pestanas.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            aria-current={pestana === p.id ? "page" : undefined}
-            onClick={() => setPestana(p.id)}
-            className={`-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 whitespace-nowrap transition-colors max-sm:gap-1 max-sm:px-1 max-sm:text-sm ${
-              pestana === p.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave hover:text-tinta"
-            }`}
-          >
-            {p.texto}
-            {p.cuenta ? <span className="font-mono text-sm text-tinta-tenue tabular-nums">{p.cuenta}</span> : null}
-          </button>
-        ))}
-      </nav>
+      <Pestanas rotulo="Caja" pestanas={pestanas} activa={pestana} alElegir={setPestana} />
 
       {pestana === "cobrar" ? (
         <PorCobrar estado={estado} hacer={hacer} />
