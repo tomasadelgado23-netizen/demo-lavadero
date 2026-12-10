@@ -115,12 +115,12 @@ Cargalas con `Skill` **antes** de trabajar en lo que cubren.
 | Cuándo | Skill |
 |---|---|
 | Siempre | `personal-workflow`, `karpathy-guidelines` |
-| Pantallas nuevas | `frontend-design`, `ui-ux-pro-max`, `emil-design-eng` |
+| Pantallas nuevas | `unslop`, `frontend-design`, `ui-ux-pro-max`, `emil-design-eng` |
 | Componentes React y Next | `vercel-react-best-practices` |
 | Textos de pantalla y de WhatsApp | `clarify` |
 | Celular, 360 px | `adapt` |
 | Datos raros y textos largos | `harden` |
-| Antes de mostrarla | `polish`, `web-design-guidelines` |
+| Antes de mostrarla | `unslop` (auditoría de señales de IA), `polish`, `web-design-guidelines` |
 | Cortar commits | `work-unit-commits` |
 | Antes de comprometer alcance o precio | `premortem` |
 | Solo con piloto pago | `supabase-postgres-best-practices`, `better-auth-best-practices`, `claude-api` |
