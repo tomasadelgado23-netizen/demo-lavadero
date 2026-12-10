@@ -10,7 +10,7 @@ segundos llega el WhatsApp con la foto del auto y el importe. Después se adelan
 el reloj, llega el recordatorio con promo, contesta y el bot le reserva. Al final,
 el dueño pregunta cuánto facturó cada local.
 
-1. **Entra el auto.** El encargado carga patente, teléfono, servicio y local.
+1. **Entra el auto.** El encargado carga patente, teléfono, servicio, adicionales, una nota si hace falta, y local. Si el teléfono ya vino, la pantalla le dice con qué patente.
 2. **Listo.** Saca la foto y sale el WhatsApp con el nombre del local y el importe.
 3. **Queda en la base.** Cliente con patente, último lavado y local.
 4. **Recompra.** A los X días sale el recordatorio con promo; si responde, reserva.
@@ -22,6 +22,9 @@ el dueño pregunta cuánto facturó cada local.
 | Función | Demo | Producto |
 |---|---|---|
 | Carga mínima y botón Listo | Sí | Sí |
+| Servicios y adicionales del lavadero | Sí | Sí, con sus precios |
+| Buscar al cliente por teléfono | Sí | Sí |
+| Nota por cliente ("sin siliconas") | Sí | Sí |
 | WhatsApp de auto listo con local, foto e importe | Sí, simulado | Sí |
 | Base de clientes armada sola | Sí | Sí |
 | Recordatorio de recompra con promo | Sí, adelantando el reloj 15 días | Sí, entre 14 y 21 días |
@@ -44,10 +47,22 @@ hace más de 30 días, y un día con 25 autos entre los dos locales. Precios inv
 
 | Servicio | Precio |
 |---|---|
-| Lavado exterior | $12.000 |
-| Lavado completo | $20.000 |
-| Lavado de camioneta | $25.000 |
-| Encerado | $30.000 |
+| Tradicional | $30.000 |
+| Intermedio | $36.000 |
+| Premium | $58.000 |
+| Super premium | $75.000 |
+
+| Adicional | Precio |
+|---|---|
+| Motor | +$20.000 |
+| Chasis | +$25.000 |
+| Recarga de matafuego | +$20.000 |
+
+El descuento prometido se aplica al total, adicionales incluidos. Algunos clientes
+traen una nota de ejemplo.
+
+*(Cambio, 2026-12-10: los servicios siguen los que usa un lavadero real de la zona,
+con precios inventados del mismo orden.)*
 
 ## 4. Criterios de aceptación
 

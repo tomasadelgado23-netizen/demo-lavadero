@@ -1,5 +1,6 @@
 import { DIA, diasEntre, inicioDelDia } from "./formato";
 import { DIAS_DORMIDO, LOCALES } from "./negocio";
+import { normalizarTelefono } from "./telefono";
 import type { Cliente, Estado, Lavado, LocalId } from "./tipos";
 
 /** El último lavado terminado de cada cliente. */
@@ -16,6 +17,12 @@ export const ultimoLavado = (e: Estado, clienteId: string) => ultimosLavados(e).
 /** Los autos que se están lavando; el que entró primero, primero. */
 export const enElLavadero = (e: Estado, local: LocalId) =>
   e.lavados.filter((l) => l.listo === null && l.local === local).sort((a, b) => a.entro - b.entro);
+
+/** Los clientes con ese celular, como lo escriba el encargado. Vacío si no es un teléfono. */
+export function clientesConTelefono(e: Estado, entrada: string): Cliente[] {
+  const telefono = normalizarTelefono(entrada);
+  return telefono ? e.clientes.filter((c) => c.telefono === telefono) : [];
+}
 
 export type Dormido = { cliente: Cliente; dias: number };
 

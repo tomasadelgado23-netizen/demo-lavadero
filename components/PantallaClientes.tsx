@@ -57,6 +57,7 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
                           : "Sin lavados"}
                       {c.sinPromos ? ". No quiere promos" : ""}
                     </span>
+                    {c.nota ? <span className="block truncate text-sm font-medium">Nota: {c.nota}</span> : null}
                   </span>
                   <span className="shrink-0 pr-1 text-sm font-semibold text-petroleo-claro">Ver chat</span>
                 </button>

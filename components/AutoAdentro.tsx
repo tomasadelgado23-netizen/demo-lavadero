@@ -2,7 +2,7 @@ import { useState } from "react";
 import { marcarListo } from "@/lib/acciones";
 import { MINUTO, hora, pesos } from "@/lib/formato";
 import { achicarFoto } from "@/lib/navegador";
-import { SERVICIOS } from "@/lib/negocio";
+import { nombreTrabajo } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
@@ -34,11 +34,16 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
         <div className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
         <Chapa patente={cliente.patente} />
         <p className="leading-snug">
-          <span className="block font-semibold">{SERVICIOS[lavado.servicio].nombre}</span>
+          <span className="block font-semibold">{nombreTrabajo(lavado.servicio, lavado.extras)}</span>
           <span className="text-tinta-suave tabular-nums">
             {pesos(lavado.importe)} · entró {hora(lavado.entro)}
             <span className="sr-only">, hace {Math.round((estado.ahora - lavado.entro) / MINUTO)} minutos</span>
           </span>
+          {cliente.nota ? (
+            <span className="mt-1 block w-fit rounded bg-gamuza-suave px-2 py-0.5 font-semibold">
+              <span className="sr-only">Nota: </span>⚠ {cliente.nota}
+            </span>
+          ) : null}
         </p>
         </div>
         {abierto ? (

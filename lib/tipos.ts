@@ -1,5 +1,6 @@
 export type LocalId = 1 | 2;
-export type ServicioId = "exterior" | "completo" | "camioneta" | "encerado";
+export type ServicioId = "tradicional" | "intermedio" | "premium" | "superPremium";
+export type ExtraId = "motor" | "chasis" | "matafuego";
 
 /** Un cliente es una patente: es lo que el encargado tiene adelante. */
 export type Cliente = {
@@ -15,6 +16,8 @@ export type Cliente = {
   /** Porcentaje prometido, que se descuenta en el próximo lavado. */
   descuento: number | null;
   promoEn: number | null;
+  /** Lo que el encargado tiene que saber de este auto: "sin siliconas". */
+  nota: string | null;
 };
 
 export type Lavado = {
@@ -22,6 +25,7 @@ export type Lavado = {
   clienteId: string;
   local: LocalId;
   servicio: ServicioId;
+  extras: ExtraId[];
   /** Pesos enteros, con el descuento ya aplicado. */
   importe: number;
   entro: number;

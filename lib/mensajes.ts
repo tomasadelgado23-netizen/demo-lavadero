@@ -1,6 +1,6 @@
 import type { Dormido, Resumen } from "./consultas";
 import { DIA, MINUTO, diaCorto, hora, pesos } from "./formato";
-import { NEGOCIO, SERVICIOS, nombreLocal } from "./negocio";
+import { NEGOCIO, nombreLocal, nombreTrabajo } from "./negocio";
 import type { Cliente, Lavado, LocalId } from "./tipos";
 
 /** Todos los textos de WhatsApp. Si cambia el tono, cambia acá. */
@@ -11,7 +11,7 @@ const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 export const autoListo = (c: Cliente, l: Lavado) =>
   `${hola(c)} 🚗 Tu auto ${c.patente} ya está listo.\n` +
   `Pasalo a buscar por ${NEGOCIO}, ${nombreLocal(l.local)}.\n\n` +
-  `${SERVICIOS[l.servicio].nombre}: ${pesos(l.importe)}`;
+  `${nombreTrabajo(l.servicio, l.extras)}: ${pesos(l.importe)}`;
 
 export const recordatorio = (c: Cliente, dias: number, descuento: number) =>
   `${hola(c)} Hace ${dias} días que lavaste el ${c.patente} en ${NEGOCIO}. ` +

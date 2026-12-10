@@ -13,7 +13,7 @@ let id: string;
 /** Cliente que lavó, pasaron 15 días y recibió el recordatorio. Miércoles 23/12. */
 beforeEach(() => {
   const r = cargarAuto(crearSemilla(HOY), {
-    patente: "AB123CD", telefono: "3515551234", servicio: "completo", local: 2,
+    patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 2,
   });
   if (!r.ok) throw new Error("no cargó");
   id = r.estado.clienteActivo ?? "";

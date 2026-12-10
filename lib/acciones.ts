@@ -6,16 +6,24 @@ import { DESCUENTO_RECORDATORIO, DIAS_RECORDATORIO, HORA_REPORTE, nombreLocal, p
 import { normalizarPatente } from "./patente";
 import { HORA_INICIO, crearJornada } from "./semilla";
 import { normalizarTelefono } from "./telefono";
-import type { Cliente, Estado, LocalId, ServicioId } from "./tipos";
+import type { Cliente, Estado, ExtraId, LocalId, ServicioId } from "./tipos";
 
-export type DatosAuto = { patente: string; telefono: string; servicio: ServicioId | null; local: LocalId };
+export type DatosAuto = {
+  patente: string;
+  telefono: string;
+  servicio: ServicioId | null;
+  local: LocalId;
+  extras?: ExtraId[];
+  /** Sin tocar (`undefined`), se queda la nota que el cliente ya tenía. */
+  nota?: string;
+};
 export type ErroresAuto = Partial<Record<"patente" | "telefono" | "servicio", string>>;
 export type ResultadoCarga = { ok: true; estado: Estado } | { ok: false; errores: ErroresAuto };
 
 export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   const patente = normalizarPatente(datos.patente);
   const telefono = normalizarTelefono(datos.telefono);
-  const { servicio, local } = datos;
+  const { servicio, local, extras = [] } = datos;
   const conocido = e.clientes.find((c) => c.patente === patente);
   const adentro = conocido && e.lavados.find((l) => l.clienteId === conocido.id && l.listo === null);
 
@@ -27,8 +35,9 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   if (Object.keys(errores).length > 0 || !telefono || !servicio) return { ok: false, errores };
 
   const id = conocido?.id ?? `n${e.secuencia}`;
+  const nota = datos.nota === undefined ? (conocido?.nota ?? null) : datos.nota.trim() || null;
   const nuevo: Cliente = {
-    id, patente, telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null,
+    id, patente, telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null, nota,
   };
   const base = pasarUnMinuto(e);
   const estado: Estado = {
@@ -37,7 +46,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
     // El descuento prometido se usa acá y se gasta. Deja de ser "habitual" para
     // que, al adelantar el reloj, sea el cliente que no volvió.
     clientes: conocido
-      ? e.clientes.map((c) => (c.id === id ? { ...c, telefono, habitual: false, descuento: null } : c))
+      ? e.clientes.map((c) => (c.id === id ? { ...c, telefono, nota, habitual: false, descuento: null } : c))
       : [...e.clientes, nuevo],
     lavados: [
       ...e.lavados,
@@ -46,7 +55,8 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
         clienteId: id,
         local,
         servicio,
-        importe: precioCon(servicio, conocido?.descuento ?? null),
+        extras,
+        importe: precioCon(servicio, extras, conocido?.descuento ?? null),
         entro: base.ahora,
         listo: null,
       },

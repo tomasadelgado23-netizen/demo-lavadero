@@ -1,7 +1,7 @@
 import { DIA, MINUTO } from "./formato";
-import { SERVICIOS } from "./negocio";
+import { precioCon } from "./negocio";
 import { PREFIJO_EJEMPLO } from "./telefono";
-import type { Cliente, Estado, Lavado, ServicioId } from "./tipos";
+import type { Cliente, Estado, ExtraId, Lavado, ServicioId } from "./tipos";
 
 /** La demo arranca a las 17:30: hay autos hechos y autos adentro. */
 export const HORA_INICIO = 17 * 60 + 30;
@@ -31,10 +31,19 @@ function crearAzar(semilla: number) {
   };
 }
 
+/** Notas de ejemplo, del tipo de las que anota un lavadero. */
+const NOTAS = ["Sin siliconas", "No tocar el baúl", "Dejar la llave en el cajón", "Sin perfume adentro"];
+
 function elegirServicio(azar: number): ServicioId {
-  if (azar < 0.36) return "exterior";
-  if (azar < 0.74) return "completo";
-  return azar < 0.92 ? "camioneta" : "encerado";
+  if (azar < 0.55) return "tradicional";
+  if (azar < 0.7) return "intermedio";
+  return azar < 0.92 ? "premium" : "superPremium";
+}
+
+function elegirExtras(azar: number): ExtraId[] {
+  if (azar < 0.08) return ["matafuego"];
+  if (azar < 0.12) return ["motor"];
+  return azar < 0.14 ? ["chasis"] : [];
 }
 
 /** Un día de trabajo con los clientes habituales, hasta el momento `hasta`. */
@@ -47,6 +56,7 @@ function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: num
     .slice(0, cantidad)
     .map(({ c }, i) => {
       const servicio = elegirServicio(azar());
+      const extras = elegirExtras(azar());
       const entro = dia + Math.round(9 * 60 + i * 20.5) * MINUTO;
       const listo = entro + (60 + Math.floor(azar() * 10)) * MINUTO;
       return {
@@ -54,7 +64,8 @@ function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: num
         clienteId: c.id,
         local: i % 5 < 3 ? 1 : 2,
         servicio,
-        importe: SERVICIOS[servicio].precio,
+        extras,
+        importe: precioCon(servicio, extras, null),
         entro,
         listo: listo <= hasta ? listo : null,
       };
@@ -82,6 +93,7 @@ export function crearSemilla(hoy: number): Estado {
     sinPromos: false,
     descuento: null,
     promoEn: null,
+    nota: i % 6 === 5 ? NOTAS[Math.floor(i / 6) % NOTAS.length] : null,
   }));
 
   const viejos: Lavado[] = clientes.slice(0, DORMIDOS + INTERMEDIOS).map((c, i) => {
@@ -93,7 +105,8 @@ export function crearSemilla(hoy: number): Estado {
       clienteId: c.id,
       local: i % 2 === 0 ? 1 : 2,
       servicio,
-      importe: SERVICIOS[servicio].precio,
+      extras: [],
+      importe: precioCon(servicio, [], null),
       entro,
       listo: entro + 60 * MINUTO,
     };
