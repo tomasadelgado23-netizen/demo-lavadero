@@ -31,7 +31,7 @@ export function CierreDelDia({ estado }: { estado: Estado }) {
             <p className="text-sm text-tinta-suave">Efectivo en caja</p>
             <p className={CIFRA}>{pesos(cierre.enCaja)}</p>
             <p className="font-mono text-xs text-tinta-tenue tabular-nums">
-              {pesos(cierre.porMedio.efectivo)} cobrado menos {pesos(cierre.gastos)} de gastos
+              {pesos(cierre.porMedio.efectivo)} cobrado menos {pesos(cierre.gastosEfectivo)} de gastos en efectivo
             </p>
           </div>
           <Billetes />

@@ -14,8 +14,9 @@ type Fila = { texto: string; valor: (c: Columna) => number; fuerte?: boolean; re
 const FILAS: Fila[] = [
   ...MEDIOS_EN_ORDEN.map((m): Fila => ({ texto: MEDIOS[m].nombre, valor: (c) => c.porMedio[m] })),
   { texto: "Cobrado", valor: (c) => c.cobrado, fuerte: true },
-  { texto: "Gastos", valor: (c) => c.gastos, resta: true },
+  { texto: "Gastos en efectivo", valor: (c) => c.gastosEfectivo, resta: true },
   { texto: "Efectivo en caja", valor: (c) => c.enCaja, fuerte: true },
+  { texto: "Gastos desde cuentas", valor: (c) => c.gastos - c.gastosEfectivo },
   { texto: "Por cobrar", valor: (c) => c.porCobrar },
 ];
 
@@ -40,7 +41,7 @@ export function PantallaCaja({ estado, hacer }: { estado: Estado; hacer: Hacer }
           <PorCobrar estado={estado} hacer={hacer} />
           <section aria-labelledby="cierre">
             <h2 id="cierre" className="text-xl font-medium">Caja por local</h2>
-            <p className="mt-1 text-tinta-suave">Los gastos se pagan del efectivo</p>
+            <p className="mt-1 text-tinta-suave">Solo los gastos en efectivo salen de la caja</p>
             <table className="mt-3 w-full border-y border-borde text-sm sm:text-base">
               <thead>
                 <tr className="border-b border-borde text-tinta-suave">

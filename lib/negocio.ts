@@ -1,4 +1,4 @@
-import type { ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
+import type { CategoriaId, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. */
 export const NEGOCIO = "Lavadero Sierras";
@@ -29,6 +29,15 @@ export const MEDIOS: Record<MedioId, { nombre: string }> = {
   mercadoPago: { nombre: "Mercado Pago" },
 };
 export const MEDIOS_EN_ORDEN = Object.keys(MEDIOS) as MedioId[];
+
+/** En qué se gasta. "Personal" y no "Sueldos": los sueldos no están en la demo. */
+export const CATEGORIAS: Record<CategoriaId, { nombre: string }> = {
+  insumos: { nombre: "Insumos" },
+  personal: { nombre: "Personal" },
+  servicios: { nombre: "Servicios" },
+  otro: { nombre: "Otro" },
+};
+export const CATEGORIAS_EN_ORDEN = Object.keys(CATEGORIAS) as CategoriaId[];
 
 export const DIAS_RECORDATORIO = 15;
 /** Lo que dura la cera de un premium (supuesto: el dueño dijo "dos, tres meses"). */

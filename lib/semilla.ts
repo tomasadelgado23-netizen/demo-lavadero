@@ -56,9 +56,10 @@ const cobroDe = (listo: number | null, hasta: number, azar: number): Lavado["cob
 
 /** Gastos de ejemplo de hoy, del tipo de los de un lavadero. */
 const gastosDe = (dia: number): Gasto[] => [
-  { id: "gs0", local: 1, concepto: "Shampoo y cera", monto: 18500, hora: dia + 9 * 60 * MINUTO },
-  { id: "gs1", local: 1, concepto: "Viandas del personal", monto: 12000, hora: dia + 13 * 60 * MINUTO },
-  { id: "gs2", local: 2, concepto: "Paños de microfibra", monto: 9500, hora: dia + 11 * 60 * MINUTO },
+  { id: "gs0", local: 1, concepto: "Shampoo y cera", monto: 18500, medio: "efectivo", categoria: "insumos", hora: dia + 9 * 60 * MINUTO },
+  { id: "gs1", local: 1, concepto: "Viandas del personal", monto: 12000, medio: "efectivo", categoria: "personal", hora: dia + 13 * 60 * MINUTO },
+  // Pagado desde una cuenta: en la reunión se ve que no sale de la caja.
+  { id: "gs2", local: 2, concepto: "Paños de microfibra", monto: 9500, medio: "mercadoPago", categoria: "insumos", hora: dia + 11 * 60 * MINUTO },
 ];
 
 function elegirExtras(azar: number): ExtraId[] {

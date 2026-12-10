@@ -1,6 +1,6 @@
 import type { Cierre, CierreLocal, Dormido, Resumen } from "./consultas";
 import { DIA, MINUTO, diaCorto, hora, pesos } from "./formato";
-import { MEDIOS, MEDIOS_EN_ORDEN, NEGOCIO, SERVICIOS, nombreLocal, nombreTrabajo } from "./negocio";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, MEDIOS, MEDIOS_EN_ORDEN, NEGOCIO, SERVICIOS, nombreLocal, nombreTrabajo } from "./negocio";
 import type { Cliente, Lavado, LocalId } from "./tipos";
 
 /** Todos los textos de WhatsApp. Si cambia el tono, cambia acá. */
@@ -61,6 +61,19 @@ const porLocal = (r: Resumen, ahora: number) =>
     .map((l) => `*${nombreLocal(l.local)}*\n${pesos(l.total)} · ${autos(l.autos)}\n${comparar(l.total, l.totalAntes, ahora)}`)
     .join("\n\n");
 
+/** "Gastos: $40.000 (Insumos $28.000, Personal $12.000)", y lo que no salió de la caja. */
+function gastos(c: Omit<CierreLocal, "local">): string[] {
+  if (c.gastos === 0) return ["Gastos: $0"];
+  const partes = CATEGORIAS_EN_ORDEN.filter((k) => c.porCategoria[k] > 0).map(
+    (k) => `${CATEGORIAS[k].nombre} ${pesos(c.porCategoria[k])}`,
+  );
+  const desdeCuentas = c.gastos - c.gastosEfectivo;
+  return [
+    `Gastos: ${pesos(c.gastos)} (${partes.join(", ")})`,
+    ...(desdeCuentas > 0 ? [`Pagado desde cuentas: ${pesos(desdeCuentas)} (no sale de la caja)`] : []),
+  ];
+}
+
 /** Efectivo y cada cuenta que tuvo movimiento, gastos y lo que queda en la caja. */
 function cuentas(c: Omit<CierreLocal, "local">): string {
   const medios = MEDIOS_EN_ORDEN.filter((m) => m === "efectivo" || c.porMedio[m] > 0).map(
@@ -68,7 +81,7 @@ function cuentas(c: Omit<CierreLocal, "local">): string {
   );
   return [
     ...medios,
-    `Gastos: ${pesos(c.gastos)}`,
+    ...gastos(c),
     `Efectivo en caja: ${pesos(c.enCaja)}`,
     ...(c.porCobrar > 0 ? [`Por cobrar: ${pesos(c.porCobrar)}`] : []),
   ].join("\n");

@@ -6,7 +6,7 @@ import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_CERA, DIAS_RECORDATORIO, HORA_RE
 import { normalizarPatente } from "./patente";
 import { HORA_INICIO, crearJornada } from "./semilla";
 import { normalizarTelefono } from "./telefono";
-import type { Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, ServicioId } from "./tipos";
+import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, ServicioId } from "./tipos";
 
 export type DatosAuto = {
   patente: string;
@@ -97,7 +97,7 @@ export function cobrar(e: Estado, lavadoId: string, medio: MedioId): Estado {
   return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro } : l)) };
 }
 
-export type DatosGasto = { local: LocalId; concepto: string; monto: string };
+export type DatosGasto = { local: LocalId; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId };
 export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores: Partial<Record<"concepto" | "monto", string>> };
 
 /** Un gasto del día, como lo escriba el encargado: "$ 12.500". */
@@ -108,7 +108,8 @@ export function cargarGasto(e: Estado, datos: DatosGasto): ResultadoGasto {
   if (concepto === "") errores.concepto = "Escribí en qué se gastó.";
   if (!(monto > 0)) errores.monto = "Poné el monto en pesos, por ejemplo 12500.";
   if (Object.keys(errores).length > 0) return { ok: false, errores };
-  const gasto = { id: `g${e.secuencia}`, local: datos.local, concepto, monto, hora: e.ahora };
+  const { local, medio, categoria } = datos;
+  const gasto = { id: `g${e.secuencia}`, local, concepto, monto, medio, categoria, hora: e.ahora };
   return { ok: true, estado: { ...e, secuencia: e.secuencia + 1, gastos: [...e.gastos, gasto] } };
 }
 

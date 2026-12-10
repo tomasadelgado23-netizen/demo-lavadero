@@ -1,7 +1,7 @@
 import { DIA, diasEntre, inicioDelDia } from "./formato";
-import { ABRE, DIAS_DORMIDO, LOCALES, MEDIOS_EN_ORDEN } from "./negocio";
+import { ABRE, CATEGORIAS_EN_ORDEN, DIAS_DORMIDO, LOCALES, MEDIOS_EN_ORDEN } from "./negocio";
 import { normalizarTelefono } from "./telefono";
-import type { Cliente, Estado, Lavado, LocalId, MedioId } from "./tipos";
+import type { CategoriaId, Cliente, Estado, Gasto, Lavado, LocalId, MedioId } from "./tipos";
 
 /** El último lavado terminado de cada cliente. */
 export function ultimosLavados(e: Estado): Map<string, Lavado> {
@@ -91,7 +91,10 @@ export type CierreLocal = {
   porMedio: Record<MedioId, number>;
   cobrado: number;
   gastos: number;
-  /** Efectivo menos gastos: los gastos se pagan de la caja. */
+  /** Los gastos pagados con la plata de la caja. */
+  gastosEfectivo: number;
+  porCategoria: Record<CategoriaId, number>;
+  /** Efectivo cobrado menos los gastos en efectivo. */
   enCaja: number;
   /** Terminados hoy que todavía no se pagaron. */
   porCobrar: number;
@@ -109,13 +112,20 @@ export function cierreDelDia(e: Estado): Cierre {
     const porMedio = Object.fromEntries(
       MEDIOS_EN_ORDEN.map((m) => [m, sumar(cobrados.filter((l) => l.cobro?.medio === m))]),
     ) as Record<MedioId, number>;
-    const gastos = gastosDeHoy(e).filter((g) => g.local === local).reduce((t, g) => t + g.monto, 0);
+    const gastosLocal = gastosDeHoy(e).filter((g) => g.local === local);
+    const gastar = (gastos: Gasto[]) => gastos.reduce((t, g) => t + g.monto, 0);
+    const gastosEfectivo = gastar(gastosLocal.filter((g) => g.medio === "efectivo"));
+    const porCategoria = Object.fromEntries(
+      CATEGORIAS_EN_ORDEN.map((c) => [c, gastar(gastosLocal.filter((g) => g.categoria === c))]),
+    ) as Record<CategoriaId, number>;
     return {
       local,
       porMedio,
       cobrado: sumar(cobrados),
-      gastos,
-      enCaja: porMedio.efectivo - gastos,
+      gastos: gastar(gastosLocal),
+      gastosEfectivo,
+      porCategoria,
+      enCaja: porMedio.efectivo - gastosEfectivo,
       porCobrar: sumar(sinCobrar(e).filter((l) => l.local === local)),
     };
   });
@@ -126,6 +136,10 @@ export function cierreDelDia(e: Estado): Cierre {
     porMedio: Object.fromEntries(MEDIOS_EN_ORDEN.map((m) => [m, total((c) => c.porMedio[m])])) as Record<MedioId, number>,
     cobrado: total((c) => c.cobrado),
     gastos: total((c) => c.gastos),
+    gastosEfectivo: total((c) => c.gastosEfectivo),
+    porCategoria: Object.fromEntries(
+      CATEGORIAS_EN_ORDEN.map((k) => [k, total((c) => c.porCategoria[k])]),
+    ) as Record<CategoriaId, number>,
     enCaja: total((c) => c.enCaja),
     porCobrar: total((c) => c.porCobrar),
   };

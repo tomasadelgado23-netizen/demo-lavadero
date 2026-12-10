@@ -88,7 +88,7 @@ con precios inventados del mismo orden.)*
 7. El bot responde tres preguntas del dueño por WhatsApp: cuánto facturó hoy cada local, cómo cerró la caja y quién no vuelve hace un mes.
 8. Si el cliente escribe algo que el bot no entiende, avisa al encargado en vez de inventar.
 9. La demo corre con datos ficticios, sin tocar producción, y hay capturas de pantalla del recorrido.
-10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo menos gastos) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados.
+10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo cobrado menos los gastos en efectivo) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados. Cada gasto lleva con qué se pagó y de qué tipo es (insumos, personal, servicios u otro): un gasto pagado desde una cuenta no cambia el efectivo en caja, y el dueño ve los gastos por tipo.
 11. Un auto nuevo con un teléfono conocido se suma a la ficha de esa persona; la promo le llega una vez aunque tenga dos autos.
 12. A los 60 días de un premium sin otro, el equipo recibe un aviso con un botón para ofrecérselo por WhatsApp. No a quien pidió la baja.
 

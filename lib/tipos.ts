@@ -3,6 +3,8 @@ export type ServicioId = "tradicional" | "intermedio" | "premium" | "superPremiu
 export type ExtraId = "motor" | "chasis" | "matafuego";
 /** Efectivo o una de las cuentas donde entran las transferencias. */
 export type MedioId = "efectivo" | "nacion" | "bancor" | "mercadoPago";
+/** En qué se fue un gasto. */
+export type CategoriaId = "insumos" | "personal" | "servicios" | "otro";
 
 /** Un cliente es una persona (su teléfono) con sus autos: "el de la mujer y el de él". */
 export type Cliente = {
@@ -46,6 +48,9 @@ export type Gasto = {
   concepto: string;
   /** Pesos enteros. */
   monto: number;
+  /** Solo los de efectivo salen de la caja. */
+  medio: MedioId;
+  categoria: CategoriaId;
   hora: number;
 };
 

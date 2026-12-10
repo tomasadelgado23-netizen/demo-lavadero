@@ -24,14 +24,16 @@ const deHoy = (e: Estado, hora: number) => hora >= HOY && hora < HOY + DIA;
 /** El cierre, sumado a mano desde los lavados y los gastos. */
 function sumarAMano(e: Estado, local: LocalId) {
   const cobrados = e.lavados.filter((l) => l.local === local && l.cobro && deHoy(e, l.cobro.hora));
-  const gastos = e.gastos.filter((g) => g.local === local && deHoy(e, g.hora)).reduce((t, g) => t + g.monto, 0);
+  const delDia = e.gastos.filter((g) => g.local === local && deHoy(e, g.hora));
+  const gastos = delDia.reduce((t, g) => t + g.monto, 0);
+  const gastosEfectivo = delDia.filter((g) => g.medio === "efectivo").reduce((t, g) => t + g.monto, 0);
   const porMedio = Object.fromEntries(
     MEDIOS_EN_ORDEN.map((m) => [m, cobrados.filter((l) => l.cobro?.medio === m).reduce((t, l) => t + l.importe, 0)]),
   );
   const porCobrar = e.lavados
     .filter((l) => l.local === local && l.listo !== null && !l.cobro && deHoy(e, l.listo))
     .reduce((t, l) => t + l.importe, 0);
-  return { porMedio, gastos, porCobrar };
+  return { porMedio, gastos, gastosEfectivo, porCobrar };
 }
 
 describe("cobrar (S8)", () => {
@@ -54,13 +56,14 @@ describe("cobrar (S8)", () => {
 
 describe("cargarGasto (S8)", () => {
   it("guarda el gasto del local con el monto en pesos enteros", () => {
-    const r = cargarGasto(nuevo(), { local: 1, concepto: "  Shampoo  ", monto: "$ 12.500" });
+    const r = cargarGasto(nuevo(), { local: 1, concepto: "  Shampoo  ", monto: "$ 12.500", medio: "nacion", categoria: "insumos" });
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.estado.gastos.at(-1)).toMatchObject({ local: 1, concepto: "Shampoo", monto: 12500 });
+    if (r.ok)
+      expect(r.estado.gastos.at(-1)).toMatchObject({ local: 1, concepto: "Shampoo", monto: 12500, medio: "nacion", categoria: "insumos" });
   });
 
   it("dice qué falta y no guarda nada", () => {
-    const r = cargarGasto(nuevo(), { local: 1, concepto: " ", monto: "0" });
+    const r = cargarGasto(nuevo(), { local: 1, concepto: " ", monto: "0", medio: "efectivo", categoria: "otro" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(Object.keys(r.errores).sort()).toEqual(["concepto", "monto"]);
   });
@@ -75,12 +78,15 @@ describe("cierre del día (S8)", () => {
       expect(c.porMedio).toEqual(mano.porMedio);
       expect(c.gastos).toBe(mano.gastos);
       expect(c.porCobrar).toBe(mano.porCobrar);
-      expect(c.enCaja).toBe(mano.porMedio.efectivo - mano.gastos);
+      expect(c.gastosEfectivo).toBe(mano.gastosEfectivo);
+      expect(c.enCaja).toBe(mano.porMedio.efectivo - mano.gastosEfectivo);
+      expect(Object.values(c.porCategoria).reduce((t, n) => t + n, 0)).toBe(mano.gastos);
       expect(c.cobrado).toBe(Object.values(mano.porMedio).reduce((t, n) => t + n, 0));
     }
     expect(cierre.cobrado).toBe(cierre.locales.reduce((t, c) => t + c.cobrado, 0));
     expect(cierre.cobrado).toBeGreaterThan(0);
     expect(cierre.gastos).toBeGreaterThan(0);
+    expect(cierre.gastosEfectivo).toBeLessThan(cierre.gastos);
   });
 
   it("lo que se cobra en la reunión pasa de «por cobrar» a la cuenta elegida", () => {
@@ -91,13 +97,38 @@ describe("cierre del día (S8)", () => {
     expect(despues.porMedio.mercadoPago - antes.porMedio.mercadoPago).toBe(lavado.importe);
   });
 
-  it("un gasto resta del efectivo en caja de su local, y solo de ese", () => {
+  it("un gasto en efectivo resta del efectivo en caja de su local, y solo de ese", () => {
     const e = nuevo();
-    const r = cargarGasto(e, { local: 2, concepto: "Viandas", monto: "8000" });
+    const r = cargarGasto(e, { local: 2, concepto: "Viandas", monto: "8000", medio: "efectivo", categoria: "personal" });
     if (!r.ok) throw new Error("no guardó");
     const [uno, dos] = cierreDelDia(r.estado).locales;
     expect(cierreDelDia(e).locales[1].enCaja - dos.enCaja).toBe(8000);
     expect(uno.enCaja).toBe(cierreDelDia(e).locales[0].enCaja);
+  });
+});
+
+describe("gastos por medio y categoría (S13)", () => {
+  it("un gasto por transferencia no cambia el efectivo en caja", () => {
+    const e = nuevo();
+    const r = cargarGasto(e, { local: 1, concepto: "Luz", monto: "40000", medio: "mercadoPago", categoria: "servicios" });
+    if (!r.ok) throw new Error("no guardó");
+    const [antes, despues] = [cierreDelDia(e).locales[0], cierreDelDia(r.estado).locales[0]];
+    expect(despues.enCaja).toBe(antes.enCaja);
+    expect(despues.gastos - antes.gastos).toBe(40000);
+    expect(despues.porCategoria.servicios - antes.porCategoria.servicios).toBe(40000);
+  });
+
+  it("la semilla trae un gasto pagado por transferencia", () => {
+    expect(nuevo().gastos.some((g) => g.medio !== "efectivo")).toBe(true);
+  });
+
+  it("el dueño ve los gastos por categoría en la caja y en el reporte de las 21", () => {
+    const e = nuevo();
+    const cierre = cierreDelDia(e);
+    const texto = recibirDeDueno(e, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
+    const reporte = cerrarDia(e).chatDueno[0].texto;
+    expect(texto).toContain(`Insumos ${pesos(cierre.locales[0].porCategoria.insumos)}`);
+    expect(reporte).toContain(`Insumos ${pesos(cierreDelDia(cerrarDia(e)).porCategoria.insumos)}`);
   });
 });
 
