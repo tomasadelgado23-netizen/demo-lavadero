@@ -1,5 +1,5 @@
 import { DIA, diasEntre, inicioDelDia } from "./formato";
-import { DIAS_DORMIDO, LOCALES, MEDIOS_EN_ORDEN } from "./negocio";
+import { ABRE, DIAS_DORMIDO, LOCALES, MEDIOS_EN_ORDEN } from "./negocio";
 import { normalizarTelefono } from "./telefono";
 import type { Cliente, Estado, Lavado, LocalId, MedioId } from "./tipos";
 
@@ -129,4 +129,18 @@ export function cierreDelDia(e: Estado): Cierre {
     enCaja: total((c) => c.enCaja),
     porCobrar: total((c) => c.porCobrar),
   };
+}
+
+const HORA = 3_600_000;
+
+/** Autos terminados hoy en un local, hora por hora, desde que abre hasta la hora del reloj. */
+export function autosPorHora(e: Estado, local: LocalId): { hora: number; autos: number }[] {
+  const hoy = inicioDelDia(e.ahora);
+  const ahora = Math.floor((e.ahora - hoy) / HORA);
+  const listos = e.lavados.filter((l) => l.local === local && l.listo !== null && l.listo >= hoy && l.listo <= e.ahora);
+  const horas: { hora: number; autos: number }[] = [];
+  for (let h = ABRE / 60; h <= ahora; h++) {
+    horas.push({ hora: h, autos: listos.filter((l) => Math.floor(((l.listo ?? 0) - hoy) / HORA) === h).length });
+  }
+  return horas;
 }

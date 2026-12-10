@@ -21,6 +21,11 @@ const fHora = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const fSemana = fmt({ weekday: "long" });
 
 export const hora = (t: number) => fHora.format(t);
+/** "jueves" */
+export const diaSemana = (t: number) => fSemana.format(t);
+const fLarga = fmt({ weekday: "long", day: "numeric", month: "long" });
+/** "jueves 10 de diciembre" */
+export const fechaLarga = (t: number) => fLarga.format(t).replace(",", "");
 /** "sábado 26/12" */
 export const diaCorto = (t: number) => {
   const d = new Date(t);
