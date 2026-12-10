@@ -79,7 +79,7 @@ con precios inventados del mismo orden.)*
 
 ## 4. Criterios de aceptación
 
-1. El encargado carga un auto (patente, teléfono, servicio, local) desde el celular en menos de 30 segundos.
+1. El encargado carga un auto (patente, teléfono, servicio, local) en menos de 30 segundos, sobre todo desde la computadora del local.
 2. Al tocar Listo, el cliente recibe en menos de un minuto un WhatsApp con el nombre del local, la foto del auto y el importe.
 3. Cada lavado crea o actualiza al cliente en la base con patente, último lavado y local.
 4. Con el reloj adelantado, sale el recordatorio con promo al cliente que no volvió, y si responde con un día y un local, el bot confirma una reserva.

@@ -54,7 +54,7 @@ uno de los dos en el mismo movimiento.
 
 | Quién | Qué hace | Qué necesita |
 |---|---|---|
-| Encargado | Carga patente, teléfono y servicio; toca **Listo** | Menos de 30 segundos, con una mano y el celular mojado |
+| Encargado | Carga patente, teléfono y servicio; toca **Listo** | Menos de 30 segundos. Lo usa sobre todo en la computadora del local; el celular es secundario |
 | Cliente | Recibe el aviso, el recordatorio y la promo; contesta para reservar | Que no suene a robot y que pueda hablar con una persona |
 | Dueño | Recibe el reporte y pregunta por WhatsApp; es quien decide la compra | Ver los locales juntos sin abrir un sistema |
 
@@ -129,6 +129,6 @@ Cargalas con `Skill` **antes** de trabajar en lo que cubren.
 
 - ODD con TDD: RED observado → GREEN → REFACTOR. Runner: `npm test`.
 - `npm run verificar` (typecheck, lint y tests) en verde antes de cada commit.
-- Pantalla tocada, pantalla mirada: captura a 360 px y a 1440 px.
+- Pantalla tocada, pantalla mirada: captura a 1440 px y a 1366×650 (notebook), que es donde se usa. A 360 px, que no se rompa.
 - Rama `tomas/...`, commits en español, en presente, sin prefijo ni atribución de IA.
 - Código, comentarios y documentos en español.
