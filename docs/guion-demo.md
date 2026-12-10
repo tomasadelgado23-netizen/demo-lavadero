@@ -15,13 +15,13 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 1 | En **Cargar auto**, pedile la patente y el celular. Elegí **Local 2** en la barra de la izquierda y un servicio, y tocá **Cargar en Local 2**. La pantalla pasa sola a **Lavando**. | "Esto es todo lo que carga tu empleado." |
 | 2 | En **Lavando**, tocá **Listo** en su auto y mandá el aviso, con foto o con la de ejemplo. | "Nadie tuvo que escribir nada." |
 | 3 | Opcional: **Mandarlo de verdad desde mi WhatsApp**. Le llega a su teléfono. | "En la versión real sale solo, desde el número del lavadero y con la foto." |
-| 4 | Abrí **Caja**. Su auto está en **Por cobrar**: tocá cómo pagó. Cargá un gasto pagado con Mercado Pago: el efectivo en caja no se mueve. | "Al final del día ya sabés cuánto es efectivo, cuánto entró a cada cuenta y en qué se gastó. Sin sumar a mano." |
+| 4 | Abrí **Caja**, pestaña **Por cobrar**: su auto está ahí, tocá cómo pagó. En **Gastos**, cargá uno pagado con Mercado Pago, y en **Resumen** mostrá que el efectivo en caja no se movió. | "Al final del día ya sabés cuánto es efectivo, cuánto entró a cada cuenta y en qué se gastó. Sin sumar a mano." |
 | 5 | Abrí **Clientes**. Su auto ya está en la lista. | "La base se arma sola." |
 | 6 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "El que no volvió recibe un mensaje, contesta y queda reservado." |
 | 7 | Abrí **Notificaciones**: a tres clientes se les venció la cera del premium. Tocá **Ofrecérselo**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |
 | 8 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Notificaciones**. | "Si no sabe, no inventa: le avisa a tu gente." |
 | 9 | En **Clientes**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
-| 10 | En **Caja**, en **Contar la caja** del Local 1, poné $500 menos que lo esperado y la nota "faltó cambio". Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema. Si falta plata, te enterás esa misma noche y sabés en qué local." |
+| 10 | En **Caja**, pestaña **Contar la caja**, en el Local 1 poné $500 menos que lo esperado y la nota "faltó cambio". Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema. Si falta plata, te enterás esa misma noche y sabés en qué local." |
 
 ## Para no meter la pata
 

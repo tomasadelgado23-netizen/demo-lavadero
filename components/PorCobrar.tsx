@@ -15,14 +15,15 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
       <h2 id="por-cobrar" className="text-xl font-medium">
         Por cobrar <span className="text-tinta-suave">({lista.length})</span>
       </h2>
+      <p className="mt-1 text-tinta-suave">Los autos terminados que no pagaron. Tocá cómo pagó.</p>
       {lista.length === 0 ? (
-        <p className="mt-2 text-tinta-suave">Todo lo terminado hoy ya está cobrado.</p>
+        <p className="mt-5 border-t-2 border-tinta pt-4 text-tinta-suave">Todo lo terminado hoy ya está cobrado.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-borde border-y border-borde">
+        <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
           {lista.map((l) => {
             const patente = l.patente;
             return (
-              <li key={l.id} className="py-3.5">
+              <li key={l.id} className="py-4 bajita:py-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   <Chapa patente={patente} />
                   <p className="min-w-0 flex-1 leading-snug">
@@ -34,7 +35,7 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
                     </span>
                   </p>
                 </div>
-                <div role="group" aria-label={`Cómo pagó el ${patente}`} className="mt-2.5 grid grid-cols-2 gap-2 2xl:grid-cols-4">
+                <div role="group" aria-label={`Cómo pagó el ${patente}`} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {MEDIOS_EN_ORDEN.map((m) => (
                     <button
                       key={m}
