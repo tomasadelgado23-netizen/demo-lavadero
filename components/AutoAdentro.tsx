@@ -15,7 +15,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
 
   const avisar = (foto: string) =>
     hacer((e) => marcarListo(e, lavado.id, foto), {
-      texto: `Aviso enviado al cliente del ${cliente.patente}.`,
+      texto: `Aviso enviado al cliente del ${lavado.patente}.`,
       persona: "cliente",
     });
 
@@ -32,7 +32,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
     <li className="py-3.5">
       <div className="flex items-center gap-4">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
-        <Chapa patente={cliente.patente} />
+        <Chapa patente={lavado.patente} />
         <p className="leading-snug">
           <span className="block font-semibold">{nombreTrabajo(lavado.servicio, lavado.extras)}</span>
           <span className="text-tinta-suave tabular-nums">
@@ -54,7 +54,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
           <button
             type="button"
             onClick={() => setAbierto(true)}
-            aria-label={`Listo, ${cliente.patente}`}
+            aria-label={`Listo, ${lavado.patente}`}
             className="boton boton-principal min-w-24 text-lg"
           >
             Listo

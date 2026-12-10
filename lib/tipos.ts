@@ -4,10 +4,11 @@ export type ExtraId = "motor" | "chasis" | "matafuego";
 /** Efectivo o una de las cuentas donde entran las transferencias. */
 export type MedioId = "efectivo" | "nacion" | "bancor" | "mercadoPago";
 
-/** Un cliente es una patente: es lo que el encargado tiene adelante. */
+/** Un cliente es una persona (su teléfono) con sus autos: "el de la mujer y el de él". */
 export type Cliente = {
   id: string;
-  patente: string;
+  /** Patentes, en el orden en que las trajo. Nunca vacío. */
+  autos: string[];
   telefono: string;
   /** El encargado no lo pide; solo lo tienen los clientes de ejemplo. */
   nombre: string | null;
@@ -25,6 +26,8 @@ export type Cliente = {
 export type Lavado = {
   id: string;
   clienteId: string;
+  /** Cuál de sus autos se lavó. */
+  patente: string;
   local: LocalId;
   servicio: ServicioId;
   extras: ExtraId[];
@@ -58,7 +61,8 @@ export type Mensaje = {
 export type Aviso = {
   id: string;
   clienteId: string;
-  tipo: "reserva" | "persona";
+  /** "premium": se le venció la cera y conviene ofrecerle otro. */
+  tipo: "reserva" | "persona" | "premium";
   texto: string;
   hora: number;
   resuelto: boolean;

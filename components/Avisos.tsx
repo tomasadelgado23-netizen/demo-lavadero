@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { ofrecerPremium } from "@/lib/acciones";
 import { resolverAviso, responderAviso } from "@/lib/bot";
 import type { Aviso, Estado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
-/** Lo que el bot le pasa al encargado: reservas y mensajes que no entendió. */
+/** Notificaciones al equipo: reservas, mensajes que el bot no entendió y ceras vencidas. */
 export function Avisos({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
   const abiertos = estado.avisos.filter((a) => !a.resuelto);
   if (abiertos.length === 0) return null;
@@ -20,9 +21,15 @@ export function Avisos({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
   );
 }
 
+const TITULOS: Record<Aviso["tipo"], string> = {
+  reserva: "Reservó por WhatsApp",
+  persona: "Necesita que le contestes",
+  premium: "Le toca repetir el premium",
+};
+
 function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hacer: Hacer }) {
   const [respuesta, setRespuesta] = useState("");
-  const patente = estado.clientes.find((c) => c.id === aviso.clienteId)?.patente ?? "";
+  const patente = estado.clientes.find((c) => c.id === aviso.clienteId)?.autos[0] ?? "";
 
   const responder = (evento: React.FormEvent) => {
     evento.preventDefault();
@@ -36,10 +43,8 @@ function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hac
         <div className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
         <Chapa patente={patente} />
         <p className="min-w-0 leading-snug wrap-anywhere whitespace-pre-line">
-          <span className="block font-semibold">
-            {aviso.tipo === "reserva" ? "Reservó por WhatsApp" : "Necesita que le contestes"}
-          </span>
-          {aviso.tipo === "reserva" ? aviso.texto : `«${aviso.texto}»`}
+          <span className="block font-semibold">{TITULOS[aviso.tipo]}</span>
+          {aviso.tipo === "persona" ? `«${aviso.texto}»` : aviso.texto}
         </p>
         </div>
         {aviso.tipo === "reserva" ? (
@@ -48,6 +53,20 @@ function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hac
           </button>
         ) : null}
       </div>
+      {aviso.tipo === "premium" ? (
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => hacer((e) => ofrecerPremium(e, aviso.id), { texto: "Oferta enviada por WhatsApp.", persona: "cliente" })}
+            className="boton boton-principal flex-1 whitespace-nowrap"
+          >
+            Ofrecérselo
+          </button>
+          <button type="button" onClick={() => hacer((e) => resolverAviso(e, aviso.id))} className="boton boton-secundario flex-1">
+            Ahora no
+          </button>
+        </div>
+      ) : null}
       {aviso.tipo === "persona" ? (
         <form onSubmit={responder} className="mt-3 flex gap-2">
           <input

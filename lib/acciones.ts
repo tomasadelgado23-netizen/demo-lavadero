@@ -1,12 +1,12 @@
-import { buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
+import { avisar, buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
 import { cierreDelDia, clientesDormidos, destinatariosPromo, resumenDelDia, ultimosLavados } from "./consultas";
 import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
-import { DESCUENTO_RECORDATORIO, DIAS_RECORDATORIO, HORA_REPORTE, nombreLocal, precioCon } from "./negocio";
+import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_CERA, DIAS_RECORDATORIO, HORA_REPORTE, nombreLocal, precioCon } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { HORA_INICIO, crearJornada } from "./semilla";
 import { normalizarTelefono } from "./telefono";
-import type { Cliente, Estado, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
+import type { Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, ServicioId } from "./tipos";
 
 export type DatosAuto = {
   patente: string;
@@ -24,8 +24,10 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   const patente = normalizarPatente(datos.patente);
   const telefono = normalizarTelefono(datos.telefono);
   const { servicio, local, extras = [] } = datos;
-  const conocido = e.clientes.find((c) => c.patente === patente);
-  const adentro = conocido && e.lavados.find((l) => l.clienteId === conocido.id && l.listo === null);
+  // El auto dice de quién es; si es un auto nuevo, el teléfono dice si la persona ya vino.
+  const conocido =
+    e.clientes.find((c) => c.autos.includes(patente)) ?? e.clientes.find((c) => c.telefono === telefono);
+  const adentro = patente !== "" && e.lavados.find((l) => l.patente === patente && l.listo === null);
 
   const errores: ErroresAuto = {};
   if (patente === "") errores.patente = "Falta la patente.";
@@ -37,7 +39,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   const id = conocido?.id ?? `n${e.secuencia}`;
   const nota = datos.nota === undefined ? (conocido?.nota ?? null) : datos.nota.trim() || null;
   const nuevo: Cliente = {
-    id, patente, telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null, nota,
+    id, autos: [patente], telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null, nota,
   };
   const base = pasarUnMinuto(e);
   const estado: Estado = {
@@ -46,13 +48,18 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
     // El descuento prometido se usa acá y se gasta. Deja de ser "habitual" para
     // que, al adelantar el reloj, sea el cliente que no volvió.
     clientes: conocido
-      ? e.clientes.map((c) => (c.id === id ? { ...c, telefono, nota, habitual: false, descuento: null } : c))
+      ? e.clientes.map((c) =>
+          c.id === id
+            ? { ...c, autos: c.autos.includes(patente) ? c.autos : [...c.autos, patente], telefono, nota, habitual: false, descuento: null }
+            : c,
+        )
       : [...e.clientes, nuevo],
     lavados: [
       ...e.lavados,
       {
         id: `l${e.secuencia}`,
         clienteId: id,
+        patente,
         local,
         servicio,
         extras,
@@ -132,15 +139,50 @@ export function adelantarDias(e: Estado, dias: number): Estado {
   const adentro = new Set(futuro.lavados.filter((l) => l.listo === null).map((l) => l.clienteId));
   const cumplio = (listo: number, ahora: number) => diasEntre(listo, ahora) >= DIAS_RECORDATORIO;
 
-  return futuro.clientes.reduce((x, c) => {
-    const listo = ultimos.get(c.id)?.listo;
-    if (!listo || c.sinPromos || adentro.has(c.id)) return x;
+  const conRecordatorio = futuro.clientes.reduce((x, c) => {
+    const ultimo = ultimos.get(c.id);
+    if (!ultimo?.listo || c.sinPromos || adentro.has(c.id)) return x;
     // Solo los que cumplieron los días en este salto: así nunca se repite.
-    if (!cumplio(listo, futuro.ahora) || cumplio(listo, e.ahora)) return x;
+    if (!cumplio(ultimo.listo, futuro.ahora) || cumplio(ultimo.listo, e.ahora)) return x;
     const descuento = Math.max(c.descuento ?? 0, DESCUENTO_RECORDATORIO);
-    const texto = mensajes.recordatorio(c, diasEntre(listo, futuro.ahora), descuento);
+    const texto = mensajes.recordatorio(c, ultimo.patente, diasEntre(ultimo.listo, futuro.ahora), descuento);
     return escribir(cambiarCliente(x, c.id, { descuento }), c.id, { de: "bot", texto });
   }, futuro);
+  return avisarCerasVencidas(conRecordatorio, e.ahora);
+}
+
+/** Al equipo: a quién se le venció la cera en este salto del reloj, para ofrecerle otro premium. */
+function avisarCerasVencidas(e: Estado, antes: number): Estado {
+  const ultimosConCera = new Map<string, Lavado>();
+  for (const l of e.lavados) {
+    if (l.listo !== null && CON_CERA.includes(l.servicio) && l.listo >= (ultimosConCera.get(l.clienteId)?.listo ?? 0)) {
+      ultimosConCera.set(l.clienteId, l);
+    }
+  }
+  return [...ultimosConCera.values()].reduce((x, l) => {
+    const cliente = buscarCliente(x, l.clienteId);
+    const vencio = (ahora: number) => diasEntre(l.listo ?? 0, ahora) >= DIAS_CERA;
+    if (!cliente || cliente.sinPromos || !vencio(x.ahora) || vencio(antes)) return x;
+    const texto = mensajes.ceraVencida(cliente, l, diasEntre(l.listo ?? 0, x.ahora));
+    return avisar(x, { clienteId: cliente.id, tipo: "premium", texto });
+  }, e);
+}
+
+/** El equipo toca "Ofrecérselo": sale el WhatsApp y el aviso queda resuelto. */
+export function ofrecerPremium(e: Estado, avisoId: string): Estado {
+  const aviso = e.avisos.find((a) => a.id === avisoId && a.tipo === "premium" && !a.resuelto);
+  const cliente = aviso && buscarCliente(e, aviso.clienteId);
+  if (!aviso || !cliente) return e;
+  const ultimo = e.lavados.filter((l) => l.clienteId === cliente.id && CON_CERA.includes(l.servicio)).at(-1);
+  const escrito = escribir(pasarUnMinuto(e), cliente.id, {
+    de: "bot",
+    texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]),
+  });
+  return {
+    ...escrito,
+    avisos: escrito.avisos.map((a) => (a.id === avisoId ? { ...a, resuelto: true } : a)),
+    clienteActivo: cliente.id,
+  };
 }
 
 export function mandarPromo(e: Estado, descuento: number): Estado {

@@ -46,7 +46,11 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
                   onClick={() => verChat(c.id)}
                   className="flex w-full items-center gap-4 py-3 text-left hover:bg-hundido"
                 >
-                  <Chapa patente={c.patente} />
+                  <span className="flex shrink-0 flex-col gap-1">
+                    {c.autos.map((p) => (
+                      <Chapa key={p} patente={p} />
+                    ))}
+                  </span>
                   <span className="min-w-0 flex-1 leading-snug">
                     <span className="block truncate font-semibold">{c.nombre ?? c.telefono}</span>
                     <span className="text-tinta-suave">

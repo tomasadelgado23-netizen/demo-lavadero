@@ -12,7 +12,7 @@ el dueño pregunta cuánto facturó cada local.
 
 1. **Entra el auto.** El encargado carga patente, teléfono, servicio, adicionales, una nota si hace falta, y local. Si el teléfono ya vino, la pantalla le dice con qué patente.
 2. **Listo.** Saca la foto y sale el WhatsApp con el nombre del local y el importe.
-3. **Queda en la base.** Cliente con patente, último lavado y local.
+3. **Queda en la base.** La persona (su teléfono) con sus autos, último lavado y local.
 4. **Recompra.** A los X días sale el recordatorio con promo; si responde, reserva.
 5. **Promo segmentada.** A los que no vienen hace más de 30 días.
 6. **Reporte.** A las 21 hs, los dos locales y la caja; también puede preguntar.
@@ -28,6 +28,8 @@ el dueño pregunta cuánto facturó cada local.
 | Buscar al cliente por teléfono | Sí | Sí |
 | Nota por cliente ("sin siliconas") | Sí | Sí |
 | Caja del día: cobro por medio, gastos y cierre | Sí | Sí |
+| Un cliente con varios autos | Sí | Sí |
+| Aviso al equipo cuando se vence la cera de un premium | Sí, a los 60 días | Sí, con el plazo que defina el dueño |
 | Conciliar contra el extracto del banco | No | A definir |
 | WhatsApp de auto listo con local, foto e importe | Sí, simulado | Sí |
 | Base de clientes armada sola | Sí | Sí |
@@ -62,6 +64,9 @@ hace más de 30 días, y un día con 25 autos entre los dos locales. Precios inv
 | Chasis | +$25.000 |
 | Recarga de matafuego | +$20.000 |
 
+Tres clientes tienen dos autos. Tres hicieron premium hace 48 a 56 días: al pasar
+15 días, al equipo le llega el aviso de que se les venció la cera.
+
 Medios de pago: efectivo, Banco Nación, Bancor y Mercado Pago (cuentas de ejemplo).
 Hoy tiene tres gastos cargados y los autos terminados en los últimos 45 minutos
 siguen por cobrar.
@@ -84,5 +89,7 @@ con precios inventados del mismo orden.)*
 8. Si el cliente escribe algo que el bot no entiende, avisa al encargado en vez de inventar.
 9. La demo corre con datos ficticios, sin tocar producción, y hay capturas de pantalla del recorrido.
 10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo menos gastos) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados.
+11. Un auto nuevo con un teléfono conocido se suma a la ficha de esa persona; la promo le llega una vez aunque tenga dos autos.
+12. A los 60 días de un premium sin otro, el equipo recibe un aviso con un botón para ofrecérselo por WhatsApp. No a quien pidió la baja.
 
 En la demo, "WhatsApp" en estos criterios es el simulado.

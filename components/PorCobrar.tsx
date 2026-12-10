@@ -9,7 +9,6 @@ import type { Hacer } from "./Demo";
 /** Los autos terminados que todavía no pagaron: un toque dice cómo pagó. */
 export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
   const lista = sinCobrar(estado);
-  const clientes = new Map(estado.clientes.map((c) => [c.id, c]));
 
   return (
     <section aria-labelledby="por-cobrar">
@@ -21,7 +20,7 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
       ) : (
         <ul className="mt-2 divide-y divide-borde border-y border-borde">
           {lista.map((l) => {
-            const patente = clientes.get(l.clienteId)?.patente ?? "";
+            const patente = l.patente;
             return (
               <li key={l.id} className="py-3.5">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">

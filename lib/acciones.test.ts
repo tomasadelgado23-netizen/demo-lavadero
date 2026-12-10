@@ -19,7 +19,7 @@ describe("semilla (spec §3)", () => {
   it("tiene 40 clientes, 12 dormidos y 25 autos hoy entre los dos locales", () => {
     const e = nuevo();
     expect(e.clientes).toHaveLength(40);
-    expect(new Set(e.clientes.map((c) => c.patente)).size).toBe(40);
+    expect(e.clientes.map((c) => c.autos[0])).toHaveLength(40);
     expect(clientesDormidos(e)).toHaveLength(12);
     const hoy = e.lavados.filter((l) => l.entro >= HOY);
     expect(hoy).toHaveLength(25);
@@ -37,7 +37,7 @@ describe("cargarAuto", () => {
   it("crea al cliente con la patente y el teléfono normalizados", () => {
     const { e, lavado } = cargar(nuevo());
     const cliente = e.clientes.find((c) => c.id === lavado.clienteId);
-    expect(cliente).toMatchObject({ patente: "AB123CD", telefono: "3515551234" });
+    expect(cliente).toMatchObject({ autos: ["AB123CD"], telefono: "3515551234" });
     expect(lavado).toMatchObject({ local: 2, servicio: "tradicional", importe: 30000, listo: null });
     expect(e.clientes).toHaveLength(41);
     expect(e.clienteActivo).toBe(lavado.clienteId);
@@ -46,7 +46,7 @@ describe("cargarAuto", () => {
   it("no duplica a un cliente que vuelve y actualiza su teléfono", () => {
     const base = nuevo();
     const dormido = clientesDormidos(base)[0].cliente;
-    const { e } = cargar(base, { ...DATOS, patente: dormido.patente });
+    const { e } = cargar(base, { ...DATOS, patente: dormido.autos[0] });
     expect(e.clientes).toHaveLength(40);
     expect(e.clientes.find((c) => c.id === dormido.id)?.telefono).toBe("3515551234");
   });

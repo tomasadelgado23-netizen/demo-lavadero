@@ -31,6 +31,9 @@ export const MEDIOS: Record<MedioId, { nombre: string }> = {
 export const MEDIOS_EN_ORDEN = Object.keys(MEDIOS) as MedioId[];
 
 export const DIAS_RECORDATORIO = 15;
+/** Lo que dura la cera de un premium (supuesto: el dueño dijo "dos, tres meses"). */
+export const DIAS_CERA = 60;
+export const CON_CERA: readonly ServicioId[] = ["premium", "superPremium"];
 export const DESCUENTO_RECORDATORIO = 15;
 /** Dormido: más de estos días sin venir. */
 export const DIAS_DORMIDO = 30;

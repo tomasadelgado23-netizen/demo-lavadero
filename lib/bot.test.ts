@@ -22,14 +22,16 @@ beforeEach(() => {
 });
 
 const ultimo = (x: Estado) => x.chats[id].at(-1);
+/** Los avisos de este cliente: la semilla trae otros (cera vencida). */
+const deEl = (x: Estado) => x.avisos.filter((a) => a.clienteId === id);
 
 describe("el cliente contesta", () => {
   it("con día y local confirma la reserva y le avisa al encargado", () => {
     const r = recibirDeCliente(e, id, "Sábado a la mañana en el local 2");
     expect(ultimo(r)?.texto).toMatch(/sábado 26\/12 a las 10:00 en Local 2/);
     expect(ultimo(r)?.texto).toContain("15%");
-    expect(r.avisos).toHaveLength(1);
-    expect(r.avisos[0]).toMatchObject({ tipo: "reserva", clienteId: id, resuelto: false });
+    expect(deEl(r)).toHaveLength(1);
+    expect(deEl(r)[0]).toMatchObject({ tipo: "reserva", clienteId: id, resuelto: false });
   });
 
   it("junta los datos de a uno, sin volver a pedir lo que ya dijo", () => {
@@ -37,33 +39,33 @@ describe("el cliente contesta", () => {
     expect(ultimo(r)?.texto).toContain("día");
     r = recibirDeCliente(r, id, "el sábado a la tarde");
     expect(ultimo(r)?.texto).toMatch(/Local 1 o.*Local 2/);
-    expect(r.avisos).toHaveLength(0);
+    expect(deEl(r)).toHaveLength(0);
     r = recibirDeCliente(r, id, "2");
     expect(ultimo(r)?.texto).toMatch(/sábado 26\/12 a las 16:00 en Local 2/);
   });
 
   it("no reserva en un horario que ya pasó ni con el local cerrado", () => {
-    expect(recibirDeCliente(e, id, "hoy a la mañana local 1").avisos).toHaveLength(0);
+    expect(deEl(recibirDeCliente(e, id, "hoy a la mañana local 1"))).toHaveLength(0);
     const cerrado = recibirDeCliente(e, id, "sábado a las 22 local 1");
-    expect(cerrado.avisos).toHaveLength(0);
+    expect(deEl(cerrado)).toHaveLength(0);
     expect(ultimo(cerrado)?.texto).toContain("9 a 19");
   });
 
   it("si no entiende, avisa al encargado en vez de inventar (criterio 8)", () => {
     const r = recibirDeCliente(e, id, "¿Hacen limpieza de tapizado?");
-    expect(r.avisos[0]).toMatchObject({ tipo: "persona", texto: "¿Hacen limpieza de tapizado?" });
+    expect(deEl(r)[0]).toMatchObject({ tipo: "persona", texto: "¿Hacen limpieza de tapizado?" });
     const largo = r.chats[id].length;
     const insiste = recibirDeCliente(r, id, "es un sillón de auto viejo");
     expect(insiste.chats[id]).toHaveLength(largo + 1);
-    expect(insiste.avisos).toHaveLength(1);
-    expect(insiste.avisos[0].texto).toContain("sillón");
+    expect(deEl(insiste)).toHaveLength(1);
+    expect(deEl(insiste)[0].texto).toContain("sillón");
   });
 
   it("el encargado contesta y el aviso queda resuelto", () => {
     const r = recibirDeCliente(e, id, "¿Hacen limpieza de tapizado?");
-    const contestado = responderAviso(r, r.avisos[0].id, "Sí, pasá y lo vemos");
+    const contestado = responderAviso(r, deEl(r)[0].id, "Sí, pasá y lo vemos");
     expect(ultimo(contestado)).toMatchObject({ de: "encargado", texto: "Sí, pasá y lo vemos" });
-    expect(contestado.avisos[0].resuelto).toBe(true);
+    expect(deEl(contestado)[0].resuelto).toBe(true);
   });
 
   it("la baja saca las promos", () => {
@@ -90,7 +92,7 @@ describe("el dueño pregunta (criterio 7)", () => {
     const x = cerrarDia(crearSemilla(HOY));
     const texto = respuesta(x, "¿Quién no vuelve hace un mes?");
     expect(texto).toContain("12");
-    expect(texto).toContain(clientesDormidos(x)[0].cliente.patente);
+    expect(texto).toContain(clientesDormidos(x)[0].cliente.autos[0]);
   });
 
   it("a otra cosa dice que no sabe y no tira ningún número", () => {

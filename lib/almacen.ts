@@ -10,7 +10,7 @@ import type { Estado } from "./tipos";
  * abrir la cámara puede descargar la página, y la demo no se puede perder ahí.
  * Si cambia la forma de `Estado`, subí la versión de la clave.
  */
-const CLAVE = "demo-lavadero:v3";
+const CLAVE = "demo-lavadero:v4";
 let actual: Estado | null = null;
 const oyentes = new Set<() => void>();
 

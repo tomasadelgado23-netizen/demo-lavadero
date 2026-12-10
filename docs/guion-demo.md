@@ -18,9 +18,10 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 4 | Abrí **Caja**. Su auto está en **Por cobrar**: tocá cómo pagó. Cargá un gasto. | "Al final del día ya sabés cuánto es efectivo y cuánto entró a cada cuenta. Sin sumar a mano." |
 | 5 | Abrí **Clientes**. Su auto ya está en la lista. | "La base se arma sola." |
 | 6 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "El que no volvió recibe un mensaje, contesta y queda reservado." |
-| 7 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Autos**. | "Si no sabe, no inventa: le avisa a tu gente." |
-| 8 | En **Clientes**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
-| 9 | Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema." |
+| 7 | En **Autos**, mirá **Para vos**: a tres clientes se les venció la cera del premium. Tocá **Ofrecérselo**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |
+| 8 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Autos**. | "Si no sabe, no inventa: le avisa a tu gente." |
+| 9 | En **Clientes**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
+| 10 | Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema." |
 
 ## Para no meter la pata
 

@@ -19,7 +19,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
   const [nota, setNota] = useState("");
   const [errores, setErrores] = useState<ErroresAuto>({});
 
-  const conocido = estado.clientes.find((c) => c.patente === normalizarPatente(patente));
+  const conocido = estado.clientes.find((c) => c.autos.includes(normalizarPatente(patente)));
   const ultimo = conocido && ultimoLavado(estado, conocido.id);
   const analizada = analizarPatente(patente);
   const rara = analizada.formato === "otro" && analizada.normalizada.length >= 6;
@@ -28,7 +28,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
 
   const escribirPatente = (valor: string) => {
     const nueva = valor.toUpperCase();
-    const cliente = estado.clientes.find((c) => c.patente === normalizarPatente(nueva));
+    const cliente = estado.clientes.find((c) => c.autos.includes(normalizarPatente(nueva)));
     setPatente(nueva);
     // Si el auto ya vino, el teléfono no se vuelve a pedir. Si la patente dejó de
     // ser la de ese cliente, su teléfono se va: el aviso le llegaría a otro.
@@ -102,12 +102,17 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
         />
         <div id="ayuda-telefono" aria-live="polite">
           {porTelefono.map((c) => (
-            <p key={c.id} className="mt-1.5 flex flex-wrap items-center gap-x-2 text-tinta-suave">
-              Ya vino{c.nombre ? `: ${c.nombre}` : ""}, con el {c.patente}.
-              <button type="button" onClick={() => escribirPatente(c.patente)} className="font-semibold text-petroleo underline underline-offset-2">
-                Usar esa patente
-              </button>
-            </p>
+            <div key={c.id} className="mt-1.5 text-tinta-suave">
+              <p className="flex flex-wrap items-center gap-x-3">
+                Ya vino{c.nombre ? `: ${c.nombre}` : ""}.
+                {c.autos.map((p) => (
+                  <button key={p} type="button" onClick={() => escribirPatente(p)} className="font-semibold text-petroleo underline underline-offset-2">
+                    Usar {p}
+                  </button>
+                ))}
+              </p>
+              {normalizarPatente(patente) ? <p>Si trae otro auto, se suma a su ficha.</p> : null}
+            </div>
           ))}
         </div>
         <Error id="error-telefono" texto={errores.telefono} />

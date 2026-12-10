@@ -13,6 +13,9 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 - **S6 — Buscar por teléfono.** Si el encargado escribe un teléfono que ya vino, la pantalla muestra quién es y con qué patente, y la completa con un toque.
 - **S7 — Notas del cliente.** Una nota por cliente ("sin siliconas", "no tocar baúl") que se carga con el auto, queda guardada y se ve en el auto adentro y en la próxima visita.
 - **S8 — Finanzas.** «entran con la demo, para vendersela» y «segui». Del pedido del cliente: saber al final del día cuánto es efectivo y cuánto transferencia, a cuál de sus 2 o 3 cuentas entró, los gastos y el balance diario. En la demo: al cobrar un auto listo se elige efectivo o la cuenta; se cargan gastos por local; el cierre del día por local y de los dos juntos sale calculado (por medio, gastos, efectivo en caja, por cobrar); el dueño lo pregunta por WhatsApp y le llega en el reporte de las 21. Fuera: conciliar contra el banco, pagos mixtos (supuesto: un medio por auto).
+- **S9 — Varios autos por cliente.** Del cliente: «podés tener una base de datos de los clientes en los cuales vos tengan su vehículo. Y si tiene más de un vehículo, también estén con ese cliente», «el de la mujer y el de él». El cliente es la persona (el teléfono) con sus patentes; un auto nuevo con un teléfono conocido se suma a esa ficha. La promo llega una vez por persona (resuelve L4).
+- **S10 — Recordatorio de premium al administrador.** Del cliente: «este cliente no hace un lavado premium hace [...] tres meses que dura», «un recordatorio a ellos mismos como administradores, para que le puedan decir al cliente y así venderle un premium». Supuesto: la cera dura 60 días. Al pasar ese plazo sin otro premium, aparece un aviso al equipo con un botón para ofrecérselo por WhatsApp. No a quien pidió la baja.
+- **S11 — Notificaciones al equipo.** Del cliente: «que se le puedan enviar notificaciones a los mismos empleados». Supuesto: el panel de avisos del encargado es ese canal (reservas, mensajes que el bot no entendió, premium vencido).
 
 ## Tasks
 
@@ -26,6 +29,8 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 | T6 | S6 | inline | [x] | `clientesConTelefono` + aviso "Ya vino" en el formulario |
 | T7 | S7 | inline | [x] | `Cliente.nota`, se ve en el auto adentro y en Clientes |
 | T8 | S8 | inline | [x] | RED: 12 tests de `caja.test.ts`. GREEN: `cobrar`, `cargarGasto`, `cierreDelDia`, pantalla Caja |
+| T9 | S9 | inline | [x] | RED: 7 tests de `autos.test.ts`. GREEN: `Cliente.autos`, `Lavado.patente` |
+| T10 | S10, S11 | inline | [x] | `avisarCerasVencidas`, `ofrecerPremium`, aviso «Le toca repetir el premium» |
 
 ## Log
 
@@ -45,3 +50,5 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 - **L14** — Arreglado de paso: el chat y el compositor del dueño compartían la clave `dueno` (error de React en consola, ya estaba antes). Y un test de T5 había quedado comprobando solo «.000» en vez de «$30.000»: `sd` tomó `$3` como grupo de captura. Con `$` en el reemplazo, no usar `sd`.
 - **L15** — Risk: none. `pesos()` cambia solo para montos negativos (antes no había); no hay datos reales, login, contratos ni base.
 - **L16 (2026-12-10)** — Tomás aprobó publicar («si»). `vercel deploy --prod`; probado en https://demo-lavadero.vercel.app: cobrar $30.000 en efectivo sube el efectivo en caja de Local 1 de $139.500 a $169.500, y el dueño recibe el cierre. Sin errores de consola.
+- **L17 (2026-12-10)** — Tomás cambió la regla número uno a «demo vendible antes que producto» (`~/.claude/CLAUDE.md` y `CLAUDE.md`). Pedido: «si» a seguir con lo pendiente de la reunión: S9 a S11.
+- **L18 (2026-12-10)** — T9 y T10: 116 tests en verde. Probado en navegador a 360 y 1440 px, sin errores de consola: el teléfono de un cliente con dos autos muestra las dos patentes; tras «Pasar 15 días» aparecen dos avisos de cera vencida y «Ofrecérselo» manda el WhatsApp. Los tests del bot ahora miran solo los avisos de su cliente, porque la semilla trae otros. Clave de `sessionStorage` a `v4`. Risk: none (sin datos reales ni contratos; el cambio de forma de `Cliente` se cubre con la clave nueva).

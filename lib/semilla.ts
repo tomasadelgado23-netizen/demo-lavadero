@@ -9,6 +9,10 @@ const AUTOS_HOY = 25;
 const AUTOS_SEMANA_PASADA = 21;
 const DORMIDOS = 12;
 const INTERMEDIOS = 3;
+/** Con dos autos ("el de la mujer y el de él"): uno que no viene y dos habituales. */
+const CON_DOS_AUTOS = [2, 20, 30];
+/** Hicieron premium hace 48 a 56 días: al pasar 15 días se les vence la cera. */
+const PREMIUM_POR_VENCER = [4, 5, 6];
 
 const NOMBRES = [
   "Marta Quiroga", "Raúl Ledesma", "Silvia Bustos", "Jorge Peralta", "Nora Cabrera", "Hugo Maldonado",
@@ -80,6 +84,7 @@ function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: num
       return {
         id: `d${dia / DIA}-${i}`,
         clienteId: c.id,
+        patente: c.autos[(dia / DIA + i) % c.autos.length],
         local: i % 5 < 3 ? 1 : 2,
         servicio,
         extras,
@@ -105,8 +110,11 @@ export function crearSemilla(hoy: number): Estado {
   const clientes: Cliente[] = NOMBRES.map((nombre, i) => ({
     id: `c${i}`,
     nombre,
-    patente:
+    autos: [
       i % 4 === 0 ? `${"KLMNOP"[i % 6]}${letra()}${letra()}${numeros()}` : `A${"BCDEFG"[i % 6]}${numeros()}${letra()}${letra()}`,
+      // "AH" no lo usa ninguna primera patente y el número es único: no se repiten.
+      ...(CON_DOS_AUTOS.includes(i) ? [`AH${100 + i}${letra()}${letra()}`] : []),
+    ],
     telefono: `${PREFIJO_EJEMPLO}${String(i + 1).padStart(3, "0")}`,
     habitual: i >= DORMIDOS + INTERMEDIOS,
     sinPromos: false,
@@ -117,11 +125,13 @@ export function crearSemilla(hoy: number): Estado {
 
   const viejos: Lavado[] = clientes.slice(0, DORMIDOS + INTERMEDIOS).map((c, i) => {
     const dias = i < DORMIDOS ? 32 + i * 4 : 10 + (i - DORMIDOS) * 2;
-    const servicio = elegirServicio(azar());
+    const elegido = elegirServicio(azar());
+    const servicio = PREMIUM_POR_VENCER.includes(i) ? "premium" : elegido;
     const entro = hoy - dias * DIA + (10 * 60 + i * 15) * MINUTO;
     return {
       id: `v${i}`,
       clienteId: c.id,
+      patente: c.autos[0],
       local: i % 2 === 0 ? 1 : 2,
       servicio,
       extras: [],

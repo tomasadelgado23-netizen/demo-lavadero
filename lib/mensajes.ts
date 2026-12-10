@@ -1,6 +1,6 @@
 import type { Cierre, CierreLocal, Dormido, Resumen } from "./consultas";
 import { DIA, MINUTO, diaCorto, hora, pesos } from "./formato";
-import { MEDIOS, MEDIOS_EN_ORDEN, NEGOCIO, nombreLocal, nombreTrabajo } from "./negocio";
+import { MEDIOS, MEDIOS_EN_ORDEN, NEGOCIO, SERVICIOS, nombreLocal, nombreTrabajo } from "./negocio";
 import type { Cliente, Lavado, LocalId } from "./tipos";
 
 /** Todos los textos de WhatsApp. Si cambia el tono, cambia acá. */
@@ -9,18 +9,27 @@ const hola = (c: Cliente) => (c.nombre ? `¡Hola, ${c.nombre.split(" ")[0]}!` : 
 const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 
 export const autoListo = (c: Cliente, l: Lavado) =>
-  `${hola(c)} 🚗 Tu auto ${c.patente} ya está listo.\n` +
+  `${hola(c)} 🚗 Tu auto ${l.patente} ya está listo.\n` +
   `Pasalo a buscar por ${NEGOCIO}, ${nombreLocal(l.local)}.\n\n` +
   `${nombreTrabajo(l.servicio, l.extras)}: ${pesos(l.importe)}`;
 
-export const recordatorio = (c: Cliente, dias: number, descuento: number) =>
-  `${hola(c)} Hace ${dias} días que lavaste el ${c.patente} en ${NEGOCIO}. ` +
+export const recordatorio = (c: Cliente, patente: string, dias: number, descuento: number) =>
+  `${hola(c)} Hace ${dias} días que lavaste el ${patente} en ${NEGOCIO}. ` +
   `Si volvés, tenés ${descuento}% de descuento.\n\n` +
   "Decime qué día te queda bien y en qué local, y te reservo.";
 
 export const promo = (c: Cliente, descuento: number) =>
   `${hola(c)} Te extrañamos en ${NEGOCIO}. Tu próximo lavado tiene ${descuento}% de descuento.\n\n` +
   "¿Qué día te reservo, y en qué local?\n\nSi no querés recibir promos, respondé BAJA.";
+
+/** Para el equipo, no para el cliente. */
+export const ceraVencida = (c: Cliente, l: Lavado, dias: number) =>
+  `${c.nombre ?? "Este cliente"} hizo ${SERVICIOS[l.servicio].nombre.toLowerCase()} al ${l.patente} hace ${dias} días. ` +
+  "La cera ya no protege: es buen momento para ofrecerle otro.";
+
+export const ofertaPremium = (c: Cliente, patente: string) =>
+  `${hola(c)} Ya pasaron dos meses del premium del ${patente} y la cera se va gastando. ` +
+  "¿Querés que te reservemos otro? Decime qué día y en qué local.";
 
 export const reservaConfirmada = (dia: number, minutos: number, local: LocalId, descuento: number | null) =>
   `¡Listo! Te espero el ${cuando(dia, minutos)} en ${nombreLocal(local)}` +
@@ -82,7 +91,7 @@ export const facturacionHoy = (r: Resumen, ahora: number) =>
 
 export function quienNoVuelve(lista: Dormido[]): string {
   if (lista.length === 0) return "Nadie: todos tus clientes vinieron en los últimos 30 días.";
-  const filas = lista.slice(0, 5).map((d) => `• ${d.cliente.nombre ?? "Sin nombre"}, ${d.cliente.patente}: ${d.dias} días`);
+  const filas = lista.slice(0, 5).map((d) => `• ${d.cliente.nombre ?? "Sin nombre"}, ${d.cliente.autos.join(" y ")}: ${d.dias} días`);
   const resto = lista.length > 5 ? `\ny ${lista.length - 5} más.` : "";
   const titulo =
     lista.length === 1
