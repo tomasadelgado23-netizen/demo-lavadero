@@ -1,3 +1,4 @@
+// Fuera de la demo por ahora (decisión de Tomás, 2026-12-10): Caja no lo muestra.
 import { autosPorHora } from "@/lib/consultas";
 import { ABRE, CIERRA, LOCALES, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";

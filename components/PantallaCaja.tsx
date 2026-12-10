@@ -6,7 +6,6 @@ import type { Estado } from "@/lib/tipos";
 import { Arqueo } from "./Arqueo";
 import { CierreDelDia, CobradoPorMedio } from "./CierreDelDia";
 import type { Hacer } from "./Demo";
-import { GraficoHoras } from "./GraficoHoras";
 import { FormularioGasto } from "./FormularioGasto";
 import { PorCobrar } from "./PorCobrar";
 
@@ -59,7 +58,6 @@ export function PantallaCaja({ estado, hacer }: { estado: Estado; hacer: Hacer }
             <TablaCaja cierre={cierre} />
             <CobradoPorMedio estado={estado} />
           </div>
-          <GraficoHoras estado={estado} />
         </div>
       )}
     </div>
