@@ -32,8 +32,8 @@ export function PantallaCaja({ estado, hacer }: { estado: Estado; hacer: Hacer }
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <CierreDelDia estado={estado} />
-      {/* En el celular, cobrar va antes que los gráficos: es lo que se toca. */}
-      <div className="order-last grid gap-3 lg:order-none lg:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)]">
+      {/* Lo que se toca (cobrar, contar, gastos) va antes que los gráficos, también en la computadora. */}
+      <div className="order-last grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)]">
         <GraficoHoras estado={estado} />
         <CobradoPorMedio estado={estado} />
       </div>
