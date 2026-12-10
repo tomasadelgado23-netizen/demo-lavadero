@@ -100,6 +100,7 @@ describe("recordatorio de premium al equipo (S10, S11)", () => {
     const aviso = avisosPremium(futuro)[0];
     const ofrecido = ofrecerPremium(futuro, aviso.id);
     expect(ofrecido.chats[lavado.clienteId].at(-1)?.texto).toContain("premium");
+    expect(ofrecido.chats[lavado.clienteId].at(-1)?.texto).toContain("Si no querés recibir promos, respondé BAJA.");
     expect(ofrecido.avisos.find((a) => a.id === aviso.id)?.resuelto).toBe(true);
     expect(ofrecerPremium(ofrecido, aviso.id)).toBe(ofrecido);
   });

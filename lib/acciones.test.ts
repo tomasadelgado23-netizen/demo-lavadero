@@ -127,6 +127,12 @@ describe("recompra (criterio 4)", () => {
     expect(textos.some((t) => t.includes("15%"))).toBe(false);
   });
 
+  it("el recordatorio dice cómo darse de baja, como la promo", () => {
+    const { e, lavado } = cargar(nuevo());
+    const futuro = adelantarDias(marcarListo(e, lavado.id, "ejemplo"), 15);
+    expect(futuro.chats[lavado.clienteId].at(-1)?.texto).toContain("Si no querés recibir promos, respondé BAJA.");
+  });
+
   it("el día nuevo también tiene autos y semana anterior para comparar", () => {
     const r = resumenDelDia(adelantarDias(nuevo(), 15));
     expect(r.total).toBeGreaterThan(0);

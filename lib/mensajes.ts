@@ -8,6 +8,9 @@ import type { Cliente, Lavado, LocalId } from "./tipos";
 const hola = (c: Cliente) => (c.nombre ? `¡Hola, ${c.nombre.split(" ")[0]}!` : "¡Hola!");
 const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 
+/** Va en todo mensaje que ofrece algo (marketing para Meta). Nunca en el aviso de auto listo. */
+const BAJA = "Si no querés recibir promos, respondé BAJA.";
+
 export const autoListo = (c: Cliente, l: Lavado) =>
   `${hola(c)} 🚗 Tu auto ${l.patente} ya está listo.\n` +
   `Pasalo a buscar por ${NEGOCIO}, ${nombreLocal(l.local)}.\n\n` +
@@ -16,11 +19,12 @@ export const autoListo = (c: Cliente, l: Lavado) =>
 export const recordatorio = (c: Cliente, patente: string, dias: number, descuento: number) =>
   `${hola(c)} Hace ${dias} días que lavaste el ${patente} en ${NEGOCIO}. ` +
   `Si volvés, tenés ${descuento}% de descuento.\n\n` +
-  "Decime qué día te queda bien y en qué local, y te reservo.";
+  "Decime qué día te queda bien y en qué local, y te reservo.\n\n" +
+  BAJA;
 
 export const promo = (c: Cliente, descuento: number) =>
   `${hola(c)} Te extrañamos en ${NEGOCIO}. Tu próximo lavado tiene ${descuento}% de descuento.\n\n` +
-  "¿Qué día te reservo, y en qué local?\n\nSi no querés recibir promos, respondé BAJA.";
+  `¿Qué día te reservo, y en qué local?\n\n${BAJA}`;
 
 /** Para el equipo, no para el cliente. */
 export const ceraVencida = (c: Cliente, l: Lavado, dias: number) =>
@@ -29,7 +33,8 @@ export const ceraVencida = (c: Cliente, l: Lavado, dias: number) =>
 
 export const ofertaPremium = (c: Cliente, patente: string) =>
   `${hola(c)} Ya pasaron dos meses del premium del ${patente} y la cera se va gastando. ` +
-  "¿Querés que te reservemos otro? Decime qué día y en qué local.";
+  "¿Querés que te reservemos otro? Decime qué día y en qué local.\n\n" +
+  BAJA;
 
 export const reservaConfirmada = (dia: number, minutos: number, local: LocalId, descuento: number | null) =>
   `¡Listo! Te espero el ${cuando(dia, minutos)} en ${nombreLocal(local)}` +
