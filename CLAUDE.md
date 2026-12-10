@@ -15,9 +15,11 @@ un local. Le avisa por WhatsApp al cliente que el auto está listo (el piso) y
 además lo hace volver, arma la base de clientes y le cuenta al dueño cómo van sus
 locales (el diferencial).
 
-**Etapa: demo. No hay piloto pago.** Regla número uno de COCONUT: se vende antes
-de construir. Nada más allá de esta demo se construye sin un piloto pago firmado.
-Si aparece un pedido así, nombrá la regla para que la decisión sea consciente.
+**Etapa: demo. No hay piloto pago.** Regla número uno de COCONUT: demo vendible
+antes que producto. La demo puede crecer con todo lo que el cliente pidió, siempre
+con datos ficticios y sin base, cuentas ni integraciones pagas. Eso último se
+construye solo con un piloto pago firmado; si aparece un pedido así, nombrá la
+regla para que la decisión sea consciente.
 
 **No es un sistema de gestión de lavaderos.** De esos ya hay al menos ocho en
 Argentina, baratos. COCONUT es implementador y pegamento: WhatsApp, recordatorios,
