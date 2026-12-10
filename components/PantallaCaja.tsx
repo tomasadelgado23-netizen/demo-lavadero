@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cierreDelDia, gastosDeHoy, sinCobrar, type CierreLocal } from "@/lib/consultas";
 import { pesos } from "@/lib/formato";
-import { MEDIOS, MEDIOS_EN_ORDEN, nombreLocal } from "@/lib/negocio";
+import { nombreLocal } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
 import { Arqueo } from "./Arqueo";
 import { CierreDelDia, CobradoPorMedio } from "./CierreDelDia";
@@ -50,44 +50,37 @@ export function PantallaCaja({ estado, hacer }: { estado: Estado; hacer: Hacer }
   );
 }
 
-type Columna = Omit<CierreLocal, "local" | "arqueo">;
-type Fila = { texto: string; valor: (c: Columna) => number; fuerte?: boolean; resta?: boolean };
+type Fila = { texto: string; valor: (c: CierreLocal) => number; fuerte?: boolean };
 
+// Solo lo que sirve para comparar los locales. El detalle por medio está al lado
+// («Cobrado por medio»), los totales en las tarjetas y los gastos en su pestaña.
 const FILAS: Fila[] = [
-  ...MEDIOS_EN_ORDEN.map((m): Fila => ({ texto: MEDIOS[m].nombre, valor: (c) => c.porMedio[m] })),
-  { texto: "Cobrado", valor: (c) => c.cobrado, fuerte: true },
-  { texto: "Gastos en efectivo", valor: (c) => c.gastosEfectivo, resta: true },
+  { texto: "Cobrado", valor: (c) => c.cobrado },
   { texto: "Efectivo en caja", valor: (c) => c.enCaja, fuerte: true },
-  { texto: "Gastos desde cuentas", valor: (c) => c.gastos - c.gastosEfectivo },
   { texto: "Por cobrar", valor: (c) => c.porCobrar },
 ];
 
 function TablaCaja({ cierre }: { cierre: ReturnType<typeof cierreDelDia> }) {
-  const columnas: { titulo: string; datos: Columna }[] = [
-    ...cierre.locales.map((l) => ({ titulo: nombreLocal(l.local), datos: l })),
-    { titulo: "Juntos", datos: cierre },
-  ];
   return (
     <section aria-labelledby="cierre">
       <h2 id="cierre" className="text-xl font-medium">Caja por local</h2>
-      <p className="mt-1 text-tinta-suave">Solo los gastos en efectivo salen de la caja</p>
-      <table className="mt-3 w-full border-y border-borde text-sm sm:text-base">
+      <p className="mt-1 text-tinta-suave">En caja: efectivo cobrado menos gastos en efectivo</p>
+      <table className="mt-3 w-full border-y border-borde">
         <thead>
           <tr className="border-b border-borde text-tinta-suave">
             <th scope="col" className="py-2 text-left font-normal"><span className="sr-only">Concepto</span></th>
-            {columnas.map((c) => (
-              <th key={c.titulo} scope="col" className="py-2 pl-2 text-right font-normal">{c.titulo}</th>
+            {cierre.locales.map((l) => (
+              <th key={l.local} scope="col" className="py-2 pl-4 text-right font-normal">{nombreLocal(l.local)}</th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-borde">
           {FILAS.map((f) => (
-            <tr key={f.texto} className={f.fuerte ? "border-t border-borde font-medium" : "text-tinta-suave"}>
-              <th scope="row" className="py-1.5 text-left font-[inherit]">{f.texto}</th>
-              {columnas.map((c) => (
-                <td key={c.titulo} className={`py-1.5 pl-2 text-right font-mono whitespace-nowrap tabular-nums ${f.fuerte ? "text-tinta" : ""}`}>
-                  {f.resta && f.valor(c.datos) > 0 ? "−" : ""}
-                  {pesos(f.valor(c.datos))}
+            <tr key={f.texto} className={f.fuerte ? "font-medium" : "text-tinta-suave"}>
+              <th scope="row" className="py-2.5 text-left font-[inherit]">{f.texto}</th>
+              {cierre.locales.map((l) => (
+                <td key={l.local} className={`py-2.5 pl-4 text-right font-mono whitespace-nowrap tabular-nums ${f.fuerte ? "text-tinta" : ""}`}>
+                  {pesos(f.valor(l))}
                 </td>
               ))}
             </tr>
