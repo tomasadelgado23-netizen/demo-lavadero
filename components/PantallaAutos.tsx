@@ -21,8 +21,11 @@ export function PantallaAutos(props: {
   return (
     // En el celular, primero lo que espera al encargado (avisos y Listo); el formulario, abajo.
     // En escritorio, el formulario a la izquierda y lo de adentro a la derecha.
-    <div className="mx-auto grid max-w-5xl gap-x-8 gap-y-8 xl:grid-cols-[20rem_minmax(0,1fr)] xl:grid-rows-[auto_1fr] xl:gap-y-5 bajita:xl:gap-y-3">
-      <Opciones nombre="local" rotulo="Local" opciones={OPCIONES} valor={local} alCambiar={setLocal} />
+    <div className="mx-auto grid max-w-5xl gap-x-8 gap-y-8 xl:grid-cols-[20rem_minmax(0,1fr)] xl:grid-rows-[auto_1fr] xl:gap-y-3">
+      {/* En escritorio el local se elige en la barra lateral; acá estaría repetido. */}
+      <div className="lg:hidden">
+        <Opciones nombre="local" rotulo="Local" opciones={OPCIONES} valor={local} alCambiar={setLocal} />
+      </div>
       <div className="space-y-8 xl:col-start-2 xl:row-span-2 xl:row-start-1 bajita:space-y-5">
         <Avisos estado={estado} hacer={hacer} />
         <section aria-labelledby="adentro">

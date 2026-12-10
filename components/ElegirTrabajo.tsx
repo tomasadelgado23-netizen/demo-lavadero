@@ -27,7 +27,7 @@ export function ElegirTrabajo({ servicio, extras, descuento, error, onServicio, 
         <legend className="mb-1 font-medium">Servicio</legend>
         <div className="grid grid-cols-2 gap-2">
           {SERVICIOS_EN_ORDEN.map((id) => (
-            <label key={id} className={`${opcion(servicio === id)} min-h-16 bajita:min-h-14 bajita:py-1.5`}>
+            <label key={id} className={`${opcion(servicio === id)} min-h-14 lg:min-h-12 lg:py-1.5`}>
               <input
                 id={`servicio-${id}`}
                 type="radio"
@@ -46,9 +46,9 @@ export function ElegirTrabajo({ servicio, extras, descuento, error, onServicio, 
 
       <fieldset>
         <legend className="mb-1 font-medium">Adicionales</legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {EXTRAS_EN_ORDEN.map((id) => (
-            <label key={id} className={`${opcion(extras.includes(id))} min-h-11 flex-row items-center gap-1.5`}>
+            <label key={id} className={`${opcion(extras.includes(id))} min-h-12 py-1.5 text-sm`}>
               <input type="checkbox" checked={extras.includes(id)} onChange={() => alternar(id)} className="sr-only" />
               <span className="font-medium">{EXTRAS[id].nombre}</span>
               <span className="font-mono text-sm text-tinta-suave tabular-nums">+{pesos(EXTRAS[id].precio)}</span>
@@ -58,12 +58,12 @@ export function ElegirTrabajo({ servicio, extras, descuento, error, onServicio, 
       </fieldset>
 
       {servicio ? (
-        <p className="flex items-baseline justify-between rounded-[10px] bg-superficie px-3 py-2 ring-1 ring-borde ring-inset">
+        <p className="flex items-baseline justify-between rounded-[10px] bg-superficie px-3 py-1.5 ring-1 ring-borde ring-inset">
           <span>{descuento ? `Total, con ${descuento}% de descuento por la promo` : "Total"}</span>
           <span className="font-mono text-lg font-medium tabular-nums">{pesos(precioCon(servicio, extras, descuento))}</span>
         </p>
       ) : descuento ? (
-        <p className="rounded-[10px] bg-superficie px-3 py-2 ring-1 ring-borde ring-inset">
+        <p className="rounded-[10px] bg-superficie px-3 py-1.5 ring-1 ring-borde ring-inset">
           Tiene {descuento}% de descuento por la promo. Ya está aplicado.
         </p>
       ) : null}

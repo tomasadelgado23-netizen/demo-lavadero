@@ -12,7 +12,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 
 | # | Qué hacés | Qué decís |
 |---|---|---|
-| 1 | Pedile la patente y el celular. Elegí Local 2 y un servicio, y tocá **Cargar auto**. | "Esto es todo lo que carga tu empleado." |
+| 1 | Pedile la patente y el celular. Elegí **Local 2** en la barra de la izquierda y un servicio, y tocá **Cargar en Local 2**. | "Esto es todo lo que carga tu empleado." |
 | 2 | Tocá **Listo** en su auto y mandá el aviso, con foto o con la de ejemplo. | "Nadie tuvo que escribir nada." |
 | 3 | Opcional: **Mandarlo de verdad desde mi WhatsApp**. Le llega a su teléfono. | "En la versión real sale solo, desde el número del lavadero y con la foto." |
 | 4 | Abrí **Caja**. Su auto está en **Por cobrar**: tocá cómo pagó. Cargá un gasto. | "Al final del día ya sabés cuánto es efectivo y cuánto entró a cada cuenta. Sin sumar a mano." |

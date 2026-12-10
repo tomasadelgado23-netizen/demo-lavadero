@@ -63,45 +63,49 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="space-y-4 bajita:space-y-3">
+    <form onSubmit={enviar} noValidate className="space-y-4 lg:space-y-3">
+      {/* Patente y WhatsApp lado a lado: en la notebook el formulario entra sin bajar. */}
       <div>
-        <label htmlFor="campo-patente" className="mb-1 block font-medium">Patente</label>
-        <input
-          id="campo-patente"
-          value={patente}
-          onChange={(e) => escribirPatente(e.target.value)}
-          placeholder="Ej.: AA 000 AA"
-          maxLength={12}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          aria-invalid={Boolean(errores.patente)}
-          aria-describedby="ayuda-patente error-patente"
-          className="campo font-cartel text-3xl! font-bold tracking-wide placeholder:text-xl placeholder:font-normal placeholder:tracking-normal"
-        />
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label htmlFor="campo-patente" className="mb-1 block font-medium">Patente</label>
+            <input
+              id="campo-patente"
+              value={patente}
+              onChange={(e) => escribirPatente(e.target.value)}
+              placeholder="AA 000 AA"
+              maxLength={12}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              aria-invalid={Boolean(errores.patente)}
+              aria-describedby="ayuda-patente error-patente"
+              className="campo font-cartel text-2xl! font-bold tracking-wide placeholder:text-lg placeholder:font-normal placeholder:tracking-normal"
+            />
+          </div>
+          <div>
+            <label htmlFor="campo-telefono" className="mb-1 block font-medium">WhatsApp</label>
+            <input
+              id="campo-telefono"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              value={telefono}
+              onChange={(e) => setTelefono(e.target.value)}
+              placeholder="351 555 1234"
+              maxLength={24}
+              aria-invalid={Boolean(errores.telefono)}
+              aria-describedby="ayuda-telefono error-telefono"
+              className="campo font-mono text-base! tabular-nums"
+            />
+          </div>
+        </div>
         <p id="ayuda-patente" className="mt-1.5 text-tinta-suave empty:hidden">
           {conocido && ultimo?.listo
             ? `${conocido.nombre ?? "Ya es cliente"}. Último lavado ${haceCuanto(ultimo.listo, estado.ahora)}, en ${nombreLocal(ultimo.local)}.`
             : rara ? "No parece una patente argentina. Revisala; si está bien, seguí." : null}
         </p>
         <Error id="error-patente" texto={errores.patente} />
-      </div>
-
-      <div>
-        <label htmlFor="campo-telefono" className="mb-1 block font-medium">WhatsApp del cliente</label>
-        <input
-          id="campo-telefono"
-          type="tel"
-          inputMode="tel"
-          autoComplete="off"
-          value={telefono}
-          onChange={(e) => setTelefono(e.target.value)}
-          placeholder="351 555 1234"
-          maxLength={24}
-          aria-invalid={Boolean(errores.telefono)}
-          aria-describedby="ayuda-telefono error-telefono"
-          className="campo font-mono tabular-nums"
-        />
         <div id="ayuda-telefono" aria-live="polite">
           {porTelefono.map((c) => (
             <div key={c.id} className="mt-1.5 text-tinta-suave">
@@ -131,7 +135,7 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
 
       <div>
         <label htmlFor="campo-nota" className="mb-1 block font-medium">
-          Nota <span className="font-normal text-tinta-suave">(opcional)</span>
+          Nota <span className="font-normal text-tinta-suave">(queda guardada)</span>
         </label>
         <input
           id="campo-nota"
@@ -142,10 +146,9 @@ export function FormularioAuto({ estado, hacer, local }: { estado: Estado; hacer
           autoComplete="off"
           className="campo"
         />
-        <p className="mt-1.5 text-tinta-suave">Queda guardada para la próxima vez que venga.</p>
       </div>
 
-      <button type="submit" className="boton boton-claro w-full text-lg">Cargar auto</button>
+      <button type="submit" className="boton boton-claro w-full text-lg">Cargar en {nombreLocal(local)}</button>
     </form>
   );
 }

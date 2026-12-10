@@ -65,7 +65,7 @@ export function Lateral(props: {
           type="button"
           aria-current={seccion === "autos" && local === l ? "true" : undefined}
           onClick={() => verLocal(l)}
-          className={`${FILA} ${seccion === "autos" && local === l ? "text-tinta" : QUIETA}`}
+          className={`${FILA} ${seccion === "autos" && local === l ? ACTIVA : QUIETA}`}
         >
           <span aria-hidden className="mx-[5px] size-2 rounded-full" style={{ background: COLOR_LOCAL[l] }} />
           {nombreLocal(l)}
