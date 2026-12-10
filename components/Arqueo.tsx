@@ -54,7 +54,7 @@ function TarjetaArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
       </p>
 
       {arqueo && !contando ? (
-        <div className="mt-3 space-y-1.5">
+        <div className="mt-3 space-y-2">
           <p className="flex justify-between text-sm">
             <span className="text-tinta-suave">Contado a las {hora(arqueo.hora)}</span>
             <span className="font-mono tabular-nums">{pesos(arqueo.contado)}</span>
@@ -67,20 +67,21 @@ function TarjetaArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
                 : `${arqueo.diferencia < 0 ? "Faltan" : "Sobran"} ${pesos(Math.abs(arqueo.diferencia))}`}
             </span>
           </p>
-          {arqueo.nota ? <p className="text-sm text-tinta-suave">{arqueo.nota}</p> : null}
+          {arqueo.nota ? <p className="text-sm break-words text-tinta-suave">{arqueo.nota}</p> : null}
           {arqueo.cambioDespues ? (
             <p className="text-sm text-error">Se cobró o se gastó en efectivo después de contar. Volvé a contar.</p>
           ) : null}
-          <button type="button" onClick={() => setContando(true)} className="boton boton-claro mt-2 w-full">
+          <button type="button" onClick={() => setContando(true)} className="boton boton-secundario mt-2 w-full">
             Volver a contar
           </button>
         </div>
       ) : (
-        <form onSubmit={guardar} noValidate className="mt-3 space-y-2.5">
+        <form onSubmit={guardar} noValidate className="mt-3 space-y-3">
           <div>
-            <label htmlFor={`${id}-contado`} className="mb-1 block text-sm font-medium">Efectivo contado</label>
+            <label htmlFor={`${id}-contado`} className="mb-1 block font-medium">Efectivo contado</label>
             <input
               id={`${id}-contado`}
+              name="contado"
               inputMode="numeric"
               value={contado}
               onChange={(e) => setContado(e.target.value)}
@@ -94,9 +95,10 @@ function TarjetaArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
             {error ? <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-error">{error}</p> : null}
           </div>
           <div>
-            <label htmlFor={`${id}-nota`} className="mb-1 block text-sm font-medium">Nota, si no coincide</label>
+            <label htmlFor={`${id}-nota`} className="mb-1 block font-medium">Nota, si no coincide</label>
             <input
               id={`${id}-nota`}
+              name="nota"
               value={nota}
               onChange={(e) => setNota(e.target.value)}
               placeholder="Ej.: faltó cambio"
@@ -105,7 +107,14 @@ function TarjetaArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
               className="campo"
             />
           </div>
-          <button type="submit" className="boton boton-claro w-full">Guardar lo contado</button>
+          <div className="flex gap-3">
+            {arqueo ? (
+              <button type="button" onClick={() => { setContando(false); setError(undefined); }} className="boton shrink-0 px-3 text-tinta-suave hover:text-tinta">
+                Cancelar
+              </button>
+            ) : null}
+            <button type="submit" className="boton boton-secundario flex-1">{arqueo ? "Guardar" : "Guardar lo contado"}</button>
+          </div>
         </form>
       )}
     </div>

@@ -18,7 +18,7 @@ function Elegir<T extends string>(props: { id: string; rotulo: string; valor: T;
   return (
     <div className="min-w-0">
       <label htmlFor={props.id} className="mb-1 block font-medium">{props.rotulo}</label>
-      <select id={props.id} value={props.valor} onChange={(e) => props.alCambiar(e.target.value as T)} className="campo">
+      <select id={props.id} name={props.id} value={props.valor} onChange={(e) => props.alCambiar(e.target.value as T)} className="campo">
         {props.opciones.map((o) => (
           <option key={o} value={o}>{props.nombre(o)}</option>
         ))}
