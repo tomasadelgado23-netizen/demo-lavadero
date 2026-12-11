@@ -1,5 +1,5 @@
 import { DIA, MINUTO } from "./formato";
-import { precioCon } from "./negocio";
+import { CATALOGO_INICIAL, CUENTAS_INICIALES, precioCon } from "./negocio";
 import { PREFIJO_EJEMPLO } from "./telefono";
 import type { Cliente, Estado, ExtraId, Gasto, Lavado, MedioId, ServicioId } from "./tipos";
 
@@ -89,7 +89,7 @@ function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: num
         local: i % 5 < 3 ? 1 : 2,
         servicio,
         extras,
-        importe: precioCon(servicio, extras, null),
+        importe: precioCon(CATALOGO_INICIAL, servicio, extras, null),
         entro,
         listo: terminado,
         cobro: cobroDe(terminado, hasta, azar()),
@@ -136,7 +136,7 @@ export function crearSemilla(hoy: number): Estado {
       local: i % 2 === 0 ? 1 : 2,
       servicio,
       extras: [],
-      importe: precioCon(servicio, [], null),
+      importe: precioCon(CATALOGO_INICIAL, servicio, [], null),
       entro,
       listo: entro + 60 * MINUTO,
       cobro: { medio: elegirMedio(azar()), hora: entro + 60 * MINUTO },
@@ -146,6 +146,8 @@ export function crearSemilla(hoy: number): Estado {
   return {
     ahora: hoy + HORA_INICIO * MINUTO,
     secuencia: 0,
+    catalogo: CATALOGO_INICIAL,
+    cuentas: [...CUENTAS_INICIALES],
     clientes,
     lavados: [...viejos, ...crearJornada(hoy, clientes)],
     gastos: gastosDe(hoy),

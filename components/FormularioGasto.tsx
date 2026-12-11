@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cargarGasto, editarGasto, type ResultadoGasto } from "@/lib/acciones";
 import { pesos } from "@/lib/formato";
-import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, MEDIOS, MEDIOS_EN_ORDEN, nombreLocal } from "@/lib/negocio";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, medios, nombreLocal, nombreMedio } from "@/lib/negocio";
 import type { CategoriaId, Estado, Gasto, LocalId, MedioId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 import { GastosDeHoy } from "./GastosDeHoy";
@@ -118,7 +118,7 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
             <Error id="error-monto" texto={errores.monto} />
           </Renglon>
           <Renglon rotulo="Pagado con">
-            <Fichas nombre="medio-gasto" valor={medio} alCambiar={setMedio} opciones={MEDIOS_EN_ORDEN} texto={(m) => MEDIOS[m].nombre} />
+            <Fichas nombre="medio-gasto" valor={medio} alCambiar={setMedio} opciones={medios(estado)} texto={(m) => nombreMedio(estado, m)} />
           </Renglon>
           <Renglon rotulo="Tipo">
             <Fichas nombre="tipo-gasto" valor={categoria} alCambiar={setCategoria} opciones={CATEGORIAS_EN_ORDEN} texto={(c) => CATEGORIAS[c].nombre} />

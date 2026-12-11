@@ -2,7 +2,7 @@ import { avisar, buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUn
 import { cierreDelDia, clientesDormidos, destinatariosPromo, resumenDelDia, ultimosLavados } from "./consultas";
 import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
-import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_CERA, DIAS_RECORDATORIO, HORA_REPORTE, nombreLocal, precioCon } from "./negocio";
+import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_CERA, DIAS_RECORDATORIO, HORA_REPORTE, medios, nombreLocal, nombreMedio, precioCon } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
@@ -66,7 +66,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
         local,
         servicio,
         extras,
-        importe: precioCon(servicio, extras, conocido?.descuento ?? null),
+        importe: precioCon(e.catalogo, servicio, extras, conocido?.descuento ?? null),
         entro: base.ahora,
         listo: null,
         cobro: null,
@@ -98,6 +98,61 @@ export function cobrar(e: Estado, lavadoId: string, medio: MedioId): Estado {
   if (!lavado || lavado.listo === null || lavado.cobro) return e;
   const cobro = { medio, hora: e.ahora };
   return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro } : l)) };
+}
+
+export type DatosServicio = { descripcion: string; precio: string };
+export type ResultadoCatalogo = { ok: true; estado: Estado } | { ok: false; errores: { precio?: string } };
+
+/** El precio, como lo escriba el dueño. Cero no: un servicio no se regala desde el catálogo. */
+function leerPrecio(texto: string): { ok: true; precio: number } | { ok: false; errores: { precio: string } } {
+  const lectura = leerPesos(texto);
+  if (!lectura.ok) return { ok: false, errores: { precio: lectura.error } };
+  if (lectura.pesos === 0) return { ok: false, errores: { precio: "Poné el precio en pesos, por ejemplo 30.000." } };
+  return { ok: true, precio: lectura.pesos };
+}
+
+/** El dueño cambia descripción y precio. Vale para lo que se cargue después: cada lavado ya guardó su importe. */
+export function editarServicio(e: Estado, servicio: ServicioId, datos: DatosServicio): ResultadoCatalogo {
+  const leido = leerPrecio(datos.precio);
+  if (!leido.ok) return leido;
+  const descripcion = datos.descripcion.trim().slice(0, 120);
+  const servicios = { ...e.catalogo.servicios, [servicio]: { descripcion, precio: leido.precio } };
+  return { ok: true, estado: { ...e, catalogo: { ...e.catalogo, servicios } } };
+}
+
+export function editarAdicional(e: Estado, extra: ExtraId, precio: string): ResultadoCatalogo {
+  const leido = leerPrecio(precio);
+  if (!leido.ok) return leido;
+  const extras = { ...e.catalogo.extras, [extra]: { precio: leido.precio } };
+  return { ok: true, estado: { ...e, catalogo: { ...e.catalogo, extras } } };
+}
+
+export type ResultadoCuenta = { ok: true; estado: Estado } | { ok: false; errores: { nombre?: string } };
+
+const comparable = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/** Nombre vacío o repetido (contra efectivo y las otras cuentas) no sirve: en la caja no se distinguirían. */
+function leerNombreCuenta(e: Estado, nombre: string, propia?: string) {
+  const limpio = nombre.trim().slice(0, 30);
+  if (limpio === "") return { ok: false as const, errores: { nombre: "Poné el nombre de la cuenta, por ejemplo Santander." } };
+  const repetido = medios(e).some((m) => m !== propia && comparable(nombreMedio(e, m)) === comparable(limpio));
+  if (repetido) return { ok: false as const, errores: { nombre: `Ya hay una cuenta que se llama ${limpio}.` } };
+  return { ok: true as const, nombre: limpio };
+}
+
+/** El dueño suma una cuenta suya: desde ahí se cobra y se paga, y la caja la muestra aparte. */
+export function crearCuenta(e: Estado, nombre: string): ResultadoCuenta {
+  const leido = leerNombreCuenta(e, nombre);
+  if (!leido.ok) return leido;
+  const cuenta = { id: `cuenta${e.secuencia}`, nombre: leido.nombre };
+  return { ok: true, estado: { ...e, secuencia: e.secuencia + 1, cuentas: [...e.cuentas, cuenta] } };
+}
+
+/** Cambia solo el nombre: lo cobrado guarda el id, así que sigue en la misma cuenta. */
+export function renombrarCuenta(e: Estado, id: string, nombre: string): ResultadoCuenta {
+  const leido = leerNombreCuenta(e, nombre, id);
+  if (!leido.ok) return leido;
+  return { ok: true, estado: { ...e, cuentas: e.cuentas.map((c) => (c.id === id ? { ...c, nombre: leido.nombre } : c)) } };
 }
 
 /** El nombre lo escribe quien conoce al cliente, cuando quiera. Vacío, se borra. */

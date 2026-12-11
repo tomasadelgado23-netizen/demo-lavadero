@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { anularGasto } from "@/lib/acciones";
 import { cierreDelDia, gastosDeHoy } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
-import { CATEGORIAS, CATEGORIAS_EN_ORDEN, MEDIOS, nombreLocal } from "@/lib/negocio";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, nombreLocal, nombreMedio } from "@/lib/negocio";
 import type { Estado, Gasto } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 
@@ -47,7 +47,7 @@ export function GastosDeHoy(props: { estado: Estado; hacer: Hacer; editando: str
               <span className="min-w-0 flex-1 basis-full sm:basis-0">
                 <span className="block truncate">{g.concepto}</span>
                 <span className="block text-sm text-tinta-suave tabular-nums">
-                  {[CATEGORIAS[g.categoria].nombre, MEDIOS[g.medio].nombre, nombreLocal(g.local), hora(g.hora)].join(" · ")}
+                  {[CATEGORIAS[g.categoria].nombre, nombreMedio(estado, g.medio), nombreLocal(g.local), hora(g.hora)].join(" · ")}
                 </span>
               </span>
               <span className="mr-auto font-medium font-mono tabular-nums sm:mr-0">{pesos(g.monto)}</span>

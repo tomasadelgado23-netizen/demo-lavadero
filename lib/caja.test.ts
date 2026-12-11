@@ -4,7 +4,7 @@ import { recibirDeDueno } from "./bot";
 import { cierreDelDia, cobradosHoy, sinCobrar } from "./consultas";
 import { DIA, pesos } from "./formato";
 import { interpretarDueno } from "./interprete";
-import { MEDIOS_EN_ORDEN } from "./negocio";
+import { medios } from "./negocio";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado, LocalId } from "./tipos";
 
@@ -28,7 +28,7 @@ function sumarAMano(e: Estado, local: LocalId) {
   const gastos = delDia.reduce((t, g) => t + g.monto, 0);
   const gastosEfectivo = delDia.filter((g) => g.medio === "efectivo").reduce((t, g) => t + g.monto, 0);
   const porMedio = Object.fromEntries(
-    MEDIOS_EN_ORDEN.map((m) => [m, cobrados.filter((l) => l.cobro?.medio === m).reduce((t, l) => t + l.importe, 0)]),
+    medios(e).map((m) => [m, cobrados.filter((l) => l.cobro?.medio === m).reduce((t, l) => t + l.importe, 0)]),
   );
   const porCobrar = e.lavados
     .filter((l) => l.local === local && l.listo !== null && !l.cobro && deHoy(e, l.listo))

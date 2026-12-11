@@ -1,6 +1,6 @@
 import type { Cierre, CierreLocal, Dormido, Resumen } from "./consultas";
 import { DIA, MINUTO, diaCorto, hora, pesos } from "./formato";
-import { CATEGORIAS, CATEGORIAS_EN_ORDEN, MEDIOS, MEDIOS_EN_ORDEN, NEGOCIO, SERVICIOS, nombreLocal, nombreTrabajo } from "./negocio";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, EFECTIVO, NEGOCIO, SERVICIOS, nombreLocal, nombreTrabajo } from "./negocio";
 import type { Cliente, Lavado, LocalId } from "./tipos";
 
 /** Todos los textos de WhatsApp. Si cambia el tono, cambia acá. */
@@ -99,8 +99,8 @@ function gastos(c: Caja): string[] {
 
 /** Efectivo y cada cuenta que tuvo movimiento, gastos y lo que queda en la caja. */
 function cuentas(c: Caja): string {
-  const medios = MEDIOS_EN_ORDEN.filter((m) => m === "efectivo" || c.porMedio[m] > 0).map(
-    (m) => `${MEDIOS[m].nombre}: ${pesos(c.porMedio[m])}`,
+  const medios = c.medios.filter((m) => m.id === EFECTIVO || c.porMedio[m.id] > 0).map(
+    (m) => `${m.nombre}: ${pesos(c.porMedio[m.id])}`,
   );
   return [
     ...medios,

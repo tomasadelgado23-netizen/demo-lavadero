@@ -2,12 +2,12 @@ import { useState } from "react";
 import { nombrarCliente } from "@/lib/acciones";
 import { historial } from "@/lib/consultas";
 import { diaCorto, pesos } from "@/lib/formato";
-import { MEDIOS, nombreLocal, nombreTrabajo } from "@/lib/negocio";
+import { nombreLocal, nombreMedio, nombreTrabajo } from "@/lib/negocio";
 import type { Cliente, Estado, Lavado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
-const comoPago = (l: Lavado) => (l.cobro ? MEDIOS[l.cobro.medio].nombre : l.listo === null ? "Lavando" : "Por cobrar");
+const comoPago = (e: Estado, l: Lavado) => (l.cobro ? nombreMedio(e, l.cobro.medio) : l.listo === null ? "Lavando" : "Por cobrar");
 
 const filtro = (elegido: boolean) =>
   `min-h-11 rounded-[10px] px-3 font-medium ring-inset ${elegido ? "bg-hundido ring-2 ring-ambar" : "ring-1 ring-borde hover:bg-hundido"}`;
@@ -97,7 +97,7 @@ export function FichaCliente(props: { estado: Estado; hacer: Hacer; cliente: Cli
                 </span>
                 <span className="text-right leading-snug">
                   <span className="block font-medium font-mono tabular-nums">{pesos(l.importe)}</span>
-                  <span className={l.cobro || l.listo === null ? "text-tinta-suave" : "text-error"}>{comoPago(l)}</span>
+                  <span className={l.cobro || l.listo === null ? "text-tinta-suave" : "text-error"}>{comoPago(estado, l)}</span>
                 </span>
               </li>
             ))}

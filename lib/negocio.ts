@@ -1,34 +1,58 @@
-import type { CategoriaId, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
+import type { Catalogo, CategoriaId, Cuenta, Estado, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. */
 export const NEGOCIO = "Lavadero Sierras";
 export const LOCALES: readonly LocalId[] = [1, 2];
 export const nombreLocal = (local: LocalId) => `Local ${local}`;
 
-export const SERVICIOS: Record<ServicioId, { nombre: string; precio: number }> = {
-  tradicional: { nombre: "Tradicional", precio: 30000 },
-  intermedio: { nombre: "Intermedio", precio: 36000 },
-  premium: { nombre: "Premium", precio: 58000 },
-  superPremium: { nombre: "Super premium", precio: 75000 },
+/** Los nombres son los del dueño y quedan fijos; descripción y precio están en `Estado.catalogo`. */
+export const SERVICIOS: Record<ServicioId, { nombre: string }> = {
+  tradicional: { nombre: "Tradicional" },
+  intermedio: { nombre: "Intermedio" },
+  premium: { nombre: "Premium" },
+  superPremium: { nombre: "Super premium" },
 };
 export const SERVICIOS_EN_ORDEN = Object.keys(SERVICIOS) as ServicioId[];
 
 /** Se suman a cualquier servicio. */
-export const EXTRAS: Record<ExtraId, { nombre: string; precio: number }> = {
-  motor: { nombre: "Motor", precio: 20000 },
-  chasis: { nombre: "Chasis", precio: 25000 },
-  matafuego: { nombre: "Recarga de matafuego", precio: 20000 },
+export const EXTRAS: Record<ExtraId, { nombre: string }> = {
+  motor: { nombre: "Motor" },
+  chasis: { nombre: "Chasis" },
+  optica: { nombre: "Óptica" },
+  detailing: { nombre: "Detailing" },
+  matafuego: { nombre: "Recarga de matafuego" },
 };
 export const EXTRAS_EN_ORDEN = Object.keys(EXTRAS) as ExtraId[];
 
-/** Cómo paga el cliente. Las cuentas son de ejemplo. */
-export const MEDIOS: Record<MedioId, { nombre: string }> = {
-  efectivo: { nombre: "Efectivo" },
-  nacion: { nombre: "Banco Nación" },
-  bancor: { nombre: "Bancor" },
-  mercadoPago: { nombre: "Mercado Pago" },
+/** Con lo que arranca la demo. Las descripciones son las del dueño; los precios, inventados. */
+export const CATALOGO_INICIAL: Catalogo = {
+  servicios: {
+    tradicional: { descripcion: "Carrocería e interior.", precio: 30000 },
+    intermedio: { descripcion: "Lavado y butacas, o lavado y descontaminado de plásticos.", precio: 36000 },
+    premium: { descripcion: "Butacas, cera en la chapa y descontaminado de plásticos.", precio: 58000 },
+    superPremium: { descripcion: "Todo el premium, más cielo raso y piso.", precio: 75000 },
+  },
+  extras: {
+    motor: { precio: 20000 },
+    chasis: { precio: 25000 },
+    optica: { precio: 25000 },
+    detailing: { precio: 60000 },
+    matafuego: { precio: 20000 },
+  },
 };
-export const MEDIOS_EN_ORDEN = Object.keys(MEDIOS) as MedioId[];
+
+/** Cómo paga el cliente: efectivo, fijo, o una de las cuentas del dueño. */
+export const EFECTIVO: MedioId = "efectivo";
+/** Las cuentas de ejemplo con las que arranca la demo. */
+export const CUENTAS_INICIALES: readonly Cuenta[] = [
+  { id: "nacion", nombre: "Banco Nación" },
+  { id: "bancor", nombre: "Bancor" },
+  { id: "mercadoPago", nombre: "Mercado Pago" },
+];
+/** Efectivo primero y después las cuentas, en el orden en que se crearon. */
+export const medios = (e: Pick<Estado, "cuentas">): MedioId[] => [EFECTIVO, ...e.cuentas.map((c) => c.id)];
+export const nombreMedio = (e: Pick<Estado, "cuentas">, medio: MedioId) =>
+  medio === EFECTIVO ? "Efectivo" : (e.cuentas.find((c) => c.id === medio)?.nombre ?? medio);
 
 /** En qué se gasta. "Personal" y no "Sueldos": los sueldos no están en la demo. */
 export const CATEGORIAS: Record<CategoriaId, { nombre: string }> = {
@@ -54,8 +78,8 @@ export const CIERRA = 19 * 60;
 export const HORA_REPORTE = 21 * 60;
 
 /** Servicio más adicionales, con el descuento prometido sobre el total. */
-export function precioCon(servicio: ServicioId, extras: readonly ExtraId[], descuento: number | null) {
-  const lista = SERVICIOS[servicio].precio + extras.reduce((t, x) => t + EXTRAS[x].precio, 0);
+export function precioCon(catalogo: Catalogo, servicio: ServicioId, extras: readonly ExtraId[], descuento: number | null) {
+  const lista = catalogo.servicios[servicio].precio + extras.reduce((t, x) => t + catalogo.extras[x].precio, 0);
   return Math.round((lista * (100 - (descuento ?? 0))) / 100);
 }
 

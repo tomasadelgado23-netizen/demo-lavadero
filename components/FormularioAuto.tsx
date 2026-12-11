@@ -123,6 +123,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       </Renglon>
 
       <ElegirTrabajo
+        catalogo={estado.catalogo}
         servicio={servicio}
         extras={extras}
         descuento={conocido?.descuento ?? null}
@@ -146,7 +147,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       {/* En la computadora, el botón arranca donde arrancan los campos. */}
       <div className="flex flex-col-reverse gap-3 pt-5 sm:flex-row sm:items-center sm:gap-6 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
         <button type="submit" className="boton boton-claro text-lg sm:px-10">Cargar en {nombreLocal(local)}</button>
-        <TotalTrabajo servicio={servicio} extras={extras} descuento={conocido?.descuento ?? null} />
+        <TotalTrabajo catalogo={estado.catalogo} servicio={servicio} extras={extras} descuento={conocido?.descuento ?? null} />
       </div>
     </form>
   );

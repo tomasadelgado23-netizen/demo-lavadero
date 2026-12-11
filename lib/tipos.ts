@@ -1,8 +1,10 @@
 export type LocalId = 1 | 2;
 export type ServicioId = "tradicional" | "intermedio" | "premium" | "superPremium";
-export type ExtraId = "motor" | "chasis" | "matafuego";
-/** Efectivo o una de las cuentas donde entran las transferencias. */
-export type MedioId = "efectivo" | "nacion" | "bancor" | "mercadoPago";
+export type ExtraId = "motor" | "chasis" | "matafuego" | "optica" | "detailing";
+/** "efectivo" o el id de una de las cuentas del dueño (`Estado.cuentas`). */
+export type MedioId = string;
+/** Donde entran las transferencias. El dueño las crea y las nombra. */
+export type Cuenta = { id: string; nombre: string };
 /** En qué se fue un gasto. */
 export type CategoriaId = "insumos" | "personal" | "servicios" | "otro";
 
@@ -23,6 +25,12 @@ export type Cliente = {
   promoEn: number | null;
   /** Lo que el encargado tiene que saber de este auto: "sin siliconas". */
   nota: string | null;
+};
+
+/** Lo que el dueño edita: la descripción y el precio de cada servicio, y el precio de cada adicional. */
+export type Catalogo = {
+  servicios: Record<ServicioId, { descripcion: string; precio: number }>;
+  extras: Record<ExtraId, { precio: number }>;
 };
 
 export type Lavado = {
@@ -94,6 +102,10 @@ export type Estado = {
   /** Reloj de la demo: hora de pared guardada como si fuera UTC. */
   ahora: number;
   secuencia: number;
+  /** Los precios de hoy. Cada lavado guarda su importe: cambiar un precio no cambia el pasado. */
+  catalogo: Catalogo;
+  /** Sin efectivo, que es fijo. Se crean y se renombran; no se borran: pueden tener cobros. */
+  cuentas: Cuenta[];
   clientes: Cliente[];
   lavados: Lavado[];
   gastos: Gasto[];

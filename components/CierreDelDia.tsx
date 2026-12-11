@@ -1,6 +1,5 @@
 import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
 import { DIA, diaSemana, fechaLarga, hora, pesos } from "@/lib/formato";
-import { MEDIOS, MEDIOS_EN_ORDEN } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
 
 const TARJETA = "rounded-2xl bg-superficie px-5 py-4 ring-1 ring-borde ring-inset sm:px-6 sm:py-5 bajita:py-4";
@@ -73,16 +72,16 @@ function Cambio({ diferencia, contra, autos = false }: { diferencia: number | nu
 /** Lo cobrado hoy por medio, el más grande primero, y lo que falta cobrar. */
 export function CobradoPorMedio({ estado }: { estado: Estado }) {
   const cierre = cierreDelDia(estado);
-  const medios = MEDIOS_EN_ORDEN.map((m) => ({ m, monto: cierre.porMedio[m] })).toSorted((a, b) => b.monto - a.monto);
+  const medios = cierre.medios.map(({ id: m, nombre }) => ({ m, nombre, monto: cierre.porMedio[m] })).toSorted((a, b) => b.monto - a.monto);
   const tope = Math.max(1, medios[0]?.monto ?? 0);
 
   return (
     <section aria-labelledby="por-medio" className="flex flex-col gap-3.5 rounded-2xl bg-superficie px-6 py-5 ring-1 ring-borde ring-inset">
       <h2 id="por-medio" className="font-medium">Cobrado por medio</h2>
-      {medios.map(({ m, monto }, i) => (
+      {medios.map(({ m, nombre, monto }, i) => (
         <div key={m}>
           <p className="mb-1.5 flex justify-between text-sm">
-            <span className="text-tinta-suave">{MEDIOS[m].nombre}</span>
+            <span className="text-tinta-suave">{nombre}</span>
             <span className="font-mono tabular-nums">{pesos(monto)}</span>
           </p>
           <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-hundido">
