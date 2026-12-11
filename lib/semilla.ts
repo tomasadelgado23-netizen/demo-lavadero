@@ -103,6 +103,42 @@ export const crearJornada = (dia: number, clientes: Cliente[]): Lavado[] => [
   ...crearDia(dia, AUTOS_HOY, clientes, dia + HORA_INICIO * MINUTO),
 ];
 
+/** Días cerrados antes de hoy, para que Finanzas tenga semana y mes. Los domingos no abre. */
+const DIAS_DE_HISTORIA = 30;
+const abre = (dia: number) => new Date(dia).getUTCDay() !== 0;
+/** El día `hoy - 7` ya lo arma `crearJornada`, para comparar con la semana pasada. */
+const diasDeHistoria = (hoy: number) =>
+  Array.from({ length: DIAS_DE_HISTORIA }, (_, i) => hoy - (i + 1) * DIA).filter((d) => d !== hoy - 7 * DIA && abre(d));
+
+/** El último mes, con los habituales: autos terminados y cobrados en el día. */
+const crearHistoria = (hoy: number, clientes: Cliente[]): Lavado[] =>
+  diasDeHistoria(hoy).flatMap((d) => crearDia(d, 16 + ((d / DIA) % 9), clientes, d + DIA));
+
+/**
+ * Gastos de ejemplo de esos días, del orden de los de un lavadero de dos locales:
+ * insumos y viandas a diario, la compra grande de productos los lunes y los
+ * servicios una vez en el mes. Sin sueldos ni alquiler, como dice Finanzas.
+ */
+const gastosDeHistoria = (hoy: number): Gasto[] =>
+  diasDeHistoria(hoy).flatMap((d, i) => {
+    const n = d / DIA;
+    const a = (hora: number) => d + hora * 60 * MINUTO;
+    const gasto = (k: number, local: 1 | 2, concepto: string, monto: number, medio: string, categoria: Gasto["categoria"], hora: number): Gasto => ({
+      id: `gh${n}-${k}`, local, concepto, monto, medio, categoria, hora: a(hora),
+    });
+    const lunes = new Date(d).getUTCDay() === 1;
+    return [
+      gasto(0, 1, "Viandas del personal", 12000, "efectivo", "personal", 13),
+      gasto(1, 2, "Viandas del personal", 9000, "efectivo", "personal", 13),
+      gasto(2, 1, "Shampoo y cera", 28000, "efectivo", "insumos", 9),
+      gasto(3, 2, "Paños y esponjas", 19000, "mercadoPago", "insumos", 10),
+      ...(lunes ? [gasto(4, 1, "Compra de productos", 185000, "nacion", "insumos", 11), gasto(5, 2, "Compra de productos", 140000, "nacion", "insumos", 11)] : []),
+      ...(i === 3 ? [gasto(6, 1, "Luz", 96000, "nacion", "servicios", 10), gasto(7, 2, "Luz", 74000, "nacion", "servicios", 10)] : []),
+      ...(i === 6 ? [gasto(8, 1, "Agua", 62000, "bancor", "servicios", 10), gasto(9, 2, "Agua", 48000, "bancor", "servicios", 10)] : []),
+      ...(i === 8 ? [gasto(10, 1, "Arreglo de la hidrolavadora", 85000, "efectivo", "otro", 15)] : []),
+    ];
+  });
+
 export function crearSemilla(hoy: number): Estado {
   const azar = crearAzar(7);
   const letra = () => "ABCDEFGHJKLMNPRSTVWXYZ"[Math.floor(azar() * 22)];
@@ -149,8 +185,8 @@ export function crearSemilla(hoy: number): Estado {
     catalogo: CATALOGO_INICIAL,
     cuentas: [...CUENTAS_INICIALES],
     clientes,
-    lavados: [...viejos, ...crearJornada(hoy, clientes)],
-    gastos: gastosDe(hoy),
+    lavados: [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)],
+    gastos: [...gastosDeHistoria(hoy), ...gastosDe(hoy)],
     arqueos: [],
     chats: {},
     chatDueno: [],

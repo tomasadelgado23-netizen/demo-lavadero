@@ -1,9 +1,9 @@
 import { enElLavadero, resumenDelDia } from "@/lib/consultas";
 import { LOCALES, NEGOCIO, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
-import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoCargar, IconoClientes } from "./Iconos";
+import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoCargar, IconoClientes, IconoFinanzas } from "./Iconos";
 
-export type Seccion = "cargar" | "lavando" | "avisos" | "clientes" | "caja" | "ajustes";
+export type Seccion = "cargar" | "lavando" | "avisos" | "clientes" | "caja" | "finanzas" | "ajustes";
 
 /** Las secciones que trabajan sobre un local: la barra marca cuál. */
 export const DE_UN_LOCAL: readonly Seccion[] = ["cargar", "lavando"];
@@ -14,6 +14,7 @@ const SECCIONES: { id: Seccion; texto: string; Icono: () => React.ReactNode }[] 
   { id: "avisos", texto: "Notificaciones", Icono: IconoAvisos },
   { id: "clientes", texto: "Clientes", Icono: IconoClientes },
   { id: "caja", texto: "Caja", Icono: IconoCaja },
+  { id: "finanzas", texto: "Finanzas", Icono: IconoFinanzas },
 ];
 
 /** El color de cada local: el mismo punto en la barra y la misma línea en el gráfico. */

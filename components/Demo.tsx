@@ -10,6 +10,7 @@ import { DE_UN_LOCAL, Lateral, type Seccion } from "./Lateral";
 import { PantallaAvisos } from "./Avisos";
 import { PantallaAjustes } from "./PantallaAjustes";
 import { PantallaCaja } from "./PantallaCaja";
+import { PantallaFinanzas } from "./PantallaFinanzas";
 import { PantallaCargar } from "./PantallaCargar";
 import { PantallaClientes } from "./PantallaClientes";
 import { PantallaLavando } from "./PantallaLavando";
@@ -131,7 +132,9 @@ export function Demo() {
           </header>
           {/* Con la `key`, cambiar de sección arranca arriba de todo. */}
           <main key={izquierda} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-8 bajita:py-4">
-            {izquierda === "ajustes" ? (
+            {izquierda === "finanzas" ? (
+              <PantallaFinanzas estado={estado} />
+            ) : izquierda === "ajustes" ? (
               <PantallaAjustes estado={estado} hacer={hacer} />
             ) : izquierda === "clientes" ? (
               <PantallaClientes estado={estado} hacer={hacer} verChat={verChat} />
