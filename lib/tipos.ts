@@ -108,6 +108,8 @@ export type Estado = {
   avisoListo: string;
   /** A los cuántos días de un premium se avisa que venció la cera. */
   diasCera: number;
+  /** Las promos que arma el dueño. Una por tipo. */
+  promos: Promo[];
   clientes: Cliente[];
   lavados: Lavado[];
   gastos: Gasto[];
@@ -120,3 +122,14 @@ export type Estado = {
   /** De quién es el teléfono que se ve en pantalla. */
   clienteActivo: string | null;
 };
+
+/**
+ * Una promo del armador. «Segundo auto»: otro auto del mismo cliente el mismo
+ * día. «Cada N»: el lavado número N, 2N… del cliente. «Un día»: todo lo cargado
+ * ese día (`dia` es el día a las 0).
+ */
+export type NuevaPromo =
+  | { tipo: "segundoAuto"; descuento: number }
+  | { tipo: "cadaN"; cada: number; descuento: number }
+  | { tipo: "unDia"; dia: number; descuento: number };
+export type Promo = NuevaPromo & { id: string };

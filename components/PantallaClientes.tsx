@@ -7,9 +7,10 @@ import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 import { FichaCliente } from "./FichaCliente";
 import { PanelPromo } from "./PanelPromo";
+import { PanelPromos } from "./PanelPromos";
 import { Pestanas } from "./Pestanas";
 
-type Filtro = "todos" | "dormidos";
+type Filtro = "todos" | "dormidos" | "promos";
 
 export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat: (clienteId: string) => void }) {
   const { estado, hacer, verChat } = props;
@@ -42,9 +43,12 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
         pestanas={[
           { id: "todos", texto: "Tus clientes", cuenta: estado.clientes.length },
           { id: "dormidos", texto: "No vienen", cuenta: dormidos.length },
+          { id: "promos", texto: "Promos", cuenta: estado.promos.length },
         ]}
       />
+      {filtro === "promos" ? <PanelPromos estado={estado} hacer={hacer} /> : null}
       {filtro === "dormidos" ? <PanelPromo estado={estado} hacer={hacer} /> : null}
+      {filtro === "promos" ? null : (
       <section aria-labelledby="clientes" className={filtro === "dormidos" ? "mt-10 bajita:mt-8" : ""}>
         <h2 id="clientes" className="text-xl font-medium">
           {filtro === "dormidos" ? "Los que no vienen" : "Tus clientes"} <span className="text-tinta-suave">({lista.length})</span>
@@ -115,6 +119,7 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
           })}
         </ul>
       </section>
+      )}
     </div>
   );
 }

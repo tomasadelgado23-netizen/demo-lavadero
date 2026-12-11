@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cargarAuto, type ErroresAuto } from "@/lib/acciones";
-import { clientesConTelefono, ultimoLavado } from "@/lib/consultas";
+import { clientesConTelefono, descuentoDeLaCarga, ultimoLavado } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { analizarPatente, normalizarPatente } from "@/lib/patente";
@@ -67,7 +67,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="border-t-2 border-tinta">
+    <form onSubmit={enviar} noValidate className="border-t-2 border-tinta pb-16 lg:pb-20">
       <Renglon rotulo="Patente" para="campo-patente">
         <input
           id="campo-patente"
@@ -146,7 +146,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       {/* En la computadora, el botón arranca donde arrancan los campos. */}
       <div className="flex flex-col-reverse gap-3 pt-5 sm:flex-row sm:items-center sm:gap-6 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
         <button type="submit" className="boton boton-claro shrink-0 text-lg whitespace-nowrap sm:px-10">Cargar en {nombreLocal(local)}</button>
-        <TotalTrabajo catalogo={estado.catalogo} servicio={servicio} extras={extras} descuento={conocido?.descuento ?? null} />
+        <TotalTrabajo catalogo={estado.catalogo} servicio={servicio} extras={extras} descuento={descuentoDeLaCarga(estado, patente, telefono || conocido?.telefono || "")} />
       </div>
     </form>
   );

@@ -146,3 +146,17 @@ export function quienNoVuelve(lista: Dormido[]): string {
 
 export const duenoNoEntiendo =
   "Eso todavía no te lo sé contestar. Preguntame cuánto facturaste hoy en cada local, cómo cerró la caja, o quién no vuelve hace un mes.";
+
+/** Las promos del armador. Todas ofrecen algo: llevan la baja. */
+export const promoSegundoAuto = (c: Cliente, descuento: number) =>
+  `${hola(c)} En ${NEGOCIO}, si traés otro auto el mismo día, el segundo auto sale con ${descuento}% de descuento. 🚗🚗\n\n${BAJA}`;
+
+export const promoCadaN = (c: Cliente, cada: number, descuento: number, faltan: number) =>
+  `${hola(c)} En ${NEGOCIO}, cada ${cada} lavados, uno sale con ${descuento}% de descuento. ` +
+  `${faltan === 1 ? "¡El próximo es el tuyo!" : `Te faltan ${faltan}.`}\n\n${BAJA}`;
+
+export const promoUnDia = (c: Cliente, dia: number, descuento: number) =>
+  `${hola(c)} El ${diaCorto(dia)}, todos los lavados en ${NEGOCIO} tienen ${descuento}% de descuento. ¿Te reservo un horario?\n\n${BAJA}`;
+
+export const traeTuAuto = (c: Cliente) =>
+  `${hola(c)} ¿Cómo anda el auto? Te esperamos en ${NEGOCIO}, en el Local 1 o el Local 2, de 9 a 19. ¿Te reservo un horario?\n\n${BAJA}`;

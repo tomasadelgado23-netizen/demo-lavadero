@@ -26,6 +26,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 9 | En **Clientes**, pestaña **No vienen**, mandá la promo a los que no vienen hace más de 30 días. | "Hoy, ¿cómo te enterás de quién dejó de venir?" |
 | 10 | En **Caja**, pestaña **Contar la caja**, en el Local 1 poné $500 menos que lo esperado y la nota "faltó cambio". Tocá **Ir a las 21 hs** y después **¿Cómo cerró la caja?** en el teléfono del dueño. | "Los dos locales y la caja, sin abrir ningún sistema. Si falta plata, te enterás esa misma noche y sabés en qué local." |
 | 11 | Abrí **Finanzas**: **Hoy** da lo mismo que Caja. Pasá a **Semana** y **Mes**, y a **Local 1** y **Local 2**. | "¿Cuánto ganaste este mes? Acá lo ves sin sumar nada a mano. Ojo: es después de los gastos que cargaste, sin sueldos ni alquiler." |
+| 12 | En **Clientes → Promos**, activá **Segundo auto** al 30%. Cargá dos autos con el mismo WhatsApp: el segundo sale con 30% menos y dice por qué. | "Vos inventás la promo; el sistema la cumple sola, sin que el encargado haga cuentas." |
 
 ## Para no meter la pata
 

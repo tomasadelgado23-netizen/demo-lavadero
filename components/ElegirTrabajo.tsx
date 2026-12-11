@@ -1,5 +1,6 @@
 import { pesos } from "@/lib/formato";
 import { EXTRAS, EXTRAS_EN_ORDEN, SERVICIOS, SERVICIOS_EN_ORDEN, desglose } from "@/lib/negocio";
+import type { Descuento } from "@/lib/consultas";
 import type { Catalogo, ExtraId, ServicioId } from "@/lib/tipos";
 import { Renglon } from "./Renglon";
 
@@ -7,7 +8,7 @@ type Props = {
   catalogo: Catalogo;
   servicio: ServicioId | null;
   extras: ExtraId[];
-  descuento: number | null;
+  descuento: Descuento | null;
   error?: string;
   onServicio: (id: ServicioId) => void;
   onExtras: (extras: ExtraId[]) => void;
@@ -68,12 +69,12 @@ export function ElegirTrabajo({ catalogo, servicio, extras, error, onServicio, o
  */
 export function TotalTrabajo({ catalogo, servicio, extras, descuento }: Pick<Props, "catalogo" | "servicio" | "extras" | "descuento">) {
   if (servicio) {
-    const d = desglose(catalogo, servicio, extras, descuento);
+    const d = desglose(catalogo, servicio, extras, descuento?.porcentaje ?? null);
     return (
       <div className="flex flex-col gap-0.5">
         {d.rebaja > 0 ? (
           <p className="font-mono text-tinta-suave tabular-nums">
-            {pesos(d.lista)} <span className="font-sans">menos {descuento}% de la promo:</span> −{pesos(d.rebaja)}
+            {pesos(d.lista)} <span className="font-sans">menos {descuento?.porcentaje}% por {descuento?.motivo}:</span> −{pesos(d.rebaja)}
           </p>
         ) : null}
         <p className="flex items-baseline gap-3">
@@ -83,5 +84,5 @@ export function TotalTrabajo({ catalogo, servicio, extras, descuento }: Pick<Pro
       </div>
     );
   }
-  return descuento ? <p className="text-tinta-suave">Tiene {descuento}% de descuento por la promo. Ya está aplicado.</p> : null;
+  return descuento ? <p className="text-tinta-suave">Tiene {descuento.porcentaje}% de descuento por {descuento.motivo}. Se aplica en el total.</p> : null;
 }

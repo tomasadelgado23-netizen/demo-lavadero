@@ -1,5 +1,5 @@
 import { avisar, buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
-import { cierreDelDia, clientesDormidos, destinatariosPromo, resumenDelDia, ultimosLavados } from "./consultas";
+import { cierreDelDia, clienteDeLaCarga, clientesDormidos, descuentoPara, destinatariosPromo, lavadosDe, resumenDelDia, ultimosLavados } from "./consultas";
 import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
 import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_RECORDATORIO, HORA_REPORTE, medios, nombreLocal, nombreMedio, precioCon } from "./negocio";
@@ -7,7 +7,7 @@ import { normalizarPatente } from "./patente";
 import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
 import { normalizarTelefono } from "./telefono";
-import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, ServicioId } from "./tipos";
+import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
 
 export type DatosAuto = {
   patente: string;
@@ -25,9 +25,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   const patente = normalizarPatente(datos.patente);
   const telefono = normalizarTelefono(datos.telefono);
   const { servicio, local, extras = [] } = datos;
-  // El auto dice de quién es; si es un auto nuevo, el teléfono dice si la persona ya vino.
-  const conocido =
-    e.clientes.find((c) => c.autos.includes(patente)) ?? e.clientes.find((c) => c.telefono === telefono);
+  const conocido = clienteDeLaCarga(e, patente, telefono ?? "");
   const adentro = patente !== "" && e.lavados.find((l) => l.patente === patente && l.listo === null);
 
   const errores: ErroresAuto = {};
@@ -45,15 +43,17 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
     id, autos: [patente], telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null, nota,
   };
   const base = pasarUnMinuto(e);
+  const descuento = descuentoPara(e, conocido?.id ?? null, patente);
+  const usoPersonal = descuento !== null && descuento.porcentaje === conocido?.descuento && descuento.motivo === "promo para que vuelva";
   const estado: Estado = {
     ...base,
     secuencia: e.secuencia + 1,
-    // El descuento prometido se usa acá y se gasta. Deja de ser "habitual" para
+    // El descuento personal se gasta solo si fue el que se usó. Deja de ser "habitual" para
     // que, al adelantar el reloj, sea el cliente que no volvió.
     clientes: conocido
       ? e.clientes.map((c) =>
           c.id === id
-            ? { ...c, autos: c.autos.includes(patente) ? c.autos : [...c.autos, patente], telefono, nota, habitual: false, descuento: null }
+            ? { ...c, autos: c.autos.includes(patente) ? c.autos : [...c.autos, patente], telefono, nota, habitual: false, descuento: usoPersonal ? null : c.descuento }
             : c,
         )
       : [...e.clientes, nuevo],
@@ -66,7 +66,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
         local,
         servicio,
         extras,
-        importe: precioCon(e.catalogo, servicio, extras, conocido?.descuento ?? null),
+        importe: precioCon(e.catalogo, servicio, extras, descuento?.porcentaje ?? null),
         entro: base.ahora,
         listo: null,
         cobro: null,
@@ -325,6 +325,40 @@ export function mandarPromo(e: Estado, descuento: number): Estado {
     return escribir(marcado, cliente.id, { de: "bot", texto: mensajes.promo(cliente, mejor) });
   }, pasarUnMinuto(e));
   return { ...enviada, clienteActivo: lista[0].cliente.id };
+}
+
+export type ResultadoPromo = { ok: true; estado: Estado } | { ok: false; errores: { promo?: string } };
+
+const entero = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
+
+/** El dueño arma una promo. Una por tipo: la nueva reemplaza a la anterior del mismo tipo. */
+export function crearPromo(e: Estado, nueva: NuevaPromo): ResultadoPromo {
+  const numerosBien = entero(nueva.descuento, 5, 90) && (nueva.tipo !== "cadaN" || entero(nueva.cada, 2, 20));
+  if (!numerosBien) return { ok: false, errores: { promo: "Revisá los números de la promo." } };
+  if (nueva.tipo === "unDia" && nueva.dia < inicioDelDia(e.ahora)) return { ok: false, errores: { promo: "Elegí hoy o un día que venga." } };
+  const promo: Promo = { ...nueva, id: `p${e.secuencia}` };
+  return {
+    ok: true,
+    estado: { ...e, secuencia: e.secuencia + 1, promos: [...e.promos.filter((p) => p.tipo !== nueva.tipo), promo] },
+  };
+}
+
+export const terminarPromo = (e: Estado, id: string): Estado => ({ ...e, promos: e.promos.filter((p) => p.id !== id) });
+
+/** El mensaje de la promo (o el «traé tu auto», sin descuento) a todos los que no pidieron la baja. */
+export function avisarPromo(e: Estado, id: string | "traeTuAuto"): Estado {
+  const promo = e.promos.find((p) => p.id === id);
+  if (!promo && id !== "traeTuAuto") return e;
+  const texto = (c: Cliente) => {
+    if (!promo) return mensajes.traeTuAuto(c);
+    if (promo.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, promo.descuento);
+    if (promo.tipo === "unDia") return mensajes.promoUnDia(c, promo.dia, promo.descuento);
+    return mensajes.promoCadaN(c, promo.cada, promo.descuento, promo.cada - (lavadosDe(e, c.id) % promo.cada));
+  };
+  const lista = e.clientes.filter((c) => !c.sinPromos);
+  if (lista.length === 0) return e;
+  const enviada = lista.reduce((x, c) => escribir(x, c.id, { de: "bot", texto: texto(c) }), pasarUnMinuto(e));
+  return { ...enviada, clienteActivo: lista[0].id };
 }
 
 export const verTelefonoDe = (e: Estado, clienteId: string): Estado => ({ ...e, clienteActivo: clienteId });

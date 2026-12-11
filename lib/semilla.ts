@@ -186,6 +186,7 @@ export function crearSemilla(hoy: number): Estado {
     cuentas: [...CUENTAS_INICIALES],
     avisoListo: AVISO_LISTO_ORIGINAL,
     diasCera: DIAS_CERA,
+    promos: [],
     clientes,
     lavados: [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)],
     gastos: [...gastosDeHistoria(hoy), ...gastosDe(hoy)],
