@@ -1,9 +1,9 @@
 import { enElLavadero, resumenDelDia } from "@/lib/consultas";
 import { LOCALES, NEGOCIO, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
-import { IconoAuto, IconoAvisos, IconoCaja, IconoCargar, IconoClientes } from "./Iconos";
+import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoCargar, IconoClientes } from "./Iconos";
 
-export type Seccion = "cargar" | "lavando" | "avisos" | "clientes" | "caja";
+export type Seccion = "cargar" | "lavando" | "avisos" | "clientes" | "caja" | "ajustes";
 
 /** Las secciones que trabajan sobre un local: la barra marca cuál. */
 export const DE_UN_LOCAL: readonly Seccion[] = ["cargar", "lavando"];
@@ -87,6 +87,17 @@ export function Lateral(props: {
           </span>
         </button>
       ))}
+
+      {/* Lo que arma el dueño, abajo de todo: no es del día a día del encargado. */}
+      <button
+        type="button"
+        aria-current={seccion === "ajustes" ? "page" : undefined}
+        onClick={() => irA("ajustes")}
+        className={`${FILA} mt-auto ${seccion === "ajustes" ? ACTIVA : QUIETA}`}
+      >
+        <IconoAjustes />
+        Ajustes
+      </button>
     </nav>
   );
 }

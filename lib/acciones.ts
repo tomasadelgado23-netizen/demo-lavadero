@@ -135,8 +135,8 @@ const comparable = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g,
 function leerNombreCuenta(e: Estado, nombre: string, propia?: string) {
   const limpio = nombre.trim().slice(0, 30);
   if (limpio === "") return { ok: false as const, errores: { nombre: "Poné el nombre de la cuenta, por ejemplo Santander." } };
-  const repetido = medios(e).some((m) => m !== propia && comparable(nombreMedio(e, m)) === comparable(limpio));
-  if (repetido) return { ok: false as const, errores: { nombre: `Ya hay una cuenta que se llama ${limpio}.` } };
+  const repetido = medios(e).find((m) => m !== propia && comparable(nombreMedio(e, m)) === comparable(limpio));
+  if (repetido) return { ok: false as const, errores: { nombre: `Ya está ${nombreMedio(e, repetido)}. Poné otro nombre.` } };
   return { ok: true as const, nombre: limpio };
 }
 

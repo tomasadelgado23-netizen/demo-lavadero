@@ -8,11 +8,12 @@ import type { Estado, LocalId } from "@/lib/tipos";
 import { BarraDemo } from "./BarraDemo";
 import { DE_UN_LOCAL, Lateral, type Seccion } from "./Lateral";
 import { PantallaAvisos } from "./Avisos";
+import { PantallaAjustes } from "./PantallaAjustes";
 import { PantallaCaja } from "./PantallaCaja";
 import { PantallaCargar } from "./PantallaCargar";
 import { PantallaClientes } from "./PantallaClientes";
 import { PantallaLavando } from "./PantallaLavando";
-import { IconoAchicar, IconoChat } from "./Iconos";
+import { IconoAchicar, IconoAjustes, IconoChat } from "./Iconos";
 import { Telefono, type Persona } from "./Telefono";
 
 /** Con `persona`, a esa persona le llegó un WhatsApp. Sin ella, es solo una confirmación. */
@@ -117,11 +118,22 @@ export function Demo() {
                 <span className="h-1 w-2.5 rounded-full bg-ambar" />
               </span>
               {NEGOCIO}
+              <button
+                type="button"
+                onClick={() => irA("ajustes")}
+                aria-current={izquierda === "ajustes" ? "page" : undefined}
+                className="ml-auto flex min-h-11 items-center gap-1.5 px-1 text-sm font-normal text-tinta-suave"
+              >
+                <IconoAjustes />
+                Ajustes
+              </button>
             </h1>
           </header>
           {/* Con la `key`, cambiar de sección arranca arriba de todo. */}
           <main key={izquierda} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-8 bajita:py-4">
-            {izquierda === "clientes" ? (
+            {izquierda === "ajustes" ? (
+              <PantallaAjustes estado={estado} hacer={hacer} />
+            ) : izquierda === "clientes" ? (
               <PantallaClientes estado={estado} hacer={hacer} verChat={verChat} />
             ) : izquierda === "caja" ? (
               <PantallaCaja estado={estado} hacer={hacer} />
