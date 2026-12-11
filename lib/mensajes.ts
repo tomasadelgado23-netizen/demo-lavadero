@@ -160,3 +160,6 @@ export const promoUnDia = (c: Cliente, dia: number, descuento: number) =>
 
 export const traeTuAuto = (c: Cliente) =>
   `${hola(c)} ¿Cómo anda el auto? Te esperamos en ${NEGOCIO}, en el Local 1 o el Local 2, de 9 a 19. ¿Te reservo un horario?\n\n${BAJA}`;
+
+/** Lo que escribió el dueño, con {saludo} completo. Lleva la baja: es un mensaje a toda la base. */
+export const libre = (c: Cliente, texto: string) => `${texto.replaceAll("{saludo}", hola(c))}\n\n${BAJA}`;

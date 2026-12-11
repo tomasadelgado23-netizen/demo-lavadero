@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { avisarPromo, crearPromo, terminarPromo } from "@/lib/acciones";
+import { avisarPromo, crearPromo, mandarMensajeLibre, terminarPromo } from "@/lib/acciones";
 import { lavadosDe } from "@/lib/consultas";
 import { DIA, diaCorto, inicioDelDia } from "@/lib/formato";
 import * as mensajes from "@/lib/mensajes";
@@ -9,13 +9,14 @@ import type { Hacer } from "./Demo";
 import { Opciones } from "./Opciones";
 import { Renglon } from "./Renglon";
 
-type Tipo = NuevaPromo["tipo"] | "traeTuAuto";
+type Tipo = NuevaPromo["tipo"] | "traeTuAuto" | "libre";
 
 const TIPOS: { valor: Tipo; texto: string }[] = [
   { valor: "segundoAuto", texto: "Segundo auto" },
   { valor: "cadaN", texto: "Por lavados" },
   { valor: "unDia", texto: "Un día" },
   { valor: "traeTuAuto", texto: "Traé tu auto" },
+  { valor: "libre", texto: "Mensaje libre" },
 ];
 const DESCUENTOS = [10, 15, 20, 30, 50].map((d) => ({ valor: d, texto: `${d}%` }));
 const CADA = [4, 5, 6, 10].map((n) => ({ valor: n, texto: `Cada ${n}` }));
@@ -44,6 +45,7 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
   const hoy = inicioDelDia(estado.ahora);
   const [dia, setDia] = useState(hoy + DIA);
   const [error, setError] = useState<string | null>(null);
+  const [libre, setLibre] = useState("{saludo} ");
   const destinatarios = estado.clientes.filter((c) => !c.sinPromos);
   const dias = Array.from({ length: 8 }, (_, i) => hoy + i * DIA);
 
@@ -51,6 +53,14 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
     tipo === "segundoAuto" ? { tipo, descuento } : tipo === "cadaN" ? { tipo, cada, descuento } : tipo === "unDia" ? { tipo, dia, descuento } : null;
 
   const activar = () => {
+    if (tipo === "libre") {
+      const r = mandarMensajeLibre(estado, libre);
+      if (!r.ok) return setError(r.errores.mensaje ?? "Revisá el mensaje.");
+      setError(null);
+      setLibre("{saludo} ");
+      hacer(() => r.estado, { texto: `Mensaje enviado a ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      return;
+    }
     if (!nueva) {
       hacer((e) => avisarPromo(e, "traeTuAuto"), { texto: `Mensaje enviado a ${clientes(destinatarios.length)}.`, persona: "cliente" });
       return;
@@ -62,7 +72,7 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
   };
 
   return (
-    <div className="space-y-10 bajita:space-y-8">
+    <div className="space-y-10 pb-16 lg:pb-20 bajita:space-y-8">
       <section aria-labelledby="promos-activas">
         <h2 id="promos-activas" className="text-xl font-medium">
           Promos activas <span className="text-tinta-suave">({estado.promos.length})</span>
@@ -111,6 +121,21 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
               </div>
             </Renglon>
           ) : null}
+          {tipo === "libre" ? (
+            <Renglon rotulo="Qué decir" detalle="{saludo} pone «¡Hola, Juan!»" para="mensaje-libre">
+              <textarea
+                id="mensaje-libre"
+                value={libre}
+                onChange={(ev) => {
+                  setLibre(ev.target.value);
+                  setError(null);
+                }}
+                rows={4}
+                maxLength={500}
+                className="campo h-auto py-2 leading-snug md:max-w-xl"
+              />
+            </Renglon>
+          ) : null}
           {tipo === "unDia" ? (
             <Renglon rotulo="Qué día" para="promo-dia">
               <select id="promo-dia" value={dia} onChange={(ev) => setDia(Number(ev.target.value))} className="campo w-auto first-letter:uppercase">
@@ -123,7 +148,7 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
           {destinatarios.length > 0 ? (
             <Renglon rotulo="Mensaje" detalle="Así le llega">
               <div className="rounded-lg bg-chat p-3 md:max-w-md">
-                <Burbuja texto={textoPara(estado, destinatarios[0], nueva)} />
+                <Burbuja texto={tipo === "libre" ? mensajes.libre(destinatarios[0], libre.trim() || "…") : textoPara(estado, destinatarios[0], nueva)} />
               </div>
             </Renglon>
           ) : null}

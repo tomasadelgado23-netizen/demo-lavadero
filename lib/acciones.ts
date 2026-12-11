@@ -361,4 +361,13 @@ export function avisarPromo(e: Estado, id: string | "traeTuAuto"): Estado {
   return { ...enviada, clienteActivo: lista[0].id };
 }
 
+/** El dueño escribe lo que quiera y le llega a todos los que no pidieron la baja. */
+export function mandarMensajeLibre(e: Estado, entrada: string): { ok: true; estado: Estado } | { ok: false; errores: { mensaje?: string } } {
+  const texto = entrada.trim().slice(0, 500);
+  if (texto === "") return { ok: false, errores: { mensaje: "Escribí el mensaje." } };
+  const lista = e.clientes.filter((c) => !c.sinPromos);
+  const enviada = lista.reduce((x, c) => escribir(x, c.id, { de: "bot", texto: mensajes.libre(c, texto) }), pasarUnMinuto(e));
+  return { ok: true, estado: { ...enviada, clienteActivo: lista[0]?.id ?? e.clienteActivo } };
+}
+
 export const verTelefonoDe = (e: Estado, clienteId: string): Estado => ({ ...e, clienteActivo: clienteId });
