@@ -1,5 +1,6 @@
 import { DIA, diasEntre, inicioDelDia } from "./formato";
 import { ABRE, CATEGORIAS_EN_ORDEN, DIAS_DORMIDO, LOCALES, MEDIOS_EN_ORDEN } from "./negocio";
+import { normalizarPatente } from "./patente";
 import { normalizarTelefono } from "./telefono";
 import type { CategoriaId, Cliente, Estado, Gasto, Lavado, LocalId, MedioId } from "./tipos";
 
@@ -23,6 +24,33 @@ export function clientesConTelefono(e: Estado, entrada: string): Cliente[] {
   const telefono = normalizarTelefono(entrada);
   return telefono ? e.clientes.filter((c) => c.telefono === telefono) : [];
 }
+
+const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/**
+ * Lo primero que le pregunten al cliente trae su ficha: patente, teléfono o
+ * nombre, enteros o un pedazo. Sin texto, trae a todos.
+ */
+export function buscarClientes(e: Estado, texto: string): Cliente[] {
+  if (texto.trim() === "") return e.clientes;
+  const patente = normalizarPatente(texto);
+  const telefono = normalizarTelefono(texto);
+  const digitos = texto.replace(/\D/g, "");
+  const nombre = sinAcentos(texto);
+  return e.clientes.filter(
+    (c) =>
+      (patente !== "" && c.autos.some((a) => a.includes(patente))) ||
+      (telefono !== null && c.telefono === telefono) ||
+      (digitos.length >= 3 && c.telefono.includes(digitos)) ||
+      (c.nombre !== null && sinAcentos(c.nombre).includes(nombre)),
+  );
+}
+
+/** Todo lo que se le hizo al cliente (o a uno de sus autos), lo último primero. */
+export const historial = (e: Estado, clienteId: string, patente?: string): Lavado[] =>
+  e.lavados
+    .filter((l) => l.clienteId === clienteId && (patente === undefined || l.patente === patente))
+    .toSorted((a, b) => b.entro - a.entro);
 
 export type Dormido = { cliente: Cliente; dias: number };
 

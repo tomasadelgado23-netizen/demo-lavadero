@@ -1,0 +1,109 @@
+import { useState } from "react";
+import { nombrarCliente } from "@/lib/acciones";
+import { historial } from "@/lib/consultas";
+import { diaCorto, pesos } from "@/lib/formato";
+import { MEDIOS, nombreLocal, nombreTrabajo } from "@/lib/negocio";
+import type { Cliente, Estado, Lavado } from "@/lib/tipos";
+import { Chapa } from "./Chapa";
+import type { Hacer } from "./Demo";
+
+const comoPago = (l: Lavado) => (l.cobro ? MEDIOS[l.cobro.medio].nombre : l.listo === null ? "Lavando" : "Por cobrar");
+
+const filtro = (elegido: boolean) =>
+  `min-h-11 rounded-[10px] px-3 font-medium ring-inset ${elegido ? "bg-hundido ring-2 ring-ambar" : "ring-1 ring-borde hover:bg-hundido"}`;
+
+/** Todo lo que se sabe de una persona: sus autos y lo que se les hizo, con cuánto y cómo pagó. */
+export function FichaCliente(props: { estado: Estado; hacer: Hacer; cliente: Cliente; volver: () => void; verChat: (id: string) => void }) {
+  const { estado, hacer, cliente, volver, verChat } = props;
+  const [nombre, setNombre] = useState(cliente.nombre ?? "");
+  const [auto, setAuto] = useState<string | undefined>(undefined);
+  const visitas = historial(estado, cliente.id, auto);
+  const cambioNombre = nombre.trim() !== (cliente.nombre ?? "");
+
+  const guardarNombre = (evento: React.FormEvent) => {
+    evento.preventDefault();
+    hacer((e) => nombrarCliente(e, cliente.id, nombre), { texto: nombre.trim() ? `Guardado: ${nombre.trim()}.` : "Nombre borrado." });
+  };
+
+  return (
+    <div>
+      <button type="button" onClick={volver} className="min-h-11 font-medium text-tinta-suave underline-offset-4 hover:underline">
+        ← Volver a clientes
+      </button>
+
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-4 border-b-2 border-tinta pb-5">
+        <div className="min-w-0">
+          <h2 className="truncate text-2xl font-medium">{cliente.nombre ?? cliente.telefono}</h2>
+          <p className="mt-1 text-tinta-suave tabular-nums">
+            WhatsApp {cliente.telefono}
+            {cliente.sinPromos ? " · No quiere promos" : ""}
+          </p>
+          {cliente.nota ? <p className="mt-1 font-medium">Nota: {cliente.nota}</p> : null}
+        </div>
+        <button type="button" onClick={() => verChat(cliente.id)} className="boton boton-secundario">
+          Ver chat
+        </button>
+      </div>
+
+      <form onSubmit={guardarNombre} className="mt-5 flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 sm:max-w-sm">
+          <label htmlFor="ficha-nombre" className="mb-1 block text-sm text-tinta-suave">
+            Nombre (opcional)
+          </label>
+          <input
+            id="ficha-nombre"
+            name="nombre"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            placeholder="Ej.: Marta Gómez"
+            maxLength={60}
+            autoComplete="off"
+            className="campo"
+          />
+        </div>
+        <button type="submit" disabled={!cambioNombre} className="boton boton-secundario disabled:opacity-40">
+          Guardar nombre
+        </button>
+      </form>
+
+      <section aria-labelledby="historial" className="mt-8">
+        <h3 id="historial" className="text-xl font-medium">
+          Historial <span className="text-tinta-suave">({visitas.length})</span>
+        </h3>
+        {cliente.autos.length > 1 ? (
+          <div role="group" aria-label="Qué auto" className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setAuto(undefined)} className={filtro(auto === undefined)} aria-pressed={auto === undefined}>
+              Todos sus autos
+            </button>
+            {cliente.autos.map((p) => (
+              <button key={p} type="button" onClick={() => setAuto(p)} className={filtro(auto === p)} aria-pressed={auto === p}>
+                {p}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {visitas.length === 0 ? (
+          <p className="mt-3 text-tinta-suave">Todavía no tiene lavados.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-borde border-y border-borde">
+            {visitas.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <Chapa patente={l.patente} />
+                <span className="min-w-0 flex-1 basis-48 leading-snug">
+                  <span className="block font-medium">{nombreTrabajo(l.servicio, l.extras)}</span>
+                  <span className="text-tinta-suave tabular-nums">
+                    {diaCorto(l.entro)} · {nombreLocal(l.local)}
+                  </span>
+                </span>
+                <span className="text-right leading-snug">
+                  <span className="block font-medium font-mono tabular-nums">{pesos(l.importe)}</span>
+                  <span className={l.cobro || l.listo === null ? "text-tinta-suave" : "text-error"}>{comoPago(l)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

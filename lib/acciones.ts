@@ -100,6 +100,10 @@ export function cobrar(e: Estado, lavadoId: string, medio: MedioId): Estado {
   return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro } : l)) };
 }
 
+/** El nombre lo escribe quien conoce al cliente, cuando quiera. Vacío, se borra. */
+export const nombrarCliente = (e: Estado, clienteId: string, nombre: string): Estado =>
+  cambiarCliente(e, clienteId, { nombre: nombre.trim().slice(0, 60) || null });
+
 /** El encargado tocó el medio equivocado: el auto vuelve a «Por cobrar». */
 export function deshacerCobro(e: Estado, lavadoId: string): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
