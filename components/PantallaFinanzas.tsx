@@ -1,8 +1,12 @@
 import { useState } from "react";
+import { cierreDelDia, clientesDormidos, resumenDelDia } from "@/lib/consultas";
 import { finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
+import { reporte } from "@/lib/mensajes";
+import { enlaceParaElegir } from "@/lib/telefono";
 import { diaCorto, hora, pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
+import { Burbuja } from "./Burbuja";
 import { Opciones } from "./Opciones";
 
 const TARJETA = "rounded-2xl bg-superficie px-5 py-4 ring-1 ring-borde ring-inset sm:px-6 sm:py-5 bajita:py-4";
@@ -27,7 +31,7 @@ export function PantallaFinanzas({ estado }: { estado: Estado }) {
   const categorias = CATEGORIAS_EN_ORDEN.filter((c) => f.porCategoria[c] > 0);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-16 lg:pb-20">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-[1.75rem] leading-tight font-normal">Finanzas</h2>
@@ -68,6 +72,7 @@ export function PantallaFinanzas({ estado }: { estado: Estado }) {
       </div>
 
       {local === "ambos" ? <PorLocal estado={estado} periodo={periodo} /> : null}
+      <ResumenDeLas21 estado={estado} />
     </div>
   );
 }
@@ -93,12 +98,35 @@ function Columna({ titulo, total, filas }: { titulo: string; total: number; fila
   );
 }
 
+/**
+ * El resumen que le llega al dueño a las 21, con los números de ahora. Sale de
+ * la misma caja del día, así que da peso por peso lo mismo que Caja. Sin
+ * piloto no hay WhatsApp conectado: se manda desde el WhatsApp propio.
+ */
+function ResumenDeLas21({ estado }: { estado: Estado }) {
+  const texto = reporte(resumenDelDia(estado), estado.ahora, clientesDormidos(estado).length, cierreDelDia(estado));
+  return (
+    <section aria-labelledby="resumen-21" className="pb-16 lg:pb-4">
+      <h3 id="resumen-21" className="font-medium">Resumen de las 21</h3>
+      <p className="mt-1 text-tinta-suave">Lo que te llega por WhatsApp al cerrar el día. Hasta ahora va así:</p>
+      <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,26rem)_auto]">
+        <div className="rounded-lg bg-chat p-3">
+          <Burbuja texto={texto} />
+        </div>
+        <a href={enlaceParaElegir(texto)} target="_blank" rel="noopener noreferrer" className="boton boton-secundario whitespace-nowrap">
+          Mandármelo por WhatsApp
+        </a>
+      </div>
+    </section>
+  );
+}
+
 /** Los dos locales lado a lado: cuál gana más. */
 function PorLocal({ estado, periodo }: { estado: Estado; periodo: Periodo }) {
   return (
     <section aria-labelledby="por-local">
       <h3 id="por-local" className="font-medium">Por local</h3>
-      <table className="mt-2 w-full border-y border-borde text-left">
+      <table className="mt-2 w-full border-y border-borde text-left text-sm sm:text-base [&_td]:pl-2">
         <thead className="text-sm text-tinta-suave">
           <tr>
             <th className="py-2 font-normal">Local</th>

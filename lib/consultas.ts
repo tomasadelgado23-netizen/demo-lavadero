@@ -2,7 +2,7 @@ import { DIA, diasEntre, inicioDelDia } from "./formato";
 import { ABRE, CATEGORIAS_EN_ORDEN, DIAS_DORMIDO, LOCALES, medios, nombreMedio } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { normalizarTelefono } from "./telefono";
-import type { CategoriaId, Cliente, Estado, Gasto, Lavado, LocalId, MedioId } from "./tipos";
+import type { CategoriaId, Cliente, Estado, Gasto, Lavado, LocalId, MedioId, Mensaje } from "./tipos";
 
 /** El último lavado terminado de cada cliente. */
 export function ultimosLavados(e: Estado): Map<string, Lavado> {
@@ -258,3 +258,14 @@ export const clienteDeLaCarga = (e: Estado, patenteEscrita: string, telefonoEscr
 /** El descuento que se va a aplicar con lo escrito en la carga: el mismo que usa `cargarAuto`. */
 export const descuentoDeLaCarga = (e: Estado, patente: string, telefono: string) =>
   descuentoPara(e, clienteDeLaCarga(e, patente, telefono)?.id ?? null, normalizarPatente(patente));
+
+/** Los chats con clientes, el que se movió último arriba. El id del mensaje lleva el orden en que se escribió. */
+export function conversaciones(e: Estado): { cliente: Cliente; ultimo: Mensaje }[] {
+  const orden = (m: Mensaje) => Number(m.id.slice(1));
+  return e.clientes
+    .flatMap((cliente) => {
+      const ultimo = e.chats[cliente.id]?.at(-1);
+      return ultimo ? [{ cliente, ultimo }] : [];
+    })
+    .sort((a, b) => orden(b.ultimo) - orden(a.ultimo));
+}

@@ -26,3 +26,6 @@ export function enlaceWhatsApp(telefono: string, texto: string): string | null {
   if (telefono.startsWith(PREFIJO_EJEMPLO)) return null;
   return `https://wa.me/549${telefono}?text=${encodeURIComponent(texto)}`;
 }
+
+/** Abre WhatsApp con el texto escrito y deja elegir a quién mandárselo: no lleva ningún número. */
+export const enlaceParaElegir = (texto: string) => `https://wa.me/?text=${encodeURIComponent(texto)}`;

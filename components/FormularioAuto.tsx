@@ -67,7 +67,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="border-t-2 border-tinta pb-16 lg:pb-20">
+    <form onSubmit={enviar} noValidate className="border-t-2 border-tinta">
       <Renglon rotulo="Patente" para="campo-patente">
         <input
           id="campo-patente"

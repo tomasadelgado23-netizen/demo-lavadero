@@ -8,7 +8,7 @@ Adaptado del spec de Grok del 8/12/2026. Lo del cliente y lo comercial está en
 El dueño deja su propio número como cliente, el encargado toca Listo y a los
 segundos llega el WhatsApp con el importe. Después se adelanta
 el reloj, llega el recordatorio con promo, contesta y el bot le reserva. Al final,
-el dueño pregunta cuánto facturó cada local.
+el dueño ve en Finanzas cuánto ganó cada local y el resumen de las 21.
 
 1. **Entra el auto.** El encargado carga patente, teléfono, servicio, adicionales, una nota si hace falta, y local. Si el teléfono ya vino, la pantalla le dice con qué patente.
 2. **Listo.** Confirma la patente y sale el WhatsApp con el nombre del local y el importe. El texto lo escribe el dueño en Ajustes, pestaña Mensajes. *(Corregido 2026-12-11: antes llevaba la foto del auto. Ezequiel pidió sacarla: «Remove the photo step».)*
@@ -36,7 +36,7 @@ el dueño pregunta cuánto facturó cada local.
 | Recordatorio de recompra con promo | Sí, adelantando el reloj 15 días | Sí, entre 14 y 21 días |
 | Promo a los que no vienen hace más de 30 días | Sí | Sí |
 | Reporte de los dos locales al dueño | Sí | Sí |
-| El dueño le pregunta al bot | Sí, 2 preguntas | Sí |
+| El dueño ve el resumen de las 21 en Finanzas y se lo manda por WhatsApp (wa.me) | Sí | Sí, automático |
 | Pase a una persona | Sí | Sí |
 | Factura electrónica | No | Solo si no factura con otra cosa |
 | Leer un cuaderno viejo desde una foto | No | Fase 2 |
@@ -85,7 +85,7 @@ con precios inventados del mismo orden.)*
 4. Con el reloj adelantado, sale el recordatorio con promo al cliente que no volvió, y si responde con un día y un local, el bot confirma una reserva.
 5. El dueño puede mandar una promo a la lista de clientes que no vienen hace más de 30 días.
 6. El reporte de los dos locales llega por WhatsApp con autos, facturación por local y comparación con la semana anterior, calculado solo desde los datos de ejemplo.
-7. El bot responde tres preguntas del dueño por WhatsApp: cuánto facturó hoy cada local, cómo cerró la caja y quién no vuelve hace un mes.
+7. Finanzas muestra el resumen de las 21 con los números de ahora, peso por peso igual que Caja, con «Mandármelo por WhatsApp». *(Corregido 2026-12-11: antes el dueño le preguntaba al bot en un teléfono simulado. Ezequiel pidió sacar el teléfono: «Remove the simulated phone». Finanzas ya contesta esas preguntas.)*
 8. Si el cliente escribe algo que el bot no entiende, avisa al encargado en vez de inventar.
 9. La demo corre con datos ficticios, sin tocar producción, y hay capturas de pantalla del recorrido.
 10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo cobrado menos los gastos en efectivo) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados. Cada gasto lleva con qué se pagó y de qué tipo es (insumos, personal, servicios u otro): un gasto pagado desde una cuenta no cambia el efectivo en caja, y el dueño ve los gastos por tipo. Un monto (gasto o caja contada) se escribe en pesos enteros, con o sin puntos de miles: con centavos, negativo o de más de $10.000.000 no se guarda y se dice por qué. Un cobro con el medio equivocado se deshace y el auto vuelve a «Por cobrar»; un gasto se corrige o se anula, y la caja se recalcula desde lo que queda cargado.
@@ -93,5 +93,6 @@ con precios inventados del mismo orden.)*
 12. A los días que eligió el dueño (60 de entrada) de un premium sin otro, el equipo recibe un aviso con un botón para ofrecérselo por WhatsApp. No a quien pidió la baja.
 13. El encargado carga el efectivo que contó en cada local, sin el fondo para dar cambio. La pantalla muestra lo esperado (el efectivo en caja), lo contado y la diferencia: verde si coincide, y si falta o sobra dice cuánto. Volver a contar pisa el anterior. Solo se guarda lo contado, la nota y la hora. La respuesta de caja y el reporte de las 21 traen lo contado y la diferencia de cada local, o avisan que el local todavía no contó la caja. No bloquea la carga.
 14. En Clientes → Promos, el dueño arma una promo (segundo auto del día, cada N lavados o un día) y le avisa a todos los que no pidieron la baja. Al cargar un auto que la cumple, el importe ya sale con el descuento y la pantalla dice por qué. Las promos no se suman: va la mejor. «Traé tu auto» es solo un mensaje, sin descuento.
+15. No hay teléfono simulado. En Notificaciones → Conversaciones se ve el chat con cada cliente; «Enviar por WhatsApp» abre wa.me para mandar lo último del bot desde el WhatsApp propio (nunca a un teléfono de ejemplo), y la respuesta del cliente se escribe en un renglón rotulado como simulado.
 
 En la demo, "WhatsApp" en estos criterios es el simulado.

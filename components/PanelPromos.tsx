@@ -72,7 +72,7 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
   };
 
   return (
-    <div className="space-y-10 pb-16 lg:pb-20 bajita:space-y-8">
+    <div className="space-y-10 bajita:space-y-8">
       <section aria-labelledby="promos-activas">
         <h2 id="promos-activas" className="text-xl font-medium">
           Promos activas <span className="text-tinta-suave">({estado.promos.length})</span>

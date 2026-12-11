@@ -56,18 +56,6 @@ export const IconoAvisos = () => (
   </Base>
 );
 
-export const IconoChat = () => (
-  <Base>
-    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-  </Base>
-);
-
-export const IconoAchicar = () => (
-  <Base>
-    <path d="m9 18 6-6-6-6" />
-  </Base>
-);
-
 export const IconoAjustes = () => (
   <Base>
     <path d="M20 7h-9" />

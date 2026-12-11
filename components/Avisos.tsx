@@ -3,13 +3,36 @@ import { ofrecerPremium } from "@/lib/acciones";
 import { resolverAviso, responderAviso } from "@/lib/bot";
 import type { Aviso, Estado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
+import { Conversaciones } from "./Conversaciones";
+import { Pestanas } from "./Pestanas";
 import type { Hacer } from "./Demo";
 
-/** Notificaciones al equipo: reservas, mensajes que el bot no entendió y ceras vencidas. */
-export function PantallaAvisos({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
+export type PestanaAvisos = "pendientes" | "conversaciones";
+
+/** Notificaciones al equipo (reservas, mensajes que el bot no entendió, ceras vencidas) y el chat con cada cliente. */
+export function PantallaAvisos(props: { estado: Estado; hacer: Hacer; pestanaInicial: PestanaAvisos }) {
+  const { estado, hacer } = props;
+  const [pestana, setPestana] = useState<PestanaAvisos>(props.pestanaInicial);
   const abiertos = estado.avisos.filter((a) => !a.resuelto);
   return (
-    <section aria-labelledby="avisos" className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-5xl">
+      <Pestanas
+        rotulo="Notificaciones"
+        activa={pestana}
+        alElegir={setPestana}
+        pestanas={[
+          { id: "pendientes", texto: "Pendientes", cuenta: abiertos.length },
+          { id: "conversaciones", texto: "Conversaciones" },
+        ]}
+      />
+      {pestana === "conversaciones" ? (
+        <section aria-labelledby="conversaciones">
+          <h2 id="conversaciones" className="text-xl font-medium">Conversaciones</h2>
+          <p className="mt-1 text-tinta-suave">Lo que el WhatsApp le mandó a cada cliente y lo que contestó.</p>
+          <Conversaciones estado={estado} hacer={hacer} />
+        </section>
+      ) : (
+    <section aria-labelledby="avisos">
       <h2 id="avisos" className="text-xl font-medium">
         Notificaciones <span className="text-tinta-suave">({abiertos.length})</span>
       </h2>
@@ -24,6 +47,8 @@ export function PantallaAvisos({ estado, hacer }: { estado: Estado; hacer: Hacer
         </ul>
       )}
     </section>
+      )}
+    </div>
   );
 }
 

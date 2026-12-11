@@ -40,6 +40,8 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 
 - **S27 — Mensaje libre.** «Free-form message to loaded clients [DUEÑO].» Supuestos: en Clientes → Promos, tipo «Mensaje libre»; le llega a todos los que no pidieron la baja, con la línea de baja al final; acepta {saludo}; vacío no se manda; hasta 500 caracteres.
 
+- **S28 — Sin teléfono simulado.** «Remove the simulated phone [EZE]; a "Enviar mensaje" button via real WhatsApp.» y «Move what lived in the simulated phone to Notificaciones and Finanzas [EZE].» Regla uno: sin piloto pago no hay WhatsApp real conectado; «Enviar por WhatsApp» abre un enlace wa.me para mandarlo desde el WhatsApp propio. Supuestos: Notificaciones suma la pestaña «Conversaciones» (el chat con cada cliente, «Enviar por WhatsApp» y un renglón rotulado «Respuesta del cliente (simulada)» para que el bot se siga viendo); Finanzas suma el resumen de las 21 con «Mandármelo por WhatsApp»; las preguntas del dueño por chat se van, porque Finanzas ya las contesta. Tomás: «segui con lo que flate» (2026-12-11).
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia |
@@ -75,6 +77,8 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 | T29 | S26 | inline | [x] | RED: `promos.test.ts` (12, módulo sin `crearPromo`). GREEN: 232. | `lib/`: promos activas, `descuentoPara` y avisos |
 | T30 | S26 | inline | [x] | Pestaña Promos en Clientes y motivo del descuento al cargar |
 | T31 | S27 | inline | [x] | RED: `mensaje-libre.test.ts` (2). GREEN: 234. | `mandarMensajeLibre` y la opción en el armador |
+| T32 | S28 | inline | [x] | RED: `conversaciones.test.ts` (3). GREEN: 237. | `lib/`: `conversaciones` y `enlaceParaElegir` |
+| T33 | S28 | inline | [x] | Sacar el teléfono; Conversaciones en Notificaciones; resumen de las 21 en Finanzas |
 
 ## Log
 
@@ -148,3 +152,5 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 - **L68 (2026-12-11)** — Tomás: «si, no estoy leyendo lo que colocas pero PERO estimo que es lo que quiere ezequiel, igualmente cuando termines vamos a hacer un paneo con el». Publicado `tomas/promos` en `origin/main` (0f9af84). Nuevos S27 y T31.
 - **L69 (2026-12-11)** — T31 hecho. `mandarMensajeLibre` reusa el mismo envío que las promos: a todos menos las bajas, con {saludo} y la línea de baja. En el armador, tipo «Mensaje libre» con vista previa. Probado a 1366×650: vacío muestra «Escribí el mensaje.»; «{saludo} Este sábado abrimos hasta las 21.» le llegó a Marta como «¡Hola, Marta! Este sábado abrimos hasta las 21.» con la baja. A 360 px, documento de 360. Sin errores de consola. Queda del bloque 3: sacar el teléfono simulado y pasar lo suyo a Notificaciones y Finanzas, con wa.me en lugar de WhatsApp real (regla uno). No se hace sin el paneo con Ezequiel: el teléfono es hoy donde se ve el bot (reservas, pase a persona, preguntas del dueño), y sacarlo cambia qué muestra la demo. Risk: none.
 - **L70 (2026-12-11)** — Publicado `tomas/mensaje-libre` en `origin/main` (a2c77d8). Visto en https://demo-lavadero.vercel.app con sesión limpia: Clientes → Promos → «Mensaje libre».
+- **L71 (2026-12-11)** — Tomás: «segui con lo que flate». Rama `tomas/sin-telefono`. Nuevos S28, T32 y T33.
+- **L72 (2026-12-11)** — T32 y T33 hechos. Se borran `Telefono`, el botón flotante, la apertura sola del teléfono, el sonido (`lib/navegador.ts`) y sus íconos. `Hacer` conserva `persona`: ahora decide si la confirmación de abajo (visible también en la computadora) ofrece «Ver conversación» o «Ver en Finanzas». La barra del celular cambia «WhatsApp» por «Finanzas». Notificaciones con pestañas «Pendientes» y «Conversaciones»; «Ver chat» de la ficha abre la conversación. Finanzas suma «Resumen de las 21» (el mismo `reporte` del cierre, con `cierreDelDia`: peso por peso igual que Caja) y «Mandármelo por WhatsApp» (`enlaceParaElegir`, wa.me sin número). `lib/bot` y `chatDueno` quedan: el cierre de las 21 sigue escribiendo el reporte, y las preguntas del dueño siguen probadas aunque ya no tengan pantalla. Probado a 1366×650: cargado AB123CD con 3515559999, «Sí, avisar», «Ver conversación», el enlace fue a wa.me/5493515559999 con el aviso; la respuesta simulada «Sábado a la mañana en el local 2» la reservó el bot; «Ir a las 21 hs» → «Ver en Finanzas» con el resumen. A 360 px, documento de 360; la tabla por local de Finanzas se apretaba (los montos se pegaban) y pasó a texto chico con margen. SPEC (criterios 7 y 15) y guion corregidos. Risk: none.
