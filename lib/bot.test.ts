@@ -56,7 +56,9 @@ describe("el cliente contesta", () => {
     expect(deEl(r)[0]).toMatchObject({ tipo: "persona", texto: "¿Hacen limpieza de tapizado?" });
     const largo = r.chats[id].length;
     const insiste = recibirDeCliente(r, id, "es un sillón de auto viejo");
-    expect(insiste.chats[id]).toHaveLength(largo + 1);
+    // Lista de Ezequiel: «After handing off to a person, a client who keeps writing gets nothing.»
+    expect(insiste.chats[id]).toHaveLength(largo + 2);
+    expect(ultimo(insiste)).toMatchObject({ de: "bot", texto: "Se lo sumé al encargado. Te escribe por acá." });
     expect(deEl(insiste)).toHaveLength(1);
     expect(deEl(insiste)[0].texto).toContain("sillón");
   });

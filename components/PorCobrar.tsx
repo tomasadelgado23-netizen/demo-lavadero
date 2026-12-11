@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cobrar, deshacerCobro } from "@/lib/acciones";
 import { cobradosHoy, sinCobrar } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
@@ -7,9 +7,23 @@ import type { Estado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
+/**
+ * Después de un cobro, la fila se va y la de abajo sube al mismo lugar: un
+ * doble toque cobraba también el auto siguiente. Por eso, un rato después de
+ * cobrar, la lista no toma toques.
+ */
+const PAUSA_TRAS_COBRO = 700;
+
 /** Los autos terminados que todavía no pagaron: un toque dice cómo pagó. */
 export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
   const lista = sinCobrar(estado);
+  const ultimoCobro = useRef(-Infinity);
+  /** `cuando` es la hora del toque que da el navegador: no se lee el reloj durante el render. */
+  const cobrarUno = (cuando: number, id: string, medio: string, aviso: string) => {
+    if (cuando - ultimoCobro.current < PAUSA_TRAS_COBRO) return;
+    ultimoCobro.current = cuando;
+    hacer((e) => cobrar(e, id, medio), { texto: aviso });
+  };
 
   return (
     <div className="space-y-8">
@@ -42,9 +56,7 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
                       <button
                         key={m}
                         type="button"
-                        onClick={() =>
-                          hacer((e) => cobrar(e, l.id, m), { texto: `${patente}: ${pesos(l.importe)} cobrados, ${nombreMedio(estado, m)}.` })
-                        }
+                        onClick={(ev) => cobrarUno(ev.timeStamp, l.id, m, `${patente}: ${pesos(l.importe)} cobrados, ${nombreMedio(estado, m)}.`)}
                         className="boton boton-secundario whitespace-nowrap"
                       >
                         {nombreMedio(estado, m)}

@@ -26,6 +26,7 @@ function RenglonArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
   const [contado, setContado] = useState("");
   const [nota, setNota] = useState("");
   const [error, setError] = useState<string | undefined>();
+  const [errorNota, setErrorNota] = useState<string | undefined>();
   const { local, enCaja, arqueo } = caja;
   const id = `arqueo-${local}`;
 
@@ -34,7 +35,8 @@ function RenglonArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
     const r = arquear(estado, { local, contado, nota });
     if (!r.ok) {
       setError(r.errores.contado);
-      document.getElementById(`${id}-contado`)?.focus();
+      setErrorNota(r.errores.nota);
+      document.getElementById(r.errores.contado ? `${id}-contado` : `${id}-nota`)?.focus();
       return;
     }
     hacer(() => r.estado, { texto: `Caja de ${nombreLocal(local)} contada: ${pesos(r.estado.arqueos.at(-1)?.contado ?? 0)}.` });
@@ -42,6 +44,7 @@ function RenglonArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
     setContado("");
     setNota("");
     setError(undefined);
+    setErrorNota(undefined);
   };
 
   return (
@@ -101,16 +104,22 @@ function RenglonArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
               id={`${id}-nota`}
               name="nota"
               value={nota}
-              onChange={(e) => setNota(e.target.value)}
+              onChange={(e) => {
+                setNota(e.target.value);
+                setErrorNota(undefined);
+              }}
               placeholder="Ej.: faltó cambio"
               maxLength={80}
               autoComplete="off"
+              aria-invalid={Boolean(errorNota)}
+              aria-describedby={`${id}-error-nota`}
               className="campo"
             />
+            {errorNota ? <p id={`${id}-error-nota`} className="mt-1.5 text-sm font-medium text-error">{errorNota}</p> : null}
           </div>
           <div className="flex gap-2 sm:pt-6">
             {arqueo ? (
-              <button type="button" onClick={() => { setContando(false); setError(undefined); }} className="boton shrink-0 px-3 text-tinta-suave hover:text-tinta">
+              <button type="button" onClick={() => { setContando(false); setError(undefined); setErrorNota(undefined); }} className="boton shrink-0 px-3 text-tinta-suave hover:text-tinta">
                 Cancelar
               </button>
             ) : null}

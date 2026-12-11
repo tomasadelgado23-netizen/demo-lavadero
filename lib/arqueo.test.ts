@@ -10,13 +10,20 @@ const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
 const esperado = (e: Estado, i: 0 | 1) => cierreDelDia(e).locales[i].enCaja;
 
-function contar(e: Estado, local: 1 | 2, contado: string, nota = "") {
+function contar(e: Estado, local: 1 | 2, contado: string, nota = "Nota de prueba") {
   const r = arquear(e, { local, contado, nota });
   if (!r.ok) throw new Error("no guardó el arqueo");
   return r.estado;
 }
 
 describe("arqueo (S14)", () => {
+  it("si no coincide, pide la nota; si coincide, no", () => {
+    const e = nuevo();
+    const r = arquear(e, { local: 1, contado: String(esperado(e, 0) - 500), nota: "  " });
+    expect(r).toEqual({ ok: false, errores: { nota: "No coincide: anotá por qué, por ejemplo «faltó cambio»." } });
+    expect(arquear(e, { local: 1, contado: String(esperado(e, 0)), nota: "" }).ok).toBe(true);
+  });
+
   it("contado igual al esperado: diferencia 0", () => {
     const e = nuevo();
     const a = cierreDelDia(contar(e, 1, String(esperado(e, 0)))).locales[0].arqueo;

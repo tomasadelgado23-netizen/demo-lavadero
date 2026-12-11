@@ -79,8 +79,18 @@ export const HORA_REPORTE = 21 * 60;
 
 /** Servicio más adicionales, con el descuento prometido sobre el total. */
 export function precioCon(catalogo: Catalogo, servicio: ServicioId, extras: readonly ExtraId[], descuento: number | null) {
+  return desglose(catalogo, servicio, extras, descuento).total;
+}
+
+/**
+ * Precio de lista, lo que descuenta la promo y el total. La rebaja se saca del
+ * total redondeado, no al revés: así lista menos rebaja da el total peso por
+ * peso, y el encargado puede sumar lo que ve en la pantalla.
+ */
+export function desglose(catalogo: Catalogo, servicio: ServicioId, extras: readonly ExtraId[], descuento: number | null) {
   const lista = catalogo.servicios[servicio].precio + extras.reduce((t, x) => t + catalogo.extras[x].precio, 0);
-  return Math.round((lista * (100 - (descuento ?? 0))) / 100);
+  const total = Math.round((lista * (100 - (descuento ?? 0))) / 100);
+  return { lista, rebaja: lista - total, total };
 }
 
 /** "Premium + motor + recarga de matafuego". */

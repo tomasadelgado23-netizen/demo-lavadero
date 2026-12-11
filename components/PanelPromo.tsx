@@ -16,12 +16,19 @@ export function PanelPromo({ estado, hacer }: { estado: Estado; hacer: Hacer }) 
   const [descuento, setDescuento] = useState(20);
   const dormidos = clientesDormidos(estado).length;
   const lista = destinatariosPromo(estado);
+  const conBaja = clientesDormidos(estado).filter((d) => d.cliente.sinPromos).length;
+  const recientes = dormidos - conBaja - lista.length;
+  const afuera = [
+    conBaja === 1 ? "1 pidió la baja" : conBaja > 1 ? `${conBaja} pidieron la baja` : null,
+    recientes === 1 ? "1 ya recibió una hace poco" : recientes > 1 ? `${recientes} ya recibieron una hace poco` : null,
+  ].filter(Boolean);
 
   return (
     <section aria-labelledby="promo">
       <h2 id="promo" className="text-xl font-medium">Promo para que vuelvan</h2>
       <p className="mt-1 mb-5 text-tinta-suave bajita:mb-3">
         {dormidos === 1 ? "1 cliente no viene" : `${dormidos} clientes no vienen`} hace más de {DIAS_DORMIDO} días. Les llega por WhatsApp.
+        {lista.length > 0 && afuera.length > 0 ? ` Va a ${clientes(lista.length)}: ${afuera.join(" y ")}.` : null}
       </p>
       {lista.length > 0 ? (
         <div className="border-t-2 border-tinta">

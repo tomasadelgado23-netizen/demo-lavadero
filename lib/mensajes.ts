@@ -48,6 +48,7 @@ export const pedirDiaYLocal = "¡Buenísimo! ¿Qué día te queda bien, y en qu�
 export const pedirLocal = "Perfecto. ¿Lo traés al Local 1 o al Local 2?";
 export const cerradoAEsaHora = "A esa hora estamos cerrados: atendemos de 9 a 19. ¿Qué otro horario te sirve?";
 export const yaPaso = "Ese horario ya pasó. ¿Qué otro día te queda bien?";
+export const sumadoAPersona = "Se lo sumé al encargado. Te escribe por acá.";
 export const paseAPersona = "Eso prefiero que te lo conteste alguien del lavadero. Ya le avisé, te escribe por acá.";
 export const deNada = "¡Gracias a vos! Cualquier cosa, escribime por acá.";
 export const otraVez = "Ningún problema. Cuando quieras volver, escribime por acá.";

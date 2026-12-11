@@ -73,14 +73,12 @@ function seguirReserva(e: Estado, clienteId: string, r: ReservaParcial): Estado 
   });
 }
 
-/** Mientras espera a la persona, el bot no insiste: suma lo nuevo al mismo aviso. */
+/** Mientras espera a la persona, suma lo nuevo al mismo aviso y le dice que lo sumó: si calla, parece caído. */
 function pasarAPersona(e: Estado, clienteId: string, texto: string): Estado {
   const abierto = e.avisos.find((a) => a.clienteId === clienteId && a.tipo === "persona" && !a.resuelto);
   if (abierto) {
-    return {
-      ...e,
-      avisos: e.avisos.map((a) => (a.id === abierto.id ? { ...a, texto: `${a.texto}\n${texto}` } : a)),
-    };
+    const sumado = { ...e, avisos: e.avisos.map((a) => (a.id === abierto.id ? { ...a, texto: `${a.texto}\n${texto}` } : a)) };
+    return escribir(sumado, clienteId, { de: "bot", texto: mensajes.sumadoAPersona });
   }
   const avisado = avisar(e, { clienteId, tipo: "persona", texto });
   return escribir(avisado, clienteId, { de: "bot", texto: mensajes.paseAPersona });

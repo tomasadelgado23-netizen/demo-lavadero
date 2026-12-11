@@ -1,5 +1,5 @@
 import { pesos } from "@/lib/formato";
-import { EXTRAS, EXTRAS_EN_ORDEN, SERVICIOS, SERVICIOS_EN_ORDEN, precioCon } from "@/lib/negocio";
+import { EXTRAS, EXTRAS_EN_ORDEN, SERVICIOS, SERVICIOS_EN_ORDEN, desglose } from "@/lib/negocio";
 import type { Catalogo, ExtraId, ServicioId } from "@/lib/tipos";
 import { Renglon } from "./Renglon";
 
@@ -19,7 +19,8 @@ const opcion = (elegida: boolean) =>
   }`;
 
 /** Servicio y adicionales, cada uno en su renglón, con el precio ya descontado. */
-export function ElegirTrabajo({ catalogo, servicio, extras, descuento, error, onServicio, onExtras }: Props) {
+/** Los precios van de lista: la promo se descuenta en el total, a la vista. */
+export function ElegirTrabajo({ catalogo, servicio, extras, error, onServicio, onExtras }: Omit<Props, "descuento">) {
   const alternar = (id: ExtraId) =>
     onExtras(extras.includes(id) ? extras.filter((x) => x !== id) : EXTRAS_EN_ORDEN.filter((x) => x === id || extras.includes(x)));
 
@@ -38,7 +39,7 @@ export function ElegirTrabajo({ catalogo, servicio, extras, descuento, error, on
                 className="sr-only"
               />
               <span className="font-medium">{SERVICIOS[id].nombre}</span>
-              <span className="font-mono text-sm text-tinta-suave tabular-nums">{pesos(precioCon(catalogo, id, [], descuento))}</span>
+              <span className="font-mono text-sm text-tinta-suave tabular-nums">{pesos(catalogo.servicios[id].precio)}</span>
             </label>
           ))}
         </div>
@@ -61,14 +62,25 @@ export function ElegirTrabajo({ catalogo, servicio, extras, descuento, error, on
   );
 }
 
-/** Lo que va a pagar, con el descuento de la promo ya aplicado. */
+/**
+ * Lo que va a pagar. Arriba van los precios de lista; con promo, la rebaja se
+ * muestra aparte, para que servicio más adicionales menos la promo dé el total.
+ */
 export function TotalTrabajo({ catalogo, servicio, extras, descuento }: Pick<Props, "catalogo" | "servicio" | "extras" | "descuento">) {
   if (servicio) {
+    const d = desglose(catalogo, servicio, extras, descuento);
     return (
-      <p className="flex items-baseline gap-3">
-        <span className="text-tinta-suave">{descuento ? `Total, con ${descuento}% de descuento por la promo` : "Total"}</span>
-        <span className="font-mono text-xl font-medium tabular-nums">{pesos(precioCon(catalogo, servicio, extras, descuento))}</span>
-      </p>
+      <div className="flex flex-col gap-0.5">
+        {d.rebaja > 0 ? (
+          <p className="font-mono text-tinta-suave tabular-nums">
+            {pesos(d.lista)} <span className="font-sans">menos {descuento}% de la promo:</span> −{pesos(d.rebaja)}
+          </p>
+        ) : null}
+        <p className="flex items-baseline gap-3">
+          <span className="text-tinta-suave">Total</span>
+          <span className="font-mono text-xl font-medium tabular-nums">{pesos(d.total)}</span>
+        </p>
+      </div>
     );
   }
   return descuento ? <p className="text-tinta-suave">Tiene {descuento}% de descuento por la promo. Ya está aplicado.</p> : null;

@@ -206,7 +206,7 @@ export function editarGasto(e: Estado, gastoId: string, datos: DatosGasto): Resu
 export const anularGasto = (e: Estado, gastoId: string): Estado => ({ ...e, gastos: e.gastos.filter((g) => g.id !== gastoId) });
 
 export type DatosArqueo = { local: LocalId; contado: string; nota: string };
-export type ResultadoArqueo = { ok: true; estado: Estado } | { ok: false; errores: { contado?: string } };
+export type ResultadoArqueo = { ok: true; estado: Estado } | { ok: false; errores: { contado?: string; nota?: string } };
 
 /** El encargado cuenta el efectivo de su local, sin el fondo. Volver a contar pisa el de hoy. */
 export function arquear(e: Estado, datos: DatosArqueo): ResultadoArqueo {
@@ -214,6 +214,11 @@ export function arquear(e: Estado, datos: DatosArqueo): ResultadoArqueo {
   const lectura = leerPesos(datos.contado);
   if (!lectura.ok) return { ok: false, errores: { contado: lectura.error } };
   const nota = datos.nota.trim();
+  // Una diferencia sin explicar no le sirve al dueño: a la noche no sabe si faltó cambio o plata.
+  const enCaja = cierreDelDia(e).locales[datos.local - 1].enCaja;
+  if (lectura.pesos !== enCaja && nota === "") {
+    return { ok: false, errores: { nota: "No coincide: anotá por qué, por ejemplo «faltó cambio»." } };
+  }
   const arqueo = { local: datos.local, contado: lectura.pesos, nota: nota === "" ? null : nota, hora: e.ahora };
   const otros = e.arqueos.filter((a) => a.local !== datos.local || inicioDelDia(a.hora) !== inicioDelDia(e.ahora));
   // El reloj avanza: lo que se cobre o gaste después queda después del arqueo.
