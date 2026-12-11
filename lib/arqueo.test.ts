@@ -47,6 +47,12 @@ describe("arqueo (S14)", () => {
     if (!r.ok) expect(r.errores.contado).toBeTruthy();
   });
 
+  it.each(["1500,50", "-2000", "999999999999"])("con %j no guarda y lo dice (bug QA 1)", (contado) => {
+    const r = arquear(nuevo(), { local: 1, contado, nota: "" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.contado).toBeTruthy();
+  });
+
   it("un cobro en efectivo después del arqueo avisa que hay que volver a contar", () => {
     const r = cargarAuto(nuevo(), { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1 });
     if (!r.ok) throw new Error("no cargó");

@@ -57,6 +57,19 @@ describe("cargarAuto", () => {
     if (!r.ok) expect(Object.keys(r.errores).sort()).toEqual(["patente", "servicio", "telefono"]);
   });
 
+  it.each([
+    ["QA-004!!", /solo letras y números/i],
+    ["ABCDEFGHIJKLMNO", /hasta 8/i],
+  ])("con la patente %j no carga y dice por qué (bug QA 3)", (patente, error) => {
+    const r = cargarAuto(nuevo(), { ...DATOS, patente });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.patente).toMatch(error);
+  });
+
+  it("una patente con formato raro pero posible se carga igual: se advierte, no se bloquea", () => {
+    expect(cargarAuto(nuevo(), { ...DATOS, patente: "QA 004 A" }).ok).toBe(true);
+  });
+
   it("no deja cargar dos veces un auto que está adentro", () => {
     const { e } = cargar(nuevo());
     const r = cargarAuto(e, DATOS);

@@ -33,6 +33,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     const nueva = valor.toUpperCase();
     const cliente = estado.clientes.find((c) => c.autos.includes(normalizarPatente(nueva)));
     setPatente(nueva);
+    // El error era de la patente anterior: si se corrige, no puede quedar pegado.
+    if (errores.patente) setErrores((previos) => ({ ...previos, patente: undefined }));
     // Si el auto ya vino, el teléfono no se vuelve a pedir. Si la patente dejó de
     // ser la de ese cliente, su teléfono se va: el aviso le llegaría a otro.
     // Lo mismo con su nota.

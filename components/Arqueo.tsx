@@ -37,7 +37,7 @@ function RenglonArqueo({ caja, estado, hacer }: { caja: CierreLocal; estado: Est
       document.getElementById(`${id}-contado`)?.focus();
       return;
     }
-    hacer(() => r.estado, { texto: `Caja de ${nombreLocal(local)} contada: ${pesos(Number(contado.replace(/\D/g, "")))}.` });
+    hacer(() => r.estado, { texto: `Caja de ${nombreLocal(local)} contada: ${pesos(r.estado.arqueos.at(-1)?.contado ?? 0)}.` });
     setContando(false);
     setContado("");
     setNota("");

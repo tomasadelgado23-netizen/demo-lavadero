@@ -67,6 +67,13 @@ describe("cargarGasto (S8)", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(Object.keys(r.errores).sort()).toEqual(["concepto", "monto"]);
   });
+
+  it.each(["1500,50", "-2000", "999999999999"])("con %j no guarda nada (bug QA 1)", (monto) => {
+    const e = nuevo();
+    const r = cargarGasto(e, { local: 1, concepto: "Luz", monto, medio: "efectivo", categoria: "servicios" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.monto).toBeTruthy();
+  });
 });
 
 describe("cierre del día (S8)", () => {

@@ -79,7 +79,7 @@ con precios inventados del mismo orden.)*
 
 ## 4. Criterios de aceptación
 
-1. El encargado carga un auto (patente, teléfono, servicio, local) en menos de 30 segundos, sobre todo desde la computadora del local.
+1. El encargado carga un auto (patente, teléfono, servicio, local) en menos de 30 segundos, sobre todo desde la computadora del local. La patente lleva solo letras y números, hasta 8; un formato que no es argentino se advierte pero se carga igual.
 2. Al tocar Listo, el cliente recibe en menos de un minuto un WhatsApp con el nombre del local, la foto del auto y el importe.
 3. Cada lavado crea o actualiza al cliente en la base con patente, último lavado y local.
 4. Con el reloj adelantado, sale el recordatorio con promo al cliente que no volvió, y si responde con un día y un local, el bot confirma una reserva.
@@ -88,7 +88,7 @@ con precios inventados del mismo orden.)*
 7. El bot responde tres preguntas del dueño por WhatsApp: cuánto facturó hoy cada local, cómo cerró la caja y quién no vuelve hace un mes.
 8. Si el cliente escribe algo que el bot no entiende, avisa al encargado en vez de inventar.
 9. La demo corre con datos ficticios, sin tocar producción, y hay capturas de pantalla del recorrido.
-10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo cobrado menos los gastos en efectivo) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados. Cada gasto lleva con qué se pagó y de qué tipo es (insumos, personal, servicios u otro): un gasto pagado desde una cuenta no cambia el efectivo en caja, y el dueño ve los gastos por tipo.
+10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo cobrado menos los gastos en efectivo) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados. Cada gasto lleva con qué se pagó y de qué tipo es (insumos, personal, servicios u otro): un gasto pagado desde una cuenta no cambia el efectivo en caja, y el dueño ve los gastos por tipo. Un monto (gasto o caja contada) se escribe en pesos enteros, con o sin puntos de miles: con centavos, negativo o de más de $10.000.000 no se guarda y se dice por qué.
 11. Un auto nuevo con un teléfono conocido se suma a la ficha de esa persona; la promo le llega una vez aunque tenga dos autos.
 12. A los 60 días de un premium sin otro, el equipo recibe un aviso con un botón para ofrecérselo por WhatsApp. No a quien pidió la baja.
 13. El encargado carga el efectivo que contó en cada local, sin el fondo para dar cambio. La pantalla muestra lo esperado (el efectivo en caja), lo contado y la diferencia: verde si coincide, y si falta o sobra dice cuánto. Volver a contar pisa el anterior. Solo se guarda lo contado, la nota y la hora. La respuesta de caja y el reporte de las 21 traen lo contado y la diferencia de cada local, o avisan que el local todavía no contó la caja. No bloquea la carga.

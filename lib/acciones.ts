@@ -4,6 +4,7 @@ import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
 import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_CERA, DIAS_RECORDATORIO, HORA_REPORTE, nombreLocal, precioCon } from "./negocio";
 import { normalizarPatente } from "./patente";
+import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
 import { normalizarTelefono } from "./telefono";
 import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, ServicioId } from "./tipos";
@@ -31,6 +32,8 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
 
   const errores: ErroresAuto = {};
   if (patente === "") errores.patente = "Falta la patente.";
+  else if (/[^A-Z0-9]/.test(patente)) errores.patente = "La patente lleva solo letras y números.";
+  else if (patente.length > 8) errores.patente = "Una patente tiene hasta 8 letras y números.";
   else if (adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(adentro.local)}.`;
   if (!telefono) errores.telefono = "Poné el celular con característica, por ejemplo 351 555 1234.";
   if (!servicio) errores.servicio = "Elegí un servicio.";
@@ -103,11 +106,13 @@ export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores
 /** Un gasto del día, como lo escriba el encargado: "$ 12.500". */
 export function cargarGasto(e: Estado, datos: DatosGasto): ResultadoGasto {
   const concepto = datos.concepto.trim();
-  const monto = Number(datos.monto.replace(/\D/g, ""));
+  const lectura = leerPesos(datos.monto);
   const errores: Partial<Record<"concepto" | "monto", string>> = {};
   if (concepto === "") errores.concepto = "Escribí en qué se gastó.";
-  if (!(monto > 0)) errores.monto = "Poné el monto en pesos, por ejemplo 12500.";
-  if (Object.keys(errores).length > 0) return { ok: false, errores };
+  if (!lectura.ok) errores.monto = lectura.error;
+  else if (lectura.pesos === 0) errores.monto = "Poné el monto en pesos, por ejemplo 12.500.";
+  if (!lectura.ok || Object.keys(errores).length > 0) return { ok: false, errores };
+  const monto = lectura.pesos;
   const { local, medio, categoria } = datos;
   const gasto = { id: `g${e.secuencia}`, local, concepto, monto, medio, categoria, hora: e.ahora };
   return { ok: true, estado: { ...e, secuencia: e.secuencia + 1, gastos: [...e.gastos, gasto] } };
@@ -118,10 +123,11 @@ export type ResultadoArqueo = { ok: true; estado: Estado } | { ok: false; errore
 
 /** El encargado cuenta el efectivo de su local, sin el fondo. Volver a contar pisa el de hoy. */
 export function arquear(e: Estado, datos: DatosArqueo): ResultadoArqueo {
-  const digitos = datos.contado.replace(/\D/g, "");
-  if (digitos === "") return { ok: false, errores: { contado: "Poné cuánto efectivo contaste, por ejemplo 139500." } };
+  if (datos.contado.trim() === "") return { ok: false, errores: { contado: "Poné cuánto efectivo contaste, por ejemplo 139.500." } };
+  const lectura = leerPesos(datos.contado);
+  if (!lectura.ok) return { ok: false, errores: { contado: lectura.error } };
   const nota = datos.nota.trim();
-  const arqueo = { local: datos.local, contado: Number(digitos), nota: nota === "" ? null : nota, hora: e.ahora };
+  const arqueo = { local: datos.local, contado: lectura.pesos, nota: nota === "" ? null : nota, hora: e.ahora };
   const otros = e.arqueos.filter((a) => a.local !== datos.local || inicioDelDia(a.hora) !== inicioDelDia(e.ahora));
   // El reloj avanza: lo que se cobre o gaste después queda después del arqueo.
   return { ok: true, estado: { ...pasarUnMinuto(e), arqueos: [...otros, arqueo] } };
