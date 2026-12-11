@@ -79,11 +79,11 @@ describe("cargarAuto", () => {
 });
 
 describe("marcarListo", () => {
-  it("manda el WhatsApp con local, foto e importe, y actualiza el último lavado", () => {
+  it("manda el WhatsApp con local e importe, sin foto, y actualiza el último lavado", () => {
     const { e, lavado } = cargar(nuevo());
-    const listo = marcarListo(e, lavado.id, "ejemplo");
+    const listo = marcarListo(e, lavado.id);
     const mensaje = listo.chats[lavado.clienteId].at(-1);
-    expect(mensaje?.foto).toBe("ejemplo");
+    expect(mensaje).not.toHaveProperty("foto");
     expect(mensaje?.texto).toContain("AB123CD");
     expect(mensaje?.texto).toContain("Lavadero Sierras, Local 2");
     expect(mensaje?.texto).toContain("$30.000");
@@ -92,8 +92,8 @@ describe("marcarListo", () => {
 
   it("tocar dos veces no manda dos mensajes", () => {
     const { e, lavado } = cargar(nuevo());
-    const una = marcarListo(e, lavado.id, "ejemplo");
-    expect(marcarListo(una, lavado.id, "ejemplo")).toBe(una);
+    const una = marcarListo(e, lavado.id);
+    expect(marcarListo(una, lavado.id)).toBe(una);
   });
 });
 
@@ -101,7 +101,7 @@ describe("reporte (criterio 6)", () => {
   it("suma lo que se cargó en la reunión, recién cuando está listo", () => {
     const { e, lavado } = cargar(nuevo());
     const antes = resumenDelDia(e).locales[1];
-    const despues = resumenDelDia(marcarListo(e, lavado.id, "ejemplo")).locales[1];
+    const despues = resumenDelDia(marcarListo(e, lavado.id)).locales[1];
     expect(despues.total - antes.total).toBe(30000);
     expect(despues.autos - antes.autos).toBe(1);
   });
@@ -133,7 +133,7 @@ describe("reporte (criterio 6)", () => {
 describe("recompra (criterio 4)", () => {
   it("a los 15 días le escribe al que no volvió, y no a los que siguen viniendo", () => {
     const { e, lavado } = cargar(nuevo());
-    const futuro = adelantarDias(marcarListo(e, lavado.id, "ejemplo"), 15);
+    const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
     expect(futuro.chats[lavado.clienteId].at(-1)?.texto).toContain("15%");
     const habitual = futuro.clientes.find((c) => c.habitual);
     const textos = (futuro.chats[habitual?.id ?? ""] ?? []).map((m) => m.texto);
@@ -142,7 +142,7 @@ describe("recompra (criterio 4)", () => {
 
   it("el recordatorio dice cómo darse de baja, como la promo", () => {
     const { e, lavado } = cargar(nuevo());
-    const futuro = adelantarDias(marcarListo(e, lavado.id, "ejemplo"), 15);
+    const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
     expect(futuro.chats[lavado.clienteId].at(-1)?.texto).toContain("Si no querés recibir promos, respondé BAJA.");
   });
 
@@ -154,17 +154,17 @@ describe("recompra (criterio 4)", () => {
 
   it("no repite el recordatorio si se vuelve a adelantar", () => {
     const { e, lavado } = cargar(nuevo());
-    const uno = adelantarDias(marcarListo(e, lavado.id, "ejemplo"), 15);
+    const uno = adelantarDias(marcarListo(e, lavado.id), 15);
     const dos = adelantarDias(uno, 15);
     expect(dos.chats[lavado.clienteId]).toHaveLength(uno.chats[lavado.clienteId].length);
   });
 
   it("el descuento prometido se aplica una vez, en el próximo lavado", () => {
     const { e, lavado } = cargar(nuevo());
-    const futuro = adelantarDias(marcarListo(e, lavado.id, "ejemplo"), 15);
+    const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
     const vuelve = cargar(futuro);
     expect(vuelve.lavado.importe).toBe(25500);
-    const otra = cargar(marcarListo(vuelve.e, vuelve.lavado.id, "ejemplo"));
+    const otra = cargar(marcarListo(vuelve.e, vuelve.lavado.id));
     expect(otra.lavado.importe).toBe(30000);
   });
 });
@@ -192,7 +192,7 @@ describe("servicios y adicionales (S5)", () => {
   it("el importe suma el servicio y cada adicional, y el aviso los nombra", () => {
     const { e, lavado } = cargar(nuevo(), { ...DATOS, servicio: "premium", extras: ["motor", "matafuego"] });
     expect(lavado).toMatchObject({ servicio: "premium", extras: ["motor", "matafuego"], importe: 98000 });
-    const texto = marcarListo(e, lavado.id, "ejemplo").chats[lavado.clienteId].at(-1)?.texto ?? "";
+    const texto = marcarListo(e, lavado.id).chats[lavado.clienteId].at(-1)?.texto ?? "";
     expect(texto).toContain("Premium + motor + recarga de matafuego: $98.000");
   });
 
@@ -202,7 +202,7 @@ describe("servicios y adicionales (S5)", () => {
 
   it("el descuento prometido se aplica al total, adicionales incluidos", () => {
     const { e, lavado } = cargar(nuevo());
-    const futuro = adelantarDias(marcarListo(e, lavado.id, "ejemplo"), 15);
+    const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
     const vuelve = cargar(futuro, { ...DATOS, servicio: "premium", extras: ["motor"] });
     expect(vuelve.lavado.importe).toBe(66300);
   });
@@ -230,9 +230,9 @@ describe("notas del cliente (S7)", () => {
 
   it("la próxima visita conserva la nota si no se toca, y la borra si se vacía", () => {
     const uno = cargar(nuevo(), { ...DATOS, nota: "no tocar baúl" });
-    const dos = cargar(marcarListo(uno.e, uno.lavado.id, "ejemplo"));
+    const dos = cargar(marcarListo(uno.e, uno.lavado.id));
     expect(dos.e.clientes.find((c) => c.id === dos.lavado.clienteId)?.nota).toBe("no tocar baúl");
-    const tres = cargar(marcarListo(dos.e, dos.lavado.id, "ejemplo"), { ...DATOS, nota: " " });
+    const tres = cargar(marcarListo(dos.e, dos.lavado.id), { ...DATOS, nota: " " });
     expect(tres.e.clientes.find((c) => c.id === tres.lavado.clienteId)?.nota).toBeNull();
   });
 

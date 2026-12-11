@@ -1,5 +1,5 @@
 import { DIA, MINUTO } from "./formato";
-import { CATALOGO_INICIAL, CUENTAS_INICIALES, precioCon } from "./negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, CUENTAS_INICIALES, DIAS_CERA, precioCon } from "./negocio";
 import { PREFIJO_EJEMPLO } from "./telefono";
 import type { Cliente, Estado, ExtraId, Gasto, Lavado, MedioId, ServicioId } from "./tipos";
 
@@ -184,6 +184,8 @@ export function crearSemilla(hoy: number): Estado {
     secuencia: 0,
     catalogo: CATALOGO_INICIAL,
     cuentas: [...CUENTAS_INICIALES],
+    avisoListo: AVISO_LISTO_ORIGINAL,
+    diasCera: DIAS_CERA,
     clientes,
     lavados: [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)],
     gastos: [...gastosDeHistoria(hoy), ...gastosDe(hoy)],

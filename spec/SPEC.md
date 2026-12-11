@@ -6,12 +6,12 @@ Adaptado del spec de Grok del 8/12/2026. Lo del cliente y lo comercial está en
 ## 1. El momento de la demo
 
 El dueño deja su propio número como cliente, el encargado toca Listo y a los
-segundos llega el WhatsApp con la foto del auto y el importe. Después se adelanta
+segundos llega el WhatsApp con el importe. Después se adelanta
 el reloj, llega el recordatorio con promo, contesta y el bot le reserva. Al final,
 el dueño pregunta cuánto facturó cada local.
 
 1. **Entra el auto.** El encargado carga patente, teléfono, servicio, adicionales, una nota si hace falta, y local. Si el teléfono ya vino, la pantalla le dice con qué patente.
-2. **Listo.** Saca la foto y sale el WhatsApp con el nombre del local y el importe.
+2. **Listo.** Confirma la patente y sale el WhatsApp con el nombre del local y el importe. El texto lo escribe el dueño en Ajustes, pestaña Mensajes. *(Corregido 2026-12-11: antes llevaba la foto del auto. Ezequiel pidió sacarla: «Remove the photo step».)*
 3. **Queda en la base.** La persona (su teléfono) con sus autos, último lavado y local.
 4. **Recompra.** A los X días sale el recordatorio con promo; si responde, reserva.
 5. **Promo segmentada.** A los que no vienen hace más de 30 días.
@@ -31,7 +31,7 @@ el dueño pregunta cuánto facturó cada local.
 | Un cliente con varios autos | Sí | Sí |
 | Aviso al equipo cuando se vence la cera de un premium | Sí, a los 60 días | Sí, con el plazo que defina el dueño |
 | Conciliar contra el extracto del banco | No | A definir |
-| WhatsApp de auto listo con local, foto e importe | Sí, simulado | Sí |
+| WhatsApp de auto listo con local e importe, texto editable | Sí, simulado | Sí |
 | Base de clientes armada sola | Sí | Sí |
 | Recordatorio de recompra con promo | Sí, adelantando el reloj 15 días | Sí, entre 14 y 21 días |
 | Promo a los que no vienen hace más de 30 días | Sí | Sí |
@@ -80,7 +80,7 @@ con precios inventados del mismo orden.)*
 ## 4. Criterios de aceptación
 
 1. El encargado carga un auto (patente, teléfono, servicio, local) en menos de 30 segundos, sobre todo desde la computadora del local. La patente lleva solo letras y números, hasta 8; un formato que no es argentino se advierte pero se carga igual.
-2. Al tocar Listo, el cliente recibe en menos de un minuto un WhatsApp con el nombre del local, la foto del auto y el importe.
+2. Al tocar Listo y confirmar la patente, el cliente recibe en menos de un minuto un WhatsApp con el nombre del local y el importe, con el texto que eligió el dueño. Sin `{patente}`, el texto no se guarda. El aviso de cera vencida del premium sale a los días que pone el dueño (60 de entrada, entre 7 y 365). *(Corregido 2026-12-11: antes llevaba la foto del auto. Ezequiel pidió sacarla: «Remove the photo step».)*
 3. Cada lavado crea o actualiza al cliente en la base con patente, último lavado y local.
 4. Con el reloj adelantado, sale el recordatorio con promo al cliente que no volvió, y si responde con un día y un local, el bot confirma una reserva.
 5. El dueño puede mandar una promo a la lista de clientes que no vienen hace más de 30 días.

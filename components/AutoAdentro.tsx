@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { marcarListo } from "@/lib/acciones";
 import { MINUTO, hora, pesos } from "@/lib/formato";
-import { achicarFoto } from "@/lib/navegador";
 import { nombreTrabajo } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
@@ -9,24 +8,15 @@ import type { Hacer } from "./Demo";
 
 export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado: Estado; hacer: Hacer }) {
   const [abierto, setAbierto] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const cliente = estado.clientes.find((c) => c.id === lavado.clienteId);
   if (!cliente) return null;
 
-  const avisar = (foto: string) =>
-    hacer((e) => marcarListo(e, lavado.id, foto), {
+  // Antes de mandar, la patente a la vista: un aviso al cliente equivocado no se borra.
+  const avisar = () =>
+    hacer((e) => marcarListo(e, lavado.id), {
       texto: `Aviso enviado al cliente del ${lavado.patente}.`,
       persona: "cliente",
     });
-
-  const usarFoto = async (archivo: File | undefined) => {
-    if (!archivo) return;
-    try {
-      avisar(await achicarFoto(archivo));
-    } catch {
-      setError("No se pudo leer la foto. Sacá otra o usá la de ejemplo.");
-    }
-  };
 
   return (
     <li className="py-3.5">
@@ -67,21 +57,13 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
         )}
       </div>
       {abierto ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <label className="boton boton-principal flex-1 cursor-pointer whitespace-nowrap has-focus-visible:outline-3 has-focus-visible:outline-ambar">
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-              onChange={(e) => void usarFoto(e.target.files?.[0])}
-            />
-            Sacar foto y avisar
-          </label>
-          <button type="button" onClick={() => avisar("ejemplo")} className="boton boton-secundario flex-1 whitespace-nowrap">
-            Usar foto de ejemplo
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="font-medium">
+            ¿Avisar al cliente del <span className="font-cartel tracking-wide">{lavado.patente}</span>?
+          </p>
+          <button type="button" onClick={avisar} className="boton boton-principal flex-1 whitespace-nowrap sm:flex-none sm:px-8">
+            Sí, avisar
           </button>
-          {error ? <p role="alert" className="w-full font-medium text-error">{error}</p> : null}
         </div>
       ) : null}
     </li>

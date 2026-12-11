@@ -76,8 +76,6 @@ export type Mensaje = {
   de: "cliente" | "dueno" | "bot" | "encargado";
   texto: string;
   hora: number;
-  /** Data URL de la foto sacada, o "ejemplo" para la ilustración. */
-  foto?: string;
 };
 
 export type Aviso = {
@@ -106,6 +104,10 @@ export type Estado = {
   catalogo: Catalogo;
   /** Sin efectivo, que es fijo. Se crean y se renombran; no se borran: pueden tener cobros. */
   cuentas: Cuenta[];
+  /** El aviso de auto listo, con marcas como {patente}. */
+  avisoListo: string;
+  /** A los cuántos días de un premium se avisa que venció la cera. */
+  diasCera: number;
   clientes: Cliente[];
   lavados: Lavado[];
   gastos: Gasto[];

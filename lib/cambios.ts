@@ -5,7 +5,7 @@ import type { Aviso, Cliente, Estado, Mensaje } from "./tipos";
 
 export const pasarUnMinuto = (e: Estado): Estado => ({ ...e, ahora: e.ahora + MINUTO });
 
-type Nuevo = Pick<Mensaje, "de" | "texto" | "foto">;
+type Nuevo = Pick<Mensaje, "de" | "texto">;
 
 const armar = (e: Estado, m: Nuevo): Mensaje => ({ ...m, id: `m${e.secuencia}`, hora: e.ahora });
 

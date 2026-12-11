@@ -33,7 +33,7 @@ describe("autosPorHora (S12)", () => {
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
     const antes = autosPorHora(r.estado, 2).at(-1)?.autos ?? 0;
-    expect(autosPorHora(marcarListo(r.estado, lavado.id, "ejemplo"), 2).at(-1)?.autos).toBe(antes + 1);
+    expect(autosPorHora(marcarListo(r.estado, lavado.id), 2).at(-1)?.autos).toBe(antes + 1);
   });
 
   it("un auto que se está lavando no cuenta", () => {

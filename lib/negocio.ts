@@ -64,8 +64,15 @@ export const CATEGORIAS: Record<CategoriaId, { nombre: string }> = {
 export const CATEGORIAS_EN_ORDEN = Object.keys(CATEGORIAS) as CategoriaId[];
 
 export const DIAS_RECORDATORIO = 15;
-/** Lo que dura la cera de un premium (supuesto: el dueño dijo "dos, tres meses"). */
+/** Lo que dura la cera de un premium al arrancar (supuesto: el dueño dijo "dos, tres meses"). Se cambia en Ajustes. */
 export const DIAS_CERA = 60;
+
+/**
+ * El aviso de auto listo, con las marcas que se completan con cada auto. El
+ * dueño lo cambia en Ajustes; {patente} no se puede sacar.
+ */
+export const AVISO_LISTO_ORIGINAL =
+  `{saludo} 🚗 Tu auto {patente} ya está listo.\nPasalo a buscar por ${NEGOCIO}, {local}.\n\n{trabajo}: {precio}`;
 export const CON_CERA: readonly ServicioId[] = ["premium", "superPremium"];
 export const DESCUENTO_RECORDATORIO = 15;
 /** Dormido: más de estos días sin venir. */

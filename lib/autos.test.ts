@@ -18,7 +18,7 @@ function cargar(e: Estado, datos: Partial<DatosAuto> = {}) {
 /** Carga, termina y devuelve el estado con el auto ya entregado. */
 function lavar(e: Estado, datos: Partial<DatosAuto> = {}) {
   const { e: x, lavado } = cargar(e, datos);
-  return { e: marcarListo(x, lavado.id, "ejemplo"), lavado };
+  return { e: marcarListo(x, lavado.id), lavado };
 }
 
 describe("varios autos por cliente (S9)", () => {
@@ -49,7 +49,7 @@ describe("varios autos por cliente (S9)", () => {
   it("el aviso de listo nombra el auto que se lavó", () => {
     const uno = cargar(nuevo());
     const dos = cargar(uno.e, { patente: "AE111AA" });
-    const texto = marcarListo(dos.e, dos.lavado.id, "ejemplo").chats[dos.lavado.clienteId].at(-1)?.texto ?? "";
+    const texto = marcarListo(dos.e, dos.lavado.id).chats[dos.lavado.clienteId].at(-1)?.texto ?? "";
     expect(texto).toContain("AE111AA");
     expect(texto).not.toContain("AB123CD");
   });

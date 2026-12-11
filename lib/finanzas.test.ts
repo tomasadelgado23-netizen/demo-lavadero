@@ -77,7 +77,7 @@ describe("finanzas (S21)", () => {
     const r = cargarAuto(base, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1 });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
-    const cobrado = cobrar(marcarListo(r.estado, lavado.id, "ejemplo"), lavado.id, "efectivo");
+    const cobrado = cobrar(marcarListo(r.estado, lavado.id), lavado.id, "efectivo");
     const g = cargarGasto(cobrado, { local: 1, concepto: "Luz", monto: "5000", medio: "efectivo", categoria: "servicios" });
     if (!g.ok) throw new Error("no cargó el gasto");
     for (const periodo of ["hoy", "semana", "mes"] as const) {

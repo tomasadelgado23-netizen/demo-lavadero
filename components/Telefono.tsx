@@ -1,4 +1,3 @@
-import { ultimoLavado } from "@/lib/consultas";
 import { recibirDeCliente, recibirDeDueno } from "@/lib/bot";
 import { NEGOCIO } from "@/lib/negocio";
 import { enlaceWhatsApp } from "@/lib/telefono";
@@ -60,7 +59,6 @@ export function Telefono(props: {
       <Chat
         key={esDueno ? "dueno" : (cliente?.id ?? "nadie")}
         mensajes={mensajes}
-        patente={(cliente && ultimoLavado(estado, cliente.id)?.patente) ?? cliente?.autos[0] ?? ""}
         vacio={
           esDueno
             ? "A las 21 te llega acá el reporte de los dos locales. También podés preguntar cuando quieras."

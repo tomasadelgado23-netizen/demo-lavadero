@@ -2,7 +2,7 @@ import { avisar, buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUn
 import { cierreDelDia, clientesDormidos, destinatariosPromo, resumenDelDia, ultimosLavados } from "./consultas";
 import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
-import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_CERA, DIAS_RECORDATORIO, HORA_REPORTE, medios, nombreLocal, nombreMedio, precioCon } from "./negocio";
+import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_RECORDATORIO, HORA_REPORTE, medios, nombreLocal, nombreMedio, precioCon } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
@@ -77,19 +77,37 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   return { ok: true, estado };
 }
 
-function terminar(e: Estado, lavadoId: string, foto?: string): Estado {
+function terminar(e: Estado, lavadoId: string): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   const cliente = lavado && buscarCliente(e, lavado.clienteId);
   if (!lavado || !cliente || lavado.listo !== null) return e;
   const listo = { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, listo: e.ahora } : l)) };
-  return escribir(listo, cliente.id, { de: "bot", texto: mensajes.autoListo(cliente, lavado), foto });
+  return escribir(listo, cliente.id, { de: "bot", texto: mensajes.autoListo(cliente, lavado, e.avisoListo) });
 }
 
 /** El encargado toca Listo: sale el aviso y el teléfono en pantalla pasa a ser el de ese cliente. */
-export function marcarListo(e: Estado, lavadoId: string, foto: string): Estado {
+export function marcarListo(e: Estado, lavadoId: string): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   if (!lavado || lavado.listo !== null) return e;
-  return { ...terminar(pasarUnMinuto(e), lavadoId, foto), clienteActivo: lavado.clienteId };
+  return { ...terminar(pasarUnMinuto(e), lavadoId), clienteActivo: lavado.clienteId };
+}
+
+export type ResultadoMensajes = { ok: true; estado: Estado } | { ok: false; errores: { aviso?: string; dias?: string } };
+
+/** El dueño cambia el aviso de auto listo. Sin {patente}, el cliente no sabría qué auto: no se guarda. */
+export function editarAvisoListo(e: Estado, texto: string): ResultadoMensajes {
+  const aviso = texto.trim().slice(0, 600);
+  if (aviso === "") return { ok: false, errores: { aviso: "Escribí el aviso, por ejemplo: {saludo} Tu auto {patente} ya está listo." } };
+  if (!aviso.includes("{patente}")) return { ok: false, errores: { aviso: "El aviso tiene que decir qué auto es: dejá {patente} en el texto." } };
+  return { ok: true, estado: { ...e, avisoListo: aviso } };
+}
+
+/** A los cuántos días de un premium se avisa que venció la cera. Días enteros, de una semana a un año. */
+export function editarDiasCera(e: Estado, texto: string): ResultadoMensajes {
+  const limpio = texto.trim();
+  const dias = Number(limpio);
+  if (!/^\d+$/.test(limpio) || dias < 7 || dias > 365) return { ok: false, errores: { dias: "Poné los días, entre 7 y 365." } };
+  return { ok: true, estado: { ...e, diasCera: dias } };
 }
 
 /** El cliente pagó un auto ya terminado. Solo una vez. */
@@ -274,7 +292,7 @@ function avisarCerasVencidas(e: Estado, antes: number): Estado {
   }
   return [...ultimosConCera.values()].reduce((x, l) => {
     const cliente = buscarCliente(x, l.clienteId);
-    const vencio = (ahora: number) => diasEntre(l.listo ?? 0, ahora) >= DIAS_CERA;
+    const vencio = (ahora: number) => diasEntre(l.listo ?? 0, ahora) >= e.diasCera;
     if (!cliente || cliente.sinPromos || !vencio(x.ahora) || vencio(antes)) return x;
     const texto = mensajes.ceraVencida(cliente, l, diasEntre(l.listo ?? 0, x.ahora));
     return avisar(x, { clienteId: cliente.id, tipo: "premium", texto });

@@ -16,7 +16,7 @@ function listoSinCobrar(e: Estado = nuevo()) {
   const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 2 });
   if (!r.ok) throw new Error("no cargó");
   const lavado = r.estado.lavados.at(-1) as Lavado;
-  return { e: marcarListo(r.estado, lavado.id, "ejemplo"), lavado };
+  return { e: marcarListo(r.estado, lavado.id), lavado };
 }
 
 const deHoy = (e: Estado, hora: number) => hora >= HOY && hora < HOY + DIA;

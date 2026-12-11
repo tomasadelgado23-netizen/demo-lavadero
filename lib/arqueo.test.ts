@@ -64,7 +64,7 @@ describe("arqueo (S14)", () => {
     const r = cargarAuto(nuevo(), { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1 });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
-    const listo = marcarListo(r.estado, lavado.id, "ejemplo");
+    const listo = marcarListo(r.estado, lavado.id);
     const contado = contar(listo, 1, String(esperado(listo, 0)));
     expect(cierreDelDia(contado).locales[0].arqueo?.cambioDespues).toBe(false);
     const cobrado = cobrar({ ...contado, ahora: contado.ahora + 60_000 }, lavado.id, "efectivo");

@@ -1,21 +1,5 @@
 "use client";
 
-const LADO_MAXIMO = 900;
-
-/** Achica la foto de la cámara para que entre en el chat y en sessionStorage. */
-export async function achicarFoto(archivo: File): Promise<string> {
-  const imagen = await createImageBitmap(archivo);
-  const escala = Math.min(1, LADO_MAXIMO / Math.max(imagen.width, imagen.height));
-  const lienzo = document.createElement("canvas");
-  lienzo.width = Math.round(imagen.width * escala);
-  lienzo.height = Math.round(imagen.height * escala);
-  const pincel = lienzo.getContext("2d");
-  if (!pincel) throw new Error("El navegador no puede procesar la foto");
-  pincel.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
-  imagen.close();
-  return lienzo.toDataURL("image/jpeg", 0.75);
-}
-
 let audio: AudioContext | null = null;
 
 /** Dos notas cortas y una vibración: llegó un mensaje. */

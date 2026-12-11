@@ -18,7 +18,7 @@ beforeEach(() => {
   if (!r.ok) throw new Error("no cargó");
   id = r.estado.clienteActivo ?? "";
   const lavado = r.estado.lavados.at(-1);
-  e = adelantarDias(marcarListo(r.estado, lavado?.id ?? "", "ejemplo"), 15);
+  e = adelantarDias(marcarListo(r.estado, lavado?.id ?? ""), 15);
 });
 
 const ultimo = (x: Estado) => x.chats[id].at(-1);

@@ -11,10 +11,17 @@ const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 /** Va en todo mensaje que ofrece algo (marketing para Meta). Nunca en el aviso de auto listo. */
 const BAJA = "Si no querés recibir promos, respondé BAJA.";
 
-export const autoListo = (c: Cliente, l: Lavado) =>
-  `${hola(c)} 🚗 Tu auto ${l.patente} ya está listo.\n` +
-  `Pasalo a buscar por ${NEGOCIO}, ${nombreLocal(l.local)}.\n\n` +
-  `${nombreTrabajo(l.servicio, l.extras)}: ${pesos(l.importe)}`;
+/** El aviso con el texto que eligió el dueño: cada marca se cambia por lo de este auto. */
+export const autoListo = (c: Cliente, l: Lavado, plantilla: string) => {
+  const marcas: Record<string, string> = {
+    saludo: hola(c),
+    patente: l.patente,
+    local: nombreLocal(l.local),
+    trabajo: nombreTrabajo(l.servicio, l.extras),
+    precio: pesos(l.importe),
+  };
+  return plantilla.replace(/\{(\w+)\}/g, (marca, nombre: string) => marcas[nombre] ?? marca);
+};
 
 export const recordatorio = (c: Cliente, patente: string, dias: number, descuento: number) =>
   `${hola(c)} Hace ${dias} días que lavaste el ${patente} en ${NEGOCIO}. ` +

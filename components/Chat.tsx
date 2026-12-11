@@ -5,7 +5,7 @@ import { Burbuja } from "./Burbuja";
 /** El bot "tarda" un instante en contestar, para que se lea como una charla. */
 const ESPERA_RESPUESTA = "650ms";
 
-export function Chat({ mensajes, patente, vacio }: { mensajes: Mensaje[]; patente: string; vacio: string }) {
+export function Chat({ mensajes, vacio }: { mensajes: Mensaje[]; vacio: string }) {
   const ultimoId = mensajes.at(-1)?.id;
 
   // `flex-col-reverse` ancla el scroll abajo sin JavaScript. Con un efecto fallaba
@@ -40,8 +40,6 @@ export function Chat({ mensajes, patente, vacio }: { mensajes: Mensaje[]; patent
                   <Burbuja
                     texto={m.texto}
                     hora={m.hora}
-                    foto={m.foto}
-                    patente={patente}
                     propia={propia}
                     firma={m.de === "encargado" ? "Encargado" : undefined}
                   />
