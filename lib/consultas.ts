@@ -83,6 +83,10 @@ const esDeHoy = (e: Estado, hora: number) => hora >= inicioDelDia(e.ahora) && ho
 export const sinCobrar = (e: Estado) =>
   e.lavados.filter((l) => l.listo !== null && !l.cobro && esDeHoy(e, l.listo)).sort((a, b) => (a.listo ?? 0) - (b.listo ?? 0));
 
+/** Los autos cobrados hoy, el último cobro arriba: para corregir un toque equivocado. */
+export const cobradosHoy = (e: Estado) =>
+  e.lavados.filter((l) => l.cobro && esDeHoy(e, l.cobro.hora)).sort((a, b) => (b.cobro?.hora ?? 0) - (a.cobro?.hora ?? 0));
+
 /** Los gastos de hoy, el último arriba. */
 export const gastosDeHoy = (e: Estado) => e.gastos.filter((g) => esDeHoy(e, g.hora)).toReversed();
 

@@ -1,10 +1,10 @@
-import { Fragment, useState } from "react";
-import { cargarGasto, type ResultadoGasto } from "@/lib/acciones";
-import { cierreDelDia, gastosDeHoy } from "@/lib/consultas";
-import { hora, pesos } from "@/lib/formato";
+import { useState } from "react";
+import { cargarGasto, editarGasto, type ResultadoGasto } from "@/lib/acciones";
+import { pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, MEDIOS, MEDIOS_EN_ORDEN, nombreLocal } from "@/lib/negocio";
-import type { CategoriaId, Estado, LocalId, MedioId } from "@/lib/tipos";
+import type { CategoriaId, Estado, Gasto, LocalId, MedioId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
+import { GastosDeHoy } from "./GastosDeHoy";
 import { Opciones } from "./Opciones";
 import { Renglon } from "./Renglon";
 
@@ -41,29 +41,48 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
   const [medio, setMedio] = useState<MedioId>("efectivo");
   const [categoria, setCategoria] = useState<CategoriaId>("insumos");
   const [errores, setErrores] = useState<Errores>({});
-  const gastos = gastosDeHoy(estado);
-  const { porCategoria } = cierreDelDia(estado);
-  const categorias = CATEGORIAS_EN_ORDEN.filter((k) => porCategoria[k] > 0);
+  const [editando, setEditando] = useState<string | null>(null);
+  // Si el gasto que se estaba editando se anuló, el formulario vuelve a cargar.
+  const enEdicion = editando && estado.gastos.some((g) => g.id === editando) ? editando : null;
+
+  const limpiar = () => {
+    setConcepto("");
+    setMonto("");
+    setErrores({});
+    setEditando(null);
+  };
+
+  const editar = (g: Gasto) => {
+    setEditando(g.id);
+    setLocal(g.local);
+    setConcepto(g.concepto);
+    setMonto(String(g.monto));
+    setMedio(g.medio);
+    setCategoria(g.categoria);
+    setErrores({});
+    document.getElementById("gastos")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    document.getElementById("campo-monto")?.focus({ preventScroll: true });
+  };
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const r = cargarGasto(estado, { local, concepto, monto, medio, categoria });
+    const datos = { local, concepto, monto, medio, categoria };
+    const r = enEdicion ? editarGasto(estado, enEdicion, datos) : cargarGasto(estado, datos);
     if (!r.ok) {
       setErrores(r.errores);
       document.getElementById(r.errores.concepto ? "campo-concepto" : "campo-monto")?.focus();
       return;
     }
-    const gasto = r.estado.gastos.at(-1);
-    hacer(() => r.estado, { texto: `Gasto cargado en ${nombreLocal(local)}: ${pesos(gasto?.monto ?? 0)}.` });
-    setConcepto("");
-    setMonto("");
-    setErrores({});
+    const gasto = enEdicion ? r.estado.gastos.find((g) => g.id === enEdicion) : r.estado.gastos.at(-1);
+    const hecho = enEdicion ? "Gasto corregido" : "Gasto cargado";
+    hacer(() => r.estado, { texto: `${hecho} en ${nombreLocal(local)}: ${pesos(gasto?.monto ?? 0)}.` });
+    limpiar();
   };
 
   return (
     <div className="space-y-8">
       <section aria-labelledby="gastos">
-        <h2 id="gastos" className="text-xl font-medium">Cargar gasto</h2>
+        <h2 id="gastos" className="scroll-mt-4 text-xl font-medium">{enEdicion ? "Corregir gasto" : "Cargar gasto"}</h2>
         <p className="mt-1 mb-5 text-tinta-suave">Solo el que se paga en efectivo sale de la caja del local.</p>
         <form onSubmit={enviar} noValidate className="border-t-2 border-tinta">
           <Renglon rotulo="Local">
@@ -104,46 +123,20 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
           <Renglon rotulo="Tipo">
             <Fichas nombre="tipo-gasto" valor={categoria} alCambiar={setCategoria} opciones={CATEGORIAS_EN_ORDEN} texto={(c) => CATEGORIAS[c].nombre} />
           </Renglon>
-          <div className="pt-5 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
-            <button type="submit" className="boton boton-claro w-full text-lg sm:w-auto sm:px-10">Cargar gasto</button>
+          <div className="flex flex-wrap gap-2 pt-5 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
+            <button type="submit" className="boton boton-claro w-full text-lg sm:w-auto sm:px-10">
+              {enEdicion ? "Guardar cambios" : "Cargar gasto"}
+            </button>
+            {enEdicion ? (
+              <button type="button" onClick={limpiar} className="boton boton-secundario w-full sm:w-auto">
+                Cancelar
+              </button>
+            ) : null}
           </div>
         </form>
       </section>
 
-      <section aria-labelledby="gastos-hoy">
-        <h2 id="gastos-hoy" className="text-xl font-medium">
-          Gastos de hoy <span className="text-tinta-suave">({gastos.length})</span>
-        </h2>
-        {categorias.length > 0 ? (
-          <p className="mt-1 text-tinta-suave">
-            {categorias.map((k, i) => (
-              <Fragment key={k}>
-                {i > 0 ? " · " : ""}
-                <span className="whitespace-nowrap">
-                  {CATEGORIAS[k].nombre} <span className="font-mono tabular-nums text-tinta">{pesos(porCategoria[k])}</span>
-                </span>
-              </Fragment>
-            ))}
-          </p>
-        ) : null}
-        {gastos.length === 0 ? (
-          <p className="mt-3 text-tinta-suave">Todavía no hay gastos hoy.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-borde border-y border-borde">
-            {gastos.map((g) => (
-              <li key={g.id} className="flex items-baseline gap-3 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{g.concepto}</span>
-                  <span className="block text-sm text-tinta-suave tabular-nums">
-                    {[CATEGORIAS[g.categoria].nombre, MEDIOS[g.medio].nombre, nombreLocal(g.local), hora(g.hora)].join(" · ")}
-                  </span>
-                </span>
-                <span className="font-medium font-mono tabular-nums">{pesos(g.monto)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <GastosDeHoy estado={estado} hacer={hacer} editando={enEdicion} alEditar={editar} />
     </div>
   );
 }

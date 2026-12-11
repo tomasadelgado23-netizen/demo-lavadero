@@ -100,23 +100,51 @@ export function cobrar(e: Estado, lavadoId: string, medio: MedioId): Estado {
   return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro } : l)) };
 }
 
-export type DatosGasto = { local: LocalId; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId };
-export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores: Partial<Record<"concepto" | "monto", string>> };
+/** El encargado tocó el medio equivocado: el auto vuelve a «Por cobrar». */
+export function deshacerCobro(e: Estado, lavadoId: string): Estado {
+  const lavado = e.lavados.find((l) => l.id === lavadoId);
+  if (!lavado?.cobro) return e;
+  return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro: null } : l)) };
+}
 
-/** Un gasto del día, como lo escriba el encargado: "$ 12.500". */
-export function cargarGasto(e: Estado, datos: DatosGasto): ResultadoGasto {
+export type DatosGasto = { local: LocalId; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId };
+type ErroresGasto = Partial<Record<"concepto" | "monto", string>>;
+export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores: ErroresGasto };
+
+/** La misma validación para cargar y para editar: un gasto no entra distinto por un lado que por otro. */
+function leerGasto(datos: DatosGasto): { ok: true; concepto: string; monto: number } | { ok: false; errores: ErroresGasto } {
   const concepto = datos.concepto.trim();
   const lectura = leerPesos(datos.monto);
-  const errores: Partial<Record<"concepto" | "monto", string>> = {};
+  const errores: ErroresGasto = {};
   if (concepto === "") errores.concepto = "Escribí en qué se gastó.";
   if (!lectura.ok) errores.monto = lectura.error;
   else if (lectura.pesos === 0) errores.monto = "Poné el monto en pesos, por ejemplo 12.500.";
   if (!lectura.ok || Object.keys(errores).length > 0) return { ok: false, errores };
-  const monto = lectura.pesos;
+  return { ok: true, concepto, monto: lectura.pesos };
+}
+
+/** Un gasto del día, como lo escriba el encargado: "$ 12.500". */
+export function cargarGasto(e: Estado, datos: DatosGasto): ResultadoGasto {
+  const leido = leerGasto(datos);
+  if (!leido.ok) return leido;
   const { local, medio, categoria } = datos;
-  const gasto = { id: `g${e.secuencia}`, local, concepto, monto, medio, categoria, hora: e.ahora };
+  const gasto = { id: `g${e.secuencia}`, local, concepto: leido.concepto, monto: leido.monto, medio, categoria, hora: e.ahora };
   return { ok: true, estado: { ...e, secuencia: e.secuencia + 1, gastos: [...e.gastos, gasto] } };
 }
+
+/** Corrige un gasto cargado. Queda el mismo gasto, con su hora: se arregla el dato, no se carga otro. */
+export function editarGasto(e: Estado, gastoId: string, datos: DatosGasto): ResultadoGasto {
+  const leido = leerGasto(datos);
+  if (!leido.ok) return leido;
+  const { local, medio, categoria } = datos;
+  const gastos = e.gastos.map((g) =>
+    g.id === gastoId ? { ...g, local, concepto: leido.concepto, monto: leido.monto, medio, categoria } : g,
+  );
+  return { ok: true, estado: { ...e, gastos } };
+}
+
+/** Un gasto cargado por error se saca: la caja queda como si nunca se hubiera cargado. */
+export const anularGasto = (e: Estado, gastoId: string): Estado => ({ ...e, gastos: e.gastos.filter((g) => g.id !== gastoId) });
 
 export type DatosArqueo = { local: LocalId; contado: string; nota: string };
 export type ResultadoArqueo = { ok: true; estado: Estado } | { ok: false; errores: { contado?: string } };

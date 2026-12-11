@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, cargarGasto, cerrarDia, cobrar, marcarListo } from "./acciones";
+import { anularGasto, cargarAuto, cargarGasto, cerrarDia, cobrar, deshacerCobro, editarGasto, marcarListo } from "./acciones";
 import { recibirDeDueno } from "./bot";
-import { cierreDelDia } from "./consultas";
+import { cierreDelDia, cobradosHoy, sinCobrar } from "./consultas";
 import { DIA, pesos } from "./formato";
 import { interpretarDueno } from "./interprete";
 import { MEDIOS_EN_ORDEN } from "./negocio";
@@ -73,6 +73,63 @@ describe("cargarGasto (S8)", () => {
     const r = cargarGasto(e, { local: 1, concepto: "Luz", monto, medio: "efectivo", categoria: "servicios" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errores.monto).toBeTruthy();
+  });
+});
+
+describe("corregir un cobro (bug QA 2)", () => {
+  it("deshacer un cobro deja el auto otra vez por cobrar y la caja como antes", () => {
+    const { e, lavado } = listoSinCobrar();
+    const cobrado = cobrar(e, lavado.id, "mercadoPago");
+    expect(cobradosHoy(cobrado).map((l) => l.id)).toContain(lavado.id);
+    const deshecho = deshacerCobro(cobrado, lavado.id);
+    expect(deshecho.lavados.find((l) => l.id === lavado.id)?.cobro).toBeNull();
+    expect(sinCobrar(deshecho).map((l) => l.id)).toContain(lavado.id);
+    expect(cobradosHoy(deshecho).map((l) => l.id)).not.toContain(lavado.id);
+    expect(cierreDelDia(deshecho)).toEqual(cierreDelDia(e));
+  });
+
+  it("después de deshacer se cobra con el medio correcto", () => {
+    const { e, lavado } = listoSinCobrar();
+    const bien = cobrar(deshacerCobro(cobrar(e, lavado.id, "mercadoPago"), lavado.id), lavado.id, "efectivo");
+    expect(bien.lavados.find((l) => l.id === lavado.id)?.cobro?.medio).toBe("efectivo");
+  });
+
+  it("un auto sin cobrar no cambia", () => {
+    const { e, lavado } = listoSinCobrar();
+    expect(deshacerCobro(e, lavado.id)).toBe(e);
+  });
+});
+
+describe("corregir un gasto (bug QA 2)", () => {
+  const LUZ = { local: 1, concepto: "Luz", monto: "40000", medio: "efectivo", categoria: "servicios" } as const;
+  function conGasto() {
+    const r = cargarGasto(nuevo(), LUZ);
+    if (!r.ok) throw new Error("no cargó");
+    return { e: r.estado, gasto: r.estado.gastos.at(-1)! };
+  }
+
+  it("editar cambia los datos y deja el mismo gasto, con su id y su hora", () => {
+    const { e, gasto } = conGasto();
+    const r = editarGasto({ ...e, ahora: e.ahora + 60_000 }, gasto.id, { ...LUZ, local: 2, monto: "4.000", medio: "nacion" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.estado.gastos).toHaveLength(e.gastos.length);
+    expect(r.estado.gastos.find((g) => g.id === gasto.id)).toEqual({ ...gasto, local: 2, monto: 4000, medio: "nacion" });
+  });
+
+  it("editar con un monto inválido no cambia nada", () => {
+    const { e, gasto } = conGasto();
+    const r = editarGasto(e, gasto.id, { ...LUZ, monto: "-5" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.monto).toBeTruthy();
+  });
+
+  it("anular saca el gasto y la caja vuelve a como estaba", () => {
+    const antes = nuevo();
+    const { e, gasto } = conGasto();
+    const anulado = anularGasto(e, gasto.id);
+    expect(anulado.gastos.find((g) => g.id === gasto.id)).toBeUndefined();
+    expect(cierreDelDia(anulado)).toEqual(cierreDelDia(antes));
   });
 });
 
