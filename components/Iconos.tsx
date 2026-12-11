@@ -55,3 +55,15 @@ export const IconoAvisos = () => (
     <path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33" />
   </Base>
 );
+
+export const IconoChat = () => (
+  <Base>
+    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+  </Base>
+);
+
+export const IconoAchicar = () => (
+  <Base>
+    <path d="m9 18 6-6-6-6" />
+  </Base>
+);

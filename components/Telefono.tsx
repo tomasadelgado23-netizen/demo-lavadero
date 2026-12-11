@@ -20,7 +20,7 @@ const SUGERENCIAS: Record<Persona, string[]> = {
   dueno: ["¿Cuánto facturé hoy en cada local?", "¿Cómo cerró la caja?", "¿Quién no vuelve hace un mes?"],
 };
 
-/** El teléfono de quien recibe los mensajes. En escritorio está siempre a la vista. */
+/** El teléfono de quien recibe los mensajes. En escritorio se abre cuando llega un WhatsApp. */
 export function Telefono(props: {
   estado: Estado;
   hacer: Hacer;

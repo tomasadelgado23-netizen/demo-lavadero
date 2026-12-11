@@ -2,8 +2,11 @@
 
 Link: https://demo-lavadero.vercel.app
 
-Conviene mostrarla en la notebook: se ve a la vez lo que toca el encargado y el
-teléfono que recibe. Antes de empezar, tocá **Reiniciar**. Poné el
+Conviene mostrarla en la notebook: el sistema ocupa toda la pantalla, como lo usaría
+el encargado, y el teléfono del cliente o del dueño entra desde la derecha cada vez
+que le llega un WhatsApp. Se guarda solo a los 6 segundos; con el mouse encima espera,
+y si tocás algo adentro queda abierto. Para volver a verlo, tocá **WhatsApp simulado**,
+abajo a la derecha. Antes de empezar, tocá **Reiniciar**. Poné el
 navegador en pantalla completa, con el zoom en 100%.
 
 **Primero preguntá, después mostrá.** Las preguntas están en `interno/`. La más
