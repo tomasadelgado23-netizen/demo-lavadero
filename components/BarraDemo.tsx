@@ -1,7 +1,7 @@
 import { adelantarDias, cerrarDia } from "@/lib/acciones";
 import { reiniciar } from "@/lib/almacen";
 import { diaCorto, hora, minutosDelDia } from "@/lib/formato";
-import { DIAS_RECORDATORIO, HORA_REPORTE } from "@/lib/negocio";
+import { DIAS_SALTO, HORA_REPORTE } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 
@@ -29,13 +29,13 @@ export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: ()
           type="button"
           className={`${BOTON} flex-1`}
           onClick={() =>
-            hacer((e) => adelantarDias(e, DIAS_RECORDATORIO), {
+            hacer((e) => adelantarDias(e, DIAS_SALTO), {
               texto: "Pasaron 15 días: salieron los recordatorios.",
               persona: "cliente",
             })
           }
         >
-          Pasar {DIAS_RECORDATORIO} días
+          Pasar {DIAS_SALTO} días
         </button>
         <button
           type="button"

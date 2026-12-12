@@ -29,7 +29,8 @@ describe("el cliente contesta", () => {
   it("con día y local confirma la reserva y le avisa al encargado", () => {
     const r = recibirDeCliente(e, id, "Sábado a la mañana en el local 2");
     expect(ultimo(r)?.texto).toMatch(/sábado 26\/12 a las 10:00 en Local 2/);
-    expect(ultimo(r)?.texto).toContain("15%");
+    // El recordatorio no promete descuento: la reserva tampoco lo nombra.
+    expect(ultimo(r)?.texto).not.toContain("%");
     expect(deEl(r)).toHaveLength(1);
     expect(deEl(r)[0]).toMatchObject({ tipo: "reserva", clienteId: id, resuelto: false });
   });

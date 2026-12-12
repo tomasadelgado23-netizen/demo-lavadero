@@ -11,27 +11,36 @@ const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 /** Va en todo mensaje que ofrece algo (marketing para Meta). Nunca en el aviso de auto listo. */
 const BAJA = "Si no querés recibir promos, respondé BAJA.";
 
+/** Cambia cada marca, como {saludo}, por lo de este cliente. Las que no conoce quedan como están. */
+const completar = (plantilla: string, marcas: Record<string, string>) =>
+  plantilla.replace(/\{(\w+)\}/g, (marca, nombre: string) => marcas[nombre] ?? marca);
+
 /** El aviso con el texto que eligió el dueño: cada marca se cambia por lo de este auto. */
-export const autoListo = (c: Cliente, l: Lavado, plantilla: string) => {
-  const marcas: Record<string, string> = {
+export const autoListo = (c: Cliente, l: Lavado, plantilla: string) =>
+  completar(plantilla, {
     saludo: hola(c),
     patente: l.patente,
     local: nombreLocal(l.local),
     trabajo: nombreTrabajo(l.servicio, l.extras),
     precio: pesos(l.importe),
-  };
-  return plantilla.replace(/\{(\w+)\}/g, (marca, nombre: string) => marcas[nombre] ?? marca);
-};
+  });
 
-export const recordatorio = (c: Cliente, patente: string, dias: number, descuento: number) =>
-  `${hola(c)} Hace ${dias} días que lavaste el ${patente} en ${NEGOCIO}. ` +
-  `Si volvés, tenés ${descuento}% de descuento.\n\n` +
-  "Decime qué día te queda bien y en qué local, y te reservo.\n\n" +
-  BAJA;
+/** El recordatorio suave del seguimiento, con el texto del dueño. Sin descuento. */
+export const recordatorio = (c: Cliente, plantilla: string, dias: number, patente: string) =>
+  `${completar(plantilla, { saludo: hola(c), dias: String(dias), patente })}\n\n${BAJA}`;
 
-export const promo = (c: Cliente, descuento: number) =>
-  `${hola(c)} Te extrañamos en ${NEGOCIO}. Tu próximo lavado tiene ${descuento}% de descuento.\n\n` +
-  `¿Qué día te reservo, y en qué local?\n\n${BAJA}`;
+/** La promo para el que no vuelve, con el texto del dueño. */
+export const promoRecontacto = (c: Cliente, plantilla: string, descuento: number) =>
+  `${completar(plantilla, { saludo: hola(c), descuento: String(descuento) })}\n\n${BAJA}`;
+
+/** Para el equipo: quién es, por su nombre si lo tiene, y con qué auto. */
+const quien = (c: Cliente, patente: string) => (c.nombre ? `${c.nombre.split(" ")[0]} (${patente})` : patente);
+
+export const avisoRecordatorio = (c: Cliente, patente: string, dias: number, ritmo: number) =>
+  `${quien(c, patente)} venía cada ${ritmo} días y hace ${dias} que no viene. ¿Le mandás el recordatorio?`;
+
+export const avisoRecontactar = (c: Cliente, patente: string, dias: number, ritmo: number) =>
+  `${quien(c, patente)} no vuelve hace ${dias} días, venía cada ${ritmo}. ¿Lo recontactás?`;
 
 /** Para el equipo, no para el cliente. */
 export const ceraVencida = (c: Cliente, l: Lavado, dias: number) =>
@@ -123,11 +132,15 @@ export const caja = (c: Cierre, ahora: number) =>
   c.locales.map(cajaDe).join("\n\n") +
   `\n\n*Los dos juntos*\nCobrado: ${pesos(c.cobrado)}\nEfectivo en caja: ${pesos(c.enCaja)}`;
 
-export const reporte = (r: Resumen, ahora: number, dormidos: number, c: Cierre) =>
+/** `recontactar`: los avisos del seguimiento que el equipo tiene abiertos. */
+export const reporte = (r: Resumen, ahora: number, recontactar: number, c: Cierre) =>
   `Así cerró el ${diaCorto(ahora)}:\n\n${porLocal(r, ahora)}\n\n` +
   `*Los dos juntos*\n${pesos(r.total)} · ${autos(r.autos)}\n${comparar(r.total, r.totalAntes, ahora)}\n\n` +
   `*Caja*\n\n${c.locales.map(cajaDe).join("\n\n")}` +
-  (dormidos > 0 ? `\n\n${dormidos} clientes no vienen hace más de 30 días.` : "");
+  (recontactar > 0 ? `\n\n${paraRecontactar(recontactar)}` : "");
+
+export const paraRecontactar = (n: number) =>
+  n === 1 ? "Hoy hay 1 cliente para recontactar." : `Hoy hay ${n} clientes para recontactar.`;
 
 export const facturacionHoy = (r: Resumen, ahora: number) =>
   `Hoy, hasta las ${hora(ahora)}:\n\n${porLocal(r, ahora)}\n\n` +

@@ -1,11 +1,12 @@
 import { avisar, buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
-import { cierreDelDia, clienteDeLaCarga, clientesDormidos, descuentoPara, destinatariosPromo, lavadosDe, resumenDelDia, ultimosLavados } from "./consultas";
+import { cierreDelDia, clienteDeLaCarga, descuentoPara, lavadosDe, resumenDelDia } from "./consultas";
 import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
-import { CON_CERA, DESCUENTO_RECORDATORIO, DIAS_RECORDATORIO, HORA_REPORTE, medios, nombreLocal, nombreMedio, precioCon } from "./negocio";
+import { CON_CERA, HORA_REPORTE, medios, nombreLocal, nombreMedio, precioCon } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
+import { anotarContacto, cortarSeguimiento, paraRecontactar, puedeContactar, seguimientoDe, seguir } from "./seguimiento";
 import { normalizarTelefono } from "./telefono";
 import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
 
@@ -74,7 +75,8 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
     ],
     clienteActivo: id,
   };
-  return { ok: true, estado };
+  // Volvió: los avisos del seguimiento de este cliente desaparecen.
+  return { ok: true, estado: cortarSeguimiento(estado, id) };
 }
 
 function terminar(e: Estado, lavadoId: string): Estado {
@@ -252,11 +254,11 @@ export function cerrarDia(e: Estado): Estado {
   const alas21 = inicioDelDia(e.ahora) + HORA_REPORTE * MINUTO;
   if (e.ahora >= alas21) return e;
   const cerrado = { ...terminarTodos(e), ahora: alas21 };
-  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, clientesDormidos(cerrado).length, cierreDelDia(cerrado));
+  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, paraRecontactar(cerrado), cierreDelDia(cerrado));
   return escribirDueno(cerrado, { de: "bot", texto });
 }
 
-/** Adelanta el reloj y manda los recordatorios que habrían salido en el medio. */
+/** Adelanta el reloj: avisa las ceras vencidas y sigue a los que no vuelven, en ese orden (el premium va primero). */
 export function adelantarDias(e: Estado, dias: number): Estado {
   const cerrado = terminarTodos(cerrarDia(e));
   const dia = inicioDelDia(e.ahora) + dias * DIA;
@@ -266,24 +268,15 @@ export function adelantarDias(e: Estado, dias: number): Estado {
     lavados: [...cerrado.lavados, ...crearJornada(dia, cerrado.clientes)],
   };
 
-  const ultimos = ultimosLavados(futuro);
-  const adentro = new Set(futuro.lavados.filter((l) => l.listo === null).map((l) => l.clienteId));
-  const cumplio = (listo: number, ahora: number) => diasEntre(listo, ahora) >= DIAS_RECORDATORIO;
-
-  const conRecordatorio = futuro.clientes.reduce((x, c) => {
-    const ultimo = ultimos.get(c.id);
-    if (!ultimo?.listo || c.sinPromos || adentro.has(c.id)) return x;
-    // Solo los que cumplieron los días en este salto: así nunca se repite.
-    if (!cumplio(ultimo.listo, futuro.ahora) || cumplio(ultimo.listo, e.ahora)) return x;
-    const descuento = Math.max(c.descuento ?? 0, DESCUENTO_RECORDATORIO);
-    const texto = mensajes.recordatorio(c, ultimo.patente, diasEntre(ultimo.listo, futuro.ahora), descuento);
-    return escribir(cambiarCliente(x, c.id, { descuento }), c.id, { de: "bot", texto });
-  }, futuro);
-  return avisarCerasVencidas(conRecordatorio, e.ahora);
+  return seguir(avisarCerasVencidas(futuro));
 }
 
-/** Al equipo: a quién se le venció la cera en este salto del reloj, para ofrecerle otro premium. */
-function avisarCerasVencidas(e: Estado, antes: number): Estado {
+/**
+ * Al equipo: a quién se le venció la cera, para ofrecerle otro premium. Uno
+ * por premium; espera si le llegó otro mensaje de venta en la semana, y hasta
+ * un mes después de vencida (después ya no es el momento).
+ */
+function avisarCerasVencidas(e: Estado): Estado {
   const ultimosConCera = new Map<string, Lavado>();
   for (const l of e.lavados) {
     if (l.listo !== null && CON_CERA.includes(l.servicio) && l.listo >= (ultimosConCera.get(l.clienteId)?.listo ?? 0)) {
@@ -292,8 +285,10 @@ function avisarCerasVencidas(e: Estado, antes: number): Estado {
   }
   return [...ultimosConCera.values()].reduce((x, l) => {
     const cliente = buscarCliente(x, l.clienteId);
-    const vencio = (ahora: number) => diasEntre(l.listo ?? 0, ahora) >= e.diasCera;
-    if (!cliente || cliente.sinPromos || !vencio(x.ahora) || vencio(antes)) return x;
+    const dias = diasEntre(l.listo ?? 0, x.ahora);
+    const yaAvisado = x.avisos.some((a) => a.clienteId === l.clienteId && a.tipo === "premium" && a.hora > l.entro);
+    const enFecha = dias >= e.diasCera && dias <= e.diasCera + 30;
+    if (!cliente || !enFecha || yaAvisado || seguimientoDe(x, l.clienteId) === null || !puedeContactar(x, l.clienteId)) return x;
     const texto = mensajes.ceraVencida(cliente, l, diasEntre(l.listo ?? 0, x.ahora));
     return avisar(x, { clienteId: cliente.id, tipo: "premium", texto });
   }, e);
@@ -305,26 +300,16 @@ export function ofrecerPremium(e: Estado, avisoId: string): Estado {
   const cliente = aviso && buscarCliente(e, aviso.clienteId);
   if (!aviso || !cliente) return e;
   const ultimo = e.lavados.filter((l) => l.clienteId === cliente.id && CON_CERA.includes(l.servicio)).at(-1);
-  const escrito = escribir(pasarUnMinuto(e), cliente.id, {
-    de: "bot",
-    texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]),
-  });
+  const escrito = anotarContacto(
+    escribir(pasarUnMinuto(e), cliente.id, { de: "bot", texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]) }),
+    cliente.id,
+    "premium",
+  );
   return {
     ...escrito,
     avisos: escrito.avisos.map((a) => (a.id === avisoId ? { ...a, resuelto: true } : a)),
     clienteActivo: cliente.id,
   };
-}
-
-export function mandarPromo(e: Estado, descuento: number): Estado {
-  const lista = destinatariosPromo(e);
-  if (lista.length === 0) return e;
-  const enviada = lista.reduce((x, { cliente }) => {
-    const mejor = Math.max(cliente.descuento ?? 0, descuento);
-    const marcado = cambiarCliente(x, cliente.id, { descuento: mejor, promoEn: x.ahora });
-    return escribir(marcado, cliente.id, { de: "bot", texto: mensajes.promo(cliente, mejor) });
-  }, pasarUnMinuto(e));
-  return { ...enviada, clienteActivo: lista[0].cliente.id };
 }
 
 export type ResultadoPromo = { ok: true; estado: Estado } | { ok: false; errores: { promo?: string } };
@@ -357,7 +342,7 @@ export function avisarPromo(e: Estado, id: string | "traeTuAuto"): Estado {
   };
   const lista = e.clientes.filter((c) => !c.sinPromos);
   if (lista.length === 0) return e;
-  const enviada = lista.reduce((x, c) => escribir(x, c.id, { de: "bot", texto: texto(c) }), pasarUnMinuto(e));
+  const enviada = lista.reduce((x, c) => anotarContacto(escribir(x, c.id, { de: "bot", texto: texto(c) }), c.id, "promo"), pasarUnMinuto(e));
   return { ...enviada, clienteActivo: lista[0].id };
 }
 
@@ -366,7 +351,10 @@ export function mandarMensajeLibre(e: Estado, entrada: string): { ok: true; esta
   const texto = entrada.trim().slice(0, 500);
   if (texto === "") return { ok: false, errores: { mensaje: "Escribí el mensaje." } };
   const lista = e.clientes.filter((c) => !c.sinPromos);
-  const enviada = lista.reduce((x, c) => escribir(x, c.id, { de: "bot", texto: mensajes.libre(c, texto) }), pasarUnMinuto(e));
+  const enviada = lista.reduce(
+    (x, c) => anotarContacto(escribir(x, c.id, { de: "bot", texto: mensajes.libre(c, texto) }), c.id, "promo"),
+    pasarUnMinuto(e),
+  );
   return { ok: true, estado: { ...enviada, clienteActivo: lista[0]?.id ?? e.clienteActivo } };
 }
 

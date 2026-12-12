@@ -1,4 +1,5 @@
 import { avisar, buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
+import { cortarSeguimiento } from "./seguimiento";
 import { cierreDelDia, clientesDormidos, resumenDelDia } from "./consultas";
 import { MINUTO } from "./formato";
 import { interpretarCliente, interpretarDueno } from "./interprete";
@@ -66,7 +67,8 @@ function seguirReserva(e: Estado, clienteId: string, r: ReservaParcial): Estado 
     de: "bot",
     texto: mensajes.reservaConfirmada(r.dia, minutos, r.local, descuento),
   });
-  return avisar(confirmada, {
+  // Reservó: el seguimiento se corta, como si hubiera vuelto.
+  return avisar(cortarSeguimiento(confirmada, clienteId), {
     clienteId,
     tipo: "reserva",
     texto: `Viene el ${mensajes.cuando(r.dia, minutos)} a ${nombreLocal(r.local)}`,

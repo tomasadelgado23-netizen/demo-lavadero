@@ -4,10 +4,11 @@ import { EXTRAS, EXTRAS_EN_ORDEN, SERVICIOS, SERVICIOS_EN_ORDEN } from "@/lib/ne
 import type { Estado } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 import { AjustesMensajes } from "./AjustesMensajes";
+import { AjustesSeguimiento } from "./AjustesSeguimiento";
 import { FilaAjuste } from "./FilaAjuste";
 import { Pestanas } from "./Pestanas";
 
-type Pestana = "servicios" | "adicionales" | "cuentas" | "mensajes";
+type Pestana = "servicios" | "adicionales" | "cuentas" | "mensajes" | "seguimiento";
 type Resultado = { ok: true; estado: Estado } | { ok: false; errores: Record<string, string | undefined> };
 
 const LISTA = "mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde";
@@ -36,6 +37,7 @@ export function PantallaAjustes({ estado, hacer }: { estado: Estado; hacer: Hace
           { id: "adicionales", texto: "Adicionales" },
           { id: "cuentas", texto: "Cuentas", cuenta: estado.cuentas.length },
           { id: "mensajes", texto: "Mensajes" },
+          { id: "seguimiento", texto: "Seguimiento" },
         ]}
       />
 
@@ -76,6 +78,8 @@ export function PantallaAjustes({ estado, hacer }: { estado: Estado; hacer: Hace
         </section>
       ) : pestana === "mensajes" ? (
         <AjustesMensajes estado={estado} aplicar={aplicar} />
+      ) : pestana === "seguimiento" ? (
+        <AjustesSeguimiento estado={estado} hacer={hacer} />
       ) : (
         <section aria-labelledby="ajustes-cuentas">
           <h2 id="ajustes-cuentas" className="text-xl font-medium">Cuentas</h2>

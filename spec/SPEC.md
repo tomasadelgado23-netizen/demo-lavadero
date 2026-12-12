@@ -7,14 +7,14 @@ Adaptado del spec de Grok del 8/12/2026. Lo del cliente y lo comercial está en
 
 El dueño deja su propio número como cliente, el encargado toca Listo y a los
 segundos llega el WhatsApp con el importe. Después se adelanta
-el reloj, llega el recordatorio con promo, contesta y el bot le reserva. Al final,
+el reloj, llega el recordatorio (sin descuento), contesta y el bot le reserva. Al final,
 el dueño ve en Finanzas cuánto ganó cada local y el resumen de las 21.
 
 1. **Entra el auto.** El encargado carga patente, teléfono, servicio, adicionales, una nota si hace falta, y local. Si el teléfono ya vino, la pantalla le dice con qué patente.
 2. **Listo.** Confirma la patente y sale el WhatsApp con el nombre del local y el importe. El texto lo escribe el dueño en Ajustes, pestaña Mensajes. *(Corregido 2026-12-11: antes llevaba la foto del auto. Ezequiel pidió sacarla: «Remove the photo step».)*
 3. **Queda en la base.** La persona (su teléfono) con sus autos, último lavado y local.
-4. **Recompra.** A los X días sale el recordatorio con promo; si responde, reserva.
-5. **Promo segmentada.** A los que no vienen hace más de 30 días.
+4. **Recompra.** Cuando se pasa de su ritmo sale un recordatorio suave; si responde, reserva. Si sigue sin venir, el equipo lo recontacta.
+5. **Promo segmentada.** Al que no vuelve, desde el aviso para recontactar, y a la lista de perdidos.
 6. **Reporte.** A las 21 hs, los dos locales y la caja; también puede preguntar.
 7. **Caja.** Cada auto terminado se cobra en efectivo o a una cuenta; los gastos se
    cargan por local; el cierre del día sale solo.
@@ -33,8 +33,8 @@ el dueño ve en Finanzas cuánto ganó cada local y el resumen de las 21.
 | Conciliar contra el extracto del banco | No | A definir |
 | WhatsApp de auto listo con local e importe, texto editable | Sí, simulado | Sí |
 | Base de clientes armada sola | Sí | Sí |
-| Recordatorio de recompra con promo | Sí, adelantando el reloj 15 días | Sí, entre 14 y 21 días |
-| Promo a los que no vienen hace más de 30 días | Sí | Sí |
+| Seguimiento de los que no vuelven, con el ritmo de cada uno | Sí, adelantando el reloj 15 días | Sí, todos los días |
+| Promo al que no vuelve y a los perdidos | Sí | Sí |
 | Reporte de los dos locales al dueño | Sí | Sí |
 | El dueño ve el resumen de las 21 en Finanzas y se lo manda por WhatsApp (wa.me) | Sí | Sí, automático |
 | Pase a una persona | Sí | Sí |
@@ -48,8 +48,7 @@ aprobadas. La factura era opcional y queda afuera.)*
 
 ## 3. Datos de ejemplo
 
-"Lavadero Sierras", Local 1 y Local 2. Unos 40 clientes, 12 de ellos sin venir
-hace más de 30 días, y un día con 25 autos entre los dos locales. Precios inventados:
+"Lavadero Sierras", Local 1 y Local 2. Unos 40 clientes: 25 que vienen seguido y 15 con su ritmo propio (4 para recontactar, 2 perdidos, 3 que volvieron después del recordatorio), y un día con 25 autos entre los dos locales. Precios inventados:
 
 | Servicio | Precio |
 |---|---|
@@ -82,8 +81,8 @@ con precios inventados del mismo orden.)*
 1. El encargado carga un auto (patente, teléfono, servicio, local) en menos de 30 segundos, sobre todo desde la computadora del local. La patente lleva solo letras y números, hasta 8; un formato que no es argentino se advierte pero se carga igual.
 2. Al tocar Listo y confirmar la patente, el cliente recibe en menos de un minuto un WhatsApp con el nombre del local y el importe, con el texto que eligió el dueño. Sin `{patente}`, el texto no se guarda. El aviso de cera vencida del premium sale a los días que pone el dueño (60 de entrada, entre 7 y 365). *(Corregido 2026-12-11: antes llevaba la foto del auto. Ezequiel pidió sacarla: «Remove the photo step».)*
 3. Cada lavado crea o actualiza al cliente en la base con patente, último lavado y local.
-4. Con el reloj adelantado, sale el recordatorio con promo al cliente que no volvió, y si responde con un día y un local, el bot confirma una reserva.
-5. El dueño puede mandar una promo a la lista de clientes que no vienen hace más de 30 días.
+4. Con el reloj adelantado, al cliente que se pasó de su ritmo le sale un recordatorio sin descuento, y si responde con un día y un local, el bot confirma una reserva. *(Corregido 2026-12-12: antes era «a los 15 días, recordatorio con 15% de descuento» para todos. Ezequiel pidió que cada cliente tenga su ritmo y que el recordatorio sea «Sin descuento»; la promo pasa a la etapa de recontactar.)*
+5. El dueño le manda una promo al que no vuelve (desde Notificaciones) y a la lista de perdidos (desde Clientes → Seguimiento). *(Corregido 2026-12-12: antes era «a la lista de clientes que no vienen hace más de 30 días»; la pestaña «No vienen» pasó a ser «Seguimiento».)*
 6. El reporte de los dos locales llega por WhatsApp con autos, facturación por local y comparación con la semana anterior, calculado solo desde los datos de ejemplo.
 7. Finanzas muestra el resumen de las 21 con los números de ahora, peso por peso igual que Caja, con «Mandármelo por WhatsApp». *(Corregido 2026-12-11: antes el dueño le preguntaba al bot en un teléfono simulado. Ezequiel pidió sacar el teléfono: «Remove the simulated phone». Finanzas ya contesta esas preguntas.)*
 8. Si el cliente escribe algo que el bot no entiende, avisa al encargado en vez de inventar.
@@ -94,5 +93,6 @@ con precios inventados del mismo orden.)*
 13. El encargado carga el efectivo que contó en cada local, sin el fondo para dar cambio. La pantalla muestra lo esperado (el efectivo en caja), lo contado y la diferencia: verde si coincide, y si falta o sobra dice cuánto. Volver a contar pisa el anterior. Solo se guarda lo contado, la nota y la hora. La respuesta de caja y el reporte de las 21 traen lo contado y la diferencia de cada local, o avisan que el local todavía no contó la caja. No bloquea la carga.
 14. En Clientes → Promos, el dueño arma una promo (segundo auto del día, cada N lavados o un día) y le avisa a todos los que no pidieron la baja. Al cargar un auto que la cumple, el importe ya sale con el descuento y la pantalla dice por qué. Las promos no se suman: va la mejor. «Traé tu auto» es solo un mensaje, sin descuento.
 15. No hay teléfono simulado. En Notificaciones → Conversaciones se ve el chat con cada cliente; «Enviar por WhatsApp» abre wa.me para mandar lo último del bot desde el WhatsApp propio (nunca a un teléfono de ejemplo), y la respuesta del cliente se escribe en un renglón rotulado como simulado.
+16. Seguimiento de los que no vuelven. El ritmo de cada cliente es el promedio de días entre sus visitas (con una sola, el plazo del dueño, 14 de entrada). Pasado su ritmo le llega un recordatorio sin descuento, uno por etapa, o queda en Notificaciones si el dueño lo aprueba antes; pasado el ritmo más 15 días, el equipo recibe «Juan (AB123CD) no vuelve hace 35 días, venía cada 15. ¿Lo recontactás?» con **Mandar promo**, **Escribirle** y **Ya vino / descartar**; a los 90 días pasa a perdido y sale de los avisos. Lo automático espera si al cliente le llegó otro mensaje de venta en los últimos 7 días o si tiene un premium por ofrecer. El que pidió la baja queda afuera. Si vuelve o reserva por WhatsApp, el seguimiento se corta. Finanzas y el reporte de las 21 dicen «Hoy hay N clientes para recontactar», y Finanzas, de los recontactados en 30 días, cuántos volvieron y lo que facturaron. Los plazos, los dos textos y si el recordatorio sale solo se cambian en Ajustes → Seguimiento.
 
 En la demo, "WhatsApp" en estos criterios es el simulado.

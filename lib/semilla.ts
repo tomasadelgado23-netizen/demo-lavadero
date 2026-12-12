@@ -1,17 +1,45 @@
 import { DIA, MINUTO } from "./formato";
-import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, CUENTAS_INICIALES, DIAS_CERA, precioCon } from "./negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, CUENTAS_INICIALES, DIAS_CERA, SEGUIMIENTO_INICIAL, precioCon } from "./negocio";
 import { PREFIJO_EJEMPLO } from "./telefono";
-import type { Cliente, Estado, ExtraId, Gasto, Lavado, MedioId, ServicioId } from "./tipos";
+import { recordatorio } from "./mensajes";
+import { seguimientoDe, textoDelAviso } from "./seguimiento";
+import type { Aviso, Cliente, Contacto, Estado, ExtraId, Gasto, Lavado, MedioId, ServicioId } from "./tipos";
 
 /** La demo arranca a las 17:30: hay autos hechos y autos adentro. */
 export const HORA_INICIO = 17 * 60 + 30;
 const AUTOS_HOY = 25;
 const AUTOS_SEMANA_PASADA = 21;
-const DORMIDOS = 12;
-const INTERMEDIOS = 3;
+/**
+ * Los que no son habituales: hace cuántos días vino cada vez (la última,
+ * primero) y hace cuántos le llegó el recordatorio del seguimiento. Con los
+ * plazos de arranque (una visita: 14 días; recontactar: 15 más; perdido: 90),
+ * hoy quedan así: 0 a 3 para recontactar (el aviso ya está), 4 a 6 al día con
+ * un premium que vence al pasar 15 días, 7 y 8 recordados, 9 con una sola
+ * visita, 10 y 11 perdidos, y 12 a 14 recordados que volvieron: son los que
+ * dan el resultado del mes.
+ */
+const NO_HABITUALES: { visitas: number[]; recordado?: number }[] = [
+  { visitas: [35, 50, 65, 80], recordado: 19 },
+  { visitas: [42, 62, 82], recordado: 21 },
+  { visitas: [48, 73, 98], recordado: 22 },
+  { visitas: [50, 80, 110], recordado: 19 },
+  { visitas: [48, 108] },
+  { visitas: [52, 112] },
+  { visitas: [56, 116] },
+  { visitas: [20, 34, 48], recordado: 5 },
+  { visitas: [26, 47, 68], recordado: 4 },
+  { visitas: [10] },
+  { visitas: [100, 130, 160] },
+  { visitas: [120] },
+  { visitas: [6, 20, 30], recordado: 7 },
+  { visitas: [8, 24, 34], recordado: 9 },
+  { visitas: [12, 40, 60], recordado: 15 },
+];
+/** Los 0 a 3 ya tienen el aviso para recontactar. */
+const PARA_RECONTACTAR = [0, 1, 2, 3];
 /** Con dos autos ("el de la mujer y el de él"): uno que no viene y dos habituales. */
 const CON_DOS_AUTOS = [2, 20, 30];
-/** Hicieron premium hace 48 a 56 días: al pasar 15 días se les vence la cera. */
+/** Su última visita fue un premium, hace 48 a 56 días: al pasar 15 días se les vence la cera. */
 const PREMIUM_POR_VENCER = [4, 5, 6];
 
 const NOMBRES = [
@@ -153,48 +181,80 @@ export function crearSemilla(hoy: number): Estado {
       ...(CON_DOS_AUTOS.includes(i) ? [`AH${100 + i}${letra()}${letra()}`] : []),
     ],
     telefono: `${PREFIJO_EJEMPLO}${String(i + 1).padStart(3, "0")}`,
-    habitual: i >= DORMIDOS + INTERMEDIOS,
+    habitual: i >= NO_HABITUALES.length,
     sinPromos: false,
     descuento: null,
     promoEn: null,
     nota: i % 6 === 5 ? NOTAS[Math.floor(i / 6) % NOTAS.length] : null,
   }));
 
-  const viejos: Lavado[] = clientes.slice(0, DORMIDOS + INTERMEDIOS).map((c, i) => {
-    const dias = i < DORMIDOS ? 32 + i * 4 : 10 + (i - DORMIDOS) * 2;
-    const elegido = elegirServicio(azar());
-    const servicio = PREMIUM_POR_VENCER.includes(i) ? "premium" : elegido;
-    const entro = hoy - dias * DIA + (10 * 60 + i * 15) * MINUTO;
-    return {
-      id: `v${i}`,
-      clienteId: c.id,
-      patente: c.autos[0],
-      local: i % 2 === 0 ? 1 : 2,
-      servicio,
-      extras: [],
-      importe: precioCon(CATALOGO_INICIAL, servicio, [], null),
-      entro,
-      listo: entro + 60 * MINUTO,
-      cobro: { medio: elegirMedio(azar()), hora: entro + 60 * MINUTO },
-    };
-  });
+  const a = (dias: number, minutos: number) => hoy - dias * DIA + minutos * MINUTO;
+  const viejos: Lavado[] = NO_HABITUALES.flatMap(({ visitas }, i) =>
+    visitas.map((dias, k) => {
+      const elegido = elegirServicio(azar());
+      // Solo los de PREMIUM_POR_VENCER terminan en un premium: si no, a otros también se les vencería la cera.
+      const conCera = elegido === "premium" || elegido === "superPremium";
+      const servicio = k === 0 && PREMIUM_POR_VENCER.includes(i) ? "premium" : conCera ? "intermedio" : elegido;
+      const entro = a(dias, 10 * 60 + i * 15);
+      return {
+        id: `v${i}-${k}`,
+        clienteId: clientes[i].id,
+        patente: clientes[i].autos[0],
+        local: i % 2 === 0 ? 1 : 2,
+        servicio,
+        extras: [],
+        importe: precioCon(CATALOGO_INICIAL, servicio, [], null),
+        entro,
+        listo: entro + 60 * MINUTO,
+        cobro: { medio: elegirMedio(azar()), hora: entro + 60 * MINUTO },
+      } satisfies Lavado;
+    }),
+  );
 
-  return {
+  // Lo que ya pasó en el seguimiento: los recordatorios que salieron y los avisos que esperan al equipo.
+  const recordados = NO_HABITUALES.flatMap(({ visitas, recordado }, i) => {
+    if (recordado === undefined) return [];
+    const anterior = visitas.find((d) => d > recordado) ?? recordado;
+    return [{ cliente: clientes[i], hora: a(recordado, 11 * 60), dias: anterior - recordado }];
+  });
+  const contactos: Contacto[] = recordados.map((r) => ({ clienteId: r.cliente.id, tipo: "recordatorio", hora: r.hora }));
+  const enOrden = recordados.toSorted((x, y) => x.hora - y.hora);
+  const chats: Estado["chats"] = Object.fromEntries(
+    enOrden.map((r, k) => [
+      r.cliente.id,
+      [{
+        id: `m-${enOrden.length - k}`,
+        de: "bot" as const,
+        texto: recordatorio(r.cliente, SEGUIMIENTO_INICIAL.textoRecordatorio, r.dias, r.cliente.autos[0]),
+        hora: r.hora,
+      }],
+    ]),
+  );
+
+  const estado: Estado = {
     ahora: hoy + HORA_INICIO * MINUTO,
     secuencia: 0,
     catalogo: CATALOGO_INICIAL,
     cuentas: [...CUENTAS_INICIALES],
     avisoListo: AVISO_LISTO_ORIGINAL,
     diasCera: DIAS_CERA,
+    seguimiento: SEGUIMIENTO_INICIAL,
+    contactos,
     promos: [],
     clientes,
     lavados: [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)],
     gastos: [...gastosDeHistoria(hoy), ...gastosDe(hoy)],
     arqueos: [],
-    chats: {},
+    chats,
     chatDueno: [],
     avisos: [],
     pendientes: {},
     clienteActivo: null,
   };
+  // Los avisos que ya esperan al equipo salen del mismo cálculo que los que aparecen al adelantar el reloj.
+  const avisos: Aviso[] = PARA_RECONTACTAR.flatMap((i) => {
+    const s = seguimientoDe(estado, clientes[i].id);
+    return s ? [{ id: `as${i}`, clienteId: s.cliente.id, tipo: "recontactar" as const, texto: textoDelAviso("recontactar", s), hora: a(0, 9 * 60), resuelto: false }] : [];
+  });
+  return { ...estado, avisos };
 }

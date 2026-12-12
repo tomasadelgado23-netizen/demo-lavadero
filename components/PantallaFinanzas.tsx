@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { cierreDelDia, clientesDormidos, resumenDelDia } from "@/lib/consultas";
+import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
 import { finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
-import { reporte } from "@/lib/mensajes";
+import { paraRecontactar as lineaRecontactar, reporte } from "@/lib/mensajes";
+import { paraRecontactar, resultadoDelMes } from "@/lib/seguimiento";
 import { enlaceParaElegir } from "@/lib/telefono";
 import { diaCorto, hora, pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal } from "@/lib/negocio";
@@ -72,6 +73,7 @@ export function PantallaFinanzas({ estado }: { estado: Estado }) {
       </div>
 
       {local === "ambos" ? <PorLocal estado={estado} periodo={periodo} /> : null}
+      <Seguimiento estado={estado} />
       <ResumenDeLas21 estado={estado} />
     </div>
   );
@@ -98,13 +100,32 @@ function Columna({ titulo, total, filas }: { titulo: string; total: number; fila
   );
 }
 
+/** Si el seguimiento sirve: a cuántos hay que recontactar hoy y qué pasó con los del último mes. */
+function Seguimiento({ estado }: { estado: Estado }) {
+  const hoy = paraRecontactar(estado);
+  const { recontactados, volvieron, facturado } = resultadoDelMes(estado);
+  return (
+    <section aria-labelledby="seguimiento-finanzas">
+      <h3 id="seguimiento-finanzas" className="font-medium">Clientes que no vuelven</h3>
+      <ul className="mt-2 space-y-1">
+        <li>{hoy === 0 ? "Hoy no hay clientes para recontactar." : lineaRecontactar(hoy)}</li>
+        <li>
+          {recontactados === 0
+            ? "En los últimos 30 días no se recontactó a nadie."
+            : `En los últimos 30 días, de ${recontactados} recontactados volvieron ${volvieron} y facturaron ${pesos(facturado)}.`}
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 /**
  * El resumen que le llega al dueño a las 21, con los números de ahora. Sale de
  * la misma caja del día, así que da peso por peso lo mismo que Caja. Sin
  * piloto no hay WhatsApp conectado: se manda desde el WhatsApp propio.
  */
 function ResumenDeLas21({ estado }: { estado: Estado }) {
-  const texto = reporte(resumenDelDia(estado), estado.ahora, clientesDormidos(estado).length, cierreDelDia(estado));
+  const texto = reporte(resumenDelDia(estado), estado.ahora, paraRecontactar(estado), cierreDelDia(estado));
   return (
     <section aria-labelledby="resumen-21" className="pb-16 lg:pb-4">
       <h3 id="resumen-21" className="font-medium">Resumen de las 21</h3>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ofrecerPremium } from "@/lib/acciones";
 import { resolverAviso, responderAviso } from "@/lib/bot";
+import { aprobarRecordatorio, escribirle, mandarPromoRecontacto } from "@/lib/seguimiento";
 import type { Aviso, Estado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import { Conversaciones } from "./Conversaciones";
@@ -9,9 +10,9 @@ import type { Hacer } from "./Demo";
 
 export type PestanaAvisos = "pendientes" | "conversaciones";
 
-/** Notificaciones al equipo (reservas, mensajes que el bot no entendió, ceras vencidas) y el chat con cada cliente. */
-export function PantallaAvisos(props: { estado: Estado; hacer: Hacer; pestanaInicial: PestanaAvisos }) {
-  const { estado, hacer } = props;
+/** Notificaciones al equipo (reservas, mensajes que el bot no entendió, ceras vencidas, los que no vuelven) y el chat con cada cliente. */
+export function PantallaAvisos(props: { estado: Estado; hacer: Hacer; pestanaInicial: PestanaAvisos; verChat: (clienteId: string) => void }) {
+  const { estado, hacer, verChat } = props;
   const [pestana, setPestana] = useState<PestanaAvisos>(props.pestanaInicial);
   const abiertos = estado.avisos.filter((a) => !a.resuelto);
   return (
@@ -36,13 +37,13 @@ export function PantallaAvisos(props: { estado: Estado; hacer: Hacer; pestanaIni
       <h2 id="avisos" className="text-xl font-medium">
         Notificaciones <span className="text-tinta-suave">({abiertos.length})</span>
       </h2>
-      <p className="mt-1 text-tinta-suave">Lo que el WhatsApp no puede resolver solo: reservas, preguntas y a quién ofrecerle un premium.</p>
+      <p className="mt-1 text-tinta-suave">Lo que el WhatsApp no puede resolver solo: reservas, preguntas, a quién ofrecerle un premium y a quién recontactar.</p>
       {abiertos.length === 0 ? (
         <p className="mt-6 border-t-2 border-tinta pt-4 text-tinta-suave">No hay nada pendiente. Cuando un cliente reserve o pregunte algo, aparece acá.</p>
       ) : (
         <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
           {abiertos.map((a) => (
-            <FilaAviso key={a.id} aviso={a} estado={estado} hacer={hacer} />
+            <FilaAviso key={a.id} aviso={a} estado={estado} hacer={hacer} verConversacion={() => verChat(a.clienteId)} />
           ))}
         </ul>
       )}
@@ -56,9 +57,12 @@ const TITULOS: Record<Aviso["tipo"], string> = {
   reserva: "Reservó por WhatsApp",
   persona: "Necesita que le contestes",
   premium: "Le toca repetir el premium",
+  recordatorio: "Se pasó de su ritmo",
+  recontactar: "No vuelve",
 };
 
-function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hacer: Hacer }) {
+function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConversacion: () => void }) {
+  const { aviso, estado, hacer, verConversacion } = props;
   const [respuesta, setRespuesta] = useState("");
   const patente = estado.clientes.find((c) => c.id === aviso.clienteId)?.autos[0] ?? "";
 
@@ -82,6 +86,46 @@ function FilaAviso({ aviso, estado, hacer }: { aviso: Aviso; estado: Estado; hac
         <button type="button" onClick={() => hacer((e) => resolverAviso(e, aviso.id))} className="boton boton-secundario lg:justify-self-end">
           Visto
         </button>
+      ) : aviso.tipo === "recordatorio" ? (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => hacer((e) => aprobarRecordatorio(e, aviso.id), { texto: "Recordatorio enviado por WhatsApp.", persona: "cliente" })}
+            className="boton boton-principal flex-1 whitespace-nowrap"
+          >
+            Mandárselo
+          </button>
+          <button type="button" onClick={() => hacer((e) => resolverAviso(e, aviso.id))} className="boton boton-secundario flex-1">
+            No mandar
+          </button>
+        </div>
+      ) : aviso.tipo === "recontactar" ? (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => hacer((e) => mandarPromoRecontacto(e, aviso.id), { texto: "Promo enviada por WhatsApp.", persona: "cliente" })}
+            className="boton boton-principal whitespace-nowrap"
+          >
+            Mandar promo
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              hacer((e) => escribirle(e, aviso.id));
+              verConversacion();
+            }}
+            className="boton boton-secundario"
+          >
+            Escribirle
+          </button>
+          <button
+            type="button"
+            onClick={() => hacer((e) => resolverAviso(e, aviso.id), { texto: "Aviso descartado." })}
+            className="boton col-span-2 text-tinta-suave hover:text-tinta"
+          >
+            Ya vino / descartar
+          </button>
+        </div>
       ) : aviso.tipo === "premium" ? (
         <div className="flex gap-2">
           <button

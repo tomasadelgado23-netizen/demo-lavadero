@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, mandarPromo, marcarListo, ofrecerPremium, type DatosAuto } from "./acciones";
+import { adelantarDias, avisarPromo, cargarAuto, marcarListo, ofrecerPremium, type DatosAuto } from "./acciones";
 import { recibirDeCliente } from "./bot";
 import { clientesDormidos } from "./consultas";
 import { crearSemilla } from "./semilla";
@@ -65,7 +65,8 @@ describe("varios autos por cliente (S9)", () => {
     const base = nuevo();
     const conDos = clientesDormidos(base).find((d) => d.cliente.autos.length === 2)?.cliente;
     expect(conDos).toBeDefined();
-    expect(mandarPromo(base, 20).chats[conDos?.id ?? ""]).toHaveLength(1);
+    const antes = base.chats[conDos?.id ?? ""]?.length ?? 0;
+    expect(avisarPromo(base, "traeTuAuto").chats[conDos?.id ?? ""]).toHaveLength(antes + 1);
   });
 });
 

@@ -106,7 +106,7 @@ export function Demo() {
             ) : izquierda === "caja" ? (
               <PantallaCaja estado={estado} hacer={hacer} />
             ) : izquierda === "avisos" ? (
-              <PantallaAvisos key={`${pestanaAvisos}-${estado.clienteActivo}`} estado={estado} hacer={hacer} pestanaInicial={pestanaAvisos} />
+              <PantallaAvisos key={`${pestanaAvisos}-${estado.clienteActivo}`} estado={estado} hacer={hacer} pestanaInicial={pestanaAvisos} verChat={verChat} />
             ) : izquierda === "lavando" ? (
               <PantallaLavando estado={estado} hacer={hacer} local={local} setLocal={setLocal} irACargar={() => irA("cargar")} />
             ) : (

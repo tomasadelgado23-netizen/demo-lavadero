@@ -95,6 +95,6 @@ describe("semilla con historia (S21)", () => {
   });
 
   it("los que no vienen siguen sin venir", () => {
-    expect(clientesDormidos(nuevo())).toHaveLength(12);
+    expect(clientesDormidos(nuevo())).toHaveLength(9);
   });
 });

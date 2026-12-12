@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { avisarPromo, cargarAuto, crearPromo, mandarPromo, marcarListo, terminarPromo } from "./acciones";
+import { avisarPromo, cargarAuto, crearPromo, marcarListo, terminarPromo } from "./acciones";
+import { mandarAPerdidos } from "./seguimiento";
 import { descuentoPara } from "./consultas";
 import { DIA } from "./formato";
 import { crearSemilla } from "./semilla";
@@ -85,7 +86,7 @@ describe("promos juntas (S26)", () => {
   });
 
   it("el descuento personal se gasta solo si fue el que se usó", () => {
-    const base = mandarPromo(crearSemilla(HOY), 15);
+    const base = mandarAPerdidos(crearSemilla(HOY));
     const dormido = base.clientes.find((c) => c.descuento === 15)!;
     const e = con(base, { tipo: "unDia", dia: HOY, descuento: 20 });
     const r = cargarAuto(e, { patente: dormido.autos[0], telefono: dormido.telefono, servicio: "tradicional", local: 1 });

@@ -1,4 +1,4 @@
-import type { Catalogo, CategoriaId, Cuenta, Estado, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
+import type { AjustesSeguimiento, Catalogo, CategoriaId, Cuenta, Estado, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. */
 export const NEGOCIO = "Lavadero Sierras";
@@ -63,7 +63,8 @@ export const CATEGORIAS: Record<CategoriaId, { nombre: string }> = {
 };
 export const CATEGORIAS_EN_ORDEN = Object.keys(CATEGORIAS) as CategoriaId[];
 
-export const DIAS_RECORDATORIO = 15;
+/** Lo que adelanta el reloj el botón de la demo. */
+export const DIAS_SALTO = 15;
 /** Lo que dura la cera de un premium al arrancar (supuesto: el dueño dijo "dos, tres meses"). Se cambia en Ajustes. */
 export const DIAS_CERA = 60;
 
@@ -74,7 +75,19 @@ export const DIAS_CERA = 60;
 export const AVISO_LISTO_ORIGINAL =
   `{saludo} 🚗 Tu auto {patente} ya está listo.\nPasalo a buscar por ${NEGOCIO}, {local}.\n\n{trabajo}: {precio}`;
 export const CON_CERA: readonly ServicioId[] = ["premium", "superPremium"];
-export const DESCUENTO_RECORDATORIO = 15;
+/** La promo que manda el equipo al recontactar, y la que va a los perdidos. */
+export const DESCUENTO_RECONTACTO = 15;
+
+/** Supuestos de arranque del seguimiento; el dueño los cambia en Ajustes. */
+export const SEGUIMIENTO_INICIAL: AjustesSeguimiento = {
+  diasPrimeraVez: 14,
+  diasRecontactar: 15,
+  diasPerdido: 90,
+  diasEntreMensajes: 7,
+  automatico: true,
+  textoRecordatorio: `{saludo} Hace {dias} días que no pasás por ${NEGOCIO}. ¿Te reservo un lugar? Decime qué día y en qué local.`,
+  textoPromo: `{saludo} Te extrañamos en ${NEGOCIO}. Tu próximo lavado tiene {descuento}% de descuento. ¿Qué día te reservo, y en qué local?`,
+};
 /** Dormido: más de estos días sin venir. */
 export const DIAS_DORMIDO = 30;
 

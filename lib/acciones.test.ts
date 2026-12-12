@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, cerrarDia, mandarPromo, marcarListo } from "./acciones";
-import { clientesConTelefono, clientesDormidos, destinatariosPromo, resumenDelDia, ultimoLavado } from "./consultas";
+import { adelantarDias, cargarAuto, cerrarDia, marcarListo } from "./acciones";
+import { mandarPromoRecontacto } from "./seguimiento";
+import { clientesConTelefono, clientesDormidos, resumenDelDia, ultimoLavado } from "./consultas";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
 
@@ -16,11 +17,11 @@ function cargar(e: Estado, datos: Parameters<typeof cargarAuto>[1] = DATOS) {
 }
 
 describe("semilla (spec §3)", () => {
-  it("tiene 40 clientes, 12 dormidos y 25 autos hoy entre los dos locales", () => {
+  it("tiene 40 clientes, 9 que no vienen hace más de 30 días y 25 autos hoy entre los dos locales", () => {
     const e = nuevo();
     expect(e.clientes).toHaveLength(40);
     expect(e.clientes.map((c) => c.autos[0])).toHaveLength(40);
-    expect(clientesDormidos(e)).toHaveLength(12);
+    expect(clientesDormidos(e)).toHaveLength(9);
     const hoy = e.lavados.filter((l) => l.entro >= HOY);
     expect(hoy).toHaveLength(25);
     expect(new Set(hoy.map((l) => l.local))).toEqual(new Set([1, 2]));
@@ -130,14 +131,25 @@ describe("reporte (criterio 6)", () => {
   });
 });
 
+/** Cargó, se fue y no volvió: a los 30 días el equipo lo recontacta con la promo. */
+function recontactado() {
+  const { e, lavado } = cargar(nuevo());
+  const futuro = adelantarDias(adelantarDias(marcarListo(e, lavado.id), 15), 15);
+  const aviso = futuro.avisos.find((a) => a.clienteId === lavado.clienteId && a.tipo === "recontactar");
+  if (!aviso) throw new Error("no hubo aviso para recontactar");
+  return mandarPromoRecontacto(futuro, aviso.id);
+}
+
 describe("recompra (criterio 4)", () => {
-  it("a los 15 días le escribe al que no volvió, y no a los que siguen viniendo", () => {
+  it("a los 15 días le escribe al que no volvió, sin descuento, y no a los que siguen viniendo", () => {
     const { e, lavado } = cargar(nuevo());
     const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
-    expect(futuro.chats[lavado.clienteId].at(-1)?.texto).toContain("15%");
+    const texto = futuro.chats[lavado.clienteId].at(-1)?.texto ?? "";
+    expect(texto).toContain("Hace 15 días que no pasás por Lavadero Sierras");
+    expect(texto).not.toContain("%");
     const habitual = futuro.clientes.find((c) => c.habitual);
     const textos = (futuro.chats[habitual?.id ?? ""] ?? []).map((m) => m.texto);
-    expect(textos.some((t) => t.includes("15%"))).toBe(false);
+    expect(textos.some((t) => t.includes("no pasás"))).toBe(false);
   });
 
   it("el recordatorio dice cómo darse de baja, como la promo", () => {
@@ -155,36 +167,15 @@ describe("recompra (criterio 4)", () => {
   it("no repite el recordatorio si se vuelve a adelantar", () => {
     const { e, lavado } = cargar(nuevo());
     const uno = adelantarDias(marcarListo(e, lavado.id), 15);
-    const dos = adelantarDias(uno, 15);
+    const dos = adelantarDias(uno, 10);
     expect(dos.chats[lavado.clienteId]).toHaveLength(uno.chats[lavado.clienteId].length);
   });
 
   it("el descuento prometido se aplica una vez, en el próximo lavado", () => {
-    const { e, lavado } = cargar(nuevo());
-    const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
-    const vuelve = cargar(futuro);
+    const vuelve = cargar(recontactado());
     expect(vuelve.lavado.importe).toBe(25500);
     const otra = cargar(marcarListo(vuelve.e, vuelve.lavado.id));
     expect(otra.lavado.importe).toBe(30000);
-  });
-});
-
-describe("promo a los que no vienen (criterio 5)", () => {
-  it("le llega a los 12 y no se puede mandar dos veces", () => {
-    const base = nuevo();
-    const ids = clientesDormidos(base).map((d) => d.cliente.id);
-    const e = mandarPromo(base, 20);
-    for (const id of ids) expect(e.chats[id].at(-1)?.texto).toContain("20%");
-    expect(Object.keys(e.chats)).toHaveLength(12);
-    expect(destinatariosPromo(e)).toHaveLength(0);
-    expect(mandarPromo(e, 20)).toBe(e);
-  });
-
-  it("saltea a quien pidió la baja", () => {
-    const base = nuevo();
-    const id = clientesDormidos(base)[0].cliente.id;
-    const conBaja = { ...base, clientes: base.clientes.map((c) => (c.id === id ? { ...c, sinPromos: true } : c)) };
-    expect(mandarPromo(conBaja, 15).chats[id]).toBeUndefined();
   });
 });
 
@@ -201,9 +192,7 @@ describe("servicios y adicionales (S5)", () => {
   });
 
   it("el descuento prometido se aplica al total, adicionales incluidos", () => {
-    const { e, lavado } = cargar(nuevo());
-    const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
-    const vuelve = cargar(futuro, { ...DATOS, servicio: "premium", extras: ["motor"] });
+    const vuelve = cargar(recontactado(), { ...DATOS, servicio: "premium", extras: ["motor"] });
     expect(vuelve.lavado.importe).toBe(66300);
   });
 });

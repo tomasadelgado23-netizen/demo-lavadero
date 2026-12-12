@@ -81,8 +81,12 @@ export type Mensaje = {
 export type Aviso = {
   id: string;
   clienteId: string;
-  /** "premium": se le venció la cera y conviene ofrecerle otro. */
-  tipo: "reserva" | "persona" | "premium";
+  /**
+   * "premium": se le venció la cera y conviene ofrecerle otro. "recordatorio":
+   * se pasó de su ritmo y el dueño aprueba el recordatorio. "recontactar": sigue
+   * sin venir después del recordatorio.
+   */
+  tipo: "reserva" | "persona" | "premium" | "recordatorio" | "recontactar";
   texto: string;
   hora: number;
   resuelto: boolean;
@@ -108,6 +112,10 @@ export type Estado = {
   avisoListo: string;
   /** A los cuántos días de un premium se avisa que venció la cera. */
   diasCera: number;
+  /** Plazos y textos del seguimiento de los que no vuelven. Los cambia el dueño. */
+  seguimiento: AjustesSeguimiento;
+  /** Cada mensaje de venta que le llegó a un cliente: para no mandarle de todo y para medir si vuelve. */
+  contactos: Contacto[];
   /** Las promos que arma el dueño. Una por tipo. */
   promos: Promo[];
   clientes: Cliente[];
@@ -133,3 +141,24 @@ export type NuevaPromo =
   | { tipo: "cadaN"; cada: number; descuento: number }
   | { tipo: "unDia"; dia: number; descuento: number };
 export type Promo = NuevaPromo & { id: string };
+
+/** Días y textos del seguimiento. Las etapas se cuentan desde la última visita. */
+export type AjustesSeguimiento = {
+  /** El ritmo de quien vino una sola vez. */
+  diasPrimeraVez: number;
+  /** Pasado su ritmo más estos días, el equipo recibe el aviso para recontactarlo. */
+  diasRecontactar: number;
+  /** Desde la última visita: pasa a perdido y sale de los avisos. */
+  diasPerdido: number;
+  /** Lo automático espera si le llegó cualquier mensaje de venta en estos días. */
+  diasEntreMensajes: number;
+  /** Si es `false`, el recordatorio espera que el dueño lo apruebe en Notificaciones. */
+  automatico: boolean;
+  /** Con marcas: {saludo}, {dias}, {patente}. */
+  textoRecordatorio: string;
+  /** Con marcas: {saludo}, {descuento}. */
+  textoPromo: string;
+};
+
+/** Un mensaje de venta a un cliente. «recordatorio» y «recontacto» son del seguimiento. */
+export type Contacto = { clienteId: string; tipo: "recordatorio" | "recontacto" | "promo" | "premium"; hora: number };

@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { buscarClientes, clientesDormidos, historial, ultimosLavados } from "@/lib/consultas";
+import { buscarClientes, historial, ultimosLavados } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
-import { DIAS_DORMIDO, nombreLocal } from "@/lib/negocio";
+import { nombreLocal } from "@/lib/negocio";
+import { seguimientos } from "@/lib/seguimiento";
 import type { Estado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 import { FichaCliente } from "./FichaCliente";
-import { PanelPromo } from "./PanelPromo";
 import { PanelPromos } from "./PanelPromos";
+import { PanelSeguimiento } from "./PanelSeguimiento";
 import { Pestanas } from "./Pestanas";
 
-type Filtro = "todos" | "dormidos" | "promos";
+type Filtro = "todos" | "seguimiento" | "promos";
 
 export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat: (clienteId: string) => void }) {
   const { estado, hacer, verChat } = props;
@@ -19,10 +20,9 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
   const [fichaId, setFichaId] = useState<string | null>(null);
   const ultimos = ultimosLavados(estado);
   const adentro = new Set(estado.lavados.filter((l) => l.listo === null).map((l) => l.clienteId));
-  const dormidos = clientesDormidos(estado).map((d) => d.cliente);
+  const atrasados = seguimientos(estado).filter((s) => s.etapa !== "alDia").length;
   const orden = (id: string) => (adentro.has(id) ? Infinity : (ultimos.get(id)?.listo ?? 0));
-  const lista =
-    filtro === "dormidos" ? dormidos : buscarClientes(estado, buscar).toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
+  const lista = buscarClientes(estado, buscar).toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
   const ficha = fichaId ? estado.clientes.find((c) => c.id === fichaId) : undefined;
 
   if (ficha) {
@@ -33,7 +33,7 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
     );
   }
 
-  // Dos pestañas, como en Caja: la base entera, y los que no vienen con su promo arriba.
+  // Tres pestañas: la base entera, el seguimiento de los que no vuelven y las promos.
   return (
     <div className="mx-auto max-w-4xl">
       <Pestanas
@@ -42,38 +42,34 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
         alElegir={setFiltro}
         pestanas={[
           { id: "todos", texto: "Tus clientes", cuenta: estado.clientes.length },
-          { id: "dormidos", texto: "No vienen", cuenta: dormidos.length },
+          { id: "seguimiento", texto: "Seguimiento", cuenta: atrasados },
           { id: "promos", texto: "Promos", cuenta: estado.promos.length },
         ]}
       />
       {filtro === "promos" ? <PanelPromos estado={estado} hacer={hacer} /> : null}
-      {filtro === "dormidos" ? <PanelPromo estado={estado} hacer={hacer} /> : null}
-      {filtro === "promos" ? null : (
-      <section aria-labelledby="clientes" className={filtro === "dormidos" ? "mt-10 bajita:mt-8" : ""}>
+      {filtro === "seguimiento" ? <PanelSeguimiento estado={estado} hacer={hacer} verFicha={setFichaId} /> : null}
+      {filtro !== "todos" ? null : (
+      <section aria-labelledby="clientes">
         <h2 id="clientes" className="text-xl font-medium">
-          {filtro === "dormidos" ? "Los que no vienen" : "Tus clientes"} <span className="text-tinta-suave">({lista.length})</span>
+          Tus clientes <span className="text-tinta-suave">({lista.length})</span>
         </h2>
-        <p className="mt-1 text-tinta-suave">
-          {filtro === "dormidos" ? `El último lavado de cada uno fue hace más de ${DIAS_DORMIDO} días.` : "Se arma sola con cada auto que cargás."}
-        </p>
-        {filtro === "todos" ? (
-          <div className="mt-4 md:max-w-md">
-            <label htmlFor="buscar-cliente" className="sr-only">
-              Buscar cliente
-            </label>
-            <input
-              id="buscar-cliente"
-              type="search"
-              value={buscar}
-              onChange={(e) => setBuscar(e.target.value)}
-              placeholder="Buscar por patente, teléfono o nombre"
-              autoComplete="off"
-              spellCheck={false}
-              className="campo"
-            />
-          </div>
-        ) : null}
-        {filtro === "todos" && lista.length === 0 ? <p className="mt-5 text-tinta-suave">Nadie con «{buscar.trim()}». Probá con la patente o el celular.</p> : null}
+        <p className="mt-1 text-tinta-suave">Se arma sola con cada auto que cargás.</p>
+        <div className="mt-4 md:max-w-md">
+          <label htmlFor="buscar-cliente" className="sr-only">
+            Buscar cliente
+          </label>
+          <input
+            id="buscar-cliente"
+            type="search"
+            value={buscar}
+            onChange={(e) => setBuscar(e.target.value)}
+            placeholder="Buscar por patente, teléfono o nombre"
+            autoComplete="off"
+            spellCheck={false}
+            className="campo"
+          />
+        </div>
+        {lista.length === 0 ? <p className="mt-5 text-tinta-suave">Nadie con «{buscar.trim()}». Probá con la patente o el celular.</p> : null}
         <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
           {lista.map((c) => {
             const ultimo = ultimos.get(c.id);
