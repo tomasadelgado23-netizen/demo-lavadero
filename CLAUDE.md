@@ -60,7 +60,7 @@ uno de los dos en el mismo movimiento.
 
 ## Reglas duras de esta demo
 
-- **Solo datos ficticios.** El negocio es "Lavadero Sierras", con Local 1 y Local 2.
+- **Solo datos ficticios.** El negocio es "Lavadero", con Local 1 y Local 2.
   Nada del cliente real en el código, los tests ni las capturas.
 - **El bot no inventa.** Si no entiende, le avisa al encargado. Ante la duda, pasa
   a una persona: una reserva mal interpretada es peor que una demora.

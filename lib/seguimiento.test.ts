@@ -72,7 +72,7 @@ describe("recordatorio suave", () => {
   it("al pasarse de su ritmo le llega, sin descuento y con la baja", () => {
     const e = adelantarDias(base(), 15);
     const ultimo = de(e, "juan").chat.at(-1);
-    expect(ultimo?.texto).toContain("¡Hola, Juan! Hace 25 días que no pasás por Lavadero Sierras. ¿Te reservo un lugar?");
+    expect(ultimo?.texto).toContain("¡Hola, Juan! Hace 25 días que no pasás por Lavadero. ¿Te reservo un lugar?");
     expect(ultimo?.texto).toContain("respondé BAJA");
     expect(ultimo?.texto).not.toContain("%");
     expect(e.clientes[0].descuento).toBeNull();

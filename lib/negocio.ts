@@ -1,7 +1,7 @@
 import type { AjustesSeguimiento, Catalogo, CategoriaId, Cuenta, Estado, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. */
-export const NEGOCIO = "Lavadero Sierras";
+export const NEGOCIO = "Lavadero";
 export const LOCALES: readonly LocalId[] = [1, 2];
 export const nombreLocal = (local: LocalId) => `Local ${local}`;
 
