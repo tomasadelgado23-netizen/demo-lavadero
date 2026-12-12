@@ -2,7 +2,7 @@
 import { autosPorHora } from "@/lib/consultas";
 import { ABRE, CIERRA, LOCALES, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
-import { COLOR_LOCAL } from "./Lateral";
+import { COLOR_LOCAL } from "./Cabecera";
 
 const ANCHO = 480;
 const IZQ = 28;

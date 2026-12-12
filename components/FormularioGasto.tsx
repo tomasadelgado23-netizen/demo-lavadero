@@ -15,8 +15,8 @@ const Error = ({ id, texto }: { id: string; texto?: string }) =>
   texto ? <p id={id} className="mt-1.5 font-medium text-error">{texto}</p> : null;
 
 const ficha = (elegida: boolean) =>
-  `flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-3 text-center font-medium leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-ambar ${
-    elegida ? "bg-hundido ring-2 ring-ambar" : "bg-superficie ring-1 ring-borde hover:bg-hundido"
+  `flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-3 text-center font-medium leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-tinta ${
+    elegida ? "bg-hundido ring-2 ring-tinta" : "bg-superficie ring-1 ring-borde hover:bg-hundido"
   }`;
 
 /** Una entre cuatro, a la vista: un toque en vez de abrir un desplegable. */
@@ -124,7 +124,7 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
             <Fichas nombre="tipo-gasto" valor={categoria} alCambiar={setCategoria} opciones={CATEGORIAS_EN_ORDEN} texto={(c) => CATEGORIAS[c].nombre} />
           </Renglon>
           <div className="flex flex-wrap gap-2 pt-5 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
-            <button type="submit" className="boton boton-claro w-full text-lg sm:w-auto sm:px-10">
+            <button type="submit" className="boton boton-fuerte w-full text-lg sm:w-auto sm:px-10">
               {enEdicion ? "Guardar cambios" : "Cargar gasto"}
             </button>
             {enEdicion ? (

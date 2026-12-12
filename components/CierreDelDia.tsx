@@ -86,7 +86,7 @@ export function CobradoPorMedio({ estado }: { estado: Estado }) {
           </p>
           <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-hundido">
             <div
-              className={`h-full rounded-full ${i === 0 ? "bg-tinta" : "bg-[#5a5a60]"}`}
+              className={`h-full rounded-full ${i === 0 ? "bg-tinta" : "bg-serie-2"}`}
               style={{ width: `${(monto / tope) * 100}%` }}
             />
           </div>

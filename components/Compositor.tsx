@@ -34,7 +34,7 @@ export function Compositor({ sugerencias, alEnviar }: { sugerencias: string[]; a
           autoComplete="off"
           className="campo min-w-0 flex-1 rounded-full! border-0 bg-chat-barra"
         />
-        <button type="submit" className="boton boton-claro rounded-full!">Enviar</button>
+        <button type="submit" className="boton boton-fuerte rounded-full!">Enviar</button>
       </form>
     </div>
   );

@@ -10,7 +10,7 @@ import type { Hacer } from "./Demo";
 const comoPago = (e: Estado, l: Lavado) => (l.cobro ? nombreMedio(e, l.cobro.medio) : l.listo === null ? "Lavando" : "Por cobrar");
 
 const filtro = (elegido: boolean) =>
-  `min-h-11 rounded-[10px] px-3 font-medium ring-inset ${elegido ? "bg-hundido ring-2 ring-ambar" : "ring-1 ring-borde hover:bg-hundido"}`;
+  `min-h-11 rounded-[10px] px-3 font-medium ring-inset ${elegido ? "bg-hundido ring-2 ring-tinta" : "ring-1 ring-borde hover:bg-hundido"}`;
 
 /** Todo lo que se sabe de una persona: sus autos y lo que se les hizo, con cuánto y cómo pagó. */
 export function FichaCliente(props: { estado: Estado; hacer: Hacer; cliente: Cliente; volver: () => void; verChat: (id: string) => void }) {

@@ -6,13 +6,13 @@ import { nombreLocal } from "@/lib/negocio";
 import { analizarPatente, normalizarPatente } from "@/lib/patente";
 import type { Estado, ExtraId, LocalId, ServicioId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
-import { ElegirTrabajo, TotalTrabajo } from "./ElegirTrabajo";
+import { ElegirAdicionales, ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
 import { Renglon } from "./Renglon";
 
 const Error = ({ id, texto }: { id: string; texto?: string }) =>
   texto ? <p id={id} className="mt-1.5 font-medium text-error">{texto}</p> : null;
 
-/** `alCargar` corre después de cargar: la demo pasa a «Lavando», donde aparece el auto. */
+/** `alCargar` corre después de cargar: el auto aparece en «Lavando», al lado. */
 export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; alCargar: () => void }) {
   const { estado, hacer, local, alCargar } = props;
   const [patente, setPatente] = useState("");
@@ -20,6 +20,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const [servicio, setServicio] = useState<ServicioId | null>(null);
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
+  // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
+  const [masAbierto, setMasAbierto] = useState(false);
   const [errores, setErrores] = useState<ErroresAuto>({});
 
   const conocido = estado.clientes.find((c) => c.autos.includes(normalizarPatente(patente)));
@@ -63,11 +65,13 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     setExtras([]);
     setNota("");
     setErrores({});
+    setMasAbierto(false);
     alCargar();
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="border-t-2 border-tinta">
+    <form onSubmit={enviar} noValidate>
+      <div className="grid @sm:grid-cols-2 @sm:gap-x-4 @2xl:grid-cols-1">
       <Renglon rotulo="Patente" para="campo-patente">
         <input
           id="campo-patente"
@@ -80,7 +84,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           spellCheck={false}
           aria-invalid={Boolean(errores.patente)}
           aria-describedby="ayuda-patente error-patente"
-          className="campo font-cartel text-2xl! font-bold tracking-wide placeholder:text-lg placeholder:font-normal placeholder:tracking-normal md:max-w-xs"
+          className="campo font-cartel text-2xl! font-bold tracking-wide placeholder:text-lg placeholder:font-normal placeholder:tracking-normal @2xl:max-w-xs"
         />
         <p id="ayuda-patente" className="mt-1.5 text-tinta-suave empty:hidden">
           {conocido && ultimo?.listo
@@ -102,7 +106,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           maxLength={24}
           aria-invalid={Boolean(errores.telefono)}
           aria-describedby="ayuda-telefono error-telefono"
-          className="campo font-mono text-base! tabular-nums md:max-w-xs"
+          className="campo font-mono text-base! tabular-nums @2xl:max-w-xs"
         />
         <div id="ayuda-telefono" aria-live="polite">
           {porTelefono.map((c) => (
@@ -121,17 +125,26 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
         </div>
         <Error id="error-telefono" texto={errores.telefono} />
       </Renglon>
+      </div>
 
-      <ElegirTrabajo
-        catalogo={estado.catalogo}
-        servicio={servicio}
-        extras={extras}
-        error={errores.servicio}
-        onServicio={setServicio}
-        onExtras={setExtras}
-      />
+      <ElegirServicio catalogo={estado.catalogo} servicio={servicio} error={errores.servicio} onServicio={setServicio} />
 
-      <Renglon rotulo="Nota" detalle="Queda guardada" para="campo-nota">
+      <details
+        open={masAbierto || extras.length > 0 || nota !== ""}
+        onToggle={(e) => setMasAbierto(e.currentTarget.open)}
+        className="group border-b border-borde"
+      >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-tinta-suave transition-transform group-open:rotate-90">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+          Adicionales y nota
+          <span className="ml-auto truncate font-normal text-tinta-suave">
+            {[extras.length > 0 ? `${extras.length} ${extras.length === 1 ? "adicional" : "adicionales"}` : "", nota ? "con nota" : ""].filter(Boolean).join(" · ") || "Opcional"}
+          </span>
+        </summary>
+        <ElegirAdicionales catalogo={estado.catalogo} extras={extras} onExtras={setExtras} />
+      <Renglon rotulo="Nota" detalle="Queda en la ficha" para="campo-nota">
         <input
           id="campo-nota"
           value={nota}
@@ -142,10 +155,11 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           className="campo"
         />
       </Renglon>
+      </details>
 
       {/* En la computadora, el botón arranca donde arrancan los campos. */}
-      <div className="flex flex-col-reverse gap-3 pt-5 sm:flex-row sm:items-center sm:gap-6 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
-        <button type="submit" className="boton boton-claro shrink-0 text-lg whitespace-nowrap sm:px-10">Cargar en {nombreLocal(local)}</button>
+      <div className="flex flex-col-reverse gap-3 pt-5 @sm:flex-row @sm:items-center @sm:gap-6 @2xl:pl-[calc(9rem+1.5rem)] bajita:pt-4">
+        <button type="submit" className="boton boton-fuerte shrink-0 text-lg whitespace-nowrap @sm:px-8">Cargar en {nombreLocal(local)}</button>
         <TotalTrabajo catalogo={estado.catalogo} servicio={servicio} extras={extras} descuento={descuentoDeLaCarga(estado, patente, telefono || conocido?.telefono || "")} />
       </div>
     </form>
