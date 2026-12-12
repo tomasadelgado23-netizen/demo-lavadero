@@ -1,29 +1,32 @@
 @import "tailwindcss";
 
-/* Único lugar con colores. Dirección C en .impeccable.md: "cierre del día", grafito y ámbar. */
+/* Único lugar con colores. Dirección B en .impeccable.md: "mostrador claro", papel cálido y ámbar. */
 :root {
-  color-scheme: dark;
-  --fondo: #141415;
-  --lateral: #0f0f10;
-  --superficie: #19191b;
-  --hundido: #232325;
-  --borde: rgb(237 237 237 / 0.08);
-  --borde-fuerte: rgb(237 237 237 / 0.16);
-  --tinta: #ededed;
-  --tinta-suave: #a1a1a6;
-  --tinta-tenue: #85858b;
-  --serie-2: #6e6e74;
+  color-scheme: light;
+  --fondo: #f3f2ef;
+  --lateral: #fbfaf8;
+  --superficie: #ffffff;
+  --hundido: #e9e7e2;
+  --borde: rgb(28 27 25 / 0.1);
+  --borde-fuerte: rgb(28 27 25 / 0.2);
+  --tinta: #1c1b19;
+  --tinta-hover: #34322e;
+  --tinta-suave: #5c5a55;
+  --tinta-tenue: #6b6862;
+  --serie-2: #8d8a84;
   --ambar: #f2b200;
-  --ambar-hover: #ffc21a;
-  --ambar-suave: rgb(242 178 0 / 0.1);
-  --sobre-ambar: #141415;
-  --error: #f0806f;
-  --listo: #4cc38a;
-  --chat: #0b141a;
-  --chat-barra: #1f2c33;
-  --burbuja: #1f2c33;
-  --burbuja-propia: #144d37;
-  --chat-tinta: #e9edef;
+  --ambar-hover: #e0a400;
+  --ambar-suave: rgb(242 178 0 / 0.18);
+  /* El ámbar como letra sobre claro no llega a 4,5:1: para texto va este. */
+  --ambar-texto: #8a5a00;
+  --sobre-ambar: #1c1b19;
+  --error: #b93a26;
+  --listo: #1d7f53;
+  --chat: #efeae2;
+  --chat-barra: #f0f2f5;
+  --burbuja: #ffffff;
+  --burbuja-propia: #d9fdd3;
+  --chat-tinta: #111b21;
   --chapa: oklch(0.985 0.002 250);
   --chapa-banda: oklch(0.42 0.14 262);
   --chapa-negra: oklch(0.22 0.008 250);
@@ -43,12 +46,14 @@
   --color-borde: var(--borde);
   --color-borde-fuerte: var(--borde-fuerte);
   --color-tinta: var(--tinta);
+  --color-tinta-hover: var(--tinta-hover);
   --color-tinta-suave: var(--tinta-suave);
   --color-tinta-tenue: var(--tinta-tenue);
   --color-serie-2: var(--serie-2);
   --color-ambar: var(--ambar);
   --color-ambar-hover: var(--ambar-hover);
   --color-ambar-suave: var(--ambar-suave);
+  --color-ambar-texto: var(--ambar-texto);
   --color-sobre-ambar: var(--sobre-ambar);
   --color-error: var(--error);
   --color-listo: var(--listo);
@@ -60,7 +65,8 @@
   --color-chapa: var(--chapa);
   --color-chapa-banda: var(--chapa-banda);
   --color-chapa-negra: var(--chapa-negra);
-  --font-sans: var(--fuente-geist), ui-sans-serif, sans-serif;
+  --font-sans: var(--fuente-figtree), ui-sans-serif, sans-serif;
+  --font-titulo: var(--fuente-bricolage), var(--fuente-figtree), sans-serif;
   --font-mono: var(--fuente-geist-mono), ui-monospace, monospace;
   --font-cartel: var(--fuente-barlow-condensada), sans-serif;
 }
@@ -75,6 +81,13 @@
     color: var(--tinta);
     font-family: var(--font-sans);
   }
+  /* Los títulos van en otra letra: es lo que ordena la pantalla de un vistazo. */
+  h1,
+  h2 {
+    font-family: var(--font-titulo);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
   button,
   summary,
   label {
@@ -84,7 +97,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--ambar);
+    outline: 2px solid var(--tinta);
     outline-offset: 2px;
   }
 }
@@ -117,22 +130,22 @@
 }
 
 @utility boton-secundario {
-  background: var(--hundido);
-  box-shadow: inset 0 0 0 1px var(--borde);
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--borde-fuerte);
   @media (hover: hover) {
     &:hover {
-      background: #2c2c2f;
+      background: var(--hundido);
     }
   }
 }
 
-/* Botón claro del tema oscuro: acciones fuertes que no son "la" acción. */
-@utility boton-claro {
+/* Botón de tinta: acciones fuertes que no mandan un WhatsApp (esas van en ámbar). */
+@utility boton-fuerte {
   background: var(--tinta);
-  color: var(--fondo);
+  color: var(--lateral);
   @media (hover: hover) {
     &:hover {
-      background: #ffffff;
+      background: var(--tinta-hover);
     }
   }
 }
@@ -143,7 +156,7 @@
   padding: 0 0.875rem;
   border: 1px solid var(--borde-fuerte);
   border-radius: 10px;
-  background: var(--fondo);
+  background: var(--superficie);
   color: var(--tinta);
   font-size: 1.0625rem;
   @media (min-width: 64rem) {

@@ -30,7 +30,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
             <span className="sr-only">, hace {Math.round((estado.ahora - lavado.entro) / MINUTO)} minutos</span>
           </span>
           {cliente.nota ? (
-            <span className="mt-1.5 flex w-fit items-center gap-1.5 rounded-md bg-ambar-suave px-2 py-0.5 text-sm text-ambar">
+            <span className="mt-1.5 flex w-fit items-center gap-1.5 rounded-md bg-ambar-suave px-2 py-0.5 text-sm text-ambar-texto">
               <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
                 <path d="M12 9v4" />

@@ -5,8 +5,8 @@
  * de opciones y el rótulo hace de `legend`.
  */
 const RENGLON =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 border-b border-borde py-4 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-6 bajita:py-3";
-const ROTULO = "font-medium lg:pt-2.5";
+  "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 border-b border-borde py-4 @2xl:grid-cols-[9rem_minmax(0,1fr)] @2xl:gap-6 bajita:py-3";
+const ROTULO = "font-medium @2xl:pt-2.5";
 
 export function Renglon(props: {
   rotulo: string;
@@ -20,7 +20,7 @@ export function Renglon(props: {
   const texto = (
     <>
       {rotulo}
-      {detalle ? <span className="block font-normal text-tinta-suave max-lg:inline max-lg:ml-1">{detalle}</span> : null}
+      {detalle ? <span className="block font-normal text-tinta-suave @max-2xl:inline @max-2xl:ml-1">{detalle}</span> : null}
     </>
   );
 

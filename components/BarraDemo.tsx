@@ -16,7 +16,7 @@ export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: ()
   return (
     <section
       aria-label="Controles de la demo"
-      className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-borde bg-lateral px-4 py-2 text-sm text-tinta-tenue lg:px-6 lg:py-1.5"
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-borde bg-hundido px-4 py-2 text-sm text-tinta-suave lg:px-6 lg:py-1.5"
     >
       <p className="mr-auto">
         Demo con datos inventados, reloj de la demo{" "}

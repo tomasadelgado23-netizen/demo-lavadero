@@ -15,20 +15,15 @@ type Props = {
 };
 
 const opcion = (elegida: boolean) =>
-  `flex min-h-14 cursor-pointer flex-col justify-center rounded-[10px] px-3 py-2 leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-ambar bajita:min-h-12 bajita:py-1.5 ${
-    elegida ? "bg-hundido ring-2 ring-ambar" : "bg-superficie ring-1 ring-borde hover:bg-hundido"
+  `flex min-h-14 cursor-pointer flex-col justify-center rounded-[10px] px-3 py-2 leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-tinta bajita:min-h-12 bajita:py-1.5 ${
+    elegida ? "bg-superficie ring-2 ring-tinta" : "bg-superficie ring-1 ring-borde-fuerte hover:bg-hundido"
   }`;
 
-/** Servicio y adicionales, cada uno en su renglón, con el precio ya descontado. */
-/** Los precios van de lista: la promo se descuenta en el total, a la vista. */
-export function ElegirTrabajo({ catalogo, servicio, extras, error, onServicio, onExtras }: Omit<Props, "descuento">) {
-  const alternar = (id: ExtraId) =>
-    onExtras(extras.includes(id) ? extras.filter((x) => x !== id) : EXTRAS_EN_ORDEN.filter((x) => x === id || extras.includes(x)));
-
+/** El servicio, con el precio de lista: la promo se descuenta en el total, a la vista. */
+export function ElegirServicio({ catalogo, servicio, error, onServicio }: Pick<Props, "catalogo" | "servicio" | "error" | "onServicio">) {
   return (
-    <>
-      <Renglon rotulo="Servicio" describe="error-servicio">
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+    <Renglon rotulo="Servicio" describe="error-servicio">
+        <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
           {SERVICIOS_EN_ORDEN.map((id) => (
             <label key={id} className={opcion(servicio === id)}>
               <input
@@ -46,20 +41,27 @@ export function ElegirTrabajo({ catalogo, servicio, extras, error, onServicio, o
         </div>
         {servicio ? <p className="mt-1.5 text-tinta-suave">{catalogo.servicios[servicio].descripcion}</p> : null}
         {error ? <p id="error-servicio" className="mt-1.5 font-medium text-error">{error}</p> : null}
-      </Renglon>
+    </Renglon>
+  );
+}
 
-      <Renglon rotulo="Adicionales" detalle="Opcional">
-        <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
+/** Los adicionales, en el orden del catálogo aunque se toquen salteados. */
+export function ElegirAdicionales({ catalogo, extras, onExtras }: Pick<Props, "catalogo" | "extras" | "onExtras">) {
+  const alternar = (id: ExtraId) =>
+    onExtras(extras.includes(id) ? extras.filter((x) => x !== id) : EXTRAS_EN_ORDEN.filter((x) => x === id || extras.includes(x)));
+
+  return (
+    <Renglon rotulo="Adicionales" detalle="Opcional">
+        <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:grid-cols-5">
           {EXTRAS_EN_ORDEN.map((id) => (
             <label key={id} className={opcion(extras.includes(id))}>
               <input type="checkbox" name="adicionales" checked={extras.includes(id)} onChange={() => alternar(id)} className="sr-only" />
-              <span className="font-medium max-md:text-sm">{EXTRAS[id].nombre}</span>
+              <span className="font-medium">{EXTRAS[id].nombre}</span>
               <span className="font-mono text-sm text-tinta-suave tabular-nums">+{pesos(catalogo.extras[id].precio)}</span>
             </label>
           ))}
         </div>
-      </Renglon>
-    </>
+    </Renglon>
   );
 }
 

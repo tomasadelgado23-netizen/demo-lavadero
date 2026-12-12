@@ -19,6 +19,12 @@ export const ultimoLavado = (e: Estado, clienteId: string) => ultimosLavados(e).
 export const enElLavadero = (e: Estado, local: LocalId) =>
   e.lavados.filter((l) => l.listo === null && l.local === local).sort((a, b) => a.entro - b.entro);
 
+/** Los que se terminaron hoy en ese local: el aviso ya salió. El último, arriba. */
+export const avisadosHoy = (e: Estado, local: LocalId) =>
+  e.lavados
+    .filter((l) => l.local === local && l.listo !== null && l.listo >= inicioDelDia(e.ahora) && l.listo <= e.ahora)
+    .sort((a, b) => (b.listo ?? 0) - (a.listo ?? 0));
+
 /** Los clientes con ese celular, como lo escriba el encargado. Vacío si no es un teléfono. */
 export function clientesConTelefono(e: Estado, entrada: string): Cliente[] {
   const telefono = normalizarTelefono(entrada);
