@@ -86,7 +86,7 @@ describe("marcarListo", () => {
     const mensaje = listo.chats[lavado.clienteId].at(-1);
     expect(mensaje).not.toHaveProperty("foto");
     expect(mensaje?.texto).toContain("AB123CD");
-    expect(mensaje?.texto).toContain("Lavadero Sierras, Local 2");
+    expect(mensaje?.texto).toContain("Lavadero, Local 2");
     expect(mensaje?.texto).toContain("$30.000");
     expect(ultimoLavado(listo, lavado.clienteId)).toMatchObject({ local: 2, id: lavado.id });
   });
@@ -145,7 +145,7 @@ describe("recompra (criterio 4)", () => {
     const { e, lavado } = cargar(nuevo());
     const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
     const texto = futuro.chats[lavado.clienteId].at(-1)?.texto ?? "";
-    expect(texto).toContain("Hace 15 días que no pasás por Lavadero Sierras");
+    expect(texto).toContain("Hace 15 días que no pasás por Lavadero");
     expect(texto).not.toContain("%");
     const habitual = futuro.clientes.find((c) => c.habitual);
     const textos = (futuro.chats[habitual?.id ?? ""] ?? []).map((m) => m.texto);

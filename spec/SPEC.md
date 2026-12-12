@@ -48,7 +48,9 @@ aprobadas. La factura era opcional y queda afuera.)*
 
 ## 3. Datos de ejemplo
 
-"Lavadero Sierras", Local 1 y Local 2. Unos 40 clientes: 25 que vienen seguido y 15 con su ritmo propio (4 para recontactar, 2 perdidos, 3 que volvieron después del recordatorio), y un día con 25 autos entre los dos locales. Precios inventados:
+"Lavadero", Local 1 y Local 2. Unos 40 clientes: 25 que vienen seguido y 15 con su ritmo propio (4 para recontactar, 2 perdidos, 3 que volvieron después del recordatorio), y un día con 25 autos entre los dos locales. Precios inventados:
+
+*(Corregido 2026-12-12: antes el negocio se llamaba "Lavadero Sierras". Tomás pidió dejarlo solo como "Lavadero".)*
 
 | Servicio | Precio |
 |---|---|
