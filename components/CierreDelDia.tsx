@@ -25,15 +25,12 @@ export function CierreDelDia({ estado }: { estado: Estado }) {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <div className={`${TARJETA} flex flex-[1.4_1_16rem] items-center gap-4`}>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-tinta-suave">Efectivo en caja</p>
-            <p className={CIFRA}>{pesos(cierre.enCaja)}</p>
-            <p className="font-mono text-xs text-tinta-tenue tabular-nums">
-              {pesos(cierre.porMedio.efectivo)} cobrado menos {pesos(cierre.gastosEfectivo)} de gastos en efectivo
-            </p>
-          </div>
-          <Billetes />
+        <div className={`${TARJETA} flex-[1.4_1_16rem]`}>
+          <p className="text-sm text-tinta-suave">Efectivo en caja</p>
+          <p className={CIFRA}>{pesos(cierre.enCaja)}</p>
+          <p className="font-mono text-xs text-tinta-tenue tabular-nums">
+            {pesos(cierre.porMedio.efectivo)} cobrado menos {pesos(cierre.gastosEfectivo)} de gastos en efectivo
+          </p>
         </div>
         <div className={`${TARJETA} flex-[1_1_9rem]`}>
           <p className="text-sm text-tinta-suave">Facturado</p>
@@ -97,18 +94,5 @@ export function CobradoPorMedio({ estado }: { estado: Estado }) {
         <span className="font-mono tabular-nums">{pesos(cierre.porCobrar)}</span>
       </p>
     </section>
-  );
-}
-
-/** Dos billetes de $10.000: lo que cuenta la tarjeta, dibujado. */
-function Billetes() {
-  return (
-    <div aria-hidden className="relative h-14 w-23 shrink-0">
-      <div className="absolute top-2.5 left-1 h-10 w-21 -rotate-8 rounded bg-linear-to-b from-[#3a4a3f] to-[#2c3a31] shadow-[0_4px_10px_rgb(0_0_0/0.35)]" />
-      <div className="absolute top-2 left-2 flex h-10 w-21 items-center justify-between rounded border border-white/6 bg-linear-to-b from-[#4e6152] to-[#3b4c40] px-2 shadow-[0_4px_10px_rgb(0_0_0/0.35)]">
-        <span className="size-4 rounded-full border border-white/25" />
-        <span className="font-mono text-[0.6875rem] text-white/55">10000</span>
-      </div>
-    </div>
   );
 }
