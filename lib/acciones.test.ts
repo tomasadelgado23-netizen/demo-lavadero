@@ -61,6 +61,10 @@ describe("cargarAuto", () => {
   it.each([
     ["QA-004!!", /solo letras y números/i],
     ["ABCDEFGHIJKLMNO", /hasta 8/i],
+    ["Q 7", /al menos 5/i],
+    ["AB 1", /al menos 5/i],
+    ["1234567", /letras y números/i],
+    ["ABCDEFG", /letras y números/i],
   ])("con la patente %j no carga y dice por qué (bug QA 3)", (patente, error) => {
     const r = cargarAuto(nuevo(), { ...DATOS, patente });
     expect(r.ok).toBe(false);
@@ -69,6 +73,20 @@ describe("cargarAuto", () => {
 
   it("una patente con formato raro pero posible se carga igual: se advierte, no se bloquea", () => {
     expect(cargarAuto(nuevo(), { ...DATOS, patente: "QA 004 A" }).ok).toBe(true);
+  });
+
+  it("el nombre es opcional: si viene, queda en la ficha; vacío, no borra el que tenía", () => {
+    const r = cargarAuto(nuevo(), { ...DATOS, nombre: "  Jorge Paz " });
+    if (!r.ok) throw new Error("no cargó");
+    const cliente = r.estado.clientes.find((c) => c.telefono === "3515551234");
+    expect(cliente?.nombre).toBe("Jorge Paz");
+    const otra = cargarAuto(nuevo(), DATOS);
+    if (!otra.ok) throw new Error("no cargó");
+    expect(otra.estado.clientes.find((c) => c.telefono === "3515551234")?.nombre).toBeNull();
+    const conNombre = { ...r.estado, lavados: r.estado.lavados.map((l) => ({ ...l, listo: l.listo ?? r.estado.ahora })) };
+    const vuelve = cargarAuto(conNombre, { ...DATOS, nombre: "" });
+    if (!vuelve.ok) throw new Error("no cargó");
+    expect(vuelve.estado.clientes.find((c) => c.id === cliente?.id)?.nombre).toBe("Jorge Paz");
   });
 
   it("no deja cargar dos veces un auto que está adentro", () => {

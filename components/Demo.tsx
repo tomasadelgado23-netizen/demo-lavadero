@@ -97,7 +97,11 @@ export function Demo() {
       <div role="status">
         {novedad ? (
           <div key={novedad.texto} className="llega flex min-h-14 items-center gap-3 border-t border-borde bg-hundido px-4 py-1.5 lg:px-8">
-            <span className="flex-1">{novedad.texto}</span>
+            <span className="flex-1">
+              {novedad.texto}
+              {/* La simulación se dice: en la demo no sale ningún mensaje de verdad. */}
+              {novedad.persona ? <span className="text-tinta-tenue"> En la demo es simulado.</span> : null}
+            </span>
             {novedad.persona ? (
               <button type="button" onClick={() => verNovedad(novedad.persona!)} className="min-h-11 px-2 text-ambar-texto">
                 {novedad.persona === "dueno" ? "Ver en Finanzas" : "Ver conversación"}

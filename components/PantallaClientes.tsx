@@ -2,7 +2,7 @@ import { useState } from "react";
 import { buscarClientes, historial, ultimosLavados } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
-import { seguimientos } from "@/lib/seguimiento";
+import { pasadosDeRitmo } from "@/lib/seguimiento";
 import type { Estado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
@@ -20,7 +20,7 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
   const [fichaId, setFichaId] = useState<string | null>(null);
   const ultimos = ultimosLavados(estado);
   const adentro = new Set(estado.lavados.filter((l) => l.listo === null).map((l) => l.clienteId));
-  const atrasados = seguimientos(estado).filter((s) => s.etapa !== "alDia").length;
+  const atrasados = pasadosDeRitmo(estado).length;
   const orden = (id: string) => (adentro.has(id) ? Infinity : (ultimos.get(id)?.listo ?? 0));
   const lista = buscarClientes(estado, buscar).toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
   const ficha = fichaId ? estado.clientes.find((c) => c.id === fichaId) : undefined;

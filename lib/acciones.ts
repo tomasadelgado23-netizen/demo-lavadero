@@ -18,6 +18,8 @@ export type DatosAuto = {
   extras?: ExtraId[];
   /** Sin tocar (`undefined`), se queda la nota que el cliente ya tenía. */
   nota?: string;
+  /** Opcional. Vacío no borra el nombre que el cliente ya tenía. */
+  nombre?: string;
 };
 export type ErroresAuto = Partial<Record<"patente" | "telefono" | "servicio", string>>;
 export type ResultadoCarga = { ok: true; estado: Estado } | { ok: false; errores: ErroresAuto };
@@ -33,6 +35,9 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   if (patente === "") errores.patente = "Falta la patente.";
   else if (/[^A-Z0-9]/.test(patente)) errores.patente = "La patente lleva solo letras y números.";
   else if (patente.length > 8) errores.patente = "Una patente tiene hasta 8 letras y números.";
+  else if (patente.length < 5) errores.patente = "Una patente tiene al menos 5 letras y números.";
+  // Ninguna patente, de acá o de afuera, es solo letras o solo números.
+  else if (!/[A-Z]/.test(patente) || !/\d/.test(patente)) errores.patente = "La patente lleva letras y números.";
   else if (adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(adentro.local)}.`;
   if (!telefono) errores.telefono = "Poné el celular con característica, por ejemplo 351 555 1234.";
   if (!servicio) errores.servicio = "Elegí un servicio.";
@@ -76,7 +81,8 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
     clienteActivo: id,
   };
   // Volvió: los avisos del seguimiento de este cliente desaparecen.
-  return { ok: true, estado: cortarSeguimiento(estado, id) };
+  const nombrado = datos.nombre?.trim() ? nombrarCliente(estado, id, datos.nombre) : estado;
+  return { ok: true, estado: cortarSeguimiento(nombrado, id) };
 }
 
 function terminar(e: Estado, lavadoId: string): Estado {

@@ -45,6 +45,9 @@ export const seguimientos = (e: Estado): Seguimiento[] =>
 
 export const perdidos = (e: Estado) => seguimientos(e).filter((s) => s.etapa === "perdido");
 
+/** Los que se pasaron de su ritmo y todavía se pueden recuperar. Los perdidos van en otra lista. */
+export const pasadosDeRitmo = (e: Estado) => seguimientos(e).filter((s) => s.etapa === "atrasado" || s.etapa === "recontactar");
+
 /** Lo que muestra el dueño: los avisos para recontactar que siguen abiertos. */
 export const paraRecontactar = (e: Estado) => e.avisos.filter((a) => a.tipo === "recontactar" && !a.resuelto).length;
 
@@ -79,7 +82,7 @@ function mandarRecordatorio(e: Estado, s: Seguimiento): Estado {
 
 /** Lo que pasa con cada cliente al adelantar el reloj. Un solo mensaje automático por etapa. */
 export function seguir(e: Estado): Estado {
-  return seguimientos(e).reduce((x, s) => {
+  return alDia(seguimientos(e).reduce((x, s) => {
     const desde = desdeLaVisita(x, s);
     const delSeguimiento = (tipo: Aviso["tipo"]) => (a: Aviso) => a.tipo === tipo && desde(a);
     if (s.etapa === "perdido") return cortarSeguimiento(x, s.cliente.id);
@@ -97,7 +100,19 @@ export function seguir(e: Estado): Estado {
     // Nunca de todo la misma semana: ni con otro mensaje reciente ni con el premium por ofrecer.
     const premium = x.avisos.some((a) => a.clienteId === s.cliente.id && a.tipo === "premium" && !a.resuelto);
     return premium || !puedeContactar(x, s.cliente.id) ? x : mandarRecordatorio(x, s);
-  }, e);
+  }, e));
+}
+
+/** Los avisos abiertos del seguimiento cuentan los días de hoy, no los del día en que se crearon. */
+function alDia(e: Estado): Estado {
+  return {
+    ...e,
+    avisos: e.avisos.map((a) => {
+      if (a.resuelto || (a.tipo !== "recordatorio" && a.tipo !== "recontactar")) return a;
+      const s = seguimientoDe(e, a.clienteId);
+      return s ? { ...a, texto: textoDelAviso(a.tipo, s) } : a;
+    }),
+  };
 }
 
 /** El aviso abierto y dónde está su cliente, o nada si ya no corresponde. */
