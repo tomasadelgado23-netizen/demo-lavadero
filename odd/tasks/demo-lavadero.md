@@ -53,6 +53,22 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 
   Supuestos: el ritmo es el promedio de días entre visitas en días distintos; con una sola visita, el plazo por defecto (30). Las etapas se miden en días desde la última visita: pasado el ritmo, recordatorio; pasado el ritmo + 15, aviso para recontactar; más de 90, perdido. Lo automático (recordatorio y aviso de premium) espera si el cliente recibió cualquier mensaje de venta en los últimos 7 días; lo que el dueño manda a mano sale igual, pero cuenta para esa espera. El que pidió la baja queda fuera del seguimiento. «Mandar promo» le manda la promo con 15% y el descuento se cumple; «Escribirle» abre la conversación y cuenta como recontactado; «Ya vino / descartar» cierra el aviso hasta su próxima visita. Recontactado: recibió el recordatorio o un recontacto; volvió si cargó un auto después; lo facturado es lo terminado después de ese contacto. Los perdidos quedan en Clientes → Seguimiento, con un botón para mandarles una promo. Ajustes → Seguimiento: los plazos, los dos textos y si el recordatorio sale solo o lo aprueba el dueño en Notificaciones. Reemplaza al recordatorio fijo de 15 días con descuento.
 
+- **S30 — Mostrador claro.** Tomás: «se ve poco intuitivo, todo en la misma letra utiliza skills de UI, y dame opciones de artifacts». Eligió la B: «Si la B». Después, mirando Caja: «que es esto?» y «si sacalo» (el dibujo de los billetes). Y: «cambiale a LAVADERO solo no lavadero SIERRAS». Alcance: tema claro, letra de títulos distinta de la de la interfaz, una pantalla de Mostrador con carga, Lavando y Avisados hoy juntos, secciones arriba; el negocio se llama "Lavadero".
+
+- **S31 — Lo que encontró Ezequiel probando la demo (2026-12-14).** Ezequiel, textual:
+  > 1. *Confunde: los avisos de "No vuelve" no se actualizan con el paso del tiempo.* El dueño avanza 15 días y va a Notificaciones a ver a quién llamar. Esperaba que Jorge figurara con 65 días, y sigue diciendo "hace 50 días", mientras que Clientes > Seguimiento sí muestra 65. Pasó con 2 clientes. El cambio sería que el aviso calcule los días en el momento, igual que Seguimiento.
+  > 2. *Quedó a medias: la patente.* Bloquea símbolos y textos largos, pero acepta "Q 7", "AB 1" o "1234567". Solo muestra un aviso, sin frenar la carga.
+  > 3. *Quedó a medias: el cliente sin nombre.* El alta rápida no pide nombre, así que en Clientes figura solo el teléfono. Yo pediría el nombre como opcional al cargar el auto.
+  >
+  > *Sospechas (las vi una sola vez)*
+  > •  Una reserva para el 19/12 sigue como pendiente el 29/12, sin ningún aviso.
+  > •  El número de la pestaña Seguimiento no coincide con el de la lista: dice 8 y la lista dice 6.
+  > •  Al ir a las 21 hs, los autos que seguían lavando quedan como "listo 17:46".
+  > •  Con una promo activa cambia el total, pero el formulario no dice por qué.
+  > •  El mensaje "Promo enviada por WhatsApp" puede confundir en la demo, porque no se manda nada.
+
+  Supuestos: la patente sigue advirtiendo sin bloquear lo raro pero posible (extranjeras); se bloquea lo que no puede ser ninguna patente: menos de 5 caracteres, o sin letras o sin números. El nombre se pide solo si todavía no lo sabemos y vacío no borra el que había. Las sospechas se reproducen antes de tocarlas.
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia |
@@ -93,6 +109,14 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 | T34 | S29 | inline | [x] | RED: `seguimiento.test.ts` sin el módulo. GREEN: 23 pruebas; 258 en total. | `lib/`: ritmo, etapas, recordatorio, avisos, antispam, cortes y números del mes |
 | T35 | S29 | inline | [x] | Pantallas: Notificaciones, Clientes → Seguimiento, Ajustes → Seguimiento, Finanzas y reporte de las 21 |
 | T36 | S29 | inline | [x] | Datos de ejemplo con ritmos, SPEC y guion |
+| T37 | S30 | inline | [x] | RED: `avisadosHoy` no existía. GREEN: 260. Capturas 1440, 1366×650 y 360. Commit 37bc8d3 | Tema claro, Figtree + Bricolage, pantalla Mostrador y cabecera con secciones |
+| T38 | S30 | inline | [x] | Sin regla de negocio: capturas de Caja. Commit 9d5a93a | Sacar el dibujo de billetes de Caja |
+| T39 | S30 | inline | [x] | RED: 3 tests de mensajes. GREEN: 260. Commit 6fa9ba1 (PR #2) | El negocio se llama "Lavadero" |
+| T40 | S31.1 | inline | [x] | RED: «hace 35 días» en vez de 50. GREEN. Commit e452188 (PR #3) | Avisos del seguimiento con los días al día |
+| T41 | S31.2 | inline | [x] | RED: 4 patentes que cargaban. GREEN. Commit e452188 | Patente: mínimo 5, con letras y números |
+| T42 | S31.3 | inline | [x] | RED: el nombre quedaba en null. GREEN. Commit e452188 | Nombre opcional al cargar |
+| T43 | S31 sospechas | inline | [x] | RED: `pasadosDeRitmo` no existía. GREEN: 267. Commit e452188 | Cuenta de Seguimiento igual a la lista; carteles «En la demo es simulado» |
+| T44 | S31 sospechas | — | [ ] pendiente de Tomás | No reproducida la del total con promo (sí dice el motivo) | Decidir: reserva vencida que sigue pendiente; «Ir a las 21 hs» marca listos a la hora del clic |
 
 ## Log
 
@@ -178,3 +202,4 @@ Rama: `tomas/demo-lavadero` · Entrega: https://demo-lavadero.vercel.app · Runn
 - **L80 (2026-12-12)** — Tomás: «pushea y pr» y «mergealo». PR #1 (`tomas/mostrador-claro`) mergeado a `main` en b7f9828 con los checks de Vercel en verde. Verificado en https://demo-lavadero.vercel.app a 1366×650 con sesión limpia: `--fondo` #f3f2ef, pantalla de Mostrador con Lavando y Avisados hoy.
 - **L81 (2026-12-12)** — Tomás: «cambiale a LAVADERO solo no lavadero SIERRAS». `NEGOCIO` pasa a "Lavadero" en `lib/negocio.ts`; tests, `CLAUDE.md` y `spec/SPEC.md` (con la corrección visible) al día. Pidió también una excepción para pushear directo a `main`; no se hizo, porque es regla dura de COCONUT: va por rama y PR.
 - **L82 (2026-12-14)** — Ezequiel probó la demo y Tomás pegó su informe. Rama `tomas/arreglos-qa`. (1) Los avisos «No vuelve» y de recordatorio quedaban con los días del día en que se crearon: ahora `seguir` los pone al día cada vez que avanza el reloj (test: 35 → 50 días tras pasar 15). (2) Patente: además de solo letras y números y hasta 8, ahora pide al menos 5 y que tenga letras y números; «Q 7», «AB 1» y «1234567» no cargan. Lo raro pero posible (extranjeras) sigue advirtiendo sin bloquear. (3) Nombre opcional al cargar, plegado en «Nombre, adicionales y nota»; solo aparece si todavía no sabemos el nombre y vacío no borra el que tenía. Sospechas: confirmadas y arregladas la cuenta de la pestaña Seguimiento (sumaba los perdidos: ahora `pasadosDeRitmo`, la misma que la lista) y los carteles «enviado por WhatsApp» (ahora dicen «En la demo es simulado»). No reproducida: el total con promo sí dice el motivo («menos 15% por …»). Quedan para decidir: la reserva vencida que sigue pendiente y los autos que «Ir a las 21 hs» marca listos a la hora del clic. `npm run verificar` en verde (267); capturas a 1366×650 y 360 sin errores de consola.
+- **L83 (2026-12-14)** — Tomás: «si, porque no lo hiciste?», sobre completar ODD. Se agregan S30 y S31 (con el texto de Ezequiel tal cual) y T37 a T44, que antes solo estaban en el Log (L77–L82). T44 queda abierta.
