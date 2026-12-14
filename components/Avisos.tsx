@@ -90,7 +90,7 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConve
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => aprobarRecordatorio(e, aviso.id), { texto: "Recordatorio enviado por WhatsApp.", persona: "cliente" })}
+            onClick={() => hacer((e) => aprobarRecordatorio(e, aviso.id), { texto: "Recordatorio enviado.", persona: "cliente" })}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Mandárselo
@@ -103,7 +103,7 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConve
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => mandarPromoRecontacto(e, aviso.id), { texto: "Promo enviada por WhatsApp.", persona: "cliente" })}
+            onClick={() => hacer((e) => mandarPromoRecontacto(e, aviso.id), { texto: "Promo enviada.", persona: "cliente" })}
             className="boton boton-principal whitespace-nowrap"
           >
             Mandar promo
@@ -130,7 +130,7 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConve
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => ofrecerPremium(e, aviso.id), { texto: "Oferta enviada por WhatsApp.", persona: "cliente" })}
+            onClick={() => hacer((e) => ofrecerPremium(e, aviso.id), { texto: "Oferta enviada.", persona: "cliente" })}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Ofrecérselo

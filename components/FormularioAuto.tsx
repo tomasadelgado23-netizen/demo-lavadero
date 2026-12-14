@@ -20,6 +20,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const [servicio, setServicio] = useState<ServicioId | null>(null);
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
+  const [nombre, setNombre] = useState("");
   // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
   const [masAbierto, setMasAbierto] = useState(false);
   const [errores, setErrores] = useState<ErroresAuto>({});
@@ -30,6 +31,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const rara = analizada.formato === "otro" && analizada.normalizada.length >= 6;
   // Con la patente todavía sin reconocer, el teléfono dice quién es.
   const porTelefono = conocido ? [] : clientesConTelefono(estado, telefono);
+  // El nombre se pide solo si todavía no lo sabemos: el que ya tiene se cambia en su ficha.
+  const pideNombre = !conocido?.nombre && !porTelefono.some((c) => c.nombre);
 
   const escribirPatente = (valor: string) => {
     const nueva = valor.toUpperCase();
@@ -51,7 +54,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota });
+    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre: pideNombre ? nombre : "" });
     if (!resultado.ok) {
       setErrores(resultado.errores);
       const primero = (["patente", "telefono", "servicio"] as const).find((c) => resultado.errores[c]);
@@ -64,6 +67,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     setServicio(null);
     setExtras([]);
     setNota("");
+    setNombre("");
     setErrores({});
     setMasAbierto(false);
     alCargar();
@@ -130,7 +134,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       <ElegirServicio catalogo={estado.catalogo} servicio={servicio} error={errores.servicio} onServicio={setServicio} />
 
       <details
-        open={masAbierto || extras.length > 0 || nota !== ""}
+        open={masAbierto || extras.length > 0 || nota !== "" || (pideNombre && nombre !== "")}
         onToggle={(e) => setMasAbierto(e.currentTarget.open)}
         className="group border-b border-borde"
       >
@@ -138,11 +142,24 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-tinta-suave transition-transform group-open:rotate-90">
             <path d="m9 18 6-6-6-6" />
           </svg>
-          Adicionales y nota
+          {pideNombre ? "Nombre, adicionales y nota" : "Adicionales y nota"}
           <span className="ml-auto truncate font-normal text-tinta-suave">
-            {[extras.length > 0 ? `${extras.length} ${extras.length === 1 ? "adicional" : "adicionales"}` : "", nota ? "con nota" : ""].filter(Boolean).join(" · ") || "Opcional"}
+            {[pideNombre && nombre.trim() ? nombre.trim() : "", extras.length > 0 ? `${extras.length} ${extras.length === 1 ? "adicional" : "adicionales"}` : "", nota ? "con nota" : ""].filter(Boolean).join(" · ") || "Opcional"}
           </span>
         </summary>
+        {pideNombre ? (
+          <Renglon rotulo="Nombre" detalle="Para saludarlo por su nombre" para="campo-nombre">
+            <input
+              id="campo-nombre"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              placeholder="Ej.: Jorge Paz"
+              maxLength={60}
+              autoComplete="off"
+              className="campo"
+            />
+          </Renglon>
+        ) : null}
         <ElegirAdicionales catalogo={estado.catalogo} extras={extras} onExtras={setExtras} />
       <Renglon rotulo="Nota" detalle="Queda en la ficha" para="campo-nota">
         <input

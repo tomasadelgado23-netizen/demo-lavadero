@@ -10,6 +10,7 @@ import {
   mandarAPerdidos,
   mandarPromoRecontacto,
   paraRecontactar,
+  pasadosDeRitmo,
   perdidos,
   resultadoDelMes,
   ritmoDe,
@@ -119,6 +120,14 @@ describe("sigue sin venir: aviso para recontactar", () => {
     expect(aviso.texto).toBe("Juan (AB123CD) no vuelve hace 35 días, venía cada 15. ¿Lo recontactás?");
   });
 
+  it("al adelantar el reloj, el aviso abierto cuenta los días de hoy, igual que Seguimiento", () => {
+    const e = adelantarDias(recordado(), 15);
+    const abiertos = de(e, "juan").abiertos;
+    expect(abiertos).toHaveLength(1);
+    expect(seguimientoDe(e, "juan")?.dias).toBe(50);
+    expect(abiertos[0].texto).toBe("Juan (AB123CD) no vuelve hace 50 días, venía cada 15. ¿Lo recontactás?");
+  });
+
   it("«Mandar promo» le manda el descuento, que se cumple, y cierra el aviso", () => {
     const e = recordado();
     const [aviso] = de(e, "juan").abiertos;
@@ -149,6 +158,21 @@ describe("sigue sin venir: aviso para recontactar", () => {
     const e = recordado();
     expect(paraRecontactar(e)).toBe(1);
     expect(cerrarDia(e).chatDueno.at(-1)?.texto).toContain("Hoy hay 1 cliente para recontactar.");
+  });
+});
+
+describe("la cuenta de la pestaña Seguimiento", () => {
+  it("cuenta los que se pasaron de su ritmo, sin los perdidos, que van en otra lista", () => {
+    const e = crearSemilla(HOY);
+    const etapas = pasadosDeRitmo(e).map((s) => s.etapa);
+    expect(etapas.every((x) => x === "atrasado" || x === "recontactar")).toBe(true);
+    expect(pasadosDeRitmo(e).length + perdidos(e).length).toBe(
+      e.clientes.filter((c) => {
+        const s = seguimientoDe(e, c.id);
+        return s && s.etapa !== "alDia";
+      }).length,
+    );
+    expect(perdidos(e).length).toBeGreaterThan(0);
   });
 });
 

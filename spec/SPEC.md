@@ -80,7 +80,7 @@ con precios inventados del mismo orden.)*
 
 ## 4. Criterios de aceptación
 
-1. El encargado carga un auto (patente, teléfono, servicio, local) en menos de 30 segundos, sobre todo desde la computadora del local. La patente lleva solo letras y números, hasta 8; un formato que no es argentino se advierte pero se carga igual.
+1. El encargado carga un auto (patente, teléfono, servicio, local) en menos de 30 segundos, sobre todo desde la computadora del local. La patente lleva solo letras y números, entre 5 y 8, y tiene que tener de los dos; un formato que no es argentino se advierte pero se carga igual. *(Corregido 2026-12-14: antes no había mínimo y se cargaban «Q 7», «AB 1» o «1234567». Lo encontró Ezequiel probando la demo.)*
 2. Al tocar Listo y confirmar la patente, el cliente recibe en menos de un minuto un WhatsApp con el nombre del local y el importe, con el texto que eligió el dueño. Sin `{patente}`, el texto no se guarda. El aviso de cera vencida del premium sale a los días que pone el dueño (60 de entrada, entre 7 y 365). *(Corregido 2026-12-11: antes llevaba la foto del auto. Ezequiel pidió sacarla: «Remove the photo step».)*
 3. Cada lavado crea o actualiza al cliente en la base con patente, último lavado y local.
 4. Con el reloj adelantado, al cliente que se pasó de su ritmo le sale un recordatorio sin descuento, y si responde con un día y un local, el bot confirma una reserva. *(Corregido 2026-12-12: antes era «a los 15 días, recordatorio con 15% de descuento» para todos. Ezequiel pidió que cada cliente tenga su ritmo y que el recordatorio sea «Sin descuento»; la promo pasa a la etapa de recontactar.)*

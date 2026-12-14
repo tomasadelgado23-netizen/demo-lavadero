@@ -1,6 +1,6 @@
 import { promoRecontacto } from "@/lib/mensajes";
 import { DESCUENTO_RECONTACTO } from "@/lib/negocio";
-import { mandarAPerdidos, puedeContactar, seguimientos, type Seguimiento } from "@/lib/seguimiento";
+import { mandarAPerdidos, pasadosDeRitmo, puedeContactar, seguimientos, type Seguimiento } from "@/lib/seguimiento";
 import type { Estado } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { Chapa } from "./Chapa";
@@ -26,7 +26,7 @@ function enQueQuedo(e: Estado, s: Seguimiento): string {
 export function PanelSeguimiento(props: { estado: Estado; hacer: Hacer; verFicha: (clienteId: string) => void }) {
   const { estado, hacer, verFicha } = props;
   const todos = seguimientos(estado);
-  const atrasados = todos.filter((s) => s.etapa === "atrasado" || s.etapa === "recontactar");
+  const atrasados = pasadosDeRitmo(estado);
   const perdidos = todos.filter((s) => s.etapa === "perdido");
   const aMandar = perdidos.filter((s) => puedeContactar(estado, s.cliente.id));
   const { diasPerdido, diasEntreMensajes } = estado.seguimiento;
