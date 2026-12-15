@@ -93,14 +93,15 @@ describe("gastos conjuntos (S33)", () => {
     expect(finanzas(anulado, "ambos", "hoy")).toEqual(finanzas(base, "ambos", "hoy"));
   });
 
-  it("el reporte de las 21 sigue siendo uno y suma una línea con los gastos conjuntos en la parte de los dos", () => {
+  it("el reporte de las 21 sigue siendo uno y suma una línea con los gastos conjuntos, después de la caja de cada local", () => {
     const sin = cerrarDia(nuevo());
     expect(sin.chatDueno[0].texto).not.toContain("Gastos conjuntos");
     const con = cerrarDia(conGasto(nuevo()).e);
     expect(con.chatDueno).toHaveLength(1);
-    const texto = con.chatDueno[0].texto;
-    const juntos = texto.slice(texto.indexOf("*Los dos juntos*"), texto.indexOf("*Caja*"));
-    expect(juntos).toContain("Gastos conjuntos: $80.000 (no salen de ninguna caja)");
+    const lineas = con.chatDueno[0].texto.split("\n");
+    const conjunto = lineas.indexOf("Gastos conjuntos: $80.000 (no salen de ninguna caja)");
+    expect(conjunto).toBeGreaterThan(lineas.findLastIndex((l) => l.startsWith("Local 2: ") && l.includes(" en caja")));
+    expect(lineas.filter((l) => l.startsWith("Gastos conjuntos"))).toHaveLength(1);
   });
 
   it("la semilla trae gastos conjuntos en el mes, para que el apartado no esté vacío", () => {

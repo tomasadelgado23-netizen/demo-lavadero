@@ -1,7 +1,7 @@
-/** Pestañas de una sección (Caja, Clientes). El número dice lo que hay o lo que falta. */
+/** Pestañas de una sección (Caja, Clientes). El número dice lo que hay o lo que falta; `detalle`, cuánto suma (S5). */
 export function Pestanas<T extends string>(props: {
   rotulo: string;
-  pestanas: readonly { id: T; texto: string; cuenta?: number }[];
+  pestanas: readonly { id: T; texto: string; cuenta?: number; detalle?: string }[];
   activa: T;
   alElegir: (id: T) => void;
 }) {
@@ -20,6 +20,12 @@ export function Pestanas<T extends string>(props: {
         >
           {p.texto}
           {p.cuenta ? <span className="font-mono text-sm text-tinta-tenue tabular-nums">{p.cuenta}</span> : null}
+          {p.detalle ? (
+            <>
+              <span aria-hidden className="text-sm text-tinta-tenue">·</span>
+              <span className="font-mono text-sm text-tinta-suave tabular-nums">{p.detalle}</span>
+            </>
+          ) : null}
         </button>
       ))}
     </nav>

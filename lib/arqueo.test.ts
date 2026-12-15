@@ -80,12 +80,15 @@ describe("arqueo (S14)", () => {
 });
 
 describe("el arqueo llega al dueño (S15)", () => {
-  it("«¿Cómo cerró la caja?» trae lo contado y cuánto falta, y avisa el local que no contó", () => {
+  it("«¿Cómo cerró la caja?» trae lo contado y cuánto falta; que el otro no contó, recién a las 21 (S6)", () => {
     const e = nuevo();
     const contado = contar(e, 1, String(esperado(e, 0) - 2000));
     const texto = recibirDeDueno(contado, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
     expect(texto).toContain(`Contado: ${pesos(esperado(e, 0) - 2000)}, faltan ${pesos(2000)}`);
-    expect(texto).toContain("Local 2 todavía no contó la caja");
+    expect(texto).not.toContain("todavía no contó");
+    const alCerrar = recibirDeDueno(cerrarDia(contado), "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
+    expect(alCerrar).toContain("Local 2 todavía no contó la caja");
+    expect(alCerrar).not.toContain("Local 1 todavía no contó la caja");
   });
 
   it("si lo contado coincide, lo dice", () => {
@@ -96,9 +99,12 @@ describe("el arqueo llega al dueño (S15)", () => {
 
   it("el reporte de las 21 trae la caja de cada local, igual que la pantalla", () => {
     const e = cerrarDia(contar(nuevo(), 1, "100000"));
-    const reporte = e.chatDueno[0].texto;
-    for (const c of cierreDelDia(e).locales) expect(reporte).toContain(`Efectivo en caja: ${pesos(c.enCaja)}`);
-    expect(reporte).toContain("Contado: $100.000");
-    expect(reporte).toContain("Local 2 todavía no contó la caja");
+    const reporte = e.chatDueno[0].texto.split("\n");
+    const [uno, dos] = cierreDelDia(e).locales;
+    const diferencia = uno.arqueo?.diferencia ?? 0;
+    expect(reporte).toContain(
+      `Local 1: ${pesos(uno.enCaja)} en caja · ${diferencia < 0 ? "faltan" : "sobran"} ${pesos(Math.abs(diferencia))} (Nota de prueba)`,
+    );
+    expect(reporte).toContain(`Local 2: ${pesos(dos.enCaja)} en caja · todavía no contó la caja`);
   });
 });
