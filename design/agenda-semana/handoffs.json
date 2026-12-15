@@ -3,13 +3,14 @@
   "chosen": "01-tablero-con-panel.html",
   "handoffs": {
     "01-tablero-con-panel.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-15T18:03:31.506Z",
       "startedAt": "2026-12-15T18:03:41.294Z",
-      "implementedAt": null,
+      "implementedAt": "2026-12-15T18:24:17.109Z",
       "feature": "odd/tasks/ajustes-revision-1412.md",
-      "note": "Implementando la Agenda en la app (T10)"
+      "note": "Agenda implementada (517 tests); aprobada por Tomás",
+      "previewUrl": "http://localhost:3001/"
     }
   }
 }
