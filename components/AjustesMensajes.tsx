@@ -8,7 +8,7 @@ import { FilaAjuste } from "./FilaAjuste";
 
 type Aplicar = (r: { ok: true; estado: Estado } | { ok: false; errores: Record<string, string | undefined> }, texto: string) => string | null;
 
-const MARCAS = ["{saludo}", "{patente}", "{local}", "{trabajo}", "{precio}"];
+const MARCAS = ["{saludo}", "{patente}", "{local}", "{negocio}", "{trabajo}", "{precio}"];
 
 /** Un auto inventado, en ese local, para mostrar cómo queda el aviso mientras el dueño lo escribe. */
 const ejemplo = (e: Estado, local: LocalId): { cliente: Cliente; lavado: Lavado } => {
@@ -84,7 +84,7 @@ export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; lo
         <div>
           <p className="mb-1 text-sm text-tinta-suave">Así le llega, con un auto de ejemplo</p>
           <div className="rounded-lg bg-chat p-3">
-            <Burbuja texto={autoListo(cliente, lavado, texto.trim() || " ", estado.locales[local].catalogo)} />
+            <Burbuja texto={autoListo(cliente, lavado, texto.trim() || " ", estado.locales[local].catalogo, estado.negocio)} />
           </div>
         </div>
       </form>

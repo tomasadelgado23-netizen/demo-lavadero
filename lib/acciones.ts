@@ -1,7 +1,7 @@
 /** Lo que cambia el estado de la demo. Cada grupo vive en `lib/acciones/`. */
 export { cargarAuto, type DatosAuto, type ErroresAuto, type ResultadoCarga } from "./acciones/carga";
 export { marcarListo } from "./acciones/listo";
-export { editarAvisoListo, editarDiasCera, type ResultadoMensajes } from "./acciones/ajustes-mensajes";
+export { MAX_NEGOCIO, editarAvisoListo, editarDiasCera, editarNegocio, type ResultadoMensajes } from "./acciones/ajustes-mensajes";
 export { cobrar, deshacerCobro } from "./acciones/cobro";
 export {
   MAX_NOMBRE_CATALOGO,

@@ -1,5 +1,5 @@
 import { avisosAbiertos, clientesDe } from "@/lib/consultas";
-import { LOCALES, NEGOCIO, TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
+import { LOCALES, TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { COLOR_LOCAL } from "./Lateral";
 
@@ -14,7 +14,7 @@ export function ElegirLocal(props: { estado: Estado; elegir: (l: LocalId) => voi
           <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">
             <span className="h-1 w-2.5 rounded-full bg-ambar" />
           </span>
-          {NEGOCIO}
+          {estado.negocio}
         </p>
         <h1 id="elegir-local" className="text-center text-[1.75rem] leading-tight sm:text-[2rem]">
           ¿En qué local estás?

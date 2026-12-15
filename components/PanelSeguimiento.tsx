@@ -78,7 +78,7 @@ export function PanelSeguimiento(props: { estado: Estado; local: LocalId; hacer:
             <ul className={LISTA}>{perdidos.map((s) => fila(s, ""))}</ul>
             <div className="mt-5 grid items-start gap-4 md:grid-cols-[minmax(0,26rem)_auto]">
               <div className="rounded-lg bg-chat p-3">
-                <Burbuja texto={promoRecontacto(perdidos[0].cliente, textoPromo, DESCUENTO_RECONTACTO)} />
+                <Burbuja texto={promoRecontacto(perdidos[0].cliente, textoPromo, DESCUENTO_RECONTACTO, estado.negocio)} />
               </div>
               {aMandar.length > 0 ? (
                 <button

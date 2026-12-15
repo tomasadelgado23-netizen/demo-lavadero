@@ -21,7 +21,7 @@ describe("aviso de auto listo editable (S24)", () => {
     expect(delLocal(e, 2).avisoListo).toBe(AVISO_LISTO_ORIGINAL);
     const { e: x, lavado } = cargado(e);
     const texto = chatDe(marcarListo(x, lavado.id), 2, lavado.clienteId).at(-1)?.texto;
-    expect(texto).toBe("¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por Lavadero, Local 2.\n\nTradicional: $30.000");
+    expect(texto).toBe("¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por el Local 2 de Lavadero.\n\nTradicional: $30.000");
   });
 
   it("el dueño lo cambia en un local y las marcas se completan con cada auto; el otro local sigue igual", () => {

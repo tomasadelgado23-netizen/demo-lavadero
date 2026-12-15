@@ -1,5 +1,5 @@
 import { cambiarLocal, delLocal } from "../cambios";
-import { DIA } from "../formato";
+import { DIA, recortar } from "../formato";
 import type { AjustesSeguimiento, Estado, Lavado, LocalId } from "../tipos";
 
 export type Resultado = { recontactados: number; volvieron: number; facturado: number };
@@ -50,8 +50,8 @@ export function editarSeguimiento(
     if (!/^\d+$/.test(texto) || n < min || n > max) errores[campo] = `Días enteros, de ${min} a ${max}.`;
     else dias[campo] = n;
   }
-  const textoRecordatorio = datos.textoRecordatorio.trim().slice(0, 500);
-  const textoPromo = datos.textoPromo.trim().slice(0, 500);
+  const textoRecordatorio = recortar(datos.textoRecordatorio.trim(), 500);
+  const textoPromo = recortar(datos.textoPromo.trim(), 500);
   if (textoRecordatorio === "") errores.textoRecordatorio = "Escribí el mensaje.";
   if (textoPromo === "") errores.textoPromo = "Escribí el mensaje.";
   if (Object.keys(errores).length > 0) return { ok: false, errores };

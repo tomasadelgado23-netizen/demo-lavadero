@@ -3,6 +3,7 @@ import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 import { AjustesMensajes } from "./AjustesMensajes";
+import { AjustesNegocio } from "./AjustesNegocio";
 import { AjustesSeguimiento } from "./AjustesSeguimiento";
 import { Pestanas } from "./Pestanas";
 import { ListaCatalogo, type Resultado } from "./ListaCatalogo";
@@ -58,7 +59,10 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
           aplicar={aplicar}
         />
       ) : pestana === "mensajes" ? (
-        <AjustesMensajes key={local} estado={estado} local={local} aplicar={aplicar} />
+        <>
+          <AjustesNegocio estado={estado} aplicar={aplicar} />
+          <AjustesMensajes key={local} estado={estado} local={local} aplicar={aplicar} />
+        </>
       ) : (
         <AjustesSeguimiento key={local} estado={estado} local={local} hacer={hacer} />
       )}

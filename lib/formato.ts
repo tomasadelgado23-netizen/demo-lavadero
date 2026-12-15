@@ -39,6 +39,25 @@ export function haceCuanto(desde: number, ahora: number): string {
   return dias === 1 ? "ayer" : `hace ${dias} días`;
 }
 
+/** Lo que se ve como una letra: un emoji con tono de piel o una familia (ZWJ) cuenta como uno. */
+const letras = (texto: string) => Array.from(new Intl.Segmenter("es", { granularity: "grapheme" }).segment(texto), (s) => s.segment);
+/** Cuántas letras se ven, con cada emoji como una. */
+export const cuantasLetras = (texto: string) => letras(texto).length;
+
+/**
+ * Corta en `max` unidades de texto (lo mismo que cuenta `maxLength`) sin partir
+ * un emoji: `slice` puede dejar medio par sustituto, que WhatsApp muestra como �.
+ */
+export function recortar(texto: string, max: number): string {
+  if (texto.length <= max) return texto;
+  let corto = "";
+  for (const letra of letras(texto)) {
+    if (corto.length + letra.length > max) break;
+    corto += letra;
+  }
+  return corto;
+}
+
 /** Hoy a las 0 hs en Córdoba, como hora de pared. */
 export function hoyEnCordoba(real: Date): number {
   const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba" }).format(real);

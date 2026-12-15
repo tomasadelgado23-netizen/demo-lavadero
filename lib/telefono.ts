@@ -19,13 +19,20 @@ export function normalizarTelefono(entrada: string): string | null {
 }
 
 /**
+ * Va directo a api.whatsapp.com y no por wa.me: la redirección de wa.me vuelve a
+ * escribir el texto y cambia cada emoji por «�» (lo vio Tomás en el aviso de
+ * listo). El texto se codifica entero y una sola vez.
+ */
+const ENVIAR = "https://api.whatsapp.com/send";
+
+/**
  * Enlace para mandar el mensaje de verdad desde el WhatsApp de quien muestra la
  * demo. Nunca a un teléfono de ejemplo: podría ser el de alguien.
  */
 export function enlaceWhatsApp(telefono: string, texto: string): string | null {
   if (telefono.startsWith(PREFIJO_EJEMPLO)) return null;
-  return `https://wa.me/549${telefono}?text=${encodeURIComponent(texto)}`;
+  return `${ENVIAR}?phone=549${telefono}&text=${encodeURIComponent(texto)}`;
 }
 
 /** Abre WhatsApp con el texto escrito y deja elegir a quién mandárselo: no lleva ningún número. */
-export const enlaceParaElegir = (texto: string) => `https://wa.me/?text=${encodeURIComponent(texto)}`;
+export const enlaceParaElegir = (texto: string) => `${ENVIAR}?text=${encodeURIComponent(texto)}`;

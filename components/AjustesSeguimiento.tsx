@@ -113,8 +113,8 @@ export function AjustesSeguimiento({ estado, local, hacer }: { estado: Estado; l
             alCambiar={(v) => cambiar({ automatico: v === "solo" })}
           />
         </div>
-        {texto("textoRecordatorio", "Recordatorio", "{saludo} {dias} {patente}", recordatorio(JUAN, datos.textoRecordatorio.trim() || " ", 20, "AB123CD"))}
-        {texto("textoPromo", "Promo para recontactar", "{saludo} {descuento}", promoRecontacto(JUAN, datos.textoPromo.trim() || " ", DESCUENTO_RECONTACTO))}
+        {texto("textoRecordatorio", "Recordatorio", "{saludo} {dias} {patente} {negocio}", recordatorio(JUAN, datos.textoRecordatorio.trim() || " ", 20, "AB123CD", estado.negocio))}
+        {texto("textoPromo", "Promo para recontactar", "{saludo} {descuento} {negocio}", promoRecontacto(JUAN, datos.textoPromo.trim() || " ", DESCUENTO_RECONTACTO, estado.negocio))}
         <div className="flex flex-wrap gap-2 py-4">
           <button type="submit" disabled={!cambio} className="boton boton-principal disabled:opacity-40">
             Guardar

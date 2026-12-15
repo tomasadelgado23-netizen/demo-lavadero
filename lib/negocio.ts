@@ -1,6 +1,6 @@
 import type { Adicional, AjustesSeguimiento, Catalogo, CategoriaId, Estado, ExtraId, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
 
-/** Todo inventado (SPEC §3). Los precios son de ejemplo. */
+/** Todo inventado (SPEC §3). Los precios son de ejemplo. El nombre con el que arranca; el dueño lo cambia en Ajustes → Mensajes. */
 export const NEGOCIO = "Lavadero";
 export const LOCALES: readonly LocalId[] = [1, 2];
 export const nombreLocal = (local: LocalId) => `Local ${local}`;
@@ -65,10 +65,11 @@ export const DIAS_CERA = 60;
 
 /**
  * El aviso de auto listo, con las marcas que se completan con cada auto. El
- * dueño lo cambia en Ajustes; {patente} no se puede sacar.
+ * dueño lo cambia en Ajustes; {patente} no se puede sacar. {negocio} es el nombre
+ * de Ajustes: «por el Local 1 de Lavadero Sierras» se lee bien con cualquier nombre.
  */
 export const AVISO_LISTO_ORIGINAL =
-  `{saludo} 🚗 Tu auto {patente} ya está listo.\nPasalo a buscar por ${NEGOCIO}, {local}.\n\n{trabajo}: {precio}`;
+  "{saludo} 🚗 Tu auto {patente} ya está listo.\nPasalo a buscar por el {local} de {negocio}.\n\n{trabajo}: {precio}";
 /** Solo los de la demo, por su id: un servicio creado por el dueño nunca avisa de la cera (S37). */
 export const CON_CERA: readonly ServicioId[] = ["premium", "superPremium"];
 /** La promo que manda el equipo al recontactar, y la que va a los perdidos. */
@@ -81,8 +82,8 @@ export const SEGUIMIENTO_INICIAL: AjustesSeguimiento = {
   diasPerdido: 90,
   diasEntreMensajes: 7,
   automatico: true,
-  textoRecordatorio: `{saludo} Hace {dias} días que no pasás por ${NEGOCIO}. ¿Te reservo un lugar? Decime qué día.`,
-  textoPromo: `{saludo} Te extrañamos en ${NEGOCIO}. Tu próximo lavado tiene {descuento}% de descuento. ¿Qué día te reservo?`,
+  textoRecordatorio: "{saludo} Hace {dias} días que no pasás por {negocio}. ¿Te reservo un lugar? Decime qué día.",
+  textoPromo: "{saludo} Te extrañamos en {negocio}. Tu próximo lavado tiene {descuento}% de descuento. ¿Qué día te reservo?",
 };
 /** Dormido: más de estos días sin venir. */
 export const DIAS_DORMIDO = 30;

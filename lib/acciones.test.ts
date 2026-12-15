@@ -82,7 +82,7 @@ describe("marcarListo", () => {
     const mensaje = chatDe(listo, 2, lavado.clienteId).at(-1);
     expect(mensaje).not.toHaveProperty("foto");
     expect(mensaje?.texto).toContain("AB123CD");
-    expect(mensaje?.texto).toContain("Lavadero, Local 2");
+    expect(mensaje?.texto).toContain("por el Local 2 de Lavadero.");
     expect(mensaje?.texto).toContain("$30.000");
     expect(ultimoLavado(listo, lavado.clienteId)).toMatchObject({ local: 2, id: lavado.id });
   });

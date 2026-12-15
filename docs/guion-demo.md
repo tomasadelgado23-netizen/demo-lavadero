@@ -20,7 +20,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | # | Qué hacés | Qué decís |
 |---|---|---|
 | 1 | En **¿En qué local estás?**, tocá **Local 2** (si ya estás adentro en el Local 1, tocá **Cambiar de local** arriba a la izquierda). En **Mostrador**, pedile la patente, el celular y el nombre (si ya vino, el nombre aparece solo), elegí un servicio y tocá **Cargar en Local 2**. El auto aparece al lado, en **Lavando**. | "Cada local entra al suyo, con su WhatsApp. Esto es todo lo que carga tu empleado." |
-| 2 | En **Lavando**, tocá **Listo** en su auto y después **Sí, avisar**: pasa a **Para retirar** («listo 17:32 · avisado») hasta que lo cobres; cobrado, sale de la lista. Mostrá en **Ajustes → Mensajes** que el texto lo escribe él. | "Nadie tuvo que escribir nada, y el mensaje dice lo que vos dirías." |
+| 2 | En **Lavando**, tocá **Listo** en su auto y después **Sí, avisar**: pasa a **Para retirar** («listo 17:32 · avisado») hasta que lo cobres; cobrado, sale de la lista. Mostrá en **Ajustes → Mensajes** que el texto lo escribe él, y que arriba se cambia el **Nombre del negocio** (por ejemplo «Lavadero Sierras»): cambia la cabecera y los mensajes de los dos locales. | "Nadie tuvo que escribir nada, y el mensaje dice lo que vos dirías." |
 | 3 | Tocá **Ver conversación** y después **Enviar por WhatsApp**: se abre tu WhatsApp con el aviso escrito, y lo mandás vos. Le llega a su teléfono. Abajo, como si fueras el cliente, tocá **Sábado a la mañana**: el bot reserva en el Local 2, sin preguntar el local. | "En la versión real sale solo, desde el número de cada local: el Local 1 y el Local 2 tienen su WhatsApp." |
 | 4 | Abrí **Caja**: abre en **Por cobrar**, con cuántos autos y cuánta plata falta cobrar. Su auto está ahí, en una línea: tocá **Cobrar** y cómo pagó. En **Gastos**, cargá uno pagado por transferencia, y en **Resumen** mostrá que el efectivo en caja no se movió. | "Al final del día ya sabés cuánto es efectivo, cuánto transferencia, cuánto tarjeta y en qué se gastó. Sin sumar a mano." |
 | 5 | Abrí **Clientes** y buscá su patente o su celular. Tocá **Ver ficha**: sus autos y todo lo que se le hizo en ese local, con cuánto y cómo pagó. | "La base se arma sola, la de cada local. Si va a los dos, está en los dos, con lo de cada uno. Lo primero que le preguntes al cliente te trae su historial." |
@@ -38,6 +38,10 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 
 - **El WhatsApp de la pantalla es simulado** y lo dice. El paso 3 sale de tu propio
   WhatsApp y lo mandás vos: aclaralo.
+- Antes de mostrarla, probá el emoji: cargá un auto con **tu** celular, tocá **Listo**,
+  después **Ver conversación** → **Enviar por WhatsApp** desde el teléfono y mandátelo a vos
+  mismo (o a un WhatsApp de prueba). Tiene que llegar el 🚗, no un «�». Lo mismo con
+  **Mandármelo por WhatsApp** en Finanzas.
 - Los clientes, los precios y los números son inventados. El auto que cargás sí se
   suma al reporte.
 - El bot entiende reservas, sí, no, gracias y BAJA. No pregunta el local: es el del

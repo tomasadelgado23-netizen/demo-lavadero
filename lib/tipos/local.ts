@@ -42,7 +42,7 @@ export type ReservaParcial = {
 export type DatosLocal = {
   /** Los precios de hoy. Cada lavado guarda su importe: cambiar un precio no cambia el pasado. */
   catalogo: Catalogo;
-  /** El aviso de auto listo, con marcas como {patente}. */
+  /** El aviso de auto listo, con marcas como {patente} y {negocio}. */
   avisoListo: string;
   /** A los cuántos días de un premium se avisa que venció la cera. */
   diasCera: number;
@@ -61,6 +61,8 @@ export type DatosLocal = {
 };
 
 export type Estado = {
+  /** El nombre del negocio, uno para los dos locales: arriba en la app y en los mensajes ({negocio}). */
+  negocio: string;
   /** Reloj de la demo: hora de pared guardada como si fuera UTC. */
   ahora: number;
   secuencia: number;
@@ -98,9 +100,9 @@ export type AjustesSeguimiento = {
   diasEntreMensajes: number;
   /** Si es `false`, el recordatorio espera que el dueño lo apruebe en Notificaciones. */
   automatico: boolean;
-  /** Con marcas: {saludo}, {dias}, {patente}. */
+  /** Con marcas: {saludo}, {dias}, {patente}, {negocio}. */
   textoRecordatorio: string;
-  /** Con marcas: {saludo}, {descuento}. */
+  /** Con marcas: {saludo}, {descuento}, {negocio}. */
   textoPromo: string;
 };
 
