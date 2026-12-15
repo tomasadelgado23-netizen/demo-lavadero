@@ -110,6 +110,10 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 - La tarjeta COCONUT que está en el chat, porque no es del lavadero.
 - La performance (SSR de la demo, fuentes, paginación de Clientes) va en otro PR.
 
+### S11 — Agenda de la semana (pedido posterior al spec)
+
+Tomás: «Genial, que opinas de hacer un calendario?», «cada local separado, si vista de semana esta bien», «El A, pero remodelalo algo no me convence», «el A, pero necesito que se vea mejor mas prolijo» y, sobre la A rehecha, «Si la A». Especificación visual: `design/agenda-semana/01-tablero-con-panel.html`. Sección «Agenda», segunda en el menú después de Mostrador (en el celular Finanzas sale de la barra de abajo); semana del local elegido con la ocupación de cada turno; al tocar un turno, quién viene y «Cancelar»; «Reservar a mano» respetando el cupo; ni reservar ni cancelar le avisan al cliente por WhatsApp; el sobrecupo se muestra y avisa al cargar un auto en un turno lleno.
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia | Qué |
@@ -123,6 +127,7 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 | T6 | S2 | worker | [x] | ebb96f8: `odd/tasks/cupos.md` con decisiones | Propuesta de cupos en `odd/tasks/cupos.md` (sin implementar) |
 | T8 | S2 | worker | [x] | RED 22/22 → GREEN; junto con T4: 427 tests, build ok; clave v16; «Traé tu auto» usa el horario de la agenda | Implementar cupos como quedó en `odd/tasks/cupos.md` |
 | T9 | detalles L10 | worker | [x] | RED 18/23 → GREEN; 488 tests; 4 filas a 360×640; sin «Sobrecupo» tras pasar días | 4 «Cobrar» a 360×640; nombres de servicio sin cortar en celular; sin sobrecupo al pasar días; el bot contesta consultas comunes |
+| T10 | S11 | worker | [ ] | | Agenda de la semana según el artboard A |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -138,3 +143,7 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 - **L9 (2026-12-15)** — PRs #8 a #15 encadenados, mergeados en orden a `main` (357283a) con los checks de Vercel en verde en cada uno; deploy ok. Verificado en https://demo-lavadero.vercel.app con sesión limpia en Local 2: Mostrador con «Nombre», «Para retirar» y «Agenda de hoy»; sin «Avisados hoy». Pendiente manual de Tomás: que el 🚗 llegue bien a un WhatsApp real (S8).
 - **L10 (2026-12-15)** — Tomás: «si arregla los detalles e indicame que BOT responde y como funciona el BOT, y si consulta sobre la implementacion del mismo lo hariamos con KAPSO q es como nos venimos manejando cierto?». Detalles: cuarto «Cobrar» bajo el menú a 360×640, nombres de servicio cortados en celular, consultas que el bot pasa al encargado, «Sobrecupo» al pasar días. Kapso: sí, es el plan del piloto (`interno/plan-piloto-whatsapp.md`, `CLAUDE.md`). Nueva T9.
 - **L11 (2026-12-15)** — T9 revisado con Tomás en :3001 (se veía como celular porque el panel del navegador mide menos de 1024 px). Tomás: «si» a commitear, abrir PR y mergear. Lo que el bot no resuelve bien sin IA: «¿A qué hora puedo ir mañana?» lo toma como horario; dos preguntas en un mensaje a veces contestan una. Risk: none.
+- **L12 (2026-12-15)** — PR #16 (T9) mergeado a `main` (0ac819d), verificado en producción: el bot contestó «Premium, $58.000: …». Tomás: «Genial, que opinas de hacer un calendario?». Propuesta: agenda de semana por local, con detalle del turno, cancelar y «Reservar a mano»; sin vista de mes ni arrastrar. Tomás: «cada local separado, si vista de semana esta bien. Utiliza las skills pertinentes del proyecto y haceme 3 opciones». Sincronizado design/system.md con su OK; 3 opciones en `design/agenda-semana/`.
+- **L13 (2026-12-15)** — Diseño `design/agenda-semana/`: `01-tablero-con-panel.html` (A, tablero de la semana con panel al costado), `02-tarjetas-con-nombres.html` (B, tarjetas con nombres a la vista y cajón lateral), `03-franja-y-dia.html` (C, franja de ocupación de la semana y el día abajo). Cada una con vista de celular 360 dentro del artboard. Falta que Tomás elija.
+- **L14 (2026-12-15)** — Tomás eligió: «El A, pero remodelalo algo no me convence» y «el A, pero necesito que se vea mejor mas prolijo». Decisiones: reservar a mano y cancelar no avisan por WhatsApp («Ninguno»); «Agenda» va «Segunda, después de Mostrador» (en el celular Finanzas sale de la barra de abajo); sobrecupo: «Mostrarlo y avisar». Se rehace `01-tablero-con-panel.html` más prolijo; B y C quedan como alternativas.
+- **L15 (2026-12-15)** — Opción A rehecha (encabezados centrados sobre su columna, una lectura por casilla, sin ámbar en la grilla, panel parejo). Tomás: «Si la A». Elegida `design/agenda-semana/01-tablero-con-panel.html`; `02-tarjetas-con-nombres.html` y `03-franja-y-dia.html` quedan como alternativas. Nuevo S11 y T10; handoff de diseño iniciado.
