@@ -12,7 +12,7 @@ const nuevo = () => crearSemilla(HOY);
 
 /** Lo mismo, sumado a mano desde los lavados y los gastos. */
 function aMano(e: Estado, local: LocalId | "ambos", desde: number) {
-  const delLocal = (l: { local: LocalId }) => local === "ambos" || l.local === local;
+  const delLocal = (l: { local: LocalId | "ambos" }) => local === "ambos" || l.local === local;
   const ingresos = e.lavados
     .filter((l) => delLocal(l) && l.cobro && l.cobro.hora >= desde && l.cobro.hora <= e.ahora)
     .reduce((t, l) => t + l.importe, 0);

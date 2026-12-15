@@ -48,13 +48,16 @@ export type Lavado = {
   cobro: { medio: MedioId; hora: number } | null;
 };
 
+/** De qué local es un gasto. «ambos»: un gasto conjunto, no se reparte ni sale de la caja de ninguno (S33). */
+export type LocalDelGasto = LocalId | "ambos";
+
 export type Gasto = {
   id: string;
-  local: LocalId;
+  local: LocalDelGasto;
   concepto: string;
   /** Pesos enteros. */
   monto: number;
-  /** Solo los de efectivo salen de la caja. */
+  /** Solo los de efectivo de un local salen de la caja de ese local. */
   medio: MedioId;
   categoria: CategoriaId;
   hora: number;
@@ -90,18 +93,19 @@ export type Aviso = {
   resuelto: boolean;
 };
 
-/** Lo que el cliente ya dijo de una reserva a medio armar. */
+/** Lo que el cliente ya dijo de una reserva a medio armar. El local es el del número al que escribió. */
 export type ReservaParcial = {
   dia: number | null;
   /** Minutos desde las 0 hs. */
   minutos: number | null;
-  local: LocalId | null;
 };
 
-export type Estado = {
-  /** Reloj de la demo: hora de pared guardada como si fuera UTC. */
-  ahora: number;
-  secuencia: number;
+/**
+ * Lo de cada local: son dos lugares con dos WhatsApp (S32). Ajustes, promos y
+ * toda la actividad con los clientes. Los clientes son de los dos: la misma
+ * persona (el teléfono) puede ir a cualquiera.
+ */
+export type DatosLocal = {
   /** Los precios de hoy. Cada lavado guarda su importe: cambiar un precio no cambia el pasado. */
   catalogo: Catalogo;
   /** El aviso de auto listo, con marcas como {patente}. */
@@ -110,21 +114,31 @@ export type Estado = {
   diasCera: number;
   /** Plazos y textos del seguimiento de los que no vuelven. Los cambia el dueño. */
   seguimiento: AjustesSeguimiento;
-  /** Cada mensaje de venta que le llegó a un cliente: para no mandarle de todo y para medir si vuelve. */
-  contactos: Contacto[];
   /** Las promos que arma el dueño. Una por tipo. */
   promos: Promo[];
+  /** Cada mensaje de venta que salió de este local: para no mandarle de todo y para medir si vuelve. */
+  contactos: Contacto[];
+  /** El chat de cada cliente con el WhatsApp de este local. */
+  chats: Record<string, Mensaje[]>;
+  avisos: Aviso[];
+  pendientes: Record<string, ReservaParcial>;
+  /** De quién es la conversación que se ve en pantalla. */
+  clienteActivo: string | null;
+};
+
+export type Estado = {
+  /** Reloj de la demo: hora de pared guardada como si fuera UTC. */
+  ahora: number;
+  secuencia: number;
+  /** Las personas, de los dos locales. La baja y el descuento personal valen en los dos. */
   clientes: Cliente[];
   lavados: Lavado[];
   gastos: Gasto[];
   /** Uno por local y por día: volver a contar pisa el anterior. */
   arqueos: Arqueo[];
-  chats: Record<string, Mensaje[]>;
+  /** Uno solo, con los dos locales: el dueño es uno. */
   chatDueno: Mensaje[];
-  avisos: Aviso[];
-  pendientes: Record<string, ReservaParcial>;
-  /** De quién es el teléfono que se ve en pantalla. */
-  clienteActivo: string | null;
+  locales: Record<LocalId, DatosLocal>;
 };
 
 /**

@@ -1,5 +1,5 @@
 import { DIA, inicioDelDia } from "./formato";
-import type { LocalId, ReservaParcial } from "./tipos";
+import type { ReservaParcial } from "./tipos";
 
 /**
  * Entiende por reglas, sin LLM: en la reunión tiene que contestar siempre igual.
@@ -30,9 +30,11 @@ const HORA =
   /\b(?:a las? )?(\d{1,2})[:.](\d{2})(?: ?hs?)?\b|\ba las? (\d{1,2})( y media)?(?: ?hs?)?\b|\b(\d{1,2}) ?hs?\b/;
 const SEMANA = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
 
-const aLocal = (t: string): LocalId => (t === "1" || t === "uno" ? 1 : 2);
-
-export function interpretarCliente(entrada: string, ahora: number, esperaLocal: boolean): IntencionCliente {
+/**
+ * El mensaje llega al WhatsApp de un local: ese es el local (S32). Si el cliente
+ * nombra uno ("en el local 2"), se saca del texto y no cambia nada.
+ */
+export function interpretarCliente(entrada: string, ahora: number): IntencionCliente {
   let t = normalizar(entrada);
   if (BAJA.test(t)) return { tipo: "baja" };
   if (NO.test(t)) return { tipo: "no" };
@@ -41,13 +43,12 @@ export function interpretarCliente(entrada: string, ahora: number, esperaLocal: 
   if (t === "" || CONFUSO.test(t)) return { tipo: "duda" };
 
   // Cada dato que se reconoce se saca del texto; lo que sobra no puede tener números.
-  const locales = new Set<LocalId>();
-  const anotarLocal = (_: string, n: string) => {
-    locales.add(aLocal(n));
+  let nombraLocal = false;
+  const sacarLocal = () => {
+    nombraLocal = true;
     return " ";
   };
-  t = t.replace(/\blocal (1|2|uno|dos)\b/g, anotarLocal).replace(/\ben el (1|2|uno|dos)\b/g, anotarLocal);
-  if (esperaLocal) t = t.replace(/^(?:el )?(1|2|uno|dos)$/, anotarLocal);
+  t = t.replace(/\blocal (?:1|2|uno|dos)\b/g, sacarLocal).replace(/\ben el (?:1|2|uno|dos)\b/g, sacarLocal);
 
   let minutos: number | null = null;
   const h = HORA.exec(t);
@@ -76,9 +77,10 @@ export function interpretarCliente(entrada: string, ahora: number, esperaLocal: 
     dias.add(hoy + faltan * DIA);
   });
 
-  const nada = dias.size === 0 && locales.size === 0 && minutos === null;
-  if (nada || dias.size > 1 || locales.size > 1 || /\d/.test(t)) return { tipo: "duda" };
-  return { tipo: "reserva", dia: [...dias][0] ?? null, minutos, local: [...locales][0] ?? null };
+  // "En el local 2" solo es querer venir: el bot pide el día.
+  const nada = dias.size === 0 && !nombraLocal && minutos === null;
+  if (nada || dias.size > 1 || /\d/.test(t)) return { tipo: "duda" };
+  return { tipo: "reserva", dia: [...dias][0] ?? null, minutos };
 }
 
 export type IntencionDueno = "facturacion" | "dormidos" | "caja" | "duda";

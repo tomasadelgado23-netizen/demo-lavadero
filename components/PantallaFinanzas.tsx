@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
-import { finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
+import { finanzas, type Finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
 import { paraRecontactar as lineaRecontactar, reporte } from "@/lib/mensajes";
-import { paraRecontactar, resultadoDelMes } from "@/lib/seguimiento";
+import { paraRecontactar, paraRecontactarEnTotal, resultadoDelMes, type Resultado } from "@/lib/seguimiento";
 import { enlaceParaElegir } from "@/lib/telefono";
 import { diaCorto, hora, pesos } from "@/lib/formato";
-import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal } from "@/lib/negocio";
-import type { Estado } from "@/lib/tipos";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal, nombreMedio } from "@/lib/negocio";
+import type { Estado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { Opciones } from "./Opciones";
 
@@ -24,12 +24,17 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
 ];
 
 /** Lo que gana el lavadero: lo cobrado menos los gastos cargados, por local y por período. */
-export function PantallaFinanzas({ estado }: { estado: Estado }) {
-  const [local, setLocal] = useState<LocalOAmbos>("ambos");
+export function PantallaFinanzas({ estado, local: delLocal }: { estado: Estado; local: LocalId }) {
+  // «Los dos» solo está acá (S32); arranca en el local en el que se trabaja.
+  const [local, setLocal] = useState<LocalOAmbos>(delLocal);
   const [periodo, setPeriodo] = useState<Periodo>("semana");
   const f = finanzas(estado, local, periodo);
   const desde = periodo === "hoy" ? "Hoy" : `Desde el ${diaCorto(f.desde)}`;
   const categorias = CATEGORIAS_EN_ORDEN.filter((c) => f.porCategoria[c] > 0);
+  const filasGastos: [string, number][] = [
+    ...categorias.map((c): [string, number] => [CATEGORIAS[c].nombre, f.porCategoria[c]]),
+    ...(f.conjuntos.total > 0 ? [["Gastos conjuntos", f.conjuntos.total] as [string, number]] : []),
+  ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -63,17 +68,20 @@ export function PantallaFinanzas({ estado }: { estado: Estado }) {
         <div className={`${TARJETA} flex-[1_1_10rem]`}>
           <p className="text-sm text-tinta-suave">Gastos</p>
           <p className={CIFRA}>{pesos(f.gastos)}</p>
-          <p className="text-xs text-tinta-tenue">En efectivo y por otros medios</p>
+          <p className="text-xs text-tinta-tenue">
+            En efectivo y por otros medios{f.conjuntos.total > 0 ? `. Con ${pesos(f.conjuntos.total)} de gastos conjuntos` : ""}
+          </p>
         </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Columna titulo="Ingresos por medio" total={f.ingresos} filas={f.porMedio.filter((m) => m.monto > 0).map((m) => [m.nombre, m.monto])} />
-        <Columna titulo="Gastos por tipo" total={f.gastos} filas={categorias.map((c) => [CATEGORIAS[c].nombre, f.porCategoria[c]])} />
+        <Columna titulo="Gastos por tipo" total={f.gastos} filas={filasGastos} />
       </div>
 
+      {local === "ambos" ? <GastosConjuntos f={f} /> : null}
       {local === "ambos" ? <PorLocal estado={estado} periodo={periodo} /> : null}
-      <Seguimiento estado={estado} />
+      <Seguimiento estado={estado} local={local} />
       <ResumenDeLas21 estado={estado} />
     </div>
   );
@@ -100,10 +108,16 @@ function Columna({ titulo, total, filas }: { titulo: string; total: number; fila
   );
 }
 
-/** Si el seguimiento sirve: a cuántos hay que recontactar hoy y qué pasó con los del último mes. */
-function Seguimiento({ estado }: { estado: Estado }) {
-  const hoy = paraRecontactar(estado);
-  const { recontactados, volvieron, facturado } = resultadoDelMes(estado);
+/** Si el seguimiento sirve: a cuántos hay que recontactar hoy y qué pasó con los del último mes. Cada local mide lo suyo. */
+function Seguimiento({ estado, local }: { estado: Estado; local: LocalOAmbos }) {
+  const locales = local === "ambos" ? LOCALES : [local];
+  const hoy = locales.reduce((t, l) => t + paraRecontactar(estado, l), 0);
+  const { recontactados, volvieron, facturado } = locales
+    .map((l) => resultadoDelMes(estado, l))
+    .reduce<Resultado>(
+      (t, r) => ({ recontactados: t.recontactados + r.recontactados, volvieron: t.volvieron + r.volvieron, facturado: t.facturado + r.facturado }),
+      { recontactados: 0, volvieron: 0, facturado: 0 },
+    );
   return (
     <section aria-labelledby="seguimiento-finanzas">
       <h3 id="seguimiento-finanzas" className="font-medium">Clientes que no vuelven</h3>
@@ -125,7 +139,7 @@ function Seguimiento({ estado }: { estado: Estado }) {
  * piloto no hay WhatsApp conectado: se manda desde el WhatsApp propio.
  */
 function ResumenDeLas21({ estado }: { estado: Estado }) {
-  const texto = reporte(resumenDelDia(estado), estado.ahora, paraRecontactar(estado), cierreDelDia(estado));
+  const texto = reporte(resumenDelDia(estado), estado.ahora, paraRecontactarEnTotal(estado), cierreDelDia(estado));
   return (
     <section aria-labelledby="resumen-21" className="pb-16 lg:pb-4">
       <h3 id="resumen-21" className="font-medium">Resumen de las 21</h3>
@@ -138,6 +152,40 @@ function ResumenDeLas21({ estado }: { estado: Estado }) {
           Mandármelo por WhatsApp
         </a>
       </div>
+    </section>
+  );
+}
+
+/**
+ * El apartado de los gastos de los dos locales (S33): no se reparten, no salen de
+ * ninguna caja y no están en las finanzas de cada local. Solo en «Los dos».
+ */
+function GastosConjuntos({ f }: { f: Finanzas }) {
+  const { gastos, total } = f.conjuntos;
+  return (
+    <section aria-labelledby="gastos-conjuntos" className={TARJETA}>
+      <h3 id="gastos-conjuntos" className="font-medium">Gastos conjuntos</h3>
+      <p className="mt-1 text-sm text-tinta-suave">
+        De los dos locales: no se reparten ni salen de la caja de ninguno. Ya están sumados en los gastos de arriba.
+      </p>
+      <dl className="mt-2 divide-y divide-borde border-y border-borde">
+        {gastos.length === 0 ? <p className="py-2.5 text-tinta-suave">Nada en este período.</p> : null}
+        {gastos.map((g) => (
+          <div key={g.id} className="flex justify-between gap-3 py-2.5">
+            <dt className="min-w-0">
+              <span className="block truncate">{g.concepto}</span>
+              <span className="block text-sm text-tinta-suave tabular-nums">
+                {[diaCorto(g.hora), CATEGORIAS[g.categoria].nombre, nombreMedio(g.medio)].join(" · ")}
+              </span>
+            </dt>
+            <dd className="shrink-0 font-mono tabular-nums">{pesos(g.monto)}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-3 py-2.5 font-medium">
+          <dt>Total</dt>
+          <dd className="font-mono tabular-nums">{pesos(total)}</dd>
+        </div>
+      </dl>
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { nombrarCliente } from "@/lib/acciones";
 import { historial } from "@/lib/consultas";
 import { diaCorto, pesos } from "@/lib/formato";
 import { nombreLocal, nombreMedio, nombreTrabajo } from "@/lib/negocio";
-import type { Cliente, Estado, Lavado } from "@/lib/tipos";
+import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
@@ -12,12 +12,22 @@ const comoPago = (l: Lavado) => (l.cobro ? nombreMedio(l.cobro.medio) : l.listo 
 const filtro = (elegido: boolean) =>
   `min-h-11 rounded-[10px] px-3 font-medium ring-inset ${elegido ? "bg-hundido ring-2 ring-tinta" : "ring-1 ring-borde hover:bg-hundido"}`;
 
-/** Todo lo que se sabe de una persona: sus autos y lo que se les hizo, con cuánto y cómo pagó. */
-export function FichaCliente(props: { estado: Estado; hacer: Hacer; cliente: Cliente; volver: () => void; verChat: (id: string) => void }) {
-  const { estado, hacer, cliente, volver, verChat } = props;
+/**
+ * Lo que se sabe de una persona: sus autos y lo que se les hizo en el local,
+ * con cuánto y cómo pagó. El nombre y la nota son de la persona, en los dos locales.
+ */
+export function FichaCliente(props: {
+  estado: Estado;
+  local: LocalId;
+  hacer: Hacer;
+  cliente: Cliente;
+  volver: () => void;
+  verChat: (id: string) => void;
+}) {
+  const { estado, local, hacer, cliente, volver, verChat } = props;
   const [nombre, setNombre] = useState(cliente.nombre ?? "");
   const [auto, setAuto] = useState<string | undefined>(undefined);
-  const visitas = historial(estado, cliente.id, auto);
+  const visitas = historial(estado, local, cliente.id, auto);
   const cambioNombre = nombre.trim() !== (cliente.nombre ?? "");
 
   const guardarNombre = (evento: React.FormEvent) => {
@@ -68,7 +78,7 @@ export function FichaCliente(props: { estado: Estado; hacer: Hacer; cliente: Cli
 
       <section aria-labelledby="historial" className="mt-8">
         <h3 id="historial" className="text-xl font-medium">
-          Historial <span className="text-tinta-suave">({visitas.length})</span>
+          Historial en {nombreLocal(local)} <span className="text-tinta-suave">({visitas.length})</span>
         </h3>
         {cliente.autos.length > 1 ? (
           <div role="group" aria-label="Qué auto" className="mt-3 flex flex-wrap gap-2">

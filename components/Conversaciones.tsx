@@ -1,30 +1,34 @@
 import { recibirDeCliente } from "@/lib/bot";
-import { conversaciones } from "@/lib/consultas";
+import { verTelefonoDe } from "@/lib/acciones";
+import { chatDe, conversaciones } from "@/lib/consultas";
 import { hora } from "@/lib/formato";
 import { enlaceWhatsApp } from "@/lib/telefono";
-import type { Estado } from "@/lib/tipos";
+import { nombreLocal } from "@/lib/negocio";
+import type { Estado, LocalId } from "@/lib/tipos";
 import { Chat } from "./Chat";
 import { Compositor } from "./Compositor";
 import type { Hacer } from "./Demo";
 
-const SUGERENCIAS = ["Sábado a la mañana en el local 2", "¿Hacen limpieza de tapizado?", "Gracias"];
+const SUGERENCIAS = ["Sábado a la mañana", "¿Hacen limpieza de tapizado?", "Gracias"];
 
 /**
  * Lo que antes estaba en el teléfono simulado: el chat con cada cliente. Lo
  * último del bot se puede mandar de verdad desde el WhatsApp propio (wa.me):
  * sin piloto pago no hay WhatsApp conectado. La respuesta del cliente se
- * escribe acá, rotulada como simulada, para ver cómo contesta el bot.
+ * escribe acá, rotulada como simulada, para ver cómo contesta el bot. Cada
+ * local tiene su WhatsApp: acá están solo las conversaciones del local.
  */
-export function Conversaciones({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
-  const lista = conversaciones(estado);
-  const elegida = lista.find((c) => c.cliente.id === estado.clienteActivo) ?? lista[0];
+export function Conversaciones({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
+  const lista = conversaciones(estado, local);
+  const activo = estado.locales[local].clienteActivo;
+  const elegida = lista.find((c) => c.cliente.id === activo) ?? lista[0];
 
   if (!elegida) {
     return <p className="mt-6 border-t-2 border-tinta pt-4 text-tinta-suave">Todavía no hay mensajes. Cargá un auto y tocá Listo: el aviso aparece acá.</p>;
   }
 
   const { cliente } = elegida;
-  const mensajes = estado.chats[cliente.id] ?? [];
+  const mensajes = chatDe(estado, local, cliente.id);
   const ultimoDelBot = mensajes.findLast((m) => m.de === "bot");
   const enlace = ultimoDelBot ? enlaceWhatsApp(cliente.telefono, ultimoDelBot.texto) : null;
   const nombre = (id: string) => {
@@ -40,7 +44,7 @@ export function Conversaciones({ estado, hacer }: { estado: Estado; hacer: Hacer
             <button
               type="button"
               aria-current={c.id === cliente.id ? "true" : undefined}
-              onClick={() => hacer((e) => ({ ...e, clienteActivo: c.id }))}
+              onClick={() => hacer((e) => verTelefonoDe(e, local, c.id))}
               className={`block w-full px-3 py-2.5 text-left transition-colors ${c.id === cliente.id ? "bg-superficie" : "hover:bg-superficie/60"}`}
             >
               <span className="flex justify-between gap-2">
@@ -71,11 +75,13 @@ export function Conversaciones({ estado, hacer }: { estado: Estado; hacer: Hacer
           <Chat key={cliente.id} mensajes={mensajes} vacio="Sin mensajes." />
         </div>
         <div className="border-t border-borde">
-          <p className="px-3 pt-2 text-sm text-tinta-suave">Respuesta del cliente (simulada), para ver qué contesta el bot</p>
+          <p className="px-3 pt-2 text-sm text-tinta-suave">
+            Respuesta del cliente al WhatsApp de {nombreLocal(local)} (simulada), para ver qué contesta el bot
+          </p>
           <Compositor
             key={cliente.id}
             sugerencias={SUGERENCIAS}
-            alEnviar={(texto) => hacer((e) => recibirDeCliente(e, cliente.id, texto), { texto: "Respuesta simulada enviada." })}
+            alEnviar={(texto) => hacer((e) => recibirDeCliente(e, local, cliente.id, texto), { texto: "Respuesta simulada enviada." })}
           />
         </div>
       </section>

@@ -25,6 +25,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const [masAbierto, setMasAbierto] = useState(false);
   const [errores, setErrores] = useState<ErroresAuto>({});
 
+  // Los precios y las promos son los del local donde se carga.
+  const { catalogo } = estado.locales[local];
   const conocido = estado.clientes.find((c) => c.autos.includes(normalizarPatente(patente)));
   const ultimo = conocido && ultimoLavado(estado, conocido.id);
   const analizada = analizarPatente(patente);
@@ -131,7 +133,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       </Renglon>
       </div>
 
-      <ElegirServicio catalogo={estado.catalogo} servicio={servicio} error={errores.servicio} onServicio={setServicio} />
+      <ElegirServicio catalogo={catalogo} servicio={servicio} error={errores.servicio} onServicio={setServicio} />
 
       <details
         open={masAbierto || extras.length > 0 || nota !== "" || (pideNombre && nombre !== "")}
@@ -160,7 +162,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
             />
           </Renglon>
         ) : null}
-        <ElegirAdicionales catalogo={estado.catalogo} extras={extras} onExtras={setExtras} />
+        <ElegirAdicionales catalogo={catalogo} extras={extras} onExtras={setExtras} />
       <Renglon rotulo="Nota" detalle="Queda en la ficha" para="campo-nota">
         <input
           id="campo-nota"
@@ -177,7 +179,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       {/* En la computadora, el botón arranca donde arrancan los campos. */}
       <div className="flex flex-col-reverse gap-3 pt-5 @sm:flex-row @sm:items-center @sm:gap-6 @2xl:pl-[calc(9rem+1.5rem)] bajita:pt-4">
         <button type="submit" className="boton boton-fuerte shrink-0 text-lg whitespace-nowrap @sm:px-8">Cargar en {nombreLocal(local)}</button>
-        <TotalTrabajo catalogo={estado.catalogo} servicio={servicio} extras={extras} descuento={descuentoDeLaCarga(estado, patente, telefono || conocido?.telefono || "")} />
+        <TotalTrabajo catalogo={catalogo} servicio={servicio} extras={extras} descuento={descuentoDeLaCarga(estado, local, patente, telefono || conocido?.telefono || "")} />
       </div>
     </form>
   );

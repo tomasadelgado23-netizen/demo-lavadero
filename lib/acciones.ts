@@ -1,14 +1,14 @@
-import { avisar, buscarCliente, cambiarCliente, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
-import { cierreDelDia, clienteDeLaCarga, descuentoPara, lavadosDe, resumenDelDia } from "./consultas";
+import { avisar, buscarCliente, cambiarCliente, cambiarLocal, delLocal, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
+import { cierreDelDia, clienteDeLaCarga, clientesDe, descuentoPara, lavadosDe, resumenDelDia } from "./consultas";
 import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
-import { CON_CERA, HORA_REPORTE, esMedio, nombreLocal, precioCon } from "./negocio";
+import { CON_CERA, HORA_REPORTE, LOCALES, esMedio, nombreLocal, precioCon } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
-import { anotarContacto, cortarSeguimiento, paraRecontactar, puedeContactar, seguimientoDe, seguir } from "./seguimiento";
+import { anotarContacto, cortarEnLosDos, paraRecontactarEnTotal, puedeContactar, seguimientoDe, seguir } from "./seguimiento";
 import { normalizarTelefono } from "./telefono";
-import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
+import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalDelGasto, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
 
 export type DatosAuto = {
   patente: string;
@@ -49,7 +49,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
     id, autos: [patente], telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null, nota,
   };
   const base = pasarUnMinuto(e);
-  const descuento = descuentoPara(e, conocido?.id ?? null, patente);
+  const descuento = descuentoPara(e, local, conocido?.id ?? null, patente);
   const usoPersonal = descuento !== null && descuento.porcentaje === conocido?.descuento && descuento.motivo === "promo para que vuelva";
   const estado: Estado = {
     ...base,
@@ -72,17 +72,18 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
         local,
         servicio,
         extras,
-        importe: precioCon(e.catalogo, servicio, extras, descuento?.porcentaje ?? null),
+        // Los precios del local donde se carga.
+        importe: precioCon(delLocal(e, local).catalogo, servicio, extras, descuento?.porcentaje ?? null),
         entro: base.ahora,
         listo: null,
         cobro: null,
       },
     ],
-    clienteActivo: id,
   };
-  // Volvió: los avisos del seguimiento de este cliente desaparecen.
-  const nombrado = datos.nombre?.trim() ? nombrarCliente(estado, id, datos.nombre) : estado;
-  return { ok: true, estado: cortarSeguimiento(nombrado, id) };
+  // Volvió: los avisos del seguimiento de este cliente desaparecen en los dos locales (S36).
+  const activo = cambiarLocal(estado, local, { clienteActivo: id });
+  const nombrado = datos.nombre?.trim() ? nombrarCliente(activo, id, datos.nombre) : activo;
+  return { ok: true, estado: cortarEnLosDos(nombrado, id) };
 }
 
 function terminar(e: Estado, lavadoId: string): Estado {
@@ -90,32 +91,34 @@ function terminar(e: Estado, lavadoId: string): Estado {
   const cliente = lavado && buscarCliente(e, lavado.clienteId);
   if (!lavado || !cliente || lavado.listo !== null) return e;
   const listo = { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, listo: e.ahora } : l)) };
-  return escribir(listo, cliente.id, { de: "bot", texto: mensajes.autoListo(cliente, lavado, e.avisoListo) });
+  // Sale por el WhatsApp del local donde se lavó, con el aviso de ese local.
+  const texto = mensajes.autoListo(cliente, lavado, delLocal(e, lavado.local).avisoListo);
+  return escribir(listo, lavado.local, cliente.id, { de: "bot", texto });
 }
 
-/** El encargado toca Listo: sale el aviso y el teléfono en pantalla pasa a ser el de ese cliente. */
+/** El encargado toca Listo: sale el aviso y la conversación en pantalla pasa a ser la de ese cliente. */
 export function marcarListo(e: Estado, lavadoId: string): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   if (!lavado || lavado.listo !== null) return e;
-  return { ...terminar(pasarUnMinuto(e), lavadoId), clienteActivo: lavado.clienteId };
+  return cambiarLocal(terminar(pasarUnMinuto(e), lavadoId), lavado.local, { clienteActivo: lavado.clienteId });
 }
 
 export type ResultadoMensajes = { ok: true; estado: Estado } | { ok: false; errores: { aviso?: string; dias?: string } };
 
 /** El dueño cambia el aviso de auto listo. Sin {patente}, el cliente no sabría qué auto: no se guarda. */
-export function editarAvisoListo(e: Estado, texto: string): ResultadoMensajes {
+export function editarAvisoListo(e: Estado, local: LocalId, texto: string): ResultadoMensajes {
   const aviso = texto.trim().slice(0, 600);
   if (aviso === "") return { ok: false, errores: { aviso: "Escribí el aviso, por ejemplo: {saludo} Tu auto {patente} ya está listo." } };
   if (!aviso.includes("{patente}")) return { ok: false, errores: { aviso: "El aviso tiene que decir qué auto es: dejá {patente} en el texto." } };
-  return { ok: true, estado: { ...e, avisoListo: aviso } };
+  return { ok: true, estado: cambiarLocal(e, local, { avisoListo: aviso }) };
 }
 
 /** A los cuántos días de un premium se avisa que venció la cera. Días enteros, de una semana a un año. */
-export function editarDiasCera(e: Estado, texto: string): ResultadoMensajes {
+export function editarDiasCera(e: Estado, local: LocalId, texto: string): ResultadoMensajes {
   const limpio = texto.trim();
   const dias = Number(limpio);
   if (!/^\d+$/.test(limpio) || dias < 7 || dias > 365) return { ok: false, errores: { dias: "Poné los días, entre 7 y 365." } };
-  return { ok: true, estado: { ...e, diasCera: dias } };
+  return { ok: true, estado: cambiarLocal(e, local, { diasCera: dias }) };
 }
 
 /** El cliente pagó un auto ya terminado. Solo una vez, y con uno de los medios fijos. */
@@ -137,20 +140,25 @@ function leerPrecio(texto: string): { ok: true; precio: number } | { ok: false; 
   return { ok: true, precio: lectura.pesos };
 }
 
-/** El dueño cambia descripción y precio. Vale para lo que se cargue después: cada lavado ya guardó su importe. */
-export function editarServicio(e: Estado, servicio: ServicioId, datos: DatosServicio): ResultadoCatalogo {
+/**
+ * El dueño cambia descripción y precio en un local; el otro queda como estaba.
+ * Vale para lo que se cargue después: cada lavado ya guardó su importe.
+ */
+export function editarServicio(e: Estado, local: LocalId, servicio: ServicioId, datos: DatosServicio): ResultadoCatalogo {
   const leido = leerPrecio(datos.precio);
   if (!leido.ok) return leido;
   const descripcion = datos.descripcion.trim().slice(0, 120);
-  const servicios = { ...e.catalogo.servicios, [servicio]: { descripcion, precio: leido.precio } };
-  return { ok: true, estado: { ...e, catalogo: { ...e.catalogo, servicios } } };
+  const { catalogo } = delLocal(e, local);
+  const servicios = { ...catalogo.servicios, [servicio]: { descripcion, precio: leido.precio } };
+  return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, servicios } }) };
 }
 
-export function editarAdicional(e: Estado, extra: ExtraId, precio: string): ResultadoCatalogo {
+export function editarAdicional(e: Estado, local: LocalId, extra: ExtraId, precio: string): ResultadoCatalogo {
   const leido = leerPrecio(precio);
   if (!leido.ok) return leido;
-  const extras = { ...e.catalogo.extras, [extra]: { precio: leido.precio } };
-  return { ok: true, estado: { ...e, catalogo: { ...e.catalogo, extras } } };
+  const { catalogo } = delLocal(e, local);
+  const extras = { ...catalogo.extras, [extra]: { precio: leido.precio } };
+  return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, extras } }) };
 }
 
 /** El nombre lo escribe quien conoce al cliente, cuando quiera. Vacío, se borra. */
@@ -164,7 +172,7 @@ export function deshacerCobro(e: Estado, lavadoId: string): Estado {
   return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro: null } : l)) };
 }
 
-export type DatosGasto = { local: LocalId; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId };
+export type DatosGasto = { local: LocalDelGasto; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId };
 type ErroresGasto = Partial<Record<"concepto" | "monto", string>>;
 export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores: ErroresGasto };
 
@@ -227,16 +235,19 @@ export function arquear(e: Estado, datos: DatosArqueo): ResultadoArqueo {
 const terminarTodos = (e: Estado): Estado =>
   e.lavados.filter((l) => l.listo === null).reduce((x, l) => terminar(x, l.id), e);
 
-/** Son las 21: se cierra el día y al dueño le llega el reporte. */
+/** Son las 21: se cierra el día y al dueño le llega un solo reporte, con los dos locales. */
 export function cerrarDia(e: Estado): Estado {
   const alas21 = inicioDelDia(e.ahora) + HORA_REPORTE * MINUTO;
   if (e.ahora >= alas21) return e;
   const cerrado = { ...terminarTodos(e), ahora: alas21 };
-  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, paraRecontactar(cerrado), cierreDelDia(cerrado));
+  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, paraRecontactarEnTotal(cerrado), cierreDelDia(cerrado));
   return escribirDueno(cerrado, { de: "bot", texto });
 }
 
-/** Adelanta el reloj: avisa las ceras vencidas y sigue a los que no vuelven, en ese orden (el premium va primero). */
+/**
+ * Adelanta el reloj: en cada local avisa las ceras vencidas y sigue a los que no
+ * vuelven, en ese orden (el premium va primero, en los dos locales).
+ */
 export function adelantarDias(e: Estado, dias: number): Estado {
   const cerrado = terminarTodos(cerrarDia(e));
   const dia = inicioDelDia(e.ahora) + dias * DIA;
@@ -246,17 +257,21 @@ export function adelantarDias(e: Estado, dias: number): Estado {
     lavados: [...cerrado.lavados, ...crearJornada(dia, cerrado.clientes)],
   };
 
-  return seguir(avisarCerasVencidas(futuro));
+  const conCeras = LOCALES.reduce(avisarCerasVencidas, futuro);
+  return LOCALES.reduce(seguir, conCeras);
 }
 
 /**
- * Al equipo: a quién se le venció la cera, para ofrecerle otro premium. Uno
- * por premium; espera si le llegó otro mensaje de venta en la semana, y hasta
- * un mes después de vencida (después ya no es el momento).
+ * Al equipo del local: a quién se le venció la cera de un premium hecho ahí,
+ * para ofrecerle otro. Uno por premium; espera si le llegó otro mensaje de venta
+ * en la semana (de cualquier local), y hasta un mes después de vencida (después
+ * ya no es el momento).
  */
-function avisarCerasVencidas(e: Estado): Estado {
+function avisarCerasVencidas(e: Estado, local: LocalId): Estado {
+  const { diasCera } = delLocal(e, local);
   const ultimosConCera = new Map<string, Lavado>();
   for (const l of e.lavados) {
+    if (l.local !== local) continue;
     if (l.listo !== null && CON_CERA.includes(l.servicio) && l.listo >= (ultimosConCera.get(l.clienteId)?.listo ?? 0)) {
       ultimosConCera.set(l.clienteId, l);
     }
@@ -264,76 +279,88 @@ function avisarCerasVencidas(e: Estado): Estado {
   return [...ultimosConCera.values()].reduce((x, l) => {
     const cliente = buscarCliente(x, l.clienteId);
     const dias = diasEntre(l.listo ?? 0, x.ahora);
-    const yaAvisado = x.avisos.some((a) => a.clienteId === l.clienteId && a.tipo === "premium" && a.hora > l.entro);
-    const enFecha = dias >= e.diasCera && dias <= e.diasCera + 30;
-    if (!cliente || !enFecha || yaAvisado || seguimientoDe(x, l.clienteId) === null || !puedeContactar(x, l.clienteId)) return x;
+    const yaAvisado = delLocal(x, local).avisos.some((a) => a.clienteId === l.clienteId && a.tipo === "premium" && a.hora > l.entro);
+    const enFecha = dias >= diasCera && dias <= diasCera + 30;
+    if (!cliente || !enFecha || yaAvisado || seguimientoDe(x, local, l.clienteId) === null || !puedeContactar(x, local, l.clienteId)) return x;
     const texto = mensajes.ceraVencida(cliente, l, diasEntre(l.listo ?? 0, x.ahora));
-    return avisar(x, { clienteId: cliente.id, tipo: "premium", texto });
+    return avisar(x, local, { clienteId: cliente.id, tipo: "premium", texto });
   }, e);
 }
 
-/** El equipo toca "Ofrecérselo": sale el WhatsApp y el aviso queda resuelto. */
-export function ofrecerPremium(e: Estado, avisoId: string): Estado {
-  const aviso = e.avisos.find((a) => a.id === avisoId && a.tipo === "premium" && !a.resuelto);
+/** El equipo del local toca "Ofrecérselo": sale el WhatsApp de ese local y el aviso queda resuelto. */
+export function ofrecerPremium(e: Estado, local: LocalId, avisoId: string): Estado {
+  const aviso = delLocal(e, local).avisos.find((a) => a.id === avisoId && a.tipo === "premium" && !a.resuelto);
   const cliente = aviso && buscarCliente(e, aviso.clienteId);
   if (!aviso || !cliente) return e;
-  const ultimo = e.lavados.filter((l) => l.clienteId === cliente.id && CON_CERA.includes(l.servicio)).at(-1);
+  const ultimo = e.lavados.filter((l) => l.clienteId === cliente.id && l.local === local && CON_CERA.includes(l.servicio)).at(-1);
   const escrito = anotarContacto(
-    escribir(pasarUnMinuto(e), cliente.id, { de: "bot", texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]) }),
+    escribir(pasarUnMinuto(e), local, cliente.id, { de: "bot", texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]) }),
+    local,
     cliente.id,
     "premium",
   );
-  return {
-    ...escrito,
-    avisos: escrito.avisos.map((a) => (a.id === avisoId ? { ...a, resuelto: true } : a)),
+  return cambiarLocal(escrito, local, (d) => ({
+    avisos: d.avisos.map((a) => (a.id === avisoId ? { ...a, resuelto: true } : a)),
     clienteActivo: cliente.id,
-  };
+  }));
 }
 
 export type ResultadoPromo = { ok: true; estado: Estado } | { ok: false; errores: { promo?: string } };
 
 const entero = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
 
-/** El dueño arma una promo. Una por tipo: la nueva reemplaza a la anterior del mismo tipo. */
-export function crearPromo(e: Estado, nueva: NuevaPromo): ResultadoPromo {
+/** El dueño arma una promo en un local. Una por tipo: la nueva reemplaza a la anterior del mismo tipo. */
+export function crearPromo(e: Estado, local: LocalId, nueva: NuevaPromo): ResultadoPromo {
   const numerosBien = entero(nueva.descuento, 5, 90) && (nueva.tipo !== "cadaN" || entero(nueva.cada, 2, 20));
   if (!numerosBien) return { ok: false, errores: { promo: "Revisá los números de la promo." } };
   if (nueva.tipo === "unDia" && nueva.dia < inicioDelDia(e.ahora)) return { ok: false, errores: { promo: "Elegí hoy o un día que venga." } };
   const promo: Promo = { ...nueva, id: `p${e.secuencia}` };
-  return {
-    ok: true,
-    estado: { ...e, secuencia: e.secuencia + 1, promos: [...e.promos.filter((p) => p.tipo !== nueva.tipo), promo] },
-  };
+  const conPromo = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, (d) => ({
+    promos: [...d.promos.filter((p) => p.tipo !== nueva.tipo), promo],
+  }));
+  return { ok: true, estado: conPromo };
 }
 
-export const terminarPromo = (e: Estado, id: string): Estado => ({ ...e, promos: e.promos.filter((p) => p.id !== id) });
+export const terminarPromo = (e: Estado, local: LocalId, id: string): Estado =>
+  cambiarLocal(e, local, (d) => ({ promos: d.promos.filter((p) => p.id !== id) }));
 
-/** El mensaje de la promo (o el «traé tu auto», sin descuento) a todos los que no pidieron la baja. */
-export function avisarPromo(e: Estado, id: string | "traeTuAuto"): Estado {
-  const promo = e.promos.find((p) => p.id === id);
+/** A quiénes les llega lo que manda el local: sus clientes, menos los que pidieron la baja (en cualquier local). */
+export const destinatariosDelLocal = (e: Estado, local: LocalId) => clientesDe(e, local).filter((c) => !c.sinPromos);
+
+/** El mensaje de la promo del local (o el «traé tu auto», sin descuento) a sus clientes, por su WhatsApp. */
+export function avisarPromo(e: Estado, local: LocalId, id: string | "traeTuAuto"): Estado {
+  const promo = delLocal(e, local).promos.find((p) => p.id === id);
   if (!promo && id !== "traeTuAuto") return e;
   const texto = (c: Cliente) => {
-    if (!promo) return mensajes.traeTuAuto(c);
+    if (!promo) return mensajes.traeTuAuto(c, local);
     if (promo.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, promo.descuento);
     if (promo.tipo === "unDia") return mensajes.promoUnDia(c, promo.dia, promo.descuento);
-    return mensajes.promoCadaN(c, promo.cada, promo.descuento, promo.cada - (lavadosDe(e, c.id) % promo.cada));
+    return mensajes.promoCadaN(c, promo.cada, promo.descuento, promo.cada - (lavadosDe(e, local, c.id) % promo.cada));
   };
-  const lista = e.clientes.filter((c) => !c.sinPromos);
+  const lista = destinatariosDelLocal(e, local);
   if (lista.length === 0) return e;
-  const enviada = lista.reduce((x, c) => anotarContacto(escribir(x, c.id, { de: "bot", texto: texto(c) }), c.id, "promo"), pasarUnMinuto(e));
-  return { ...enviada, clienteActivo: lista[0].id };
-}
-
-/** El dueño escribe lo que quiera y le llega a todos los que no pidieron la baja. */
-export function mandarMensajeLibre(e: Estado, entrada: string): { ok: true; estado: Estado } | { ok: false; errores: { mensaje?: string } } {
-  const texto = entrada.trim().slice(0, 500);
-  if (texto === "") return { ok: false, errores: { mensaje: "Escribí el mensaje." } };
-  const lista = e.clientes.filter((c) => !c.sinPromos);
   const enviada = lista.reduce(
-    (x, c) => anotarContacto(escribir(x, c.id, { de: "bot", texto: mensajes.libre(c, texto) }), c.id, "promo"),
+    (x, c) => anotarContacto(escribir(x, local, c.id, { de: "bot", texto: texto(c) }), local, c.id, "promo"),
     pasarUnMinuto(e),
   );
-  return { ok: true, estado: { ...enviada, clienteActivo: lista[0]?.id ?? e.clienteActivo } };
+  return cambiarLocal(enviada, local, { clienteActivo: lista[0].id });
 }
 
-export const verTelefonoDe = (e: Estado, clienteId: string): Estado => ({ ...e, clienteActivo: clienteId });
+/** El dueño escribe lo que quiera y les llega a los clientes del local que no pidieron la baja. */
+export function mandarMensajeLibre(
+  e: Estado,
+  local: LocalId,
+  entrada: string,
+): { ok: true; estado: Estado } | { ok: false; errores: { mensaje?: string } } {
+  const texto = entrada.trim().slice(0, 500);
+  if (texto === "") return { ok: false, errores: { mensaje: "Escribí el mensaje." } };
+  const lista = destinatariosDelLocal(e, local);
+  const enviada = lista.reduce(
+    (x, c) => anotarContacto(escribir(x, local, c.id, { de: "bot", texto: mensajes.libre(c, texto) }), local, c.id, "promo"),
+    pasarUnMinuto(e),
+  );
+  return { ok: true, estado: cambiarLocal(enviada, local, (d) => ({ clienteActivo: lista[0]?.id ?? d.clienteActivo })) };
+}
+
+export const verTelefonoDe = (e: Estado, local: LocalId, clienteId: string): Estado =>
+  cambiarLocal(e, local, { clienteActivo: clienteId });

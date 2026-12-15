@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cargarAuto, marcarListo } from "./acciones";
 import { recibirDeCliente } from "./bot";
-import { conversaciones } from "./consultas";
+import { chatDe, conversaciones } from "./consultas";
 import { crearSemilla } from "./semilla";
 import { enlaceParaElegir } from "./telefono";
 import type { Estado, Lavado } from "./tipos";
@@ -18,16 +18,16 @@ describe("conversaciones (S28)", () => {
   it("una por cliente con mensajes, la última arriba, con su último mensaje", () => {
     const uno = listo(nuevo(), "AB123CD", "3515551111");
     const dos = listo(uno.e, "AC456EF", "3515552222");
-    const contesta = recibirDeCliente(dos.e, uno.id, "gracias");
-    const lista = conversaciones(contesta);
+    const contesta = recibirDeCliente(dos.e, 1, uno.id, "gracias");
+    const lista = conversaciones(contesta, 1);
     expect(lista.map((c) => c.cliente.id).slice(0, 2)).toEqual([uno.id, dos.id]);
-    expect(lista[0].ultimo.texto).toBe(contesta.chats[uno.id].at(-1)?.texto);
-    expect(lista.every((c) => (contesta.chats[c.cliente.id] ?? []).length > 0)).toBe(true);
+    expect(lista[0].ultimo.texto).toBe(chatDe(contesta, 1, uno.id).at(-1)?.texto);
+    expect(lista.every((c) => chatDe(contesta, 1, c.cliente.id).length > 0)).toBe(true);
   });
 
   it("sin mensajes, no hay conversación", () => {
     const e = nuevo();
-    expect(conversaciones({ ...e, chats: {} })).toEqual([]);
+    expect(conversaciones({ ...e, locales: { ...e.locales, 1: { ...e.locales[1], chats: {} } } }, 1)).toEqual([]);
   });
 });
 

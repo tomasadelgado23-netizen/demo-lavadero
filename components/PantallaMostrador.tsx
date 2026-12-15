@@ -1,32 +1,26 @@
 import { avisadosHoy, enElLavadero } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
-import { LOCALES, nombreLocal, nombreTrabajo } from "@/lib/negocio";
+import { nombreLocal, nombreTrabajo } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { AutoAdentro } from "./AutoAdentro";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 import { FormularioAuto } from "./FormularioAuto";
-import { Opciones } from "./Opciones";
 
-const OPCIONES_LOCAL = LOCALES.map((l) => ({ valor: l, texto: nombreLocal(l) }));
 const TARJETA = "rounded-2xl bg-superficie shadow-[0_0_0_1px_var(--borde)]";
 
 /**
  * Lo que hace el encargado, en una sola pantalla: a la izquierda entra el auto,
  * a la derecha lo ve lavándose y, cuando toca Listo, pasa a avisados.
  */
-export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId; setLocal: (l: LocalId) => void }) {
-  const { estado, hacer, local, setLocal } = props;
+export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId }) {
+  const { estado, hacer, local } = props;
   const adentro = enElLavadero(estado, local);
   const avisados = avisadosHoy(estado, local);
 
   return (
     <div className="mx-auto grid max-w-[90rem] items-start gap-7 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] bajita:gap-5">
-      {/* En la computadora el local se elige en la cabecera de arriba; acá estaría repetido. */}
-      <div className="lg:hidden">
-        <Opciones nombre="local" rotulo="Local" opciones={OPCIONES_LOCAL} valor={local} alCambiar={setLocal} />
-      </div>
-
+      {/* El local se elige al entrar («¿En qué local estás?») y se cambia desde la barra o la cabecera. */}
       <section aria-labelledby="entra" className={`@container px-5 pt-5 pb-5 ${TARJETA} bajita:pt-4 bajita:pb-4`}>
         <h2 id="entra" className="text-2xl">
           Entra un auto <span className="font-medium text-tinta-tenue">a {nombreLocal(local)}</span>

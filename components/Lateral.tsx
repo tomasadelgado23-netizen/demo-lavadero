@@ -1,4 +1,5 @@
-import { NEGOCIO } from "@/lib/negocio";
+import { avisosAbiertos } from "@/lib/consultas";
+import { NEGOCIO, TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoFinanzas } from "./Iconos";
 
@@ -21,19 +22,45 @@ const ACTIVA = "bg-hundido font-medium text-tinta shadow-[inset_0_1px_0_rgb(255_
 const QUIETA = "text-tinta-suave hover:bg-superficie hover:text-tinta";
 
 /** La barra de la izquierda en la computadora: el negocio arriba, las secciones y Ajustes abajo de todo. */
-export function Lateral(props: { estado: Estado; seccion: Seccion; irA: (s: Seccion) => void }) {
-  const { estado, seccion, irA } = props;
-  const avisos = estado.avisos.filter((a) => !a.resuelto).length;
+export function Lateral(props: {
+  estado: Estado;
+  local: LocalId;
+  seccion: Seccion;
+  irA: (s: Seccion) => void;
+  cambiarLocal: () => void;
+}) {
+  const { estado, local, seccion, irA, cambiarLocal } = props;
+  // Los pendientes del local en el que se está trabajando.
+  const avisos = avisosAbiertos(estado, local).length;
 
   return (
     <nav aria-label="Secciones" className="hidden min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-borde bg-lateral px-3 py-6 lg:flex 2xl:px-4 bajita:py-4">
-      <h1 className="flex items-center gap-2.5 px-2 pb-6 text-[1.1875rem] bajita:pb-4">
+      <h1 className="flex items-center gap-2.5 px-2 pb-4 text-[1.1875rem] bajita:pb-3">
         <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">
           <span className="h-1 w-2.5 rounded-full bg-ambar" />
         </span>
         {NEGOCIO}
       </h1>
-      {/* Acá, entre el negocio y las secciones, va el local en el que se está trabajando (T46). */}
+      {/* El local en el que se está trabajando (S32): todo lo de abajo es de él. */}
+      <div className="mb-5 grid gap-2 rounded-xl bg-superficie px-3 py-2.5 ring-1 ring-borde ring-inset bajita:mb-3 bajita:py-2">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="flex items-center gap-2 font-medium">
+            <span aria-hidden className="size-2 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
+            {nombreLocal(local)}
+          </span>
+          <span className="font-mono text-[0.8125rem] text-tinta-tenue tabular-nums">
+            <span className="sr-only">WhatsApp </span>
+            {TELEFONOS_LOCAL[local]}
+          </span>
+        </p>
+        <button
+          type="button"
+          onClick={cambiarLocal}
+          className="min-h-8 rounded-[7px] bg-hundido px-2.5 text-sm text-tinta-suave ring-1 ring-borde-fuerte ring-inset transition-colors hover:bg-hundido-hover hover:text-tinta"
+        >
+          Cambiar de local
+        </button>
+      </div>
 
       {SECCIONES.map(({ id, texto, Icono }) => (
         <button

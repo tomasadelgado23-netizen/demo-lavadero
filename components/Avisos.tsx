@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { ofrecerPremium } from "@/lib/acciones";
 import { resolverAviso, responderAviso } from "@/lib/bot";
+import { avisosAbiertos } from "@/lib/consultas";
 import { aprobarRecordatorio, escribirle, mandarPromoRecontacto } from "@/lib/seguimiento";
-import type { Aviso, Estado } from "@/lib/tipos";
+import type { Aviso, Estado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import { Conversaciones } from "./Conversaciones";
 import { Pestanas } from "./Pestanas";
@@ -10,11 +11,20 @@ import type { Hacer } from "./Demo";
 
 export type PestanaAvisos = "pendientes" | "conversaciones";
 
-/** Notificaciones al equipo (reservas, mensajes que el bot no entendió, ceras vencidas, los que no vuelven) y el chat con cada cliente. */
-export function PantallaAvisos(props: { estado: Estado; hacer: Hacer; pestanaInicial: PestanaAvisos; verChat: (clienteId: string) => void }) {
-  const { estado, hacer, verChat } = props;
+/**
+ * Notificaciones al equipo del local (reservas, mensajes que el bot no entendió,
+ * ceras vencidas, los que no vuelven) y el chat de su WhatsApp con cada cliente.
+ */
+export function PantallaAvisos(props: {
+  estado: Estado;
+  local: LocalId;
+  hacer: Hacer;
+  pestanaInicial: PestanaAvisos;
+  verChat: (clienteId: string) => void;
+}) {
+  const { estado, local, hacer, verChat } = props;
   const [pestana, setPestana] = useState<PestanaAvisos>(props.pestanaInicial);
-  const abiertos = estado.avisos.filter((a) => !a.resuelto);
+  const abiertos = avisosAbiertos(estado, local);
   return (
     <div className="mx-auto max-w-5xl">
       <Pestanas
@@ -30,7 +40,7 @@ export function PantallaAvisos(props: { estado: Estado; hacer: Hacer; pestanaIni
         <section aria-labelledby="conversaciones">
           <h2 id="conversaciones" className="text-xl font-medium">Conversaciones</h2>
           <p className="mt-1 text-tinta-suave">Lo que el WhatsApp le mandó a cada cliente y lo que contestó.</p>
-          <Conversaciones estado={estado} hacer={hacer} />
+          <Conversaciones estado={estado} local={local} hacer={hacer} />
         </section>
       ) : (
     <section aria-labelledby="avisos">
@@ -43,7 +53,7 @@ export function PantallaAvisos(props: { estado: Estado; hacer: Hacer; pestanaIni
       ) : (
         <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
           {abiertos.map((a) => (
-            <FilaAviso key={a.id} aviso={a} estado={estado} hacer={hacer} verConversacion={() => verChat(a.clienteId)} />
+            <FilaAviso key={a.id} aviso={a} estado={estado} local={local} hacer={hacer} verConversacion={() => verChat(a.clienteId)} />
           ))}
         </ul>
       )}
@@ -61,15 +71,15 @@ const TITULOS: Record<Aviso["tipo"], string> = {
   recontactar: "No vuelve",
 };
 
-function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConversacion: () => void }) {
-  const { aviso, estado, hacer, verConversacion } = props;
+function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId; hacer: Hacer; verConversacion: () => void }) {
+  const { aviso, estado, local, hacer, verConversacion } = props;
   const [respuesta, setRespuesta] = useState("");
   const patente = estado.clientes.find((c) => c.id === aviso.clienteId)?.autos[0] ?? "";
 
   const responder = (evento: React.FormEvent) => {
     evento.preventDefault();
     if (respuesta.trim() === "") return;
-    hacer((e) => responderAviso(e, aviso.id, respuesta), { texto: "Respuesta enviada.", persona: "cliente" });
+    hacer((e) => responderAviso(e, local, aviso.id, respuesta), { texto: "Respuesta enviada.", persona: "cliente" });
   };
 
   return (
@@ -83,19 +93,19 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConve
         </p>
       </div>
       {aviso.tipo === "reserva" ? (
-        <button type="button" onClick={() => hacer((e) => resolverAviso(e, aviso.id))} className="boton boton-secundario lg:justify-self-end">
+        <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario lg:justify-self-end">
           Visto
         </button>
       ) : aviso.tipo === "recordatorio" ? (
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => aprobarRecordatorio(e, aviso.id), { texto: "Recordatorio enviado.", persona: "cliente" })}
+            onClick={() => hacer((e) => aprobarRecordatorio(e, local, aviso.id), { texto: "Recordatorio enviado.", persona: "cliente" })}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Mandárselo
           </button>
-          <button type="button" onClick={() => hacer((e) => resolverAviso(e, aviso.id))} className="boton boton-secundario flex-1">
+          <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario flex-1">
             No mandar
           </button>
         </div>
@@ -103,7 +113,7 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConve
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => mandarPromoRecontacto(e, aviso.id), { texto: "Promo enviada.", persona: "cliente" })}
+            onClick={() => hacer((e) => mandarPromoRecontacto(e, local, aviso.id), { texto: "Promo enviada.", persona: "cliente" })}
             className="boton boton-principal whitespace-nowrap"
           >
             Mandar promo
@@ -111,7 +121,7 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConve
           <button
             type="button"
             onClick={() => {
-              hacer((e) => escribirle(e, aviso.id));
+              hacer((e) => escribirle(e, local, aviso.id));
               verConversacion();
             }}
             className="boton boton-secundario"
@@ -120,7 +130,7 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConve
           </button>
           <button
             type="button"
-            onClick={() => hacer((e) => resolverAviso(e, aviso.id), { texto: "Aviso descartado." })}
+            onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso descartado." })}
             className="boton col-span-2 text-tinta-suave hover:text-tinta"
           >
             Ya vino / descartar
@@ -130,12 +140,12 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; hacer: Hacer; verConve
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => ofrecerPremium(e, aviso.id), { texto: "Oferta enviada.", persona: "cliente" })}
+            onClick={() => hacer((e) => ofrecerPremium(e, local, aviso.id), { texto: "Oferta enviada.", persona: "cliente" })}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Ofrecérselo
           </button>
-          <button type="button" onClick={() => hacer((e) => resolverAviso(e, aviso.id))} className="boton boton-secundario flex-1">
+          <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario flex-1">
             Ahora no
           </button>
         </div>

@@ -3,7 +3,7 @@ import { cobrar, deshacerCobro } from "@/lib/acciones";
 import { cobradosHoy, sinCobrar } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
 import { MEDIOS, nombreLocal, nombreMedio, nombreTrabajo } from "@/lib/negocio";
-import type { Estado, MedioId } from "@/lib/tipos";
+import type { Estado, LocalId, MedioId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
@@ -15,8 +15,8 @@ import type { Hacer } from "./Demo";
 const PAUSA_TRAS_COBRO = 700;
 
 /** Los autos terminados que todavía no pagaron: un toque dice cómo pagó. */
-export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
-  const lista = sinCobrar(estado);
+export function PorCobrar({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
+  const lista = sinCobrar(estado, local);
   const ultimoCobro = useRef(-Infinity);
   /** `cuando` es la hora del toque que da el navegador: no se lee el reloj durante el render. */
   const cobrarUno = (cuando: number, id: string, medio: MedioId, aviso: string) => {
@@ -69,7 +69,7 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
           </ul>
         )}
       </section>
-      <Cobrados estado={estado} hacer={hacer} />
+      <Cobrados estado={estado} local={local} hacer={hacer} />
     </div>
   );
 }
@@ -77,9 +77,9 @@ export function PorCobrar({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
 const VISIBLES = 5;
 
 /** Lo último que se cobró hoy. Si se tocó el medio equivocado, «Deshacer» lo devuelve a «Por cobrar». */
-function Cobrados({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
+function Cobrados({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
   const [todos, setTodos] = useState(false);
-  const cobrados = cobradosHoy(estado);
+  const cobrados = cobradosHoy(estado, local);
   if (cobrados.length === 0) return null;
   const visibles = todos ? cobrados : cobrados.slice(0, VISIBLES);
 

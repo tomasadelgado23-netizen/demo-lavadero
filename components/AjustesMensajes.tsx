@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { editarAvisoListo, editarDiasCera } from "@/lib/acciones";
 import { autoListo } from "@/lib/mensajes";
-import { AVISO_LISTO_ORIGINAL, precioCon } from "@/lib/negocio";
-import type { Cliente, Estado, Lavado } from "@/lib/tipos";
+import { AVISO_LISTO_ORIGINAL, nombreLocal, precioCon } from "@/lib/negocio";
+import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { FilaAjuste } from "./FilaAjuste";
 
@@ -10,23 +10,24 @@ type Aplicar = (r: { ok: true; estado: Estado } | { ok: false; errores: Record<s
 
 const MARCAS = ["{saludo}", "{patente}", "{local}", "{trabajo}", "{precio}"];
 
-/** Un auto inventado para mostrar cómo queda el aviso mientras el dueño lo escribe. */
-const ejemplo = (e: Estado): { cliente: Cliente; lavado: Lavado } => ({
+/** Un auto inventado, en ese local, para mostrar cómo queda el aviso mientras el dueño lo escribe. */
+const ejemplo = (e: Estado, local: LocalId): { cliente: Cliente; lavado: Lavado } => ({
   cliente: { id: "ejemplo", autos: ["AB123CD"], telefono: "", nombre: "Juan", habitual: false, sinPromos: false, descuento: null, promoEn: null, nota: null },
   lavado: {
-    id: "ejemplo", clienteId: "ejemplo", patente: "AB123CD", servicio: "premium", extras: [], local: 1,
-    importe: precioCon(e.catalogo, "premium", [], null), entro: e.ahora, listo: e.ahora, cobro: null,
+    id: "ejemplo", clienteId: "ejemplo", patente: "AB123CD", servicio: "premium", extras: [], local,
+    importe: precioCon(e.locales[local].catalogo, "premium", [], null), entro: e.ahora, listo: e.ahora, cobro: null,
   },
 });
 
-/** El aviso de auto listo con sus marcas, y a los cuántos días se avisa que venció la cera del premium. */
-export function AjustesMensajes({ estado, aplicar }: { estado: Estado; aplicar: Aplicar }) {
-  const [texto, setTexto] = useState(estado.avisoListo);
+/** El aviso de auto listo del local con sus marcas, y a los cuántos días se avisa que venció la cera del premium. */
+export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: Aplicar }) {
+  const { avisoListo, diasCera } = estado.locales[local];
+  const [texto, setTexto] = useState(avisoListo);
   const [error, setError] = useState<string | null>(null);
-  const { cliente, lavado } = ejemplo(estado);
+  const { cliente, lavado } = ejemplo(estado, local);
 
   const guardar = (nuevo: string, aviso: string) => {
-    const problema = aplicar(editarAvisoListo(estado, nuevo), aviso);
+    const problema = aplicar(editarAvisoListo(estado, local, nuevo), aviso);
     setError(problema);
     if (problema) document.getElementById("aviso-listo")?.focus();
     else setTexto(nuevo.trim());
@@ -35,7 +36,9 @@ export function AjustesMensajes({ estado, aplicar }: { estado: Estado; aplicar: 
   return (
     <section aria-labelledby="ajustes-mensajes">
       <h2 id="ajustes-mensajes" className="text-xl font-medium">Mensajes</h2>
-      <p className="mt-1 text-tinta-suave">Lo que le llega al cliente cuando el auto está listo, escrito como lo dirías vos.</p>
+      <p className="mt-1 text-tinta-suave">
+        Lo que le llega al cliente cuando el auto está listo en {nombreLocal(local)}, escrito como lo dirías vos.
+      </p>
 
       <form
         onSubmit={(ev) => {
@@ -62,10 +65,10 @@ export function AjustesMensajes({ estado, aplicar }: { estado: Estado; aplicar: 
           </p>
           {error ? <p id="aviso-listo-error" className="mt-1.5 text-sm font-medium text-error">{error}</p> : null}
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="submit" disabled={texto.trim() === estado.avisoListo} className="boton boton-secundario disabled:opacity-40">
+            <button type="submit" disabled={texto.trim() === avisoListo} className="boton boton-secundario disabled:opacity-40">
               Guardar
             </button>
-            {estado.avisoListo !== AVISO_LISTO_ORIGINAL ? (
+            {avisoListo !== AVISO_LISTO_ORIGINAL ? (
               <button type="button" onClick={() => guardar(AVISO_LISTO_ORIGINAL, "Aviso de auto listo: volvió al original.")} className="boton text-tinta-suave hover:text-tinta">
                 Volver al original
               </button>
@@ -82,11 +85,11 @@ export function AjustesMensajes({ estado, aplicar }: { estado: Estado; aplicar: 
 
       <ul className="mt-6 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
         <FilaAjuste
-          key={`cera-${estado.diasCera}`}
+          key={`cera-${diasCera}`}
           titulo="Premium"
           detalle="Avisa que venció la cera, para ofrecer otro."
-          campos={[{ id: "dias-cera", rotulo: "Días después del lavado", valor: String(estado.diasCera), ancho: "w-48", numerico: true, max: 3 }]}
-          guardar={([dias]) => aplicar(editarDiasCera(estado, dias), `El aviso del premium sale a los ${dias.trim()} días.`)}
+          campos={[{ id: "dias-cera", rotulo: "Días después del lavado", valor: String(diasCera), ancho: "w-48", numerico: true, max: 3 }]}
+          guardar={([dias]) => aplicar(editarDiasCera(estado, local, dias), `El aviso del premium sale a los ${dias.trim()} días.`)}
         />
       </ul>
     </section>
