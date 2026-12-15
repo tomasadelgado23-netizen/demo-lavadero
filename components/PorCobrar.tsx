@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { cobrar, deshacerCobro } from "@/lib/acciones";
 import { cobradosHoy, sinCobrar } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
-import { MEDIOS, nombreLocal, nombreMedio, nombreTrabajo } from "@/lib/negocio";
+import { MEDIOS, nombreLocal, nombreMedio, trabajoDe } from "@/lib/negocio";
 import type { Estado, LocalId, MedioId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
@@ -44,7 +44,7 @@ export function PorCobrar({ estado, local, hacer }: { estado: Estado; local: Loc
                     <Chapa patente={patente} />
                     <p className="min-w-0 flex-1 leading-snug">
                       <span className="block font-medium">
-                        {pesos(l.importe)} · {nombreTrabajo(l.servicio, l.extras)}
+                        {pesos(l.importe)} · {trabajoDe(estado, l)}
                       </span>
                       <span className="text-tinta-suave tabular-nums">
                         {nombreLocal(l.local)} · listo {hora(l.listo ?? 0)}

@@ -1,6 +1,6 @@
 import { avisadosHoy, enElLavadero } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
-import { nombreLocal, nombreTrabajo } from "@/lib/negocio";
+import { nombreLocal, trabajoDe } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { AutoAdentro } from "./AutoAdentro";
 import { Chapa } from "./Chapa";
@@ -59,7 +59,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
               {avisados.slice(0, 4).map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                   <Chapa patente={l.patente} />
-                  <span className="min-w-0 flex-1">{nombreTrabajo(l.servicio, l.extras)}</span>
+                  <span className="min-w-0 flex-1">{trabajoDe(estado, l)}</span>
                   <span className="text-tinta-suave tabular-nums">
                     {pesos(l.importe)} · avisado {hora(l.listo ?? l.entro)}
                   </span>

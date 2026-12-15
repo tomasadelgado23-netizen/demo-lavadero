@@ -12,7 +12,10 @@ describe("desglose del precio con promo", () => {
   });
 
   it("cuando el porcentaje deja centavos, la resta sigue cerrando", () => {
-    const raro: Catalogo = { ...CATALOGO_INICIAL, servicios: { ...CATALOGO_INICIAL.servicios, tradicional: { ...CATALOGO_INICIAL.servicios.tradicional, precio: 30033 } } };
+    const raro: Catalogo = {
+      ...CATALOGO_INICIAL,
+      servicios: CATALOGO_INICIAL.servicios.map((s) => (s.id === "tradicional" ? { ...s, precio: 30033 } : s)),
+    };
     const d = desglose(raro, "tradicional", [], 15);
     expect(d.lista - d.rebaja).toBe(d.total);
     expect(d.total).toBe(precioCon(raro, "tradicional", [], 15));

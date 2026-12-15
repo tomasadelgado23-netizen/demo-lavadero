@@ -28,7 +28,7 @@ el dueño ve en Finanzas cuánto ganó cada local y el resumen de las 21.
 | Función | Demo | Producto |
 |---|---|---|
 | Carga mínima y botón Listo | Sí | Sí |
-| Servicios y adicionales del lavadero | Sí | Sí, con sus precios |
+| Servicios y adicionales del lavadero, cada local los suyos: alta, baja y modificación en Ajustes | Sí | Sí, con sus precios |
 | Buscar al cliente por teléfono | Sí | Sí |
 | Nota por cliente ("sin siliconas") | Sí | Sí |
 | Caja del día: cobro por medio, gastos y cierre | Sí | Sí |
@@ -68,7 +68,25 @@ aprobadas. La factura era opcional y queda afuera.)*
 |---|---|
 | Motor | +$20.000 |
 | Chasis | +$25.000 |
+| Óptica | +$25.000 |
+| Detailing | +$60.000 |
 | Recarga de matafuego | +$20.000 |
+
+Cada local tiene su lista de servicios y de adicionales, y el dueño la arma en
+**Ajustes → Servicios** y **Ajustes → Adicionales** del local donde está («Servicios de
+Local N»): cambia nombre, qué incluye (opcional) y precio de cada uno; agrega uno
+nuevo, que queda solo en ese local; y **Dejar de ofrecer** lo saca de la carga de autos
+sin borrarlo (va abajo, apagado, en «No se ofrecen», y **Volver a ofrecer** lo trae).
+El nombre es obligatorio, de hasta 30 letras, y no se repite en ese local (sin mirar
+acentos ni mayúsculas, tampoco con uno que no se ofrece); el precio sigue la regla de
+los montos y no puede ser cero. Un local no se puede quedar sin servicios para
+ofrecer; sin adicionales, sí. Cada lavado guarda su importe: un precio nuevo vale para
+lo que se cargue después. El historial, Por cobrar y los avisos nombran el trabajo con
+el nombre de hoy, aunque ya no se ofrezca. El aviso de cera vencida es solo de
+Premium y Super premium (aunque se renombren); un servicio nuevo nunca lo dispara.
+*(Nuevo 2026-12-14, S37. Tomás: «EN SERVICIOS ES VIABLE UN ABM? ALTA BAJA Y
+MODIFICACION DE LOS MISMOS?»; antes los cuatro nombres eran fijos y solo se editaban
+descripción y precio, S19.)*
 
 Tres clientes tienen dos autos. Tres hicieron premium hace 48 a 56 días: al pasar
 15 días, al equipo le llega el aviso de que se les venció la cera.
@@ -104,5 +122,7 @@ con precios inventados del mismo orden.)*
 15. No hay teléfono simulado. En Notificaciones → Conversaciones se ve el chat con cada cliente; «Enviar por WhatsApp» abre wa.me para mandar lo último del bot desde el WhatsApp propio (nunca a un teléfono de ejemplo), y la respuesta del cliente se escribe en un renglón rotulado como simulado.
 16. Seguimiento de los que no vuelven. El ritmo de cada cliente es el promedio de días entre sus visitas (con una sola, el plazo del dueño, 14 de entrada). Pasado su ritmo le llega un recordatorio sin descuento, uno por etapa, o queda en Notificaciones si el dueño lo aprueba antes; pasado el ritmo más 15 días, el equipo recibe «Juan (AB123CD) no vuelve hace 35 días, venía cada 15. ¿Lo recontactás?» con **Mandar promo**, **Escribirle** y **Ya vino / descartar**; a los 90 días pasa a perdido y sale de los avisos. Cada local sigue a sus clientes con sus propios lavados, plazos y textos, pero los días se cuentan desde la última visita a cualquiera de los dos: el que lavó hace poco en un local está al día en los dos, ningún local le manda recordatorio ni lo pone para recontactar, y si vuelve a cualquiera de los dos, los avisos del seguimiento de los dos se cierran *(nuevo 2026-12-14, S36; Tomás: «No: si lavó en cualquier local, está al día»)*; lo automático espera si al cliente le llegó otro mensaje de venta de cualquiera de los dos locales en los últimos 7 días o si tiene un premium por ofrecer. El que pidió la baja queda afuera. Si vuelve o reserva por WhatsApp, el seguimiento se corta. Finanzas y el reporte de las 21 dicen «Hoy hay N clientes para recontactar» (el reporte, de los dos locales), y Finanzas, de los recontactados en 30 días, cuántos volvieron y lo que facturaron (cada local lo suyo). Los plazos, los dos textos y si el recordatorio sale solo se cambian en Ajustes → Seguimiento.
 17. Cada local tiene su WhatsApp (S32). La primera vez se elige el local en «¿En qué local estás?», con los pendientes y los clientes de cada uno, que son los mismos que se ven adentro; al recargar sigue en ese local, y «Cambiar de local» vuelve a preguntar. Un mensaje al número del Local 2 reserva en el Local 2 y su chat aparece solo en las conversaciones del Local 2. Un cliente que fue a los dos aparece en la lista de cada uno, con el historial de ese local. Un precio cambiado en un local no cambia lo que cobra el otro. La promo y el mensaje libre de un local les llegan solo a sus clientes; la baja pedida en cualquiera de los dos frena los mensajes de venta de los dos. El reporte de las 21 sigue siendo un solo mensaje con los dos locales y el total.
+
+18. En Ajustes → Servicios del Local 2, «Lavado de motos» a $18.000 se ofrece al cargar un auto en el Local 2 y se cobra a ese precio (Por cobrar y el aviso de listo dicen «Lavado de motos: $18.000»); el Local 1 no lo ofrece. Un nombre vacío o repetido no se guarda y dice por qué. Intermedio dejado de ofrecer en el Local 1 no aparece al cargar ahí, sigue en el Local 2 y el historial lo sigue nombrando; se vuelve a ofrecer con un toque. El último servicio que se ofrece en un local no se puede dejar de ofrecer. Lo mismo para los adicionales, que sí pueden quedar todos sin ofrecer. Un servicio nuevo nunca avisa que venció la cera. *(Nuevo 2026-12-14, S37.)*
 
 En la demo, "WhatsApp" en estos criterios es el simulado.

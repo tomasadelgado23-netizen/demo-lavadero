@@ -32,6 +32,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 11 | Abrí **Finanzas**: **Hoy** da lo mismo que Caja. Pasá a **Semana** y **Mes**, y a **Local 1** y **Local 2**. | "¿Cuánto ganaste este mes? Acá lo ves sin sumar nada a mano. Ojo: es después de los gastos que cargaste, sin sueldos ni alquiler." |
 | 12 | En **Clientes → Promos**, activá **Segundo auto** al 30%. Cargá dos autos con el mismo WhatsApp en ese local: el segundo sale con 30% menos y dice por qué. | "Vos inventás la promo, en cada local la suya; el sistema la cumple sola, sin que el encargado haga cuentas." |
 | 13 | En **Caja → Gastos**, elegí **Los dos locales** y cargá «Contador» en efectivo. En **Resumen**, el efectivo en caja no se movió (tampoco en el otro local). Abrí **Finanzas → Los dos**: está en **Gastos conjuntos**, con los del mes; en **Local 1** y **Local 2** no aparece. | "Lo que es de los dos, como el contador o la publicidad, se carga una vez y va aparte: no se reparte y no le saca plata a la caja de ninguno." |
+| 14 | En el Local 2, abrí **Ajustes → Servicios**. Abajo, en **Nuevo servicio**, poné «Lavado de motos», $18.000, y tocá **Agregar**. En **Mostrador** aparece como una tarjeta más; en el Local 1, no. Volvé a Ajustes y tocá **Dejar de ofrecer** en uno: pasa a «No se ofrecen» y deja de salir al cargar, pero el historial lo sigue nombrando. | "Los servicios los armás vos, en cada local: agregás, cambiás el precio o dejás de ofrecer uno sin perder lo que ya hiciste." |
 
 ## Para no meter la pata
 

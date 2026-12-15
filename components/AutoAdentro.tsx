@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { marcarListo } from "@/lib/acciones";
 import { MINUTO, hora, pesos } from "@/lib/formato";
-import { nombreTrabajo } from "@/lib/negocio";
+import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
@@ -24,7 +24,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
         <div className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
         <Chapa patente={lavado.patente} />
         <p className="leading-snug">
-          <span className="block font-medium">{nombreTrabajo(lavado.servicio, lavado.extras)}</span>
+          <span className="block font-medium">{trabajoDe(estado, lavado)}</span>
           <span className="text-tinta-suave tabular-nums">
             {pesos(lavado.importe)} · entró {hora(lavado.entro)}
             <span className="sr-only">, hace {Math.round((estado.ahora - lavado.entro) / MINUTO)} minutos</span>
