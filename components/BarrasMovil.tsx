@@ -1,9 +1,13 @@
 import { nombreLocal } from "@/lib/negocio";
 import type { LocalId } from "@/lib/tipos";
-import { IconoAjustes } from "./Iconos";
+import { IconoAjustes, IconoFinanzas } from "./Iconos";
 import { COLOR_LOCAL, SECCIONES, type Seccion } from "./Lateral";
 
-/** Arriba, en el celular: el negocio, el local y Ajustes. */
+/** En 360 px entran cinco: con Agenda, Finanzas pasa a la cabecera, al lado de Ajustes (S11). */
+const EN_LA_BARRA = SECCIONES.filter((s) => s.id !== "finanzas");
+const ARRIBA = "flex size-11 shrink-0 items-center justify-center rounded-lg text-tinta-suave aria-[current=page]:bg-hundido aria-[current=page]:text-tinta";
+
+/** Arriba, en el celular: el negocio, el local, Finanzas y Ajustes. */
 export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion: Seccion; irA: (v: Seccion) => void; cambiarLocal: () => void }) {
   const { negocio, local, seccion: izquierda, irA, cambiarLocal } = props;
   return (
@@ -27,14 +31,12 @@ export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion:
       >
         Cambiar<span className="sr-only"> de local</span>
       </button>
-      <button
-        type="button"
-        onClick={() => irA("ajustes")}
-        aria-current={izquierda === "ajustes" ? "page" : undefined}
-        className="ml-auto flex min-h-11 items-center gap-1.5 px-1 text-sm text-tinta-suave"
-      >
+      {/* Finanzas y Ajustes son del dueño: van arriba, con ícono, y el nombre lo dice el lector de pantalla. */}
+      <button type="button" onClick={() => irA("finanzas")} aria-current={izquierda === "finanzas" ? "page" : undefined} aria-label="Finanzas" title="Finanzas" className={`ml-auto ${ARRIBA}`}>
+        <IconoFinanzas />
+      </button>
+      <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={`-ml-1.5 ${ARRIBA}`}>
         <IconoAjustes />
-        Ajustes
       </button>
     </header>
   );
@@ -44,17 +46,18 @@ export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion:
 export function NavegacionMovil({ vista, irA, pendientes }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number }) {
   return (
     <nav aria-label="Principal" className="grid grid-cols-5 border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden">
-      {SECCIONES.map((v) => (
+      {EN_LA_BARRA.map((v) => (
         <button
           key={v.id}
           type="button"
           aria-current={vista === v.id ? "page" : undefined}
           onClick={() => irA(v.id)}
-          className={`relative min-h-14 min-w-0 border-t-2 text-xs ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
+          className={`relative grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 border-t-2 text-xs ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
         >
+          <v.Icono />
           {v.corto}
           {v.id === "avisos" && pendientes > 0 ? (
-            <span className="absolute top-1.5 right-1.5 rounded-full bg-ambar px-1.5 font-mono text-[0.6875rem] leading-4 text-sobre-ambar tabular-nums">
+            <span className="absolute top-1 right-[calc(50%-1.375rem)] rounded-full bg-ambar px-1.5 font-mono text-[0.6875rem] leading-4 text-sobre-ambar tabular-nums">
               {pendientes}
               <span className="sr-only"> pendientes</span>
             </span>

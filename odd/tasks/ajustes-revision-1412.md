@@ -114,6 +114,10 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 
 Tomás: «Genial, que opinas de hacer un calendario?», «cada local separado, si vista de semana esta bien», «El A, pero remodelalo algo no me convence», «el A, pero necesito que se vea mejor mas prolijo» y, sobre la A rehecha, «Si la A». Especificación visual: `design/agenda-semana/01-tablero-con-panel.html`. Sección «Agenda», segunda en el menú después de Mostrador (en el celular Finanzas sale de la barra de abajo); semana del local elegido con la ocupación de cada turno; al tocar un turno, quién viene y «Cancelar»; «Reservar a mano» respetando el cupo; ni reservar ni cancelar le avisan al cliente por WhatsApp; el sobrecupo se muestra y avisa al cargar un auto en un turno lleno.
 
+### S12 — Rediseño del Mostrador
+
+Tomás, con captura del Mostrador (formulario «Entra un auto», Lavando, Para retirar, Agenda de hoy): «me gusto la agenda pero ahora quiero que cambies esto, un rediseño. dame opciones». Opciones en `design/mostrador/`.
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia | Qué |
@@ -127,7 +131,8 @@ Tomás: «Genial, que opinas de hacer un calendario?», «cada local separado, s
 | T6 | S2 | worker | [x] | ebb96f8: `odd/tasks/cupos.md` con decisiones | Propuesta de cupos en `odd/tasks/cupos.md` (sin implementar) |
 | T8 | S2 | worker | [x] | RED 22/22 → GREEN; junto con T4: 427 tests, build ok; clave v16; «Traé tu auto» usa el horario de la agenda | Implementar cupos como quedó en `odd/tasks/cupos.md` |
 | T9 | detalles L10 | worker | [x] | RED 18/23 → GREEN; 488 tests; 4 filas a 360×640; sin «Sobrecupo» tras pasar días | 4 «Cobrar» a 360×640; nombres de servicio sin cortar en celular; sin sobrecupo al pasar días; el bot contesta consultas comunes |
-| T10 | S11 | worker | [ ] | | Agenda de la semana según el artboard A |
+| T10 | S11 | worker | [x] | RED 19/19 + módulo inexistente → GREEN 29/29; 517 tests; entra en 1366×650 sin scroll | Agenda de la semana según el artboard A |
+| T11 | S12 | — | [ ] | | Rediseño del Mostrador: opciones y, elegida una, implementarla |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -147,3 +152,4 @@ Tomás: «Genial, que opinas de hacer un calendario?», «cada local separado, s
 - **L13 (2026-12-15)** — Diseño `design/agenda-semana/`: `01-tablero-con-panel.html` (A, tablero de la semana con panel al costado), `02-tarjetas-con-nombres.html` (B, tarjetas con nombres a la vista y cajón lateral), `03-franja-y-dia.html` (C, franja de ocupación de la semana y el día abajo). Cada una con vista de celular 360 dentro del artboard. Falta que Tomás elija.
 - **L14 (2026-12-15)** — Tomás eligió: «El A, pero remodelalo algo no me convence» y «el A, pero necesito que se vea mejor mas prolijo». Decisiones: reservar a mano y cancelar no avisan por WhatsApp («Ninguno»); «Agenda» va «Segunda, después de Mostrador» (en el celular Finanzas sale de la barra de abajo); sobrecupo: «Mostrarlo y avisar». Se rehace `01-tablero-con-panel.html` más prolijo; B y C quedan como alternativas.
 - **L15 (2026-12-15)** — Opción A rehecha (encabezados centrados sobre su columna, una lectura por casilla, sin ámbar en la grilla, panel parejo). Tomás: «Si la A». Elegida `design/agenda-semana/01-tablero-con-panel.html`; `02-tarjetas-con-nombres.html` y `03-franja-y-dia.html` quedan como alternativas. Nuevo S11 y T10; handoff de diseño iniciado.
+- **L16 (2026-12-15)** — T10 revisado con Tomás en :3001: «me gusto la agenda». Decisiones del worker que quedan: reserva a mano para cualquier cliente del negocio; el turno en curso se puede reservar; cancelar pide confirmar y deja «Deshacer»; en el celular Finanzas pasa a un ícono arriba; cargar un auto en un turno lleno avisa «Este turno ya está completo: queda en sobrecupo.». Queda abierto: un cliente nuevo creado solo por una reserva a mano no aparece en Clientes; la semana futura de ejemplo está casi toda en «3 libres». Risk: none. Después, con captura del Mostrador: «me gusto la agenda pero ahora quiero que cambies esto, un rediseño. dame opciones» (S12).

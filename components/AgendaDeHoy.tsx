@@ -14,7 +14,7 @@ const inicio = (hora: number) => `${String(hora).padStart(2, "0")}:00`;
  * ocupados y quién reservó, si ya llegó o falta. Los turnos que pasaron van
  * plegados, para que la lista no tape lo de ahora.
  */
-export function AgendaDeHoy({ estado, local }: { estado: Estado; local: LocalId }) {
+export function AgendaDeHoy({ estado, local, verSemana }: { estado: Estado; local: LocalId; verSemana?: () => void }) {
   const hoy = inicioDelDia(estado.ahora);
   const turnos = agendaDelDia(estado, local, hoy);
   const { cupo } = estado.locales[local].agenda;
@@ -23,12 +23,20 @@ export function AgendaDeHoy({ estado, local }: { estado: Estado; local: LocalId 
 
   return (
     <section aria-labelledby="agenda-hoy">
-      <h2 id="agenda-hoy" className="mb-3 flex flex-wrap items-baseline gap-x-2.5 text-2xl">
-        Agenda de hoy
-        <span className="font-sans text-base font-normal text-tinta-tenue">
-          {cupo === 1 ? "1 auto" : `${cupo} autos`} por turno de 1 hora
-        </span>
-      </h2>
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-2.5">
+        <h2 id="agenda-hoy" className="flex flex-wrap items-baseline gap-x-2.5 text-2xl">
+          Agenda de hoy
+          <span className="font-sans text-base font-normal text-tinta-tenue">
+            {cupo === 1 ? "1 auto" : `${cupo} autos`} por turno de 1 hora
+          </span>
+        </h2>
+        {/* La semana entera, con quien viene y «Reservar a mano», en Agenda (S11). */}
+        {verSemana ? (
+          <button type="button" onClick={verSemana} className="ml-auto min-h-11 text-tinta-suave underline decoration-borde-fuerte underline-offset-3 hover:text-tinta lg:min-h-6">
+            Ver la semana
+          </button>
+        ) : null}
+      </div>
       {turnos.length === 0 ? (
         <p className="text-tinta-suave">Hoy {nombreLocal(local)} no abre. Se cambia en Ajustes → Agenda.</p>
       ) : (

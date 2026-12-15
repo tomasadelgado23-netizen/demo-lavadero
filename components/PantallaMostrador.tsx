@@ -15,8 +15,8 @@ const TARJETA = "rounded-2xl bg-superficie shadow-[0_0_0_1px_var(--borde)]";
  * a la derecha lo ve lavándose y, cuando toca Listo, pasa a «Para retirar» hasta que lo cobra.
  * Abajo, la agenda de hoy con los cupos de cada turno (S2).
  */
-export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId }) {
-  const { estado, hacer, local } = props;
+export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId; verSemana?: () => void }) {
+  const { estado, hacer, local, verSemana } = props;
   const adentro = enElLavadero(estado, local);
   const retirar = paraRetirar(estado, local);
 
@@ -74,7 +74,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
           ) : null}
         </section>
 
-        <AgendaDeHoy estado={estado} local={local} />
+        <AgendaDeHoy estado={estado} local={local} verSemana={verSemana} />
       </div>
     </div>
   );
