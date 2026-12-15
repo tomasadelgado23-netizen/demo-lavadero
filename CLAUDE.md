@@ -44,8 +44,10 @@ uno de los dos en el mismo movimiento.
 - Conciliación bancaria, comisiones, sueldos, inventario, POS. La caja del día
   (cobro por medio, gastos y cierre) sí entra a la demo: es lo que más le importa
   al dueño (decisión de Tomás, 2026-12-10).
-- Colas en tiempo real, agenda de turnos, membresías con cobro. La reserva que
-  confirma el bot es **un aviso al encargado**, no una agenda.
+- Colas en tiempo real y membresías con cobro. La agenda de turnos sí entra, simple:
+  turnos de 1 hora con un cupo por local, que ocupan las reservas y los que llegan
+  sin reserva; si un turno se llena, el bot ofrece el otro local (decisión de Tomás,
+  2026-12-15, `odd/tasks/cupos.md`).
 - Facturación de ARCA propia: si hace falta, se conecta un servicio existente.
 - Gestión del taller: es otro negocio. Para eso existe Meca.
 - Leer un cuaderno viejo desde una foto: fase 2.

@@ -33,6 +33,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 12 | En **Clientes → Promos**, activá **Segundo auto** al 30%. Cargá dos autos con el mismo WhatsApp en ese local: el segundo sale con 30% menos y dice por qué. | "Vos inventás la promo, en cada local la suya; el sistema la cumple sola, sin que el encargado haga cuentas." |
 | 13 | En **Caja → Gastos**, elegí **Los dos locales** y cargá «Contador» en efectivo. En **Resumen**, el efectivo en caja no se movió (tampoco en el otro local). Abrí **Finanzas → Los dos**: está en **Gastos conjuntos**, con los del mes; en **Local 1** y **Local 2** no aparece. | "Lo que es de los dos, como el contador o la publicidad, se carga una vez y va aparte: no se reparte y no le saca plata a la caja de ninguno." |
 | 14 | En el Local 2, abrí **Ajustes → Servicios**. Abajo, en **Nuevo servicio**, poné «Lavado de motos», $18.000, y tocá **Agregar**. En **Mostrador** aparece como una tarjeta más; en el Local 1, no. Volvé a Ajustes y tocá **Dejar de ofrecer** en uno: pasa a «No se ofrecen» y deja de salir al cargar, pero el historial lo sigue nombrando. | "Los servicios los armás vos, en cada local: agregás, cambiás el precio o dejás de ofrecer uno sin perder lo que ya hiciste." |
+| 15 | En el Local 2, en **Mostrador**, mostrá **Agenda de hoy**: a las 18 está completo (3/3). En **Notificaciones → Conversaciones**, en un chat del Local 2, escribí «hoy a las 18»: el bot contesta «A las 18 ya estamos completos en Local 2. En Local 1 hay lugar a las 18, ¿te sirve?». Escribí «sí»: reserva en el Local 1. En el Local 1, el aviso dice cuántos lugares quedan, y en **Ajustes → Agenda** se cambian el horario, los días y los autos por turno. | "El bot sabe cuánta gente tenés para lavar: el que llega sin reserva también ocupa lugar. Si un local se llena, no te pierde el cliente: lo manda al otro." |
 
 ## Para no meter la pata
 
@@ -50,7 +51,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 - **Ir a las 21 hs** termina los autos que seguían lavando a la hora que tarda su
   servicio (de 30 a 60 minutos después de entrar, nunca después de las 21): por eso
   en **Para retirar** pueden quedar con una hora anterior a la del reloj.
-- No prometas precio, fecha, factura ni agenda de turnos. La caja de la demo
+- No prometas precio, fecha ni factura. La agenda es de cupos por hora, no un sistema de turnos con cobro. La caja de la demo
   suma cobros y gastos; conciliar contra el extracto del banco no está.
 - Si carga su número real, tocá **Reiniciar** al terminar. Se guarda solo en esa
   pestaña, y se borra al cerrarla.

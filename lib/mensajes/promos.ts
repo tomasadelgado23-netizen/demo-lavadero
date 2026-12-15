@@ -1,6 +1,6 @@
 import { diaCorto } from "../formato";
 import { nombreLocal } from "../negocio";
-import type { Cliente, LocalId } from "../tipos";
+import type { Agenda, Cliente, LocalId } from "../tipos";
 import { BAJA, hola } from "./comun";
 
 /** Las promos del armador, con el nombre del negocio de Ajustes. Todas ofrecen algo: llevan la baja. */
@@ -15,8 +15,8 @@ export const promoUnDia = (c: Cliente, dia: number, descuento: number, negocio: 
   `${hola(c)} El ${diaCorto(dia)}, todos los lavados en ${negocio} tienen ${descuento}% de descuento. ¿Te reservo un horario?\n\n${BAJA}`;
 
 /** Sale por el WhatsApp de un local: lo invita a ese local. */
-export const traeTuAuto = (c: Cliente, local: LocalId, negocio: string) =>
-  `${hola(c)} ¿Cómo anda el auto? Te esperamos en ${negocio}, ${nombreLocal(local)}, de 9 a 19. ¿Te reservo un horario?\n\n${BAJA}`;
+export const traeTuAuto = (c: Cliente, local: LocalId, negocio: string, horario: Pick<Agenda, "abre" | "cierra">) =>
+  `${hola(c)} ¿Cómo anda el auto? Te esperamos en ${negocio}, ${nombreLocal(local)}, de ${horario.abre} a ${horario.cierra}. ¿Te reservo un horario?\n\n${BAJA}`;
 
 /** Lo que escribió el dueño, con {saludo} completo. Lleva la baja: es un mensaje a toda la base. */
 export const libre = (c: Cliente, texto: string) => `${texto.replaceAll("{saludo}", hola(c))}\n\n${BAJA}`;

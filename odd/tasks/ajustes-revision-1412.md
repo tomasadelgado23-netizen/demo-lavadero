@@ -121,8 +121,8 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 | T4 | S8 | worker | [x] | RED 18 → GREEN 405; causa: la redirección de wa.me cambia los emoji por «�»; ahora api.whatsapp.com/send. Falta la prueba en un teléfono real | Emoji en wa.me y nombre del negocio en los mensajes |
 | T5 | S9 | — | [ ] | | Conversaciones con historia creíble, acciones del bot, orden y «esperan respuesta» |
 | T6 | S2 | worker | [x] | ebb96f8: `odd/tasks/cupos.md` con decisiones | Propuesta de cupos en `odd/tasks/cupos.md` (sin implementar) |
-| T8 | S2 | — | [ ] | | Implementar cupos como quedó en `odd/tasks/cupos.md` |
-| T7 | S10 | — | [ ] | | Verificar con tests lo de Eze (ya arreglado en PR #3) |
+| T8 | S2 | worker | [x] | RED 22/22 → GREEN; junto con T4: 427 tests, build ok; clave v16; «Traé tu auto» usa el horario de la agenda | Implementar cupos como quedó en `odd/tasks/cupos.md` |
+| T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
 

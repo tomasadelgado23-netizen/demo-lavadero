@@ -21,3 +21,4 @@ export { arquear, type DatosArqueo, type ResultadoArqueo } from "./acciones/arqu
 export { adelantarDias, cerrarDia } from "./acciones/cierre";
 export { ofrecerPremium } from "./acciones/premium";
 export { avisarPromo, crearPromo, destinatariosDelLocal, mandarMensajeLibre, terminarPromo, type ResultadoPromo } from "./acciones/promos";
+export { editarAgenda, type DatosAgenda, type ResultadoAgenda } from "./acciones/agenda";

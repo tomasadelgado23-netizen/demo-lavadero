@@ -1,3 +1,4 @@
+import { marcarLlegada } from "../agenda";
 import { cambiarLocal, delLocal, pasarUnMinuto } from "../cambios";
 import { clienteDeLaCarga, descuentoPara } from "../consultas";
 import { adicionalDe, nombreLocal, precioCon, servicioDe } from "../negocio";
@@ -87,5 +88,6 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   // Volvió: los avisos del seguimiento de este cliente desaparecen en los dos locales (S36).
   const activo = cambiarLocal(estado, local, { clienteActivo: id });
   const nombrado = nombre ? nombrarCliente(activo, id, nombre) : activo;
-  return { ok: true, estado: cortarEnLosDos(nombrado, id) };
+  // Si tenía reserva hoy en este local, llegó: su auto ocupa el lugar de la reserva (S2).
+  return { ok: true, estado: marcarLlegada(cortarEnLosDos(nombrado, id), local, id, `l${e.secuencia}`) };
 }

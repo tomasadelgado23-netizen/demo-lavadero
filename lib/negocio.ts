@@ -1,4 +1,4 @@
-import type { Adicional, AjustesSeguimiento, Catalogo, CategoriaId, Estado, ExtraId, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
+import type { Adicional, Agenda, AjustesSeguimiento, Catalogo, CategoriaId, Estado, ExtraId, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. El nombre con el que arranca; el dueño lo cambia en Ajustes → Mensajes. */
 export const NEGOCIO = "Lavadero";
@@ -88,7 +88,9 @@ export const SEGUIMIENTO_INICIAL: AjustesSeguimiento = {
 /** Dormido: más de estos días sin venir. */
 export const DIAS_DORMIDO = 30;
 
-/** Horario de atención, en minutos desde las 0 hs. */
+/** Con lo que arranca la agenda de cada local (S2): de 9 a 19, el domingo cerrado, 3 autos por turno de 1 hora. */
+export const AGENDA_INICIAL: Agenda = { abre: 9, cierra: 19, cerrados: [0], cupo: 3 };
+/** Horario de arranque, en minutos desde las 0 hs: el gráfico de horas. El bot mira la agenda de cada local. */
 export const ABRE = 9 * 60;
 export const CIERRA = 19 * 60;
 /** A esta hora le llega el reporte al dueño. */

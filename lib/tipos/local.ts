@@ -20,9 +20,10 @@ export type Aviso = {
   texto: string;
   /**
    * Solo en los de reserva: el día (a las 0) y la hora. `revisada`: ya pasó ese
-   * día y se vio si vino (si no vino, salió el aviso «noVino»).
+   * día y se vio si vino (si no vino, salió el aviso «noVino»). `llego`: el
+   * lavado con el que llegó, cargado ese día en ese local (S2).
    */
-  reserva?: { dia: number; minutos: number; revisada: boolean };
+  reserva?: { dia: number; minutos: number; revisada: boolean; llego?: string };
   hora: number;
   resuelto: boolean;
 };
@@ -32,6 +33,21 @@ export type ReservaParcial = {
   dia: number | null;
   /** Minutos desde las 0 hs. */
   minutos: number | null;
+  /** Solo si el bot ofreció el otro local porque este estaba lleno: un «sí» reserva ahí (S2). */
+  local?: LocalId;
+};
+
+/**
+ * Horario y cupos de un local (S2). Turnos de 1 hora: «9:37» cae en el de las 9.
+ * `cupo`: cuántos autos se lavan por turno, con reserva o sin ella.
+ */
+export type Agenda = {
+  /** Horas enteras: abre a las `abre`, el último turno es el de `cierra - 1`. */
+  abre: number;
+  cierra: number;
+  /** Días de la semana que no abre: 0 es domingo. */
+  cerrados: number[];
+  cupo: number;
 };
 
 /**
@@ -48,6 +64,8 @@ export type DatosLocal = {
   diasCera: number;
   /** Plazos y textos del seguimiento de los que no vuelven. Los cambia el dueño. */
   seguimiento: AjustesSeguimiento;
+  /** Horario, días cerrados y autos por turno. */
+  agenda: Agenda;
   /** Las promos que arma el dueño. Una por tipo. */
   promos: Promo[];
   /** Cada mensaje de venta que salió de este local: para no mandarle de todo y para medir si vuelve. */
