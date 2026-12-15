@@ -1,0 +1,65 @@
+import { NEGOCIO, nombreLocal } from "@/lib/negocio";
+import type { LocalId } from "@/lib/tipos";
+import { IconoAjustes } from "./Iconos";
+import { COLOR_LOCAL, SECCIONES, type Seccion } from "./Lateral";
+
+/** Arriba, en el celular: el negocio, el local y Ajustes. */
+export function CabeceraMovil(props: { local: LocalId; seccion: Seccion; irA: (v: Seccion) => void; cambiarLocal: () => void }) {
+  const { local, seccion: izquierda, irA, cambiarLocal } = props;
+  return (
+    <header className="flex items-center gap-x-2.5 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
+      <h1 className="flex items-center gap-2.5 text-[1.0625rem]">
+        <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">
+          <span className="h-1 w-2.5 rounded-full bg-ambar" />
+        </span>
+        {NEGOCIO}
+      </h1>
+      {/* El local, en corto: «Local N · Cambiar». */}
+      <p className="flex min-w-0 items-center gap-1.5 text-sm whitespace-nowrap">
+        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
+        {nombreLocal(local)}
+      </p>
+      <button
+        type="button"
+        onClick={cambiarLocal}
+        className="flex min-h-11 items-center px-1 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
+      >
+        Cambiar<span className="sr-only"> de local</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => irA("ajustes")}
+        aria-current={izquierda === "ajustes" ? "page" : undefined}
+        className="ml-auto flex min-h-11 items-center gap-1.5 px-1 text-sm text-tinta-suave"
+      >
+        <IconoAjustes />
+        Ajustes
+      </button>
+    </header>
+  );
+}
+
+/** Abajo, en el celular: las secciones, con los pendientes de Notificaciones. */
+export function NavegacionMovil({ vista, irA, pendientes }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number }) {
+  return (
+    <nav aria-label="Principal" className="grid grid-cols-5 border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden">
+      {SECCIONES.map((v) => (
+        <button
+          key={v.id}
+          type="button"
+          aria-current={vista === v.id ? "page" : undefined}
+          onClick={() => irA(v.id)}
+          className={`relative min-h-14 min-w-0 border-t-2 text-xs ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
+        >
+          {v.corto}
+          {v.id === "avisos" && pendientes > 0 ? (
+            <span className="absolute top-1.5 right-1.5 rounded-full bg-ambar px-1.5 font-mono text-[0.6875rem] leading-4 text-sobre-ambar tabular-nums">
+              {pendientes}
+              <span className="sr-only"> pendientes</span>
+            </span>
+          ) : null}
+        </button>
+      ))}
+    </nav>
+  );
+}

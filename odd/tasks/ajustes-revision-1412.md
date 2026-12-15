@@ -1,0 +1,131 @@
+# Ajustes de la revisión del 14/12
+
+Spec de Tomás (`~/Downloads/lavadero-ajustes-2026-12-15.md`), copiado tal cual en `## Specs`. PRs encadenados, uno por módulo, precedidos por un PR que parte los archivos de más de 150 líneas. No mergear ni deployar.
+
+## Specs
+
+Encabezado del spec, textual:
+
+# SPEC · demo-lavadero · Ajustes de la revisión del 14/12
+
+Repo: `tomasadelgado23-netizen/demo-lavadero`. Rama `tomas/ajustes-revision-1412`, un PR por módulo, tests en verde, archivos < 150 líneas, commits en español en presente. Datos siempre ficticios. No mergear ni deployar.
+
+Origen: notas de Tomás del 14/12 (22:48 a 23:13) en el grupo COCONUT, con capturas, más la revisión de Eze de ese día.
+
+
+### S1 — Alta del auto: el nombre es dato principal (módulo Carga / Clientes)
+**Hoy:** el alta rápida no pide nombre, así que el cliente figura solo con el teléfono.
+**Cambio:**
+- El nombre del cliente es un campo principal, junto a la patente y el teléfono. No va como opcional ni detrás de "más opciones".
+- Es obligatorio para clientes nuevos. Si el teléfono ya existe, se precarga el nombre guardado.
+- La patente tiene que frenar la carga si no tiene un formato válido: AAA000 (vieja) o AA000AA (Mercosur). Hoy acepta "Q 7", "AB 1" o "1234567" y solo muestra un aviso.
+
+**Terminado cuando:** no se puede guardar un auto de un cliente nuevo sin nombre ni con una patente inválida, y hay tests de las dos validaciones.
+
+### S2 — Cupos (módulo Carga / Reservas)
+**Nota de Tomás:** "VER TEMA CUPOS".
+**Cambio:** revisar cómo se manejan los cupos por local y por turno, y proponerlo antes de implementar:
+- qué pasa cuando un local está lleno
+- si la reserva descuenta cupo
+- qué ve el operador
+Sospecha a revisar: una reserva para el 19/12 seguía "pendiente" el 29/12 sin ningún aviso.
+
+**Terminado cuando:** hay una propuesta corta en `odd/tasks/cupos.md`. Se implementa después del OK de Tomás.
+
+### S3 — Botón «Listo» en verde (módulo Lavado)
+**Hoy:** el botón «Listo» es amarillo.
+**Cambio:** pasarlo a verde, con un token de color del sistema de diseño y no un hex suelto. Tiene que mantener un contraste AA.
+
+**Terminado cuando:** el botón está en verde en escritorio y en celular.
+
+### S4 — «Avisados hoy» con otro nombre (módulo Lavado / Inicio)
+**Hoy:** la sección se llama «Avisados hoy (15)», con la patente, el servicio, el monto y "avisado 17:32".
+**Cambio:** que no diga "Avisados hoy". Decirlo desde lo que le importa al dueño, por ejemplo «Listos, esperando al cliente» o «Para retirar». Ajustar también "avisado 17:32" a "listo 17:32 · avisado".
+Si el auto ya pagó o ya se retiró, que salga de esa lista.
+
+**Terminado cuando:** el texto nuevo aparece en todas las pantallas y en los tests, y `rg -i "avisados hoy"` no devuelve nada.
+
+### S5 — Caja: «Por cobrar» primero y más cómodo (módulo Caja)
+**Hoy:** las pestañas son Resumen · Por cobrar · Gastos · Contar la caja, y cada auto tiene 4 botones grandes (Efectivo, Transferencia, Crédito, Débito).
+**Cambio:**
+- «Por cobrar» es la primera pestaña y la que se abre por defecto, porque se cobra todo el día.
+- Cada fila es más compacta: la patente, el monto y el servicio en una línea, y cobrar con un toque. Proponé uno de estos dos:
+  - (a) los medios de pago como chips chicos en la misma fila
+  - (b) un botón «Cobrar» que abre los 4 medios
+  Que se vea bien en celular a 360 px.
+- Ordenar del más viejo al más nuevo, por hora de listo.
+- En el título, mostrar también el total pendiente en pesos, además de la cantidad.
+
+**Terminado cuando:** «Por cobrar» se abre primero, cobrar un auto lleva como máximo 2 toques y entran al menos 4 autos en pantalla en celular.
+
+### S6 — Caja: revisar la lógica (módulo Caja / Resumen de las 21)
+**Nota de Tomás:** "La caja revisar".
+**Cambio:** auditar que los números de Caja y del resumen sean coherentes entre sí y con Finanzas, y corregir lo que no cierre. En el ejemplo del 14/12 hay que revisar:
+- que «Por cobrar» aparezca dentro de *Caja*, cuando no es plata que entró
+- que «Efectivo en caja» sea el efectivo menos los gastos pagados en efectivo
+- que «Contado / sobran / faltan» esté bien calculado
+- que «Pagado desde cuentas» no reste del efectivo
+- que el texto «Local 2 todavía no contó la caja» salga solo cuando corresponde
+- que los autos que seguían lavando a las 21 no queden como "listo 17:46" (lo vio Eze)
+
+**Terminado cuando:** hay tests con un día armado a mano (varios medios de pago, gastos en efectivo y desde cuentas, un faltante y un sobrante) que verifican cada número del resumen.
+
+### S7 — El resumen de las 21 es muy largo (módulo Resumen)
+**Nota de Tomás:** "revisar ese mensaje largo".
+**Cambio:** acortarlo para leerlo en el celular de un vistazo:
+- Primero el total del día de los dos locales (monto, autos y la variación contra el mismo día de la semana pasada).
+- Después una línea por local.
+- Caja resumida en una línea por local: efectivo en caja y diferencia del conteo, si la hay.
+- El detalle por medio de pago y los gastos van solo si hay algo raro (faltante, local sin contar), o con un "ver detalle" en la app.
+- Que entre en una pantalla de celular sin scrollear.
+
+**Terminado cuando:** con el mismo día de ejemplo, el mensaje tiene como mucho unas 12 líneas y mantiene el total, los locales y las alertas.
+
+### S8 — Emoji roto en el aviso de auto listo (módulo Mensajes)
+**Hoy:** el mensaje que llega por WhatsApp dice "¡Hola, Ezequiel! � Tu auto ... ya está listo." El emoji llega roto.
+**Cambio:** corregir cómo se codifica el texto en el link `wa.me` / "Enviar por WhatsApp" (`encodeURIComponent` sobre el texto completo, sin cortar pares sustitutos y sin doble codificación). Revisar todos los mensajes con emoji: listo, promo y no vuelve.
+De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del negocio de la configuración y no el genérico "Lavadero".
+
+**Terminado cuando:** hay un test que arma el link con emoji y lo decodifica igual al original, y el mensaje llega bien a un WhatsApp de prueba.
+
+### S9 — Conversaciones: revisar la lógica (módulo Conversaciones)
+**Nota de Tomás:** "REVISAR LÓGICA DE CONVERSACIONES".
+**Hoy:** todos los chats muestran solo el primer mensaje de "no vuelve", a la misma hora (11:00), y las respuestas simuladas son chips.
+**Cambio:**
+- Cada conversación tiene que reflejar lo que pasó con ese cliente: aviso de listo, promo, no vuelve y lo que contestó, en orden y con horas creíbles. No todos a las 11:00.
+- La respuesta del cliente tiene que disparar una acción coherente del bot. Por ejemplo, "Sábado a la mañana en el local 2" crea o propone una reserva y respeta los cupos (punto 2). "BAJA" lo saca de promos.
+- La lista se ordena por último mensaje y marca los que esperan respuesta.
+- "Promo enviada por WhatsApp" no puede decir que se mandó algo si en la demo no se manda.
+
+**Terminado cuando:** con el seed de la demo, al menos 3 conversaciones distintas (reserva, consulta y baja) tienen un flujo completo y testeado.
+
+---
+
+### S10 — También de la revisión de Eze (14/12)
+- **Notificaciones «No vuelve»:** los días tienen que calcularse en el momento, igual que en Clientes > Seguimiento. Hoy, al avanzar 15 días, sigue diciendo "hace 50 días".
+- **Contador de Seguimiento:** la pestaña dice 8 y la lista muestra 6. Tienen que coincidir.
+- **Promo activa:** el formulario tiene que explicar por qué cambió el total.
+
+### Fuera de alcance
+- La tarjeta COCONUT que está en el chat, porque no es del lavadero.
+- La performance (SSR de la demo, fuentes, paginación de Clientes) va en otro PR.
+
+## Tasks
+
+| ID | Specs | Ruta | Estado | Evidencia | Qué |
+|---|---|---|---|---|---|
+| T0 | encabezado («archivos < 150 líneas») | worker | [ ] | | Partir los archivos de más de 150 líneas sin cambiar comportamiento; PR base `tomas/ajustes-revision-1412` |
+| T1 | S1, S3 | — | [ ] | | Carga: nombre principal y obligatorio, patente AAA000/AA000AA bloquea; «Listo» verde |
+| T2 | S4 | — | [ ] | | «Para retirar», «listo 17:32 · avisado», sale si pagó o se retiró |
+| T3 | S5, S6, S7 | — | [ ] | | Caja: Por cobrar primero con botón «Cobrar», auditoría con día armado, resumen de las 21 corto |
+| T4 | S8 | — | [ ] | | Emoji en wa.me y nombre del negocio en los mensajes |
+| T5 | S9 | — | [ ] | | Conversaciones con historia creíble, acciones del bot, orden y «esperan respuesta» |
+| T6 | S2 | worker | [ ] | | Propuesta de cupos en `odd/tasks/cupos.md` (sin implementar) |
+| T8 | S2 | — | [ ] | | Implementar cupos como quedó en `odd/tasks/cupos.md` |
+| T7 | S10 | — | [ ] | | Verificar con tests lo de Eze (ya arreglado en PR #3) |
+
+## Log
+
+- **L1 (2026-12-15)** — Tomás: «fijate en descargas hice un spec de todo arranca con eso» (antes: «te voy a pasar algunos cambios que tenemos con ezequiel en la reunion de recien», «que sea verde» sobre «Listo», «NOMBRE Q NO SEA OPCION, QUE FORME PARTE DE LOS DATOS PRINCIPALES»).
+- **L2 (2026-12-15)** — Decisiones de Tomás: PRs «PRs encadenados»; 150 líneas «Todos, en un PR aparte primero»; §5 «(b) Botón «Cobrar» que abre los 4»; §4 «Para retirar». Ya hecho antes de este spec: S6 «listo 17:46» y la reserva del 19/12 (PR #7); lo de Eze (PR #3); «Pagado desde cuentas» ahora es «Pagado sin efectivo» (T49). El «Listo» verde y el nombre quedaron en un stash para T1. Engram no disponible (runtime incompatible): sin espejo en memoria.
+- **L3 (2026-12-15)** — Tomás, sobre cupos: «es 1 hora, para el demo esta bien. el que llega sin reserva cuenta CUPO (disponibilidad de los que lavan). se libera si no viene. si se llena el bot ofrece otro local, de todas maneras recorda que es la DEMO, concentrate en mostrar que sea funcional para venderla y que le sirva». Decisiones en `odd/tasks/cupos.md`; nueva T8.
