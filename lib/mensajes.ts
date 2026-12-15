@@ -99,7 +99,7 @@ function arqueo(l: CierreLocal): string[] {
 }
 
 /** La caja de un local, con el arqueo al final. */
-const cajaDe = (l: CierreLocal) => `*${nombreLocal(l.local)}*\n${cuentas(l)}\n${arqueo(l).join("\n")}`;
+const cajaDe = (l: CierreLocal) => `*${nombreLocal(l.local)}*\n${porMedio(l)}\n${arqueo(l).join("\n")}`;
 
 /** "Gastos: $40.000 (Insumos $28.000, Personal $12.000)", y lo que no salió de la caja. */
 function gastos(c: Caja): string[] {
@@ -107,15 +107,15 @@ function gastos(c: Caja): string[] {
   const partes = CATEGORIAS_EN_ORDEN.filter((k) => c.porCategoria[k] > 0).map(
     (k) => `${CATEGORIAS[k].nombre} ${pesos(c.porCategoria[k])}`,
   );
-  const desdeCuentas = c.gastos - c.gastosEfectivo;
+  const sinEfectivo = c.gastos - c.gastosEfectivo;
   return [
     `Gastos: ${pesos(c.gastos)} (${partes.join(", ")})`,
-    ...(desdeCuentas > 0 ? [`Pagado desde cuentas: ${pesos(desdeCuentas)} (no sale de la caja)`] : []),
+    ...(sinEfectivo > 0 ? [`Pagado sin efectivo: ${pesos(sinEfectivo)} (no sale de la caja)`] : []),
   ];
 }
 
-/** Efectivo y cada cuenta que tuvo movimiento, gastos y lo que queda en la caja. */
-function cuentas(c: Caja): string {
+/** Efectivo y cada medio que tuvo movimiento, gastos y lo que queda en la caja. */
+function porMedio(c: Caja): string {
   const medios = c.medios.filter((m) => m.id === EFECTIVO || c.porMedio[m.id] > 0).map(
     (m) => `${m.nombre}: ${pesos(c.porMedio[m.id])}`,
   );

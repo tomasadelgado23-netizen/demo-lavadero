@@ -1,0 +1,9 @@
+{
+  "title": "Separar Local 1 y Local 2",
+  "brief": "Cada local tiene su WhatsApp, sus clientes, conversaciones, avisos y ajustes; elegir el local cambia todo. Finanzas suma «Los dos».",
+  "feature": "odd/tasks/demo-lavadero.md",
+  "artboards": [
+    { "file": "01-selector-arriba.html", "title": "A · Selector de local arriba", "tradeoff": "Cambiar de local es un toque y se ven los pendientes de los dos; la cabecera queda más cargada y es más fácil operar en el local equivocado sin darse cuenta", "width": 1366, "height": 650 },
+    { "file": "02-elegir-al-entrar.html", "title": "B · Elegir el local al entrar", "tradeoff": "Cada encargado entra a su local y no se confunde; cambiar de local cuesta un paso más y el dueño no ve los pendientes del otro local de un vistazo", "width": 1366, "height": 650 }
+  ]
+}

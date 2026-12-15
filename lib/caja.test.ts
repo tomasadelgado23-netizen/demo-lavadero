@@ -4,7 +4,7 @@ import { recibirDeDueno } from "./bot";
 import { cierreDelDia, cobradosHoy, sinCobrar } from "./consultas";
 import { DIA, pesos } from "./formato";
 import { interpretarDueno } from "./interprete";
-import { medios } from "./negocio";
+import { MEDIOS } from "./negocio";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado, LocalId } from "./tipos";
 
@@ -28,7 +28,7 @@ function sumarAMano(e: Estado, local: LocalId) {
   const gastos = delDia.reduce((t, g) => t + g.monto, 0);
   const gastosEfectivo = delDia.filter((g) => g.medio === "efectivo").reduce((t, g) => t + g.monto, 0);
   const porMedio = Object.fromEntries(
-    medios(e).map((m) => [m, cobrados.filter((l) => l.cobro?.medio === m).reduce((t, l) => t + l.importe, 0)]),
+    MEDIOS.map((m) => [m, cobrados.filter((l) => l.cobro?.medio === m).reduce((t, l) => t + l.importe, 0)]),
   );
   const porCobrar = e.lavados
     .filter((l) => l.local === local && l.listo !== null && !l.cobro && deHoy(e, l.listo))
@@ -39,8 +39,8 @@ function sumarAMano(e: Estado, local: LocalId) {
 describe("cobrar (S8)", () => {
   it("un auto listo se cobra con el medio elegido, a la hora del reloj", () => {
     const { e, lavado } = listoSinCobrar();
-    const cobrado = cobrar(e, lavado.id, "nacion");
-    expect(cobrado.lavados.find((l) => l.id === lavado.id)?.cobro).toEqual({ medio: "nacion", hora: e.ahora });
+    const cobrado = cobrar(e, lavado.id, "transferencia");
+    expect(cobrado.lavados.find((l) => l.id === lavado.id)?.cobro).toEqual({ medio: "transferencia", hora: e.ahora });
   });
 
   it("no se cobra un auto que se está lavando, ni dos veces el mismo", () => {
@@ -50,16 +50,16 @@ describe("cobrar (S8)", () => {
     expect(cobrar(r.estado, adentro.id, "efectivo")).toBe(r.estado);
     const { e, lavado } = listoSinCobrar();
     const una = cobrar(e, lavado.id, "efectivo");
-    expect(cobrar(una, lavado.id, "mercadoPago")).toBe(una);
+    expect(cobrar(una, lavado.id, "debito")).toBe(una);
   });
 });
 
 describe("cargarGasto (S8)", () => {
   it("guarda el gasto del local con el monto en pesos enteros", () => {
-    const r = cargarGasto(nuevo(), { local: 1, concepto: "  Shampoo  ", monto: "$ 12.500", medio: "nacion", categoria: "insumos" });
+    const r = cargarGasto(nuevo(), { local: 1, concepto: "  Shampoo  ", monto: "$ 12.500", medio: "transferencia", categoria: "insumos" });
     expect(r.ok).toBe(true);
     if (r.ok)
-      expect(r.estado.gastos.at(-1)).toMatchObject({ local: 1, concepto: "Shampoo", monto: 12500, medio: "nacion", categoria: "insumos" });
+      expect(r.estado.gastos.at(-1)).toMatchObject({ local: 1, concepto: "Shampoo", monto: 12500, medio: "transferencia", categoria: "insumos" });
   });
 
   it("dice qué falta y no guarda nada", () => {
@@ -79,7 +79,7 @@ describe("cargarGasto (S8)", () => {
 describe("corregir un cobro (bug QA 2)", () => {
   it("deshacer un cobro deja el auto otra vez por cobrar y la caja como antes", () => {
     const { e, lavado } = listoSinCobrar();
-    const cobrado = cobrar(e, lavado.id, "mercadoPago");
+    const cobrado = cobrar(e, lavado.id, "debito");
     expect(cobradosHoy(cobrado).map((l) => l.id)).toContain(lavado.id);
     const deshecho = deshacerCobro(cobrado, lavado.id);
     expect(deshecho.lavados.find((l) => l.id === lavado.id)?.cobro).toBeNull();
@@ -90,7 +90,7 @@ describe("corregir un cobro (bug QA 2)", () => {
 
   it("después de deshacer se cobra con el medio correcto", () => {
     const { e, lavado } = listoSinCobrar();
-    const bien = cobrar(deshacerCobro(cobrar(e, lavado.id, "mercadoPago"), lavado.id), lavado.id, "efectivo");
+    const bien = cobrar(deshacerCobro(cobrar(e, lavado.id, "debito"), lavado.id), lavado.id, "efectivo");
     expect(bien.lavados.find((l) => l.id === lavado.id)?.cobro?.medio).toBe("efectivo");
   });
 
@@ -110,11 +110,11 @@ describe("corregir un gasto (bug QA 2)", () => {
 
   it("editar cambia los datos y deja el mismo gasto, con su id y su hora", () => {
     const { e, gasto } = conGasto();
-    const r = editarGasto({ ...e, ahora: e.ahora + 60_000 }, gasto.id, { ...LUZ, local: 2, monto: "4.000", medio: "nacion" });
+    const r = editarGasto({ ...e, ahora: e.ahora + 60_000 }, gasto.id, { ...LUZ, local: 2, monto: "4.000", medio: "transferencia" });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.estado.gastos).toHaveLength(e.gastos.length);
-    expect(r.estado.gastos.find((g) => g.id === gasto.id)).toEqual({ ...gasto, local: 2, monto: 4000, medio: "nacion" });
+    expect(r.estado.gastos.find((g) => g.id === gasto.id)).toEqual({ ...gasto, local: 2, monto: 4000, medio: "transferencia" });
   });
 
   it("editar con un monto inválido no cambia nada", () => {
@@ -156,9 +156,9 @@ describe("cierre del día (S8)", () => {
   it("lo que se cobra en la reunión pasa de «por cobrar» a la cuenta elegida", () => {
     const { e, lavado } = listoSinCobrar();
     const antes = cierreDelDia(e).locales[1];
-    const despues = cierreDelDia(cobrar(e, lavado.id, "mercadoPago")).locales[1];
+    const despues = cierreDelDia(cobrar(e, lavado.id, "debito")).locales[1];
     expect(antes.porCobrar - despues.porCobrar).toBe(lavado.importe);
-    expect(despues.porMedio.mercadoPago - antes.porMedio.mercadoPago).toBe(lavado.importe);
+    expect(despues.porMedio.debito - antes.porMedio.debito).toBe(lavado.importe);
   });
 
   it("un gasto en efectivo resta del efectivo en caja de su local, y solo de ese", () => {
@@ -174,7 +174,7 @@ describe("cierre del día (S8)", () => {
 describe("gastos por medio y categoría (S13)", () => {
   it("un gasto por transferencia no cambia el efectivo en caja", () => {
     const e = nuevo();
-    const r = cargarGasto(e, { local: 1, concepto: "Luz", monto: "40000", medio: "mercadoPago", categoria: "servicios" });
+    const r = cargarGasto(e, { local: 1, concepto: "Luz", monto: "40000", medio: "transferencia", categoria: "servicios" });
     if (!r.ok) throw new Error("no guardó");
     const [antes, despues] = [cierreDelDia(e).locales[0], cierreDelDia(r.estado).locales[0]];
     expect(despues.enCaja).toBe(antes.enCaja);
@@ -183,7 +183,7 @@ describe("gastos por medio y categoría (S13)", () => {
   });
 
   it("la semilla trae un gasto pagado por transferencia", () => {
-    expect(nuevo().gastos.some((g) => g.medio !== "efectivo")).toBe(true);
+    expect(nuevo().gastos.some((g) => g.medio === "transferencia")).toBe(true);
   });
 
   it("el dueño ve los gastos por categoría en la caja y en el reporte de las 21", () => {

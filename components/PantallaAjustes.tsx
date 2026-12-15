@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { crearCuenta, editarAdicional, editarServicio, renombrarCuenta } from "@/lib/acciones";
+import { editarAdicional, editarServicio } from "@/lib/acciones";
 import { EXTRAS, EXTRAS_EN_ORDEN, SERVICIOS, SERVICIOS_EN_ORDEN } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
@@ -8,13 +8,13 @@ import { AjustesSeguimiento } from "./AjustesSeguimiento";
 import { FilaAjuste } from "./FilaAjuste";
 import { Pestanas } from "./Pestanas";
 
-type Pestana = "servicios" | "adicionales" | "cuentas" | "mensajes" | "seguimiento";
+type Pestana = "servicios" | "adicionales" | "mensajes" | "seguimiento";
 type Resultado = { ok: true; estado: Estado } | { ok: false; errores: Record<string, string | undefined> };
 
 const LISTA = "mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde";
 const PRECIO = { rotulo: "Precio", ancho: "w-36", numerico: true, max: 12 };
 
-/** Lo que arma el dueño: qué incluye cada servicio, cuánto sale y a qué cuentas le pagan. */
+/** Lo que arma el dueño: qué incluye cada servicio, cuánto sale, los mensajes y el seguimiento. */
 export function PantallaAjustes({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
   const [pestana, setPestana] = useState<Pestana>("servicios");
   const { servicios, extras } = estado.catalogo;
@@ -35,7 +35,6 @@ export function PantallaAjustes({ estado, hacer }: { estado: Estado; hacer: Hace
         pestanas={[
           { id: "servicios", texto: "Servicios" },
           { id: "adicionales", texto: "Adicionales" },
-          { id: "cuentas", texto: "Cuentas", cuenta: estado.cuentas.length },
           { id: "mensajes", texto: "Mensajes" },
           { id: "seguimiento", texto: "Seguimiento" },
         ]}
@@ -78,32 +77,8 @@ export function PantallaAjustes({ estado, hacer }: { estado: Estado; hacer: Hace
         </section>
       ) : pestana === "mensajes" ? (
         <AjustesMensajes estado={estado} aplicar={aplicar} />
-      ) : pestana === "seguimiento" ? (
-        <AjustesSeguimiento estado={estado} hacer={hacer} />
       ) : (
-        <section aria-labelledby="ajustes-cuentas">
-          <h2 id="ajustes-cuentas" className="text-xl font-medium">Cuentas</h2>
-          <p className="mt-1 text-tinta-suave">
-            Donde te pagan por transferencia. Cada una se ve aparte en la caja. El efectivo está siempre.
-          </p>
-          <ul className={LISTA}>
-            {estado.cuentas.map((c) => (
-              <FilaAjuste
-                key={`${c.id}-${c.nombre}`}
-                titulo={c.nombre}
-                campos={[{ id: `cuenta-${c.id}`, rotulo: "Nombre", valor: c.nombre, max: 30 }]}
-                guardar={([nombre]) => aplicar(renombrarCuenta(estado, c.id, nombre), `Cuenta renombrada: ${nombre.trim()}.`)}
-              />
-            ))}
-            <FilaAjuste
-              key={`nueva-${estado.cuentas.length}`}
-              titulo="Nueva cuenta"
-              detalle="Aparece al cobrar y al cargar un gasto."
-              campos={[{ id: "cuenta-nueva", rotulo: "Nombre", valor: "", max: 30 }]}
-              guardar={([nombre]) => aplicar(crearCuenta(estado, nombre), `Cuenta agregada: ${nombre.trim()}.`)}
-            />
-          </ul>
-        </section>
+        <AjustesSeguimiento estado={estado} hacer={hacer} />
       )}
     </div>
   );
