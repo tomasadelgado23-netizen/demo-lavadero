@@ -122,6 +122,7 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 | T5 | S9 | worker | [x] | RED 17/22 → GREEN; 460 tests; flujos reserva (Paula), consulta (Vanina) y baja (Lucía) | Conversaciones con historia creíble, acciones del bot, orden y «esperan respuesta» |
 | T6 | S2 | worker | [x] | ebb96f8: `odd/tasks/cupos.md` con decisiones | Propuesta de cupos en `odd/tasks/cupos.md` (sin implementar) |
 | T8 | S2 | worker | [x] | RED 22/22 → GREEN; junto con T4: 427 tests, build ok; clave v16; «Traé tu auto» usa el horario de la agenda | Implementar cupos como quedó en `odd/tasks/cupos.md` |
+| T9 | detalles L10 | worker | [ ] | | 4 «Cobrar» a 360×640; nombres de servicio sin cortar en celular; sin sobrecupo al pasar días; el bot contesta consultas comunes |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -135,3 +136,4 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 - **L7 (2026-12-15)** — Tomás: «evalua si podes hacer algo simultaneo de eso que falta». En paralelo: T4 en el repo, T8 y T7 en worktrees aparte. Después, con T4 y T8 revisados en :3001 y :3003: «OK todo, segui». Risk: none.
 - **L8 (2026-12-15)** — T5 revisado con Tomás en :3001. Decisiones: si el cliente nombra un local, la reserva va ahí: «En Local 2, el que nombró» (cambia la regla de S32 de demo-lavadero, que reservaba siempre en el local al que escribió). Publicar: «Subir, abrir PRs y mergear» (deja sin efecto el «No mergear ni deployar» del encabezado). Para no disparar permisos: sin `rm -rf`, `git branch -D` ni `worktree remove --force`. Risk: none.
 - **L9 (2026-12-15)** — PRs #8 a #15 encadenados, mergeados en orden a `main` (357283a) con los checks de Vercel en verde en cada uno; deploy ok. Verificado en https://demo-lavadero.vercel.app con sesión limpia en Local 2: Mostrador con «Nombre», «Para retirar» y «Agenda de hoy»; sin «Avisados hoy». Pendiente manual de Tomás: que el 🚗 llegue bien a un WhatsApp real (S8).
+- **L10 (2026-12-15)** — Tomás: «si arregla los detalles e indicame que BOT responde y como funciona el BOT, y si consulta sobre la implementacion del mismo lo hariamos con KAPSO q es como nos venimos manejando cierto?». Detalles: cuarto «Cobrar» bajo el menú a 360×640, nombres de servicio cortados en celular, consultas que el bot pasa al encargado, «Sobrecupo» al pasar días. Kapso: sí, es el plan del piloto (`interno/plan-piloto-whatsapp.md`, `CLAUDE.md`). Nueva T9.
