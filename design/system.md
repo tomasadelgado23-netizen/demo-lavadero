@@ -1,29 +1,30 @@
 # Lavadero — design system
 
-Source: `app/globals.css` (dirección B «mostrador claro»: papel cálido, tinta y ámbar). Read-only sync.
+Source: `app/globals.css` (grafito oscuro y ámbar, con barra lateral; S35 vuelve al oscuro de la dirección C con las letras y reglas del mostrador de S30). Read-only sync.
 
 ## Colors
 
 | Token | Value | Usage |
 | --- | --- | --- |
-| `--fondo` | `#f3f2ef` | Page background (`app/globals.css`) |
-| `--lateral` | `#fbfaf8` | Header and bars (`app/globals.css`) |
-| `--superficie` | `#ffffff` | Cards, fields, active segment (`app/globals.css`) |
-| `--hundido` | `#e9e7e2` | Segmented control track, hover (`app/globals.css`) |
-| `--borde` | `rgb(28 27 25 / 0.1)` | Dividers (`app/globals.css`) |
-| `--borde-fuerte` | `rgb(28 27 25 / 0.2)` | Field and secondary button borders (`app/globals.css`) |
-| `--tinta` | `#1c1b19` | Text, active tab, strong button (`app/globals.css`) |
-| `--tinta-hover` | `#34322e` | Strong button hover (`app/globals.css`) |
-| `--tinta-suave` | `#5c5a55` | Secondary text (`app/globals.css`) |
-| `--tinta-tenue` | `#6b6862` | Tertiary text, counters (`app/globals.css`) |
-| `--serie-2` | `#8d8a84` | Local 2 dot and chart line (`app/globals.css`) |
-| `--ambar` | `#f2b200` | Local 1 dot; only actions that send a WhatsApp (`app/globals.css`) |
-| `--ambar-hover` | `#e0a400` | Primary button hover (`app/globals.css`) |
-| `--ambar-suave` | `rgb(242 178 0 / 0.18)` | Amber tint (`app/globals.css`) |
-| `--ambar-texto` | `#8a5a00` | Amber as text (contrast ≥ 4.5:1) (`app/globals.css`) |
-| `--sobre-ambar` | `#1c1b19` | Text on amber (`app/globals.css`) |
-| `--error` | `#b93a26` | Errors, «Por cobrar» (`app/globals.css`) |
-| `--listo` | `#1d7f53` | Done state (`app/globals.css`) |
+| `--fondo` | `#141415` | Page background, fields (`app/globals.css`) |
+| `--lateral` | `#0f0f10` | Sidebar and bars, segmented control track (`app/globals.css`) |
+| `--superficie` | `#19191b` | Cards, sidebar hover (`app/globals.css`) |
+| `--hundido` | `#232325` | Active sidebar item and segment, secondary button (`app/globals.css`) |
+| `--hundido-hover` | `#2c2c2f` | Secondary button hover (`app/globals.css`) |
+| `--borde` | `rgb(237 237 237 / 0.08)` | Dividers (`app/globals.css`) |
+| `--borde-fuerte` | `rgb(237 237 237 / 0.16)` | Field and secondary button borders (`app/globals.css`) |
+| `--tinta` | `#ededed` | Text, strong button, focus outline (`app/globals.css`) |
+| `--tinta-hover` | `#ffffff` | Strong button hover (`app/globals.css`) |
+| `--tinta-suave` | `#a1a1a6` | Secondary text (`app/globals.css`) |
+| `--tinta-tenue` | `#8e8e94` | Tertiary text, counters, placeholders (≥ 4.5:1 on `--hundido`) (`app/globals.css`) |
+| `--serie-2` | `#6e6e74` | Local 2 dot and chart line (`app/globals.css`) |
+| `--ambar` | `#f2b200` | Local 1 dot; background only for actions that send a WhatsApp (`app/globals.css`) |
+| `--ambar-hover` | `#ffc21a` | Primary button hover (`app/globals.css`) |
+| `--ambar-suave` | `rgb(242 178 0 / 0.1)` | Amber tint (`app/globals.css`) |
+| `--ambar-texto` | `#f2b200` | Amber as text (≥ 8:1 on every dark surface) (`app/globals.css`) |
+| `--sobre-ambar` | `#141415` | Text on amber (`app/globals.css`) |
+| `--error` | `#f0806f` | Errors, «Por cobrar» (`app/globals.css`) |
+| `--listo` | `#4cc38a` | Done state (`app/globals.css`) |
 
 ## Typography
 
@@ -33,13 +34,14 @@ Source: `app/globals.css` (dirección B «mostrador claro»: papel cálido, tint
 ## Spacing and radius
 
 - Buttons: min-height 48px, padding 0 1.125rem, radius 10px (`@utility boton`). Fields: min-height 52px (44px desktop), radius 10px (`@utility campo`).
-- Header tabs: min-height 36px, radius 8px; segmented control radius 10px outer, 7px inner (`components/Cabecera.tsx`).
+- Sidebar: 13.5rem (15rem from 2xl), items min-height 36px, radius 8px (`components/Lateral.tsx`). Segmented control radius 10px outer, 7px inner (`components/Cabecera.tsx`).
 
 ## Shadows
 
 | Token | Value | Usage |
 | --- | --- | --- |
-| `segment-active` | `0 1px 2px rgb(28 27 25 / 0.12)` | Active segment (`components/Cabecera.tsx`) |
+| `active-highlight` | `inset 0 1px 0 rgb(255 255 255 / 0.08)` | Active sidebar item and segment (`components/Lateral.tsx`, `components/Opciones.tsx`) |
+| `card-ring` | `0 0 0 1px var(--borde)` | Mostrador cards (`components/PantallaMostrador.tsx`) |
 
 ## Motion
 
@@ -53,4 +55,5 @@ Reduced motion: `llega` keeps only the opacity fade.
 
 - Amber background only for actions that send a WhatsApp; other strong actions use `--tinta` (`boton-fuerte`).
 - Focus: 2px solid `--tinta` outline, offset 2px.
+- Desktop (≥ lg): left sidebar with the sections and Ajustes at the bottom; the top of the sidebar keeps room for the current local. Mobile (< lg): bottom bar with five sections, Ajustes in the top header.
 - Target viewport: notebook 1366×650; mobile 360px.
