@@ -52,18 +52,18 @@ describe("reserva: Paula contesta el recordatorio (S9 con S2)", () => {
   });
 });
 
-describe("consulta: Vanina pregunta por el tapizado", () => {
+describe("consulta: Vanina pregunta por el tapizado y por los rayones", () => {
   const aviso = e.locales[1].avisos.find((a) => a.clienteId === "c14" && a.tipo === "persona" && !a.resuelto);
 
-  it("la semilla la deja esperando al encargado, con el aviso en Notificaciones", () => {
+  it("la semilla la deja esperando al encargado por lo que el bot no sabe, con el aviso en Notificaciones", () => {
     const chat = chatDe(e, 1, "c14");
-    expect(chat.at(-2)).toMatchObject({ de: "cliente", texto: "¿Hacen limpieza de tapizado?" });
+    expect(chat.at(-2)).toMatchObject({ de: "cliente", texto: "¿Y arreglan rayones?" });
     expect(chat.at(-1)).toMatchObject({ de: "bot", texto: "Eso prefiero que te lo conteste alguien del lavadero. Ya le avisé, te escribe por acá." });
-    expect(aviso?.texto).toBe("¿Hacen limpieza de tapizado?");
+    expect(aviso?.texto).toBe("¿Y arreglan rayones?");
   });
 
   it("el encargado contesta, el aviso se cierra y ella reserva", () => {
-    const contestado = responderAviso(e, 1, aviso?.id ?? "", "¡Sí! El Intermedio incluye las butacas. ¿Te reservo un lugar?");
+    const contestado = responderAviso(e, 1, aviso?.id ?? "", "Los rayones chicos sí, con un pulido. ¿Te reservo un lugar?");
     expect(ultimo(contestado, 1, "c14")).toMatchObject({ de: "encargado" });
     expect(contestado.locales[1].avisos.find((a) => a.id === aviso?.id)?.resuelto).toBe(true);
     const r = recibirDeCliente(contestado, 1, "c14", "El jueves a la tarde");
@@ -71,7 +71,7 @@ describe("consulta: Vanina pregunta por el tapizado", () => {
   });
 
   it("otra pregunta, de otro cliente, también pasa al encargado y queda esperando", () => {
-    const r = recibirDeCliente(e, 1, "c8", "¿Hacen limpieza de tapizado?");
+    const r = recibirDeCliente(e, 1, "c8", "¿Arreglan rayones?");
     expect(r.locales[1].avisos.filter((a) => a.clienteId === "c8" && a.tipo === "persona" && !a.resuelto)).toHaveLength(1);
     expect(conversaciones(r, 1)[0]).toMatchObject({ cliente: { id: "c8" }, espera: true });
   });

@@ -1,4 +1,5 @@
 import { avisar, cambiarCliente, cambiarLocal, delLocal, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
+import { contestarConsulta } from "./consultar";
 import { cierreDelDia, clientesDormidos, resumenDelDia } from "./consultas";
 import { interpretarCliente, interpretarDueno, localNombrado } from "./interprete";
 import * as mensajes from "./mensajes";
@@ -26,6 +27,14 @@ export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, e
       return contestar(guardarParcial(x, local, clienteId, null), mensajes.otraVez);
     case "gracias":
       return contestar(x, mensajes.deNada);
+    case "saludo":
+      return contestar(x, mensajes.saludoBot);
+    case "consulta": {
+      // Precios, horario, dirección, pago o demora, con los datos de este local o del que nombra (T9). Lo que no está, a una persona.
+      const de = localNombrado(texto) ?? local;
+      const respuesta = contestarConsulta(delLocal(x, de), de, intencion);
+      return respuesta ? contestar(x, respuesta) : pasarAPersona(x, local, clienteId, texto);
+    }
     case "si":
       return seguirReserva(x, local, clienteId, previa ?? { dia: null, minutos: null });
     case "reserva": {

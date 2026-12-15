@@ -1,4 +1,6 @@
+import { contestarConsulta } from "../consultar";
 import { DIA, MINUTO, diaSemana, inicioDelDia } from "../formato";
+import { interpretarCliente } from "../interprete";
 import * as mensajes from "../mensajes";
 import { AGENDA_INICIAL, AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL } from "../negocio";
 import type { Aviso, Cliente, Contacto, Lavado, LocalId, Mensaje } from "../tipos";
@@ -8,7 +10,8 @@ import type { Aviso, Cliente, Contacto, Lavado, LocalId, Mensaje } from "../tipo
  * de cada lavado, los recordatorios del seguimiento, una promo y lo que
  * contestó cada uno, con la respuesta del bot al minuto. En el Local 1 quedan
  * los tres flujos para mostrar: Paula (c8) puede reservar, Vanina (c14)
- * preguntó y espera al encargado, y Lucía (c10) puede pedir la BAJA.
+ * preguntó dos cosas (una la contestó el bot, la otra espera al encargado), y
+ * Lucía (c10) puede pedir la BAJA.
  */
 export type Recordado = { cliente: Cliente; local: LocalId; hora: number; dias: number };
 export type Actividad = { chats: Record<string, Mensaje[]>; contactos: Contacto[]; avisos: Aviso[] };
@@ -19,7 +22,9 @@ export const horaDelRecordatorio = (i: number) => (9 * 60 + 20 + ((i * 47) % 290
 /** Los últimos avisos de listo de cada chat: los de antes ya no se leen. */
 const LISTOS_POR_CHAT = 3;
 const GRACIAS = ["Gracias", "Genial, gracias", "Perfecto, gracias", "Mil gracias"];
+/** Vanina: el bot sabe contestar la primera con el catálogo; la segunda no está y va al encargado (T9). */
 const PREGUNTA = "¿Hacen limpieza de tapizado?";
+const SIN_RESPUESTA = "¿Y arreglan rayones?";
 /** Los perdidos a los que el local les mandó «Traé tu auto». */
 const CON_PROMO = ["c10", "c11"];
 
@@ -88,11 +93,16 @@ export function crearActividad(
     contactos[local].push({ clienteId: id, tipo: "promo", hora });
   });
 
-  // Vanina preguntó algo que el bot no sabe: lo atiende el encargado.
+  // Vanina preguntó algo que el bot contesta con el catálogo, y después algo que no sabe: lo atiende el encargado.
   const pregunta = hoy + (16 * 60 + 48) * MINUTO;
-  if (pregunta + MINUTO <= ahora) {
-    charla(1, "c14", PREGUNTA, mensajes.paseAPersona, pregunta);
-    avisos[1].push({ id: "ap-c14", clienteId: "c14", tipo: "persona", texto: PREGUNTA, hora: pregunta, resuelto: false });
+  const otra = pregunta + 4 * MINUTO;
+  if (otra + MINUTO <= ahora) {
+    const consulta = interpretarCliente(PREGUNTA, pregunta);
+    const datos = { catalogo: CATALOGO_INICIAL, agenda: AGENDA_INICIAL };
+    const contesta = consulta.tipo === "consulta" ? contestarConsulta(datos, 1, consulta) : null;
+    charla(1, "c14", PREGUNTA, contesta ?? mensajes.paseAPersona, pregunta);
+    charla(1, "c14", SIN_RESPUESTA, mensajes.paseAPersona, otra);
+    avisos[1].push({ id: "ap-c14", clienteId: "c14", tipo: "persona", texto: SIN_RESPUESTA, hora: otra, resuelto: false });
   }
 
   return armar(dichos, contactos, avisos);

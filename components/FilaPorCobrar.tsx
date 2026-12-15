@@ -22,11 +22,15 @@ export function FilaPorCobrar(props: {
     <li className="py-1.5">
       <div className="flex items-center gap-x-3 max-sm:gap-x-2">
         <Chapa patente={l.patente} chica />
-        <p className="min-w-0 flex-1 truncate leading-snug" title={trabajo}>
-          <span className="font-mono font-medium tabular-nums max-sm:text-[0.9375rem]">{pesos(l.importe)}</span>
-          <span className="text-tinta-suave max-sm:text-sm"> · {trabajo}</span>
-          <span className="text-tinta-tenue tabular-nums max-sm:hidden"> · listo {hora(l.listo ?? 0)}</span>
-        </p>
+        {/* En el celular, el servicio va abajo y entero, en letra más chica: cortado no se sabe qué se cobra (T9). */}
+        <div className="min-w-0 flex-1 leading-snug">
+          <p className="sm:truncate" title={trabajo}>
+            <span className="font-mono font-medium tabular-nums max-sm:text-[0.9375rem]">{pesos(l.importe)}</span>
+            <span className="text-tinta-suave max-sm:hidden"> · {trabajo}</span>
+            <span className="text-tinta-tenue tabular-nums max-sm:hidden"> · listo {hora(l.listo ?? 0)}</span>
+          </p>
+          <p className="text-[0.8125rem] leading-tight text-tinta-suave sm:hidden">{trabajo}</p>
+        </div>
         <button
           type="button"
           onClick={alAbrir}

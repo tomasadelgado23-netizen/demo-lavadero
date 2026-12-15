@@ -11,7 +11,7 @@ import type { Hacer } from "./Demo";
 import { ListaConversaciones } from "./ListaConversaciones";
 
 /** Las tres respuestas que muestran lo que hace el bot (S9): reserva con cupos, consulta y baja. */
-const SUGERENCIAS = ["Sábado a la mañana en el local 2", "¿Hacen limpieza de tapizado?", "BAJA", "Gracias"];
+const SUGERENCIAS = ["Sábado a la mañana en el local 2", "¿Cuánto sale el premium?", "¿Arreglan rayones?", "BAJA", "Gracias"];
 
 /**
  * El chat con cada cliente, en el WhatsApp de este local. Lo último del bot se

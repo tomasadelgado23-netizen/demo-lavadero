@@ -7,9 +7,24 @@ import type { LocalId, ReservaParcial } from "./tipos";
  */
 export type IntencionCliente =
   | ({ tipo: "reserva" } & ReservaParcial)
-  | { tipo: "si" | "no" | "gracias" | "baja" | "duda" };
+  | { tipo: "consulta"; temas: Tema[]; texto: string; objeto: string }
+  | { tipo: "si" | "no" | "gracias" | "baja" | "saludo" | "duda" };
 
-const normalizar = (texto: string) =>
+/** Lo que pregunta (T9). «hacen»: si hacen algo; `objeto` es lo que sigue al verbo, para buscarlo en el catálogo. */
+export type Tema = "precios" | "hacen" | "horario" | "donde" | "pago" | "demora";
+const TEMAS: [Tema, RegExp][] = [
+  ["precios", /\b(precios?|tarifas?|cuesta|cuestan|vale|valen|servicios|cuanto (sale|salen|cobran|es|esta|estan))\b/],
+  ["horario", /\b(horarios?|abren|abre|abiertos?|cierran|cierra|atienden|atiende|a que hora|hasta que hora|que dias)\b/],
+  ["donde", /\b(donde|direccion|ubicacion|ubicados|como llego)\b/],
+  ["pago", /\b(pagos?|pagar|aceptan|tarjetas?|transferencias?|efectivo|debito|credito|posnet)\b/],
+  ["demora", /\b(tarda\w*|demora\w*|cuanto tiempo|dura|duran)\b/],
+];
+const HACEN = /\b(?:hacen|haces|tienen|tenes|ofrecen|limpian|lavan|incluye|incluyen|arreglan|reparan|pulen|sacan)\b(.*)$/;
+/** Quejas y pedidos sobre algo que ya pasó: los atiende una persona aunque nombren un precio. */
+const QUEJA = /\b(mal|problema|queja|reclamo|cobraron|cobro|pague|hice|devol\w*|roto|rompieron|rayaron|falta|cancel\w*|cambi\w*)\b/;
+const SALUDO = /^(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches)( que tal)?$/;
+
+export const normalizar = (texto: string) =>
   texto
     .toLowerCase()
     .normalize("NFD")
@@ -40,6 +55,9 @@ export function interpretarCliente(entrada: string, ahora: number): IntencionCli
   if (NO.test(t)) return { tipo: "no" };
   if (GRACIAS.test(t)) return { tipo: "gracias" };
   if (SI.test(t)) return { tipo: "si" };
+  if (SALUDO.test(t)) return { tipo: "saludo" };
+  const consulta = consultaDe(t);
+  if (consulta) return consulta;
   if (t === "" || CONFUSO.test(t)) return { tipo: "duda" };
 
   // Cada dato que se reconoce se saca del texto; lo que sobra no puede tener números.
@@ -81,6 +99,15 @@ export function interpretarCliente(entrada: string, ahora: number): IntencionCli
   const nada = dias.size === 0 && !nombraLocal && minutos === null;
   if (nada || dias.size > 1 || /\d/.test(t)) return { tipo: "duda" };
   return { tipo: "reserva", dia: [...dias][0] ?? null, minutos };
+}
+
+/** Precios, horario, dirección, pago o demora; si no, «¿hacen X?». Una queja no es consulta. */
+function consultaDe(t: string): IntencionCliente | null {
+  if (QUEJA.test(t)) return null;
+  const temas = TEMAS.filter(([, regla]) => regla.test(t)).map(([tema]) => tema);
+  const hacen = HACEN.exec(t);
+  if (temas.length === 0 && hacen) return { tipo: "consulta", temas: ["hacen"], texto: t, objeto: hacen[1].trim() };
+  return temas.length > 0 ? { tipo: "consulta", temas, texto: t, objeto: "" } : null;
 }
 
 /**
