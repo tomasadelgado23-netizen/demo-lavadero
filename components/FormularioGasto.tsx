@@ -33,9 +33,9 @@ function Fichas<T extends string>(props: { nombre: string; valor: T; alCambiar: 
   );
 }
 
-/** Un gasto se carga en un paso. Solo el de efectivo resta de la caja de su local. */
-export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
-  const [local, setLocal] = useState<LocalId>(1);
+/** Un gasto se carga en un paso. Solo el de efectivo resta de la caja de su local. Arranca en el local en el que se trabaja. */
+export function FormularioGasto({ estado, local: delLocal, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
+  const [local, setLocal] = useState<LocalId>(delLocal);
   const [concepto, setConcepto] = useState("");
   const [monto, setMonto] = useState("");
   const [medio, setMedio] = useState<MedioId>("efectivo");
@@ -136,7 +136,7 @@ export function FormularioGasto({ estado, hacer }: { estado: Estado; hacer: Hace
         </form>
       </section>
 
-      <GastosDeHoy estado={estado} hacer={hacer} editando={enEdicion} alEditar={editar} />
+      <GastosDeHoy estado={estado} local={delLocal} hacer={hacer} editando={enEdicion} alEditar={editar} />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { adelantarDias, avisarPromo, cargarAuto, marcarListo, ofrecerPremium, type DatosAuto } from "./acciones";
 import { recibirDeCliente } from "./bot";
-import { avisadosHoy, clientesDormidos } from "./consultas";
+import { delLocal } from "./cambios";
+import { avisadosHoy, chatDe, clientesDe, clientesDormidos } from "./consultas";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
 
@@ -49,7 +50,7 @@ describe("varios autos por cliente (S9)", () => {
   it("el aviso de listo nombra el auto que se lavó", () => {
     const uno = cargar(nuevo());
     const dos = cargar(uno.e, { patente: "AE111AA" });
-    const texto = marcarListo(dos.e, dos.lavado.id).chats[dos.lavado.clienteId].at(-1)?.texto ?? "";
+    const texto = chatDe(marcarListo(dos.e, dos.lavado.id), 1, dos.lavado.clienteId).at(-1)?.texto ?? "";
     expect(texto).toContain("AE111AA");
     expect(texto).not.toContain("AB123CD");
   });
@@ -65,16 +66,17 @@ describe("varios autos por cliente (S9)", () => {
     const base = nuevo();
     const conDos = clientesDormidos(base).find((d) => d.cliente.autos.length === 2)?.cliente;
     expect(conDos).toBeDefined();
-    const antes = base.chats[conDos?.id ?? ""]?.length ?? 0;
-    expect(avisarPromo(base, "traeTuAuto").chats[conDos?.id ?? ""]).toHaveLength(antes + 1);
+    const local = clientesDe(base, 1).some((c) => c.id === conDos?.id) ? 1 : 2;
+    const antes = chatDe(base, local, conDos?.id ?? "").length;
+    expect(chatDe(avisarPromo(base, local, "traeTuAuto"), local, conDos?.id ?? "")).toHaveLength(antes + 1);
   });
 });
 
 describe("recordatorio de premium al equipo (S10, S11)", () => {
   const premium = () => lavar(nuevo(), { servicio: "premium" });
-  /** Los avisos de cera del cliente de la prueba: la semilla trae otros. */
+  /** Los avisos de cera del cliente de la prueba, en el Local 1 donde lavó: la semilla trae otros. */
   const avisosPremium = (e: Estado, clienteId = "n0") =>
-    e.avisos.filter((a) => a.tipo === "premium" && a.clienteId === clienteId);
+    delLocal(e, 1).avisos.filter((a) => a.tipo === "premium" && a.clienteId === clienteId);
 
   it("a los 60 días de un premium le avisa al equipo, una sola vez", () => {
     const { e, lavado } = premium();
@@ -84,6 +86,8 @@ describe("recordatorio de premium al equipo (S10, S11)", () => {
     expect(avisosPremium(a60)).toHaveLength(1);
     expect(avisosPremium(a60)[0]).toMatchObject({ clienteId: lavado.clienteId, resuelto: false });
     expect(avisosPremium(a60)[0].texto).toContain("AB123CD");
+    // El premium se hizo en el Local 1: el Local 2 no recibe el aviso.
+    expect(delLocal(a60, 2).avisos.filter((a) => a.clienteId === lavado.clienteId)).toEqual([]);
     expect(avisosPremium(adelantarDias(a60, 15))).toHaveLength(1);
   });
 
@@ -91,7 +95,8 @@ describe("recordatorio de premium al equipo (S10, S11)", () => {
     const tradicional = lavar(nuevo()).e;
     expect(avisosPremium(adelantarDias(tradicional, 60))).toHaveLength(0);
     const { e, lavado } = premium();
-    const baja = recibirDeCliente(e, lavado.clienteId, "BAJA");
+    // La baja se pide en el otro WhatsApp: vale igual.
+    const baja = recibirDeCliente(e, 2, lavado.clienteId, "BAJA");
     expect(avisosPremium(adelantarDias(baja, 60))).toHaveLength(0);
   });
 
@@ -99,16 +104,18 @@ describe("recordatorio de premium al equipo (S10, S11)", () => {
     const { e, lavado } = premium();
     const futuro = adelantarDias(e, 60);
     const aviso = avisosPremium(futuro)[0];
-    const ofrecido = ofrecerPremium(futuro, aviso.id);
-    expect(ofrecido.chats[lavado.clienteId].at(-1)?.texto).toContain("premium");
-    expect(ofrecido.chats[lavado.clienteId].at(-1)?.texto).toContain("Si no querés recibir promos, respondé BAJA.");
-    expect(ofrecido.avisos.find((a) => a.id === aviso.id)?.resuelto).toBe(true);
-    expect(ofrecerPremium(ofrecido, aviso.id)).toBe(ofrecido);
+    const ofrecido = ofrecerPremium(futuro, 1, aviso.id);
+    expect(chatDe(ofrecido, 1, lavado.clienteId).at(-1)?.texto).toContain("premium");
+    expect(chatDe(ofrecido, 1, lavado.clienteId).at(-1)?.texto).toContain("Si no querés recibir promos, respondé BAJA.");
+    expect(delLocal(ofrecido, 1).avisos.find((a) => a.id === aviso.id)?.resuelto).toBe(true);
+    expect(ofrecerPremium(ofrecido, 1, aviso.id)).toBe(ofrecido);
   });
 
   it("en los datos de ejemplo, al pasar 15 días ya aparece alguno", () => {
     const e = adelantarDias(nuevo(), 15);
-    expect(e.avisos.filter((a) => a.tipo === "premium").map((a) => a.clienteId)).toEqual(["c4", "c5", "c6"]);
+    const premium = (local: 1 | 2) => delLocal(e, local).avisos.filter((a) => a.tipo === "premium").map((a) => a.clienteId);
+    expect(premium(1)).toEqual(["c4", "c6"]);
+    expect(premium(2)).toEqual(["c5"]);
   });
 });
 

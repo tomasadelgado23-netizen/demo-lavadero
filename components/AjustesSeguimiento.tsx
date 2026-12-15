@@ -2,7 +2,7 @@ import { useState } from "react";
 import { promoRecontacto, recordatorio } from "@/lib/mensajes";
 import { DESCUENTO_RECONTACTO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
 import { editarSeguimiento, type DatosSeguimiento, type ErroresSeguimiento } from "@/lib/seguimiento";
-import type { Cliente, Estado } from "@/lib/tipos";
+import type { AjustesSeguimiento as Ajustes, Cliente, Estado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import type { Hacer } from "./Demo";
 import { Opciones } from "./Opciones";
@@ -23,8 +23,7 @@ const ENVIO = [
   { valor: "apruebo", texto: "Lo apruebo yo" },
 ] as const;
 
-const datosDe = (e: Estado): DatosSeguimiento => {
-  const s = e.seguimiento;
+const datosDe = (s: Ajustes): DatosSeguimiento => {
   return {
     diasPrimeraVez: String(s.diasPrimeraVez),
     diasRecontactar: String(s.diasRecontactar),
@@ -36,22 +35,23 @@ const datosDe = (e: Estado): DatosSeguimiento => {
   };
 };
 
-/** Ajustes → Seguimiento: los plazos de cada etapa, los dos textos y si el recordatorio sale solo. */
-export function AjustesSeguimiento({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
-  const [datos, setDatos] = useState(datosDe(estado));
+/** Ajustes → Seguimiento del local: los plazos de cada etapa, los dos textos y si el recordatorio sale solo. */
+export function AjustesSeguimiento({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
+  const { seguimiento } = estado.locales[local];
+  const [datos, setDatos] = useState(datosDe(seguimiento));
   const [errores, setErrores] = useState<ErroresSeguimiento>({});
   const cambiar = (cambio: Partial<DatosSeguimiento>) => setDatos({ ...datos, ...cambio });
-  const cambio = JSON.stringify(datos) !== JSON.stringify(datosDe(estado));
+  const cambio = JSON.stringify(datos) !== JSON.stringify(datosDe(seguimiento));
 
   const guardar = (nuevos: DatosSeguimiento, texto: string) => {
-    const r = editarSeguimiento(estado, nuevos);
+    const r = editarSeguimiento(estado, local, nuevos);
     if (!r.ok) {
       setErrores(r.errores);
       document.getElementById(`seguimiento-${Object.keys(r.errores)[0]}`)?.focus();
       return;
     }
     setErrores({});
-    setDatos(datosDe(r.estado));
+    setDatos(datosDe(r.estado.locales[local].seguimiento));
     hacer(() => r.estado, { texto });
   };
 
@@ -146,10 +146,10 @@ export function AjustesSeguimiento({ estado, hacer }: { estado: Estado; hacer: H
           <button type="submit" disabled={!cambio} className="boton boton-principal disabled:opacity-40">
             Guardar
           </button>
-          {JSON.stringify(estado.seguimiento) !== JSON.stringify(SEGUIMIENTO_INICIAL) ? (
+          {JSON.stringify(seguimiento) !== JSON.stringify(SEGUIMIENTO_INICIAL) ? (
             <button
               type="button"
-              onClick={() => guardar(datosDe({ ...estado, seguimiento: SEGUIMIENTO_INICIAL }), "Seguimiento: volvió a lo de arranque.")}
+              onClick={() => guardar(datosDe(SEGUIMIENTO_INICIAL), "Seguimiento: volvió a lo de arranque.")}
               className="boton text-tinta-suave hover:text-tinta"
             >
               Volver a lo de arranque

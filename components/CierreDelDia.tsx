@@ -1,14 +1,15 @@
 import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
 import { DIA, diaSemana, fechaLarga, hora, pesos } from "@/lib/formato";
-import type { Estado } from "@/lib/tipos";
+import { nombreLocal } from "@/lib/negocio";
+import type { Estado, LocalId } from "@/lib/tipos";
 
 const TARJETA = "rounded-2xl bg-superficie px-5 py-4 ring-1 ring-borde ring-inset sm:px-6 sm:py-5 bajita:py-4";
 const CIFRA = "font-mono text-[1.5rem] leading-9 font-medium tabular-nums sm:text-[2rem] sm:leading-11";
 
-/** Lo que el dueño mira al final del día. Todo sale de los lavados, cobros y gastos cargados. */
-export function CierreDelDia({ estado }: { estado: Estado }) {
-  const resumen = resumenDelDia(estado);
-  const cierre = cierreDelDia(estado);
+/** Lo que hay que mirar al final del día en el local. Todo sale de los lavados, cobros y gastos cargados. */
+export function CierreDelDia({ estado, local }: { estado: Estado; local: LocalId }) {
+  const resumen = delLocal(resumenDelDia(estado).locales, local);
+  const cierre = delLocal(cierreDelDia(estado).locales, local);
   const contra = `el ${diaSemana(estado.ahora - 7 * DIA)} pasado`;
   const fecha = fechaLarga(estado.ahora);
   const [dia, ...resto] = fecha.split(" de ");
@@ -20,7 +21,7 @@ export function CierreDelDia({ estado }: { estado: Estado }) {
           {dia} <span className="text-serie-2">de {resto.join(" de ")}</span>
         </h2>
         <p className="mt-1 text-tinta-suave">
-          Hasta las <span className="font-mono tabular-nums">{hora(estado.ahora)}</span>, contra {contra} a la misma hora
+          {nombreLocal(local)}, hasta las <span className="font-mono tabular-nums">{hora(estado.ahora)}</span>, contra {contra} a la misma hora
         </p>
       </div>
 
@@ -47,6 +48,8 @@ export function CierreDelDia({ estado }: { estado: Estado }) {
   );
 }
 
+const delLocal = <T extends { local: LocalId }>(lista: T[], local: LocalId): T => lista.find((x) => x.local === local) ?? lista[0];
+
 const porcentaje = (hoy: number, antes: number) => (antes === 0 ? null : Math.round(((hoy - antes) / antes) * 100));
 
 function Cambio({ diferencia, contra, autos = false }: { diferencia: number | null; contra: string; autos?: boolean }) {
@@ -66,9 +69,9 @@ function Cambio({ diferencia, contra, autos = false }: { diferencia: number | nu
   );
 }
 
-/** Lo cobrado hoy por medio, el más grande primero, y lo que falta cobrar. */
-export function CobradoPorMedio({ estado }: { estado: Estado }) {
-  const cierre = cierreDelDia(estado);
+/** Lo cobrado hoy en el local por medio, el más grande primero, y lo que falta cobrar. */
+export function CobradoPorMedio({ estado, local }: { estado: Estado; local: LocalId }) {
+  const cierre = delLocal(cierreDelDia(estado).locales, local);
   const medios = cierre.medios.map(({ id: m, nombre }) => ({ m, nombre, monto: cierre.porMedio[m] })).toSorted((a, b) => b.monto - a.monto);
   const tope = Math.max(1, medios[0]?.monto ?? 0);
 

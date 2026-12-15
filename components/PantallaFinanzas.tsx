@@ -2,11 +2,11 @@ import { useState } from "react";
 import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
 import { finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
 import { paraRecontactar as lineaRecontactar, reporte } from "@/lib/mensajes";
-import { paraRecontactar, resultadoDelMes } from "@/lib/seguimiento";
+import { paraRecontactar, paraRecontactarEnTotal, resultadoDelMes, type Resultado } from "@/lib/seguimiento";
 import { enlaceParaElegir } from "@/lib/telefono";
 import { diaCorto, hora, pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal } from "@/lib/negocio";
-import type { Estado } from "@/lib/tipos";
+import type { Estado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { Opciones } from "./Opciones";
 
@@ -24,8 +24,9 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
 ];
 
 /** Lo que gana el lavadero: lo cobrado menos los gastos cargados, por local y por período. */
-export function PantallaFinanzas({ estado }: { estado: Estado }) {
-  const [local, setLocal] = useState<LocalOAmbos>("ambos");
+export function PantallaFinanzas({ estado, local: delLocal }: { estado: Estado; local: LocalId }) {
+  // «Los dos» solo está acá (S32); arranca en el local en el que se trabaja.
+  const [local, setLocal] = useState<LocalOAmbos>(delLocal);
   const [periodo, setPeriodo] = useState<Periodo>("semana");
   const f = finanzas(estado, local, periodo);
   const desde = periodo === "hoy" ? "Hoy" : `Desde el ${diaCorto(f.desde)}`;
@@ -73,7 +74,7 @@ export function PantallaFinanzas({ estado }: { estado: Estado }) {
       </div>
 
       {local === "ambos" ? <PorLocal estado={estado} periodo={periodo} /> : null}
-      <Seguimiento estado={estado} />
+      <Seguimiento estado={estado} local={local} />
       <ResumenDeLas21 estado={estado} />
     </div>
   );
@@ -100,10 +101,16 @@ function Columna({ titulo, total, filas }: { titulo: string; total: number; fila
   );
 }
 
-/** Si el seguimiento sirve: a cuántos hay que recontactar hoy y qué pasó con los del último mes. */
-function Seguimiento({ estado }: { estado: Estado }) {
-  const hoy = paraRecontactar(estado);
-  const { recontactados, volvieron, facturado } = resultadoDelMes(estado);
+/** Si el seguimiento sirve: a cuántos hay que recontactar hoy y qué pasó con los del último mes. Cada local mide lo suyo. */
+function Seguimiento({ estado, local }: { estado: Estado; local: LocalOAmbos }) {
+  const locales = local === "ambos" ? LOCALES : [local];
+  const hoy = locales.reduce((t, l) => t + paraRecontactar(estado, l), 0);
+  const { recontactados, volvieron, facturado } = locales
+    .map((l) => resultadoDelMes(estado, l))
+    .reduce<Resultado>(
+      (t, r) => ({ recontactados: t.recontactados + r.recontactados, volvieron: t.volvieron + r.volvieron, facturado: t.facturado + r.facturado }),
+      { recontactados: 0, volvieron: 0, facturado: 0 },
+    );
   return (
     <section aria-labelledby="seguimiento-finanzas">
       <h3 id="seguimiento-finanzas" className="font-medium">Clientes que no vuelven</h3>
@@ -125,7 +132,7 @@ function Seguimiento({ estado }: { estado: Estado }) {
  * piloto no hay WhatsApp conectado: se manda desde el WhatsApp propio.
  */
 function ResumenDeLas21({ estado }: { estado: Estado }) {
-  const texto = reporte(resumenDelDia(estado), estado.ahora, paraRecontactar(estado), cierreDelDia(estado));
+  const texto = reporte(resumenDelDia(estado), estado.ahora, paraRecontactarEnTotal(estado), cierreDelDia(estado));
   return (
     <section aria-labelledby="resumen-21" className="pb-16 lg:pb-4">
       <h3 id="resumen-21" className="font-medium">Resumen de las 21</h3>

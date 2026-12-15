@@ -3,17 +3,17 @@ import { arquear } from "@/lib/acciones";
 import { cierreDelDia, type CierreLocal } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
-import type { Estado } from "@/lib/tipos";
+import type { Estado, LocalId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 
-/** El encargado cuenta el efectivo de cada local y ve si coincide con lo esperado. */
-export function Arqueo({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
+/** El encargado cuenta el efectivo de su local y ve si coincide con lo esperado. */
+export function Arqueo({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
   return (
     <section aria-labelledby="arqueo">
       <h2 id="arqueo" className="text-xl font-medium">Contar la caja</h2>
-      <p className="mt-1 text-tinta-suave">El efectivo de cada local, sin el fondo para dar cambio.</p>
+      <p className="mt-1 text-tinta-suave">El efectivo de {nombreLocal(local)}, sin el fondo para dar cambio.</p>
       <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
-        {cierreDelDia(estado).locales.map((l) => (
+        {cierreDelDia(estado).locales.filter((l) => l.local === local).map((l) => (
           <RenglonArqueo key={l.local} caja={l} estado={estado} hacer={hacer} />
         ))}
       </ul>

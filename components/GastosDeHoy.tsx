@@ -3,17 +3,17 @@ import { anularGasto } from "@/lib/acciones";
 import { cierreDelDia, gastosDeHoy } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, nombreLocal, nombreMedio } from "@/lib/negocio";
-import type { Estado, Gasto } from "@/lib/tipos";
+import type { Estado, Gasto, LocalId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 
 const accion = "min-h-11 rounded-[10px] px-3 font-medium underline-offset-4 hover:underline";
 
-/** La lista de hoy. Cada gasto se corrige o se anula; anular pide confirmar, porque no se deshace. */
-export function GastosDeHoy(props: { estado: Estado; hacer: Hacer; editando: string | null; alEditar: (g: Gasto) => void }) {
-  const { estado, hacer, editando, alEditar } = props;
+/** La lista de hoy del local. Cada gasto se corrige o se anula; anular pide confirmar, porque no se deshace. */
+export function GastosDeHoy(props: { estado: Estado; local: LocalId; hacer: Hacer; editando: string | null; alEditar: (g: Gasto) => void }) {
+  const { estado, local, hacer, editando, alEditar } = props;
   const [confirmando, setConfirmando] = useState<string | null>(null);
-  const gastos = gastosDeHoy(estado);
-  const { porCategoria } = cierreDelDia(estado);
+  const gastos = gastosDeHoy(estado, local);
+  const { porCategoria } = cierreDelDia(estado).locales.find((l) => l.local === local) ?? cierreDelDia(estado);
   const categorias = CATEGORIAS_EN_ORDEN.filter((k) => porCategoria[k] > 0);
 
   const anular = (g: Gasto) => {

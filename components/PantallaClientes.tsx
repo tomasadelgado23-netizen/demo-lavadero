@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { buscarClientes, historial, ultimosLavados } from "@/lib/consultas";
+import { buscarClientes, clientesDe, historial, ultimosLavados } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { pasadosDeRitmo } from "@/lib/seguimiento";
-import type { Estado } from "@/lib/tipos";
+import type { Estado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 import { FichaCliente } from "./FichaCliente";
@@ -13,22 +13,24 @@ import { Pestanas } from "./Pestanas";
 
 type Filtro = "todos" | "seguimiento" | "promos";
 
-export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat: (clienteId: string) => void }) {
-  const { estado, hacer, verChat } = props;
+/** Los clientes del local: los que lavaron ahí o le escribieron a su WhatsApp. El que fue a los dos está en los dos. */
+export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer: Hacer; verChat: (clienteId: string) => void }) {
+  const { estado, local, hacer, verChat } = props;
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [buscar, setBuscar] = useState("");
   const [fichaId, setFichaId] = useState<string | null>(null);
-  const ultimos = ultimosLavados(estado);
-  const adentro = new Set(estado.lavados.filter((l) => l.listo === null).map((l) => l.clienteId));
-  const atrasados = pasadosDeRitmo(estado).length;
+  const ultimos = ultimosLavados(estado, local);
+  const adentro = new Set(estado.lavados.filter((l) => l.listo === null && l.local === local).map((l) => l.clienteId));
+  const atrasados = pasadosDeRitmo(estado, local).length;
   const orden = (id: string) => (adentro.has(id) ? Infinity : (ultimos.get(id)?.listo ?? 0));
-  const lista = buscarClientes(estado, buscar).toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
+  const todos = clientesDe(estado, local);
+  const lista = buscarClientes(estado, local, buscar).toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
   const ficha = fichaId ? estado.clientes.find((c) => c.id === fichaId) : undefined;
 
   if (ficha) {
     return (
       <div className="mx-auto max-w-4xl">
-        <FichaCliente key={ficha.id} estado={estado} hacer={hacer} cliente={ficha} volver={() => setFichaId(null)} verChat={verChat} />
+        <FichaCliente key={ficha.id} estado={estado} local={local} hacer={hacer} cliente={ficha} volver={() => setFichaId(null)} verChat={verChat} />
       </div>
     );
   }
@@ -41,19 +43,19 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
         activa={filtro}
         alElegir={setFiltro}
         pestanas={[
-          { id: "todos", texto: "Tus clientes", cuenta: estado.clientes.length },
+          { id: "todos", texto: "Tus clientes", cuenta: todos.length },
           { id: "seguimiento", texto: "Seguimiento", cuenta: atrasados },
-          { id: "promos", texto: "Promos", cuenta: estado.promos.length },
+          { id: "promos", texto: "Promos", cuenta: estado.locales[local].promos.length },
         ]}
       />
-      {filtro === "promos" ? <PanelPromos estado={estado} hacer={hacer} /> : null}
-      {filtro === "seguimiento" ? <PanelSeguimiento estado={estado} hacer={hacer} verFicha={setFichaId} /> : null}
+      {filtro === "promos" ? <PanelPromos estado={estado} local={local} hacer={hacer} /> : null}
+      {filtro === "seguimiento" ? <PanelSeguimiento estado={estado} local={local} hacer={hacer} verFicha={setFichaId} /> : null}
       {filtro !== "todos" ? null : (
       <section aria-labelledby="clientes">
         <h2 id="clientes" className="text-xl font-medium">
           Tus clientes <span className="text-tinta-suave">({lista.length})</span>
         </h2>
-        <p className="mt-1 text-tinta-suave">Se arma sola con cada auto que cargás.</p>
+        <p className="mt-1 text-tinta-suave">Los de {nombreLocal(local)}. Se arma sola con cada auto que cargás.</p>
         <div className="mt-4 md:max-w-md">
           <label htmlFor="buscar-cliente" className="sr-only">
             Buscar cliente
@@ -89,14 +91,14 @@ export function PantallaClientes(props: { estado: Estado; hacer: Hacer; verChat:
                       {adentro.has(c.id)
                         ? "Lavando ahora"
                         : ultimo?.listo
-                          ? `Vino ${haceCuanto(ultimo.listo, estado.ahora)}, ${nombreLocal(ultimo.local)}`
+                          ? `Vino ${haceCuanto(ultimo.listo, estado.ahora)}`
                           : "Sin lavados"}
                       {c.sinPromos ? ". No quiere promos" : ""}
                     </span>
                     {c.nota ? <span className="block truncate text-sm font-medium">Nota: {c.nota}</span> : null}
                     <span className="mt-2 flex flex-col gap-1.5">
                       {c.autos.map((p) => {
-                        const visitas = historial(estado, c.id, p);
+                        const visitas = historial(estado, local, c.id, p);
                         return (
                           <span key={p} className="flex flex-wrap items-center gap-x-3">
                             <Chapa patente={p} />

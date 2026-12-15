@@ -1,19 +1,33 @@
 import { MINUTO } from "./formato";
-import type { Aviso, Cliente, Estado, Mensaje } from "./tipos";
+import type { Aviso, Cliente, DatosLocal, Estado, LocalId, Mensaje } from "./tipos";
 
 /** Cambios chicos que comparten las acciones y el bot. Siempre devuelven otro estado. */
 
 export const pasarUnMinuto = (e: Estado): Estado => ({ ...e, ahora: e.ahora + MINUTO });
 
+/** Lo de un local: sus ajustes y su actividad. */
+export const delLocal = (e: Estado, local: LocalId): DatosLocal => e.locales[local];
+
+/** La única forma de escribir lo de un local: el otro queda como estaba. */
+export const cambiarLocal = (
+  e: Estado,
+  local: LocalId,
+  cambio: Partial<DatosLocal> | ((d: DatosLocal) => Partial<DatosLocal>),
+): Estado => {
+  const actual = e.locales[local];
+  const nuevo = typeof cambio === "function" ? cambio(actual) : cambio;
+  return { ...e, locales: { ...e.locales, [local]: { ...actual, ...nuevo } } };
+};
+
 type Nuevo = Pick<Mensaje, "de" | "texto">;
 
 const armar = (e: Estado, m: Nuevo): Mensaje => ({ ...m, id: `m${e.secuencia}`, hora: e.ahora });
 
-export const escribir = (e: Estado, clienteId: string, m: Nuevo): Estado => ({
-  ...e,
-  secuencia: e.secuencia + 1,
-  chats: { ...e.chats, [clienteId]: [...(e.chats[clienteId] ?? []), armar(e, m)] },
-});
+/** Un mensaje en el chat del cliente con el WhatsApp de ese local. */
+export const escribir = (e: Estado, local: LocalId, clienteId: string, m: Nuevo): Estado =>
+  cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, (d) => ({
+    chats: { ...d.chats, [clienteId]: [...(d.chats[clienteId] ?? []), armar(e, m)] },
+  }));
 
 export const escribirDueno = (e: Estado, m: Nuevo): Estado => ({
   ...e,
@@ -21,11 +35,10 @@ export const escribirDueno = (e: Estado, m: Nuevo): Estado => ({
   chatDueno: [...e.chatDueno, armar(e, m)],
 });
 
-export const avisar = (e: Estado, a: Pick<Aviso, "clienteId" | "tipo" | "texto">): Estado => ({
-  ...e,
-  secuencia: e.secuencia + 1,
-  avisos: [...e.avisos, { ...a, id: `a${e.secuencia}`, hora: e.ahora, resuelto: false }],
-});
+export const avisar = (e: Estado, local: LocalId, a: Pick<Aviso, "clienteId" | "tipo" | "texto">): Estado =>
+  cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, (d) => ({
+    avisos: [...d.avisos, { ...a, id: `a${e.secuencia}`, hora: e.ahora, resuelto: false }],
+  }));
 
 export const cambiarCliente = (e: Estado, id: string, cambio: Partial<Cliente>): Estado => ({
   ...e,

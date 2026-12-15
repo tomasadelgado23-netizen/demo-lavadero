@@ -49,7 +49,7 @@ export const ceraVencida = (c: Cliente, l: Lavado, dias: number) =>
 
 export const ofertaPremium = (c: Cliente, patente: string) =>
   `${hola(c)} Ya pasaron dos meses del premium del ${patente} y la cera se va gastando. ` +
-  "¿Querés que te reservemos otro? Decime qué día y en qué local.\n\n" +
+  "¿Querés que te reservemos otro? Decime qué día.\n\n" +
   BAJA;
 
 export const reservaConfirmada = (dia: number, minutos: number, local: LocalId, descuento: number | null) =>
@@ -60,8 +60,6 @@ export const cuando = (dia: number, minutos: number) =>
   `${diaCorto(dia)} a las ${hora(dia + minutos * MINUTO)}`;
 
 export const pedirDia = "¡Buenísimo! ¿Qué día te queda bien?";
-export const pedirDiaYLocal = "¡Buenísimo! ¿Qué día te queda bien, y en qué local: 1 o 2?";
-export const pedirLocal = "Perfecto. ¿Lo traés al Local 1 o al Local 2?";
 export const cerradoAEsaHora = "A esa hora estamos cerrados: atendemos de 9 a 19. ¿Qué otro horario te sirve?";
 export const yaPaso = "Ese horario ya pasó. ¿Qué otro día te queda bien?";
 export const sumadoAPersona = "Se lo sumé al encargado. Te escribe por acá.";
@@ -171,8 +169,9 @@ export const promoCadaN = (c: Cliente, cada: number, descuento: number, faltan: 
 export const promoUnDia = (c: Cliente, dia: number, descuento: number) =>
   `${hola(c)} El ${diaCorto(dia)}, todos los lavados en ${NEGOCIO} tienen ${descuento}% de descuento. ¿Te reservo un horario?\n\n${BAJA}`;
 
-export const traeTuAuto = (c: Cliente) =>
-  `${hola(c)} ¿Cómo anda el auto? Te esperamos en ${NEGOCIO}, en el Local 1 o el Local 2, de 9 a 19. ¿Te reservo un horario?\n\n${BAJA}`;
+/** Sale por el WhatsApp de un local: lo invita a ese local. */
+export const traeTuAuto = (c: Cliente, local: LocalId) =>
+  `${hola(c)} ¿Cómo anda el auto? Te esperamos en ${NEGOCIO}, ${nombreLocal(local)}, de 9 a 19. ¿Te reservo un horario?\n\n${BAJA}`;
 
 /** Lo que escribió el dueño, con {saludo} completo. Lleva la baja: es un mensaje a toda la base. */
 export const libre = (c: Cliente, texto: string) => `${texto.replaceAll("{saludo}", hola(c))}\n\n${BAJA}`;

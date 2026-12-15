@@ -1,9 +1,9 @@
 import { DIA, MINUTO } from "./formato";
-import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, SEGUIMIENTO_INICIAL, precioCon } from "./negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, LOCALES, SEGUIMIENTO_INICIAL, precioCon } from "./negocio";
 import { PREFIJO_EJEMPLO } from "./telefono";
 import { recordatorio } from "./mensajes";
 import { seguimientoDe, textoDelAviso } from "./seguimiento";
-import type { Aviso, Cliente, Contacto, Estado, ExtraId, Gasto, Lavado, MedioId, ServicioId } from "./tipos";
+import type { Aviso, Cliente, Contacto, DatosLocal, Estado, ExtraId, Gasto, Lavado, LocalId, MedioId, ServicioId } from "./tipos";
 
 /** La demo arranca a las 17:30: hay autos hechos y autos adentro. */
 export const HORA_INICIO = 17 * 60 + 30;
@@ -35,7 +35,9 @@ const NO_HABITUALES: { visitas: number[]; recordado?: number }[] = [
   { visitas: [8, 24, 34], recordado: 9 },
   { visitas: [12, 40, 60], recordado: 15 },
 ];
-/** Los 0 a 3 ya tienen el aviso para recontactar. */
+/** Cada no habitual va siempre al mismo local: los pares al 1 (Marta, la 0), los impares al 2. */
+const localDe = (i: number): LocalId => (i % 2 === 0 ? 1 : 2);
+/** Los 0 a 3 ya tienen el aviso para recontactar: dos en cada local. */
 const PARA_RECONTACTAR = [0, 1, 2, 3];
 /** Con dos autos ("el de la mujer y el de él"): uno que no viene y dos habituales. */
 const CON_DOS_AUTOS = [2, 20, 30];
@@ -96,6 +98,13 @@ function elegirExtras(azar: number): ExtraId[] {
   return azar < 0.14 ? ["chasis"] : [];
 }
 
+/**
+ * Cada habitual va siempre a su local, tres de cada cinco al 1: el seguimiento
+ * de cada local mide su ritmo con lo que lava ahí (S32), y uno que repartiera
+ * sus visitas al azar "se atrasaría" en el local que le tocó menos.
+ */
+const localDelHabitual = (c: Cliente): LocalId => (Number(c.id.slice(1)) % 5 < 3 ? 1 : 2);
+
 /** Un día de trabajo con los clientes habituales, hasta el momento `hasta`. */
 function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: number): Lavado[] {
   const azar = crearAzar(dia / DIA);
@@ -114,7 +123,7 @@ function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: num
         id: `d${dia / DIA}-${i}`,
         clienteId: c.id,
         patente: c.autos[(dia / DIA + i) % c.autos.length],
-        local: i % 5 < 3 ? 1 : 2,
+        local: localDelHabitual(c),
         servicio,
         extras,
         importe: precioCon(CATALOGO_INICIAL, servicio, extras, null),
@@ -200,7 +209,7 @@ export function crearSemilla(hoy: number): Estado {
         id: `v${i}-${k}`,
         clienteId: clientes[i].id,
         patente: clientes[i].autos[0],
-        local: i % 2 === 0 ? 1 : 2,
+        local: localDe(i),
         servicio,
         extras: [],
         importe: precioCon(CATALOGO_INICIAL, servicio, [], null),
@@ -215,45 +224,61 @@ export function crearSemilla(hoy: number): Estado {
   const recordados = NO_HABITUALES.flatMap(({ visitas, recordado }, i) => {
     if (recordado === undefined) return [];
     const anterior = visitas.find((d) => d > recordado) ?? recordado;
-    return [{ cliente: clientes[i], hora: a(recordado, 11 * 60), dias: anterior - recordado }];
+    return [{ cliente: clientes[i], local: localDe(i), hora: a(recordado, 11 * 60), dias: anterior - recordado }];
   });
-  const contactos: Contacto[] = recordados.map((r) => ({ clienteId: r.cliente.id, tipo: "recordatorio", hora: r.hora }));
   const enOrden = recordados.toSorted((x, y) => x.hora - y.hora);
-  const chats: Estado["chats"] = Object.fromEntries(
-    enOrden.map((r, k) => [
-      r.cliente.id,
-      [{
-        id: `m-${enOrden.length - k}`,
-        de: "bot" as const,
-        texto: recordatorio(r.cliente, SEGUIMIENTO_INICIAL.textoRecordatorio, r.dias, r.cliente.autos[0]),
-        hora: r.hora,
-      }],
-    ]),
-  );
+  // Cada recordatorio salió por el WhatsApp del local al que va ese cliente.
+  const actividad = (local: LocalId): Pick<DatosLocal, "contactos" | "chats"> => ({
+    contactos: recordados
+      .filter((r) => r.local === local)
+      .map((r): Contacto => ({ clienteId: r.cliente.id, tipo: "recordatorio", hora: r.hora })),
+    chats: Object.fromEntries(
+      enOrden.flatMap((r, k) =>
+        r.local !== local
+          ? []
+          : [[
+              r.cliente.id,
+              [{
+                id: `m-${enOrden.length - k}`,
+                de: "bot" as const,
+                texto: recordatorio(r.cliente, SEGUIMIENTO_INICIAL.textoRecordatorio, r.dias, r.cliente.autos[0]),
+                hora: r.hora,
+              }],
+            ]],
+      ),
+    ),
+  });
+  const locales = Object.fromEntries(LOCALES.map((local) => [local, { ...localInicial(), ...actividad(local) }])) as Record<LocalId, DatosLocal>;
 
   const estado: Estado = {
     ahora: hoy + HORA_INICIO * MINUTO,
     secuencia: 0,
-    catalogo: CATALOGO_INICIAL,
-    avisoListo: AVISO_LISTO_ORIGINAL,
-    diasCera: DIAS_CERA,
-    seguimiento: SEGUIMIENTO_INICIAL,
-    contactos,
-    promos: [],
     clientes,
     lavados: [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)],
     gastos: [...gastosDeHistoria(hoy), ...gastosDe(hoy)],
     arqueos: [],
-    chats,
     chatDueno: [],
-    avisos: [],
-    pendientes: {},
-    clienteActivo: null,
+    locales,
   };
   // Los avisos que ya esperan al equipo salen del mismo cálculo que los que aparecen al adelantar el reloj.
-  const avisos: Aviso[] = PARA_RECONTACTAR.flatMap((i) => {
-    const s = seguimientoDe(estado, clientes[i].id);
-    return s ? [{ id: `as${i}`, clienteId: s.cliente.id, tipo: "recontactar" as const, texto: textoDelAviso("recontactar", s), hora: a(0, 9 * 60), resuelto: false }] : [];
-  });
-  return { ...estado, avisos };
+  const avisosDe = (local: LocalId): Aviso[] =>
+    PARA_RECONTACTAR.filter((i) => localDe(i) === local).flatMap((i) => {
+      const s = seguimientoDe(estado, local, clientes[i].id);
+      return s ? [{ id: `as${i}`, clienteId: s.cliente.id, tipo: "recontactar" as const, texto: textoDelAviso("recontactar", s), hora: a(0, 9 * 60), resuelto: false }] : [];
+    });
+  return { ...estado, locales: { 1: { ...locales[1], avisos: avisosDe(1) }, 2: { ...locales[2], avisos: avisosDe(2) } } };
 }
+
+/** Los ajustes de arranque, iguales en los dos locales, y sin actividad. Cada local después los cambia por su lado. */
+const localInicial = (): DatosLocal => ({
+  catalogo: CATALOGO_INICIAL,
+  avisoListo: AVISO_LISTO_ORIGINAL,
+  diasCera: DIAS_CERA,
+  seguimiento: SEGUIMIENTO_INICIAL,
+  promos: [],
+  contactos: [],
+  chats: {},
+  avisos: [],
+  pendientes: {},
+  clienteActivo: null,
+});

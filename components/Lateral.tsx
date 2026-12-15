@@ -1,3 +1,4 @@
+import { avisosAbiertos } from "@/lib/consultas";
 import { NEGOCIO } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoFinanzas } from "./Iconos";
@@ -21,9 +22,10 @@ const ACTIVA = "bg-hundido font-medium text-tinta shadow-[inset_0_1px_0_rgb(255_
 const QUIETA = "text-tinta-suave hover:bg-superficie hover:text-tinta";
 
 /** La barra de la izquierda en la computadora: el negocio arriba, las secciones y Ajustes abajo de todo. */
-export function Lateral(props: { estado: Estado; seccion: Seccion; irA: (s: Seccion) => void }) {
-  const { estado, seccion, irA } = props;
-  const avisos = estado.avisos.filter((a) => !a.resuelto).length;
+export function Lateral(props: { estado: Estado; local: LocalId; seccion: Seccion; irA: (s: Seccion) => void }) {
+  const { estado, local, seccion, irA } = props;
+  // Los pendientes del local en el que se está trabajando.
+  const avisos = avisosAbiertos(estado, local).length;
 
   return (
     <nav aria-label="Secciones" className="hidden min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-borde bg-lateral px-3 py-6 lg:flex 2xl:px-4 bajita:py-4">

@@ -4,10 +4,11 @@ import { normalizarPatente } from "./patente";
 import { normalizarTelefono } from "./telefono";
 import type { CategoriaId, Cliente, Estado, Gasto, Lavado, LocalId, MedioId, Mensaje } from "./tipos";
 
-/** El último lavado terminado de cada cliente. */
-export function ultimosLavados(e: Estado): Map<string, Lavado> {
+/** El último lavado terminado de cada cliente; con `local`, el último en ese local. */
+export function ultimosLavados(e: Estado, local?: LocalId): Map<string, Lavado> {
   const mapa = new Map<string, Lavado>();
   for (const l of e.lavados) {
+    if (local !== undefined && l.local !== local) continue;
     if (l.listo !== null && l.listo >= (mapa.get(l.clienteId)?.listo ?? 0)) mapa.set(l.clienteId, l);
   }
   return mapa;
@@ -25,7 +26,26 @@ export const avisadosHoy = (e: Estado, local: LocalId) =>
     .filter((l) => l.local === local && l.listo !== null && l.listo >= inicioDelDia(e.ahora) && l.listo <= e.ahora)
     .sort((a, b) => (b.listo ?? 0) - (a.listo ?? 0));
 
-/** Los clientes con ese celular, como lo escriba el encargado. Vacío si no es un teléfono. */
+/**
+ * Los clientes de un local: los que lavaron ahí o le escribieron a su WhatsApp.
+ * El que fue a los dos aparece en los dos (S32).
+ */
+export function clientesDe(e: Estado, local: LocalId): Cliente[] {
+  const { chats } = e.locales[local];
+  const conLavado = new Set(e.lavados.filter((l) => l.local === local).map((l) => l.clienteId));
+  return e.clientes.filter((c) => conLavado.has(c.id) || (chats[c.id]?.length ?? 0) > 0);
+}
+
+/** El chat del cliente con el WhatsApp de ese local. */
+export const chatDe = (e: Estado, local: LocalId, clienteId: string): Mensaje[] => e.locales[local].chats[clienteId] ?? [];
+
+/** Lo que espera al equipo de ese local, en el orden en que llegó. */
+export const avisosAbiertos = (e: Estado, local: LocalId) => e.locales[local].avisos.filter((a) => !a.resuelto);
+
+/**
+ * Los clientes con ese celular, como lo escriba el encargado. Vacío si no es un
+ * teléfono. De los dos locales: la persona es la misma.
+ */
 export function clientesConTelefono(e: Estado, entrada: string): Cliente[] {
   const telefono = normalizarTelefono(entrada);
   return telefono ? e.clientes.filter((c) => c.telefono === telefono) : [];
@@ -35,15 +55,16 @@ const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g,
 
 /**
  * Lo primero que le pregunten al cliente trae su ficha: patente, teléfono o
- * nombre, enteros o un pedazo. Sin texto, trae a todos.
+ * nombre, enteros o un pedazo. Busca entre los clientes del local; sin texto, los trae a todos.
  */
-export function buscarClientes(e: Estado, texto: string): Cliente[] {
-  if (texto.trim() === "") return e.clientes;
+export function buscarClientes(e: Estado, local: LocalId, texto: string): Cliente[] {
+  const delLocal = clientesDe(e, local);
+  if (texto.trim() === "") return delLocal;
   const patente = normalizarPatente(texto);
   const telefono = normalizarTelefono(texto);
   const digitos = texto.replace(/\D/g, "");
   const nombre = sinAcentos(texto);
-  return e.clientes.filter(
+  return delLocal.filter(
     (c) =>
       (patente !== "" && c.autos.some((a) => a.includes(patente))) ||
       (telefono !== null && c.telefono === telefono) ||
@@ -52,10 +73,10 @@ export function buscarClientes(e: Estado, texto: string): Cliente[] {
   );
 }
 
-/** Todo lo que se le hizo al cliente (o a uno de sus autos), lo último primero. */
-export const historial = (e: Estado, clienteId: string, patente?: string): Lavado[] =>
+/** Todo lo que se le hizo al cliente (o a uno de sus autos) en ese local, lo último primero. */
+export const historial = (e: Estado, local: LocalId, clienteId: string, patente?: string): Lavado[] =>
   e.lavados
-    .filter((l) => l.clienteId === clienteId && (patente === undefined || l.patente === patente))
+    .filter((l) => l.clienteId === clienteId && l.local === local && (patente === undefined || l.patente === patente))
     .toSorted((a, b) => b.entro - a.entro);
 
 export type Dormido = { cliente: Cliente; dias: number };
@@ -113,16 +134,26 @@ export function resumenDelDia(e: Estado): Resumen {
 
 const esDeHoy = (e: Estado, hora: number) => hora >= inicioDelDia(e.ahora) && hora < inicioDelDia(e.ahora) + DIA;
 
-/** Terminados hoy que todavía no se pagaron; el que salió primero, primero. */
-export const sinCobrar = (e: Estado) =>
-  e.lavados.filter((l) => l.listo !== null && !l.cobro && esDeHoy(e, l.listo)).sort((a, b) => (a.listo ?? 0) - (b.listo ?? 0));
+/** Sin `local`, de los dos. */
+const enLocal = (local?: LocalId) => (x: { local: LocalId }) => local === undefined || x.local === local;
 
-/** Los autos cobrados hoy, el último cobro arriba: para corregir un toque equivocado. */
-export const cobradosHoy = (e: Estado) =>
-  e.lavados.filter((l) => l.cobro && esDeHoy(e, l.cobro.hora)).sort((a, b) => (b.cobro?.hora ?? 0) - (a.cobro?.hora ?? 0));
+/** Terminados hoy que todavía no se pagaron; el que salió primero, primero. Con `local`, solo los de ese local. */
+export const sinCobrar = (e: Estado, local?: LocalId) =>
+  e.lavados
+    .filter(enLocal(local))
+    .filter((l) => l.listo !== null && !l.cobro && esDeHoy(e, l.listo))
+    .sort((a, b) => (a.listo ?? 0) - (b.listo ?? 0));
 
-/** Los gastos de hoy, el último arriba. */
-export const gastosDeHoy = (e: Estado) => e.gastos.filter((g) => esDeHoy(e, g.hora)).toReversed();
+/** Los autos cobrados hoy, el último cobro arriba: para corregir un toque equivocado. Con `local`, solo los de ese local. */
+export const cobradosHoy = (e: Estado, local?: LocalId) =>
+  e.lavados
+    .filter(enLocal(local))
+    .filter((l) => l.cobro && esDeHoy(e, l.cobro.hora))
+    .sort((a, b) => (b.cobro?.hora ?? 0) - (a.cobro?.hora ?? 0));
+
+/** Los gastos de hoy, el último arriba. Con `local`, solo los de ese local. */
+export const gastosDeHoy = (e: Estado, local?: LocalId) =>
+  e.gastos.filter(enLocal(local)).filter((g) => esDeHoy(e, g.hora)).toReversed();
 
 export type CierreLocal = {
   local: LocalId;
@@ -229,24 +260,27 @@ export function autosPorHora(e: Estado, local: LocalId): { hora: number; autos: 
 
 export type Descuento = { porcentaje: number; motivo: string };
 
-/** Cuántos lavados lleva el cliente, contando los que están adentro. */
-export const lavadosDe = (e: Estado, clienteId: string | null) =>
-  clienteId === null ? 0 : e.lavados.filter((l) => l.clienteId === clienteId).length;
+/** Cuántos lavados lleva el cliente en ese local, contando los que están adentro. */
+export const lavadosDe = (e: Estado, local: LocalId, clienteId: string | null) =>
+  clienteId === null ? 0 : e.lavados.filter((l) => l.clienteId === clienteId && l.local === local).length;
 
 /**
- * El descuento del auto que se está por cargar. Las promos no se suman: va la
- * mejor. El descuento personal (la promo para los que no vienen) va al final,
- * así ante un empate el cliente lo conserva para otra vez.
+ * El descuento del auto que se está por cargar en ese local. Las promos son del
+ * local y no se suman: va la mejor. El descuento personal (la promo para los que
+ * no vienen) vale en los dos y va al final, así ante un empate el cliente lo
+ * conserva para otra vez.
  */
-export function descuentoPara(e: Estado, clienteId: string | null, patente: string): Descuento | null {
+export function descuentoPara(e: Estado, local: LocalId, clienteId: string | null, patente: string): Descuento | null {
   const hoy = inicioDelDia(e.ahora);
-  const candidatos = e.promos.flatMap((p): Descuento[] => {
+  const candidatos = e.locales[local].promos.flatMap((p): Descuento[] => {
     if (p.tipo === "unDia") return p.dia === hoy ? [{ porcentaje: p.descuento, motivo: "promo del día" }] : [];
     if (p.tipo === "segundoAuto") {
-      const otroHoy = e.lavados.some((l) => l.clienteId === clienteId && l.patente !== patente && inicioDelDia(l.entro) === hoy);
+      const otroHoy = e.lavados.some(
+        (l) => l.clienteId === clienteId && l.local === local && l.patente !== patente && inicioDelDia(l.entro) === hoy,
+      );
       return otroHoy ? [{ porcentaje: p.descuento, motivo: "segundo auto del día" }] : [];
     }
-    const numero = lavadosDe(e, clienteId) + 1;
+    const numero = lavadosDe(e, local, clienteId) + 1;
     return numero % p.cada === 0 ? [{ porcentaje: p.descuento, motivo: `lavado número ${numero}` }] : [];
   });
   const personal = clienteId === null ? null : (e.clientes.find((c) => c.id === clienteId)?.descuento ?? null);
@@ -262,15 +296,18 @@ export const clienteDeLaCarga = (e: Estado, patenteEscrita: string, telefonoEscr
 };
 
 /** El descuento que se va a aplicar con lo escrito en la carga: el mismo que usa `cargarAuto`. */
-export const descuentoDeLaCarga = (e: Estado, patente: string, telefono: string) =>
-  descuentoPara(e, clienteDeLaCarga(e, patente, telefono)?.id ?? null, normalizarPatente(patente));
+export const descuentoDeLaCarga = (e: Estado, local: LocalId, patente: string, telefono: string) =>
+  descuentoPara(e, local, clienteDeLaCarga(e, patente, telefono)?.id ?? null, normalizarPatente(patente));
 
-/** Los chats con clientes, el que se movió último arriba. El id del mensaje lleva el orden en que se escribió. */
-export function conversaciones(e: Estado): { cliente: Cliente; ultimo: Mensaje }[] {
+/**
+ * Los chats del WhatsApp de ese local, el que se movió último arriba. El id del
+ * mensaje lleva el orden en que se escribió.
+ */
+export function conversaciones(e: Estado, local: LocalId): { cliente: Cliente; ultimo: Mensaje }[] {
   const orden = (m: Mensaje) => Number(m.id.slice(1));
   return e.clientes
     .flatMap((cliente) => {
-      const ultimo = e.chats[cliente.id]?.at(-1);
+      const ultimo = chatDe(e, local, cliente.id).at(-1);
       return ultimo ? [{ cliente, ultimo }] : [];
     })
     .sort((a, b) => orden(b.ultimo) - orden(a.ultimo));

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { avisarPromo, crearPromo, mandarMensajeLibre, terminarPromo } from "@/lib/acciones";
+import { avisarPromo, crearPromo, destinatariosDelLocal, mandarMensajeLibre, terminarPromo } from "@/lib/acciones";
 import { lavadosDe } from "@/lib/consultas";
 import { DIA, diaCorto, inicioDelDia } from "@/lib/formato";
 import * as mensajes from "@/lib/mensajes";
-import type { Cliente, Estado, NuevaPromo, Promo } from "@/lib/tipos";
+import { nombreLocal } from "@/lib/negocio";
+import type { Cliente, Estado, LocalId, NuevaPromo, Promo } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import type { Hacer } from "./Demo";
 import { Opciones } from "./Opciones";
@@ -30,15 +31,19 @@ export const describirPromo = (p: NuevaPromo) =>
       : `${p.descuento}% en todo el ${diaCorto(p.dia)}`;
 
 /** Lo que le llega a un cliente: el mismo texto que manda `avisarPromo`. */
-function textoPara(e: Estado, c: Cliente, p: NuevaPromo | null) {
-  if (!p) return mensajes.traeTuAuto(c);
+function textoPara(e: Estado, local: LocalId, c: Cliente, p: NuevaPromo | null) {
+  if (!p) return mensajes.traeTuAuto(c, local);
   if (p.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, p.descuento);
   if (p.tipo === "unDia") return mensajes.promoUnDia(c, p.dia, p.descuento);
-  return mensajes.promoCadaN(c, p.cada, p.descuento, p.cada - (lavadosDe(e, c.id) % p.cada));
+  return mensajes.promoCadaN(c, p.cada, p.descuento, p.cada - (lavadosDe(e, local, c.id) % p.cada));
 }
 
-/** El armador: el dueño elige la promo, ve cómo le llega al cliente y la activa. El descuento se aplica solo al cargar. */
-export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
+/**
+ * El armador del local: el dueño elige la promo, ve cómo le llega al cliente y
+ * la activa. El descuento se aplica solo al cargar en ese local, y los mensajes
+ * van a sus clientes por su WhatsApp.
+ */
+export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
   const [tipo, setTipo] = useState<Tipo>("segundoAuto");
   const [descuento, setDescuento] = useState(30);
   const [cada, setCada] = useState(5);
@@ -46,7 +51,8 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
   const [dia, setDia] = useState(hoy + DIA);
   const [error, setError] = useState<string | null>(null);
   const [libre, setLibre] = useState("{saludo} ");
-  const destinatarios = estado.clientes.filter((c) => !c.sinPromos);
+  const destinatarios = destinatariosDelLocal(estado, local);
+  const { promos } = estado.locales[local];
   const dias = Array.from({ length: 8 }, (_, i) => hoy + i * DIA);
 
   const nueva: NuevaPromo | null =
@@ -54,7 +60,7 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
 
   const activar = () => {
     if (tipo === "libre") {
-      const r = mandarMensajeLibre(estado, libre);
+      const r = mandarMensajeLibre(estado, local, libre);
       if (!r.ok) return setError(r.errores.mensaje ?? "Revisá el mensaje.");
       setError(null);
       setLibre("{saludo} ");
@@ -62,10 +68,10 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
       return;
     }
     if (!nueva) {
-      hacer((e) => avisarPromo(e, "traeTuAuto"), { texto: `Mensaje enviado a ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer((e) => avisarPromo(e, local, "traeTuAuto"), { texto: `Mensaje enviado a ${clientes(destinatarios.length)}.`, persona: "cliente" });
       return;
     }
-    const r = crearPromo(estado, nueva);
+    const r = crearPromo(estado, local, nueva);
     if (!r.ok) return setError(r.errores.promo ?? "Revisá la promo.");
     setError(null);
     hacer(() => r.estado, { texto: `Promo activa: ${describirPromo(nueva)}. Se aplica sola al cargar el auto.` });
@@ -75,24 +81,26 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
     <div className="space-y-10 bajita:space-y-8">
       <section aria-labelledby="promos-activas">
         <h2 id="promos-activas" className="text-xl font-medium">
-          Promos activas <span className="text-tinta-suave">({estado.promos.length})</span>
+          Promos activas <span className="text-tinta-suave">({promos.length})</span>
         </h2>
-        <p className="mt-1 text-tinta-suave">Se aplican solas al cargar el auto. Si dos le tocan al mismo auto, va la mejor: no se suman.</p>
-        {estado.promos.length === 0 ? (
+        <p className="mt-1 text-tinta-suave">
+          Las de {nombreLocal(local)}: se aplican solas al cargar el auto ahí. Si dos le tocan al mismo auto, va la mejor: no se suman.
+        </p>
+        {promos.length === 0 ? (
           <p className="mt-4 border-t-2 border-tinta pt-4 text-tinta-suave">Ninguna. Armá una abajo.</p>
         ) : (
           <ul className="mt-4 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
-            {estado.promos.map((p: Promo) => (
+            {promos.map((p: Promo) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                 <span className="min-w-0 flex-1 font-medium">{describirPromo(p)}</span>
                 <button
                   type="button"
                   className="boton boton-secundario whitespace-nowrap"
-                  onClick={() => hacer((e) => avisarPromo(e, p.id), { texto: `Promo enviada a ${clientes(destinatarios.length)}.`, persona: "cliente" })}
+                  onClick={() => hacer((e) => avisarPromo(e, local, p.id), { texto: `Promo enviada a ${clientes(destinatarios.length)}.`, persona: "cliente" })}
                 >
                   Avisar a {clientes(destinatarios.length)}
                 </button>
-                <button type="button" className="boton text-tinta-suave hover:text-tinta" onClick={() => hacer((e) => terminarPromo(e, p.id), { texto: "Promo terminada." })}>
+                <button type="button" className="boton text-tinta-suave hover:text-tinta" onClick={() => hacer((e) => terminarPromo(e, local, p.id), { texto: "Promo terminada." })}>
                   Terminar
                 </button>
               </li>
@@ -148,7 +156,7 @@ export function PanelPromos({ estado, hacer }: { estado: Estado; hacer: Hacer })
           {destinatarios.length > 0 ? (
             <Renglon rotulo="Mensaje" detalle="Así le llega">
               <div className="rounded-lg bg-chat p-3 md:max-w-md">
-                <Burbuja texto={tipo === "libre" ? mensajes.libre(destinatarios[0], libre.trim() || "…") : textoPara(estado, destinatarios[0], nueva)} />
+                <Burbuja texto={tipo === "libre" ? mensajes.libre(destinatarios[0], libre.trim() || "…") : textoPara(estado, local, destinatarios[0], nueva)} />
               </div>
             </Renglon>
           ) : null}

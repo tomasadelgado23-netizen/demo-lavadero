@@ -4,28 +4,40 @@ import { interpretarCliente, interpretarDueno } from "./interprete";
 // Martes 8/12/2026, 17:30.
 const AHORA = Date.UTC(2026, 11, 8, 17, 30);
 const dia = (d: number) => Date.UTC(2026, 11, d);
-const leer = (t: string, esperaLocal = false) => interpretarCliente(t, AHORA, esperaLocal);
+const leer = (t: string) => interpretarCliente(t, AHORA);
 
 describe("interpretarCliente: reservas", () => {
   it.each([
-    ["Sábado a la mañana en el local 2", dia(12), 600, 2],
-    ["el sabado a las 11 en el 1", dia(12), 660, 1],
-    ["mañana a la tarde, local 1", dia(9), 960, 1],
-    ["mañana a la mañana local 2", dia(9), 600, 2],
-    ["pasado mañana 10:30 hs local dos", dia(10), 630, 2],
-    ["viernes a las 4 local 1", dia(11), 960, 1],
-    ["el martes en el local 1", dia(15), null, 1],
-  ])("%s", (texto, d, minutos, local) => {
-    expect(leer(texto)).toEqual({ tipo: "reserva", dia: d, minutos, local });
+    ["Sábado a la mañana", dia(12), 600],
+    ["el sabado a las 11", dia(12), 660],
+    ["mañana a la tarde", dia(9), 960],
+    ["pasado mañana 10:30 hs", dia(10), 630],
+    ["viernes a las 4", dia(11), 960],
+    ["el martes", dia(15), null],
+  ])("%s", (texto, d, minutos) => {
+    expect(leer(texto)).toEqual({ tipo: "reserva", dia: d, minutos });
   });
 
   it("acepta datos sueltos", () => {
-    expect(leer("el jueves")).toEqual({ tipo: "reserva", dia: dia(10), minutos: null, local: null });
-    expect(leer("a la mañana")).toEqual({ tipo: "reserva", dia: null, minutos: 600, local: null });
+    expect(leer("el jueves")).toEqual({ tipo: "reserva", dia: dia(10), minutos: null });
+    expect(leer("a la mañana")).toEqual({ tipo: "reserva", dia: null, minutos: 600 });
   });
 
-  it("un «2» pelado es el local solo si se lo preguntaron", () => {
-    expect(leer("2", true)).toMatchObject({ tipo: "reserva", local: 2 });
+  // Cada local tiene su WhatsApp (S32): el local es el del número, y nombrarlo no es una duda.
+  it.each([
+    ["Sábado a la mañana en el local 2", dia(12), 600],
+    ["el sabado a las 11 en el 1", dia(12), 660],
+    ["mañana a la tarde, local 1", dia(9), 960],
+    ["mañana a la mañana local 2", dia(9), 600],
+    ["pasado mañana 10:30 hs local dos", dia(10), 630],
+    ["viernes a las 4 local 1", dia(11), 960],
+    ["el martes en el local 1", dia(15), null],
+    ["en el local 2", null, null],
+  ])("nombrar el local no es una duda: %s", (texto, d, minutos) => {
+    expect(leer(texto)).toEqual({ tipo: "reserva", dia: d, minutos });
+  });
+
+  it("un «2» pelado no es nada: el bot ya no pregunta el local", () => {
     expect(leer("2")).toEqual({ tipo: "duda" });
   });
 });

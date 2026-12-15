@@ -3,7 +3,9 @@
 Link: https://demo-lavadero.vercel.app
 
 Conviene mostrarla en la notebook: el sistema ocupa toda la pantalla, como lo usaría
-el encargado. Cada vez que sale un WhatsApp, abajo aparece **Ver conversación** (o
+el encargado. Todo lo que se ve es del local elegido arriba del Mostrador (Local 1 o
+Local 2: cada uno con su WhatsApp, sus clientes, sus precios y sus avisos); los dos
+juntos, en Finanzas. Cada vez que sale un WhatsApp, abajo aparece **Ver conversación** (o
 **Ver en Finanzas**, si es el resumen del dueño). Los chats están en **Notificaciones →
 Conversaciones**. Antes de empezar, tocá **Reiniciar**. Poné el
 navegador en pantalla completa, con el zoom en 100%.
@@ -16,16 +18,16 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 |---|---|---|
 | 1 | En **Mostrador**, pedile la patente y el celular. Elegí **Local 2** arriba del formulario (las secciones están en la barra de la izquierda) y un servicio, y tocá **Cargar en Local 2**. El auto aparece al lado, en **Lavando**. | "Esto es todo lo que carga tu empleado." |
 | 2 | En **Lavando**, tocá **Listo** en su auto y después **Sí, avisar**: pasa a **Avisados hoy**. Mostrá en **Ajustes → Mensajes** que el texto lo escribe él. | "Nadie tuvo que escribir nada, y el mensaje dice lo que vos dirías." |
-| 3 | Tocá **Ver conversación** y después **Enviar por WhatsApp**: se abre tu WhatsApp con el aviso escrito, y lo mandás vos. Le llega a su teléfono. Abajo, como si fueras el cliente, tocá **Sábado a la mañana en el local 2**: el bot reserva. | "En la versión real sale solo, desde el número del lavadero." |
+| 3 | Tocá **Ver conversación** y después **Enviar por WhatsApp**: se abre tu WhatsApp con el aviso escrito, y lo mandás vos. Le llega a su teléfono. Abajo, como si fueras el cliente, tocá **Sábado a la mañana**: el bot reserva en el Local 2, sin preguntar el local. | "En la versión real sale solo, desde el número de cada local: el Local 1 y el Local 2 tienen su WhatsApp." |
 | 4 | Abrí **Caja**, pestaña **Por cobrar**: su auto está ahí, tocá cómo pagó. En **Gastos**, cargá uno pagado por transferencia, y en **Resumen** mostrá que el efectivo en caja no se movió. | "Al final del día ya sabés cuánto es efectivo, cuánto transferencia, cuánto tarjeta y en qué se gastó. Sin sumar a mano." |
-| 5 | Abrí **Clientes** y buscá su patente o su celular. Tocá **Ver ficha**: sus autos y todo lo que se le hizo, con cuánto y cómo pagó. | "La base se arma sola. Lo primero que le preguntes al cliente te trae su historial." |
+| 5 | Abrí **Clientes** y buscá su patente o su celular. Tocá **Ver ficha**: sus autos y todo lo que se le hizo en ese local, con cuánto y cómo pagó. | "La base se arma sola, la de cada local. Si va a los dos, está en los dos, con lo de cada uno. Lo primero que le preguntes al cliente te trae su historial." |
 | 6 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "Cada cliente tiene su ritmo. Cuando se pasa, le llega un recordatorio suave, sin descuento; contesta y queda reservado." |
-| 7 | Abrí **Notificaciones**: a tres clientes se les venció la cera del premium. Tocá **Ofrecérselo**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |
+| 7 | Abrí **Notificaciones**: en el Local 2 a un cliente se le venció la cera del premium (en el Local 1, a dos más). Tocá **Ofrecérselo**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |
 | 8 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Notificaciones**. | "Si no sabe, no inventa: le avisa a tu gente." |
 | 9 | En **Notificaciones**, en un **No vuelve**, tocá **Mandar promo**. Después abrí **Clientes → Seguimiento**: quién se pasó de su ritmo y los perdidos. En **Finanzas**, «Clientes que no vuelven» dice cuántos volvieron y cuánto facturaron. | "Hoy, ¿cómo te enterás de quién dejó de venir? Acá te avisa, y ves si recontactarlos sirve." |
-| 10 | En **Caja**, pestaña **Contar la caja**, en el Local 1 poné $500 menos que lo esperado y la nota "faltó cambio". Tocá **Ir a las 21 hs** y después **Ver en Finanzas**: abajo está el resumen de las 21, con **Mandármelo por WhatsApp**. | "Los dos locales y la caja, sin abrir ningún sistema. Si falta plata, te enterás esa misma noche y sabés en qué local." |
+| 10 | Volvé al **Local 1** en **Mostrador**. En **Caja**, pestaña **Contar la caja**, poné $500 menos que lo esperado y la nota "faltó cambio". Tocá **Ir a las 21 hs** y después **Ver en Finanzas**: abajo está el resumen de las 21, con **Mandármelo por WhatsApp**. | "Los dos locales y la caja, sin abrir ningún sistema. Si falta plata, te enterás esa misma noche y sabés en qué local." |
 | 11 | Abrí **Finanzas**: **Hoy** da lo mismo que Caja. Pasá a **Semana** y **Mes**, y a **Local 1** y **Local 2**. | "¿Cuánto ganaste este mes? Acá lo ves sin sumar nada a mano. Ojo: es después de los gastos que cargaste, sin sueldos ni alquiler." |
-| 12 | En **Clientes → Promos**, activá **Segundo auto** al 30%. Cargá dos autos con el mismo WhatsApp: el segundo sale con 30% menos y dice por qué. | "Vos inventás la promo; el sistema la cumple sola, sin que el encargado haga cuentas." |
+| 12 | En **Clientes → Promos**, activá **Segundo auto** al 30%. Cargá dos autos con el mismo WhatsApp en ese local: el segundo sale con 30% menos y dice por qué. | "Vos inventás la promo, en cada local la suya; el sistema la cumple sola, sin que el encargado haga cuentas." |
 
 ## Para no meter la pata
 
@@ -33,7 +35,8 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
   WhatsApp y lo mandás vos: aclaralo.
 - Los clientes, los precios y los números son inventados. El auto que cargás sí se
   suma al reporte.
-- El bot entiende reservas, sí, no, gracias y BAJA. Todo lo demás se lo pasa al
+- El bot entiende reservas, sí, no, gracias y BAJA. No pregunta el local: es el del
+  número al que escribió el cliente. La BAJA vale para los dos locales. Todo lo demás se lo pasa al
   encargado. La respuesta del cliente se escribe a mano en Conversaciones: decí que es simulada.
 - No prometas precio, fecha, factura ni agenda de turnos. La caja de la demo
   suma cobros y gastos; conciliar contra el extracto del banco no está.

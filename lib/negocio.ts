@@ -4,6 +4,8 @@ import type { AjustesSeguimiento, Catalogo, CategoriaId, ExtraId, LocalId, Medio
 export const NEGOCIO = "Lavadero";
 export const LOCALES: readonly LocalId[] = [1, 2];
 export const nombreLocal = (local: LocalId) => `Local ${local}`;
+/** Cada local tiene su WhatsApp (S32): el mensaje llega al número de un local. Inventados. */
+export const TELEFONOS_LOCAL: Record<LocalId, string> = { 1: "351 555-0101", 2: "351 555-0202" };
 
 /** Los nombres son los del dueño y quedan fijos; descripción y precio están en `Estado.catalogo`. */
 export const SERVICIOS: Record<ServicioId, { nombre: string }> = {
@@ -87,8 +89,8 @@ export const SEGUIMIENTO_INICIAL: AjustesSeguimiento = {
   diasPerdido: 90,
   diasEntreMensajes: 7,
   automatico: true,
-  textoRecordatorio: `{saludo} Hace {dias} días que no pasás por ${NEGOCIO}. ¿Te reservo un lugar? Decime qué día y en qué local.`,
-  textoPromo: `{saludo} Te extrañamos en ${NEGOCIO}. Tu próximo lavado tiene {descuento}% de descuento. ¿Qué día te reservo, y en qué local?`,
+  textoRecordatorio: `{saludo} Hace {dias} días que no pasás por ${NEGOCIO}. ¿Te reservo un lugar? Decime qué día.`,
+  textoPromo: `{saludo} Te extrañamos en ${NEGOCIO}. Tu próximo lavado tiene {descuento}% de descuento. ¿Qué día te reservo?`,
 };
 /** Dormido: más de estos días sin venir. */
 export const DIAS_DORMIDO = 30;

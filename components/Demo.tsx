@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { verTelefonoDe } from "@/lib/acciones";
 import { cambiar, useEstado } from "@/lib/almacen";
+import { avisosAbiertos } from "@/lib/consultas";
 import { NEGOCIO } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { BarraDemo } from "./BarraDemo";
@@ -24,6 +26,7 @@ export type Hacer = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
 export function Demo() {
   const estado = useEstado();
   const [vista, setVista] = useState<Seccion>("mostrador");
+  // Todo lo que se ve es de este local (S32). Hasta T46 se cambia con el selector del Mostrador.
   const [local, setLocal] = useState<LocalId>(1);
   const [novedad, setNovedad] = useState<Novedad | null>(null);
   // Notificaciones abre en Pendientes; «Ver chat» y «Ver conversación» la abren en Conversaciones.
@@ -41,7 +44,7 @@ export function Demo() {
     setNovedad(null);
   };
   const verChat = (clienteId: string) => {
-    cambiar((e) => ({ ...e, clienteActivo: clienteId }));
+    cambiar((e) => verTelefonoDe(e, local, clienteId));
     setVista("avisos");
     setPestanaAvisos("conversaciones");
     setNovedad(null);
@@ -53,14 +56,14 @@ export function Demo() {
     setNovedad(null);
   };
 
-  const avisosAbiertos = estado.avisos.filter((a) => !a.resuelto).length;
+  const pendientes = avisosAbiertos(estado, local).length;
   const izquierda = vista;
 
   return (
     <div className="flex h-dvh flex-col">
       <BarraDemo estado={estado} hacer={hacer} alReiniciar={() => irA("mostrador")} />
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <Lateral estado={estado} seccion={izquierda} irA={irA} />
+        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} />
         <div className="flex min-h-0 flex-1 flex-col">
           <header className="border-b border-borde bg-lateral px-4 py-3 lg:hidden">
             <h1 className="flex items-center gap-2.5 text-[1.0625rem]">
@@ -83,15 +86,22 @@ export function Demo() {
           {/* Con la `key`, cambiar de sección arranca arriba de todo. */}
           <main key={izquierda} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
             {izquierda === "finanzas" ? (
-              <PantallaFinanzas estado={estado} />
+              <PantallaFinanzas estado={estado} local={local} />
             ) : izquierda === "ajustes" ? (
-              <PantallaAjustes estado={estado} hacer={hacer} />
+              <PantallaAjustes estado={estado} local={local} hacer={hacer} />
             ) : izquierda === "clientes" ? (
-              <PantallaClientes estado={estado} hacer={hacer} verChat={verChat} />
+              <PantallaClientes estado={estado} local={local} hacer={hacer} verChat={verChat} />
             ) : izquierda === "caja" ? (
-              <PantallaCaja estado={estado} hacer={hacer} />
+              <PantallaCaja estado={estado} local={local} hacer={hacer} />
             ) : izquierda === "avisos" ? (
-              <PantallaAvisos key={`${pestanaAvisos}-${estado.clienteActivo}`} estado={estado} hacer={hacer} pestanaInicial={pestanaAvisos} verChat={verChat} />
+              <PantallaAvisos
+                key={`${pestanaAvisos}-${estado.locales[local].clienteActivo}`}
+                estado={estado}
+                local={local}
+                hacer={hacer}
+                pestanaInicial={pestanaAvisos}
+                verChat={verChat}
+              />
             ) : (
               <PantallaMostrador estado={estado} hacer={hacer} local={local} setLocal={setLocal} />
             )}
@@ -126,9 +136,9 @@ export function Demo() {
             className={`relative min-h-14 min-w-0 border-t-2 text-xs ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
           >
             {v.corto}
-            {v.id === "avisos" && avisosAbiertos > 0 ? (
+            {v.id === "avisos" && pendientes > 0 ? (
               <span className="absolute top-1.5 right-1.5 rounded-full bg-ambar px-1.5 font-mono text-[0.6875rem] leading-4 text-sobre-ambar tabular-nums">
-                {avisosAbiertos}
+                {pendientes}
                 <span className="sr-only"> pendientes</span>
               </span>
             ) : null}

@@ -1,20 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { cargarAuto, cobrar, marcarListo, nombrarCliente } from "./acciones";
-import { buscarClientes, historial } from "./consultas";
+import { buscarClientes, clientesDe, historial } from "./consultas";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
-const ids = (e: Estado, texto: string) => buscarClientes(e, texto).map((c) => c.id);
+/** Se busca en el Local 1: los clientes de ejemplo con dos autos van a los dos locales. */
+const ids = (e: Estado, texto: string) => buscarClientes(e, 1, texto).map((c) => c.id);
 
-/** Un cliente de la semilla con dos autos. */
-const conDosAutos = (e: Estado) => e.clientes.find((c) => c.autos.length === 2)!;
+/** Un cliente de la semilla con dos autos, del Local 1. */
+const conDosAutos = (e: Estado) => clientesDe(e, 1).find((c) => c.autos.length === 2)!;
 
 describe("buscarClientes (S16)", () => {
-  it("sin texto trae a todos", () => {
+  it("sin texto trae a todos los del local", () => {
     const e = nuevo();
-    expect(buscarClientes(e, "  ")).toHaveLength(e.clientes.length);
+    expect(buscarClientes(e, 1, "  ")).toEqual(clientesDe(e, 1));
+    expect(buscarClientes(e, 2, "  ")).toEqual(clientesDe(e, 2));
+    expect(clientesDe(e, 1).length).toBeGreaterThan(0);
   });
 
   it("encuentra por patente, entera o un pedazo, como la escriba el encargado", () => {
@@ -27,7 +30,7 @@ describe("buscarClientes (S16)", () => {
 
   it("encuentra por teléfono, entero con 0 y 15, o los últimos números", () => {
     const e = nuevo();
-    const c = e.clientes[7];
+    const c = clientesDe(e, 1)[7];
     const t = c.telefono;
     expect(ids(e, `0${t.slice(0, 4)} 15 ${t.slice(4)}`)).toEqual([c.id]);
     expect(ids(e, t.slice(-4))).toContain(c.id);
@@ -35,13 +38,13 @@ describe("buscarClientes (S16)", () => {
 
   it("encuentra por nombre, sin importar mayúsculas ni acentos", () => {
     const e = nuevo();
-    const c = e.clientes.find((x) => x.nombre && /[áéíóú]/i.test(x.nombre)) ?? e.clientes[0];
+    const c = clientesDe(e, 1).find((x) => x.nombre && /[áéíóú]/i.test(x.nombre)) ?? clientesDe(e, 1)[0];
     const sinAcentos = c.nombre!.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
     expect(ids(e, sinAcentos)).toContain(c.id);
   });
 
   it("lo que no coincide con nada no trae a nadie", () => {
-    expect(buscarClientes(nuevo(), "zzzz")).toEqual([]);
+    expect(buscarClientes(nuevo(), 1, "zzzz")).toEqual([]);
   });
 });
 
@@ -58,7 +61,7 @@ describe("cliente con varios autos (S17, bug QA 5)", () => {
   it("el nombre se escribe y se puede borrar", () => {
     const r = cargarAuto(nuevo(), { patente: "AA999ZZ", telefono: "3515550000", servicio: "tradicional", local: 1 });
     if (!r.ok) throw new Error("no cargó");
-    const id = r.estado.clienteActivo!;
+    const id = r.estado.lavados.at(-1)!.clienteId;
     const nombrado = nombrarCliente(r.estado, id, "  Marta Gómez  ");
     expect(nombrado.clientes.find((c) => c.id === id)?.nombre).toBe("Marta Gómez");
     expect(nombrarCliente(nombrado, id, "   ").clientes.find((c) => c.id === id)?.nombre).toBeNull();
@@ -75,18 +78,23 @@ describe("historial (S18)", () => {
     return { e: cobrar(marcarListo(r.estado, lavado.id), lavado.id, "credito"), c, lavado };
   }
 
-  it("trae cada visita del cliente, la última primero, con servicio, adicionales, importe y cómo pagó", () => {
+  it("trae cada visita del cliente en el local, la última primero, con servicio, adicionales, importe y cómo pagó", () => {
     const { e, c, lavado } = conVisita();
-    const visitas = historial(e, c.id);
-    expect(visitas.every((l) => l.clienteId === c.id)).toBe(true);
-    expect(visitas.length).toBe(e.lavados.filter((l) => l.clienteId === c.id).length);
+    // Vino también al Local 2: ahora está en los dos, con cada historial por su lado.
+    expect(clientesDe(e, 2)).toContainEqual(expect.objectContaining({ id: c.id }));
+    const visitas = historial(e, 2, c.id);
+    expect(visitas.every((l) => l.clienteId === c.id && l.local === 2)).toBe(true);
+    expect(visitas.length).toBe(e.lavados.filter((l) => l.clienteId === c.id && l.local === 2).length);
+    expect(historial(e, 1, c.id).length).toBeGreaterThan(0);
+    expect(historial(e, 1, c.id).every((l) => l.local === 1)).toBe(true);
+    expect(historial(e, 1, c.id).length + visitas.length).toBe(e.lavados.filter((l) => l.clienteId === c.id).length);
     expect(visitas[0]).toMatchObject({ id: lavado.id, servicio: "premium", extras: ["matafuego"], local: 2, cobro: { medio: "credito" } });
     expect(visitas.map((l) => l.entro)).toEqual(visitas.map((l) => l.entro).toSorted((a, b) => b - a));
   });
 
   it("filtrado por auto, trae solo las de esa patente", () => {
     const { e, c } = conVisita();
-    const delSegundo = historial(e, c.id, c.autos[1]);
+    const delSegundo = historial(e, 2, c.id, c.autos[1]);
     expect(delSegundo.length).toBeGreaterThan(0);
     expect(delSegundo.every((l) => l.patente === c.autos[1])).toBe(true);
   });
