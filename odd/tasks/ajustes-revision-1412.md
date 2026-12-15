@@ -116,7 +116,7 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 |---|---|---|---|---|---|
 | T0 | encabezado («archivos < 150 líneas») | worker | [x] | 0d5da43: 334 tests antes y después, mismo CSS | Partir los archivos de más de 150 líneas sin cambiar comportamiento; PR base `tomas/ajustes-revision-1412` |
 | T1 | S1, S3 | worker | [x] | RED 20/27 → GREEN 27/27 (`carga-validaciones.test.ts`); 363 tests; contraste «Listo» 8,31:1 | Carga: nombre principal y obligatorio, patente AAA000/AA000AA bloquea; «Listo» verde |
-| T2 | S4 | — | [ ] | | «Para retirar», «listo 17:32 · avisado», sale si pagó o se retiró |
+| T2 | S4 | worker | [x] | RED 5/5 → GREEN 5/5 (`para-retirar.test.ts`); 366 tests; `rg -i "avisados hoy"` vacío fuera de odd/ | «Para retirar», «listo 17:32 · avisado», sale si pagó o se retiró |
 | T3 | S5, S6, S7 | — | [ ] | | Caja: Por cobrar primero con botón «Cobrar», auditoría con día armado, resumen de las 21 corto |
 | T4 | S8 | — | [ ] | | Emoji en wa.me y nombre del negocio en los mensajes |
 | T5 | S9 | — | [ ] | | Conversaciones con historia creíble, acciones del bot, orden y «esperan respuesta» |
