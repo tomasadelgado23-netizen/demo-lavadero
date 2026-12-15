@@ -8,7 +8,7 @@ import type { Estado, Lavado } from "./tipos";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
-const DATOS: DatosAuto = { patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1 };
+const DATOS: DatosAuto = { patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1, nombre: "Rita Benítez" };
 
 function cargar(e: Estado, datos: Partial<DatosAuto> = {}) {
   const r = cargarAuto(e, { ...DATOS, ...datos });

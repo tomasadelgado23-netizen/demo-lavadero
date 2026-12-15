@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { avisarPromo, cargarAuto, crearPromo, marcarListo, terminarPromo } from "./acciones";
 import { mandarAPerdidos } from "./seguimiento";
 import { delLocal } from "./cambios";
-import { chatDe, clientesDe, descuentoPara } from "./consultas";
+import { chatDe, clientesDe, descuentoPara, nombreDeLaCarga } from "./consultas";
 import { DIA } from "./formato";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
@@ -12,7 +12,8 @@ const nuevo = () => crearSemilla(HOY);
 const TEL = "3515551234";
 
 function cargar(e: Estado, patente: string, telefono = TEL) {
-  const r = cargarAuto(e, { patente, telefono, servicio: "tradicional", local: 1 });
+  // Como en el formulario: el nombre guardado se precarga; si es nuevo, se escribe.
+  const r = cargarAuto(e, { patente, telefono, servicio: "tradicional", local: 1, nombre: nombreDeLaCarga(e, patente, telefono) || "Rita Benítez" });
   if (!r.ok) throw new Error(`no cargó ${patente}`);
   return { e: r.estado, lavado: r.estado.lavados.at(-1) as Lavado };
 }

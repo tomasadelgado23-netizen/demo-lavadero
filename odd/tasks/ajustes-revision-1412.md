@@ -114,13 +114,13 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 
 | ID | Specs | Ruta | Estado | Evidencia | Qué |
 |---|---|---|---|---|---|
-| T0 | encabezado («archivos < 150 líneas») | worker | [ ] | | Partir los archivos de más de 150 líneas sin cambiar comportamiento; PR base `tomas/ajustes-revision-1412` |
-| T1 | S1, S3 | — | [ ] | | Carga: nombre principal y obligatorio, patente AAA000/AA000AA bloquea; «Listo» verde |
+| T0 | encabezado («archivos < 150 líneas») | worker | [x] | 0d5da43: 334 tests antes y después, mismo CSS | Partir los archivos de más de 150 líneas sin cambiar comportamiento; PR base `tomas/ajustes-revision-1412` |
+| T1 | S1, S3 | worker | [x] | RED 20/27 → GREEN 27/27 (`carga-validaciones.test.ts`); 363 tests; contraste «Listo» 8,31:1 | Carga: nombre principal y obligatorio, patente AAA000/AA000AA bloquea; «Listo» verde |
 | T2 | S4 | — | [ ] | | «Para retirar», «listo 17:32 · avisado», sale si pagó o se retiró |
 | T3 | S5, S6, S7 | — | [ ] | | Caja: Por cobrar primero con botón «Cobrar», auditoría con día armado, resumen de las 21 corto |
 | T4 | S8 | — | [ ] | | Emoji en wa.me y nombre del negocio en los mensajes |
 | T5 | S9 | — | [ ] | | Conversaciones con historia creíble, acciones del bot, orden y «esperan respuesta» |
-| T6 | S2 | worker | [ ] | | Propuesta de cupos en `odd/tasks/cupos.md` (sin implementar) |
+| T6 | S2 | worker | [x] | ebb96f8: `odd/tasks/cupos.md` con decisiones | Propuesta de cupos en `odd/tasks/cupos.md` (sin implementar) |
 | T8 | S2 | — | [ ] | | Implementar cupos como quedó en `odd/tasks/cupos.md` |
 | T7 | S10 | — | [ ] | | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
@@ -129,3 +129,5 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 - **L1 (2026-12-15)** — Tomás: «fijate en descargas hice un spec de todo arranca con eso» (antes: «te voy a pasar algunos cambios que tenemos con ezequiel en la reunion de recien», «que sea verde» sobre «Listo», «NOMBRE Q NO SEA OPCION, QUE FORME PARTE DE LOS DATOS PRINCIPALES»).
 - **L2 (2026-12-15)** — Decisiones de Tomás: PRs «PRs encadenados»; 150 líneas «Todos, en un PR aparte primero»; §5 «(b) Botón «Cobrar» que abre los 4»; §4 «Para retirar». Ya hecho antes de este spec: S6 «listo 17:46» y la reserva del 19/12 (PR #7); lo de Eze (PR #3); «Pagado desde cuentas» ahora es «Pagado sin efectivo» (T49). El «Listo» verde y el nombre quedaron en un stash para T1. Engram no disponible (runtime incompatible): sin espejo en memoria.
 - **L3 (2026-12-15)** — Tomás, sobre cupos: «es 1 hora, para el demo esta bien. el que llega sin reserva cuenta CUPO (disponibilidad de los que lavan). se libera si no viene. si se llena el bot ofrece otro local, de todas maneras recorda que es la DEMO, concentrate en mostrar que sea funcional para venderla y que le sirva». Decisiones en `odd/tasks/cupos.md`; nueva T8.
+- **L4 (2026-12-15)** — Tomás, sobre T0 en :3001: «si, segui». Commit 0d5da43 (T0) y ebb96f8 (cupos).
+- **L5 (2026-12-15)** — T1 y T2 revisados con Tomás en :3001: «si me parece bien». Decisiones confirmadas: nombre obligatorio también para clientes sin nombre; cambiar el nombre precargado lo cambia en su ficha; patentes de moto rechazadas (solo AAA000 y AA000AA); sin «Se lo llevó»: sale de «Para retirar» al cobrar. Corregido antes del commit: Patente y WhatsApp desalineados cuando aparece «Ya es cliente» (`content-start` en `Renglon`). Risk: none (datos de demo; los tests cubren las validaciones).

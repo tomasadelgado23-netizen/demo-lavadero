@@ -74,8 +74,8 @@ describe("precios de cada local (S32)", () => {
   it("cambiar un precio en el Local 2 no cambia lo que cobra el Local 1", () => {
     const r = editarServicio(nuevo(), 2, "tradicional", { nombre: "Tradicional", descripcion: "Carrocería e interior.", precio: "$ 41.000" });
     if (!r.ok) throw new Error("no guardó");
-    const en1 = cargarAuto(r.estado, { patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1 });
-    const en2 = cargarAuto(r.estado, { patente: "AC456EF", telefono: "3515552222", servicio: "tradicional", local: 2 });
+    const en1 = cargarAuto(r.estado, { patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1, nombre: "Rita Benítez" });
+    const en2 = cargarAuto(r.estado, { patente: "AC456EF", telefono: "3515552222", servicio: "tradicional", local: 2, nombre: "Rita Benítez" });
     if (!en1.ok || !en2.ok) throw new Error("no cargó");
     expect(en1.estado.lavados.at(-1)?.importe).toBe(30000);
     expect(en2.estado.lavados.at(-1)?.importe).toBe(41000);

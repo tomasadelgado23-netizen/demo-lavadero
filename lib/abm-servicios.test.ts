@@ -74,7 +74,7 @@ describe("modificación (S37)", () => {
     const antes = editado.lavados.find((l) => l.id === lavado.id) as Lavado;
     expect(antes.importe).toBe(36000);
     expect(trabajoDe(editado, antes)).toBe("Intermedio plus");
-    const otro = cargarAuto(editado, { patente: "AC456EF", telefono: "3515552222", servicio: "intermedio", local: 1 });
+    const otro = cargarAuto(editado, { patente: "AC456EF", telefono: "3515552222", servicio: "intermedio", local: 1, nombre: "Rita Benítez" });
     if (!otro.ok) throw new Error("no cargó");
     expect(otro.estado.lavados.at(-1)?.importe).toBe(40000);
     expect(delLocal(editado, 2).catalogo).toEqual(delLocal(nuevo(), 2).catalogo);

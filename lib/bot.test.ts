@@ -14,7 +14,7 @@ let id: string;
 /** Cliente que lavó en el Local 2, pasaron 15 días y recibió el recordatorio por ese WhatsApp. Miércoles 23/12. */
 beforeEach(() => {
   const r = cargarAuto(crearSemilla(HOY), {
-    patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 2,
+    patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 2, nombre: "Rita Benítez",
   });
   if (!r.ok) throw new Error("no cargó");
   id = r.estado.lavados.at(-1)?.clienteId ?? "";

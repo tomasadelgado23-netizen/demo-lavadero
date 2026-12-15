@@ -6,7 +6,7 @@ import type { Estado, Lavado } from "../tipos";
 
 export const HOY = Date.UTC(2026, 11, 8);
 export const nuevo = () => crearSemilla(HOY);
-export const DATOS = { patente: "ab 123 cd", telefono: "0351 15 555 1234", servicio: "tradicional", local: 2 } as const;
+export const DATOS = { patente: "ab 123 cd", telefono: "0351 15 555 1234", servicio: "tradicional", local: 2, nombre: "Rita Benítez" } as const;
 
 export function cargar(e: Estado, datos: Parameters<typeof cargarAuto>[1] = DATOS) {
   const r = cargarAuto(e, datos);

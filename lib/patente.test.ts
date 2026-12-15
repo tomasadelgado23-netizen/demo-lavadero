@@ -32,65 +32,30 @@ describe("normalizarPatente — mayúsculas, sin espacios, guiones ni puntos", (
   });
 });
 
-describe("analizarPatente — los cuatro formatos válidos", () => {
+describe("analizarPatente — los dos formatos que se cargan", () => {
   it("auto viejo AAA999", () => {
-    expect(analizarPatente("abc 123")).toEqual({
-      normalizada: "ABC123",
-      formato: "auto_viejo",
-      advertencia: null,
-    });
+    expect(analizarPatente("abc 123")).toEqual({ normalizada: "ABC123", formato: "auto_viejo", error: null });
   });
 
   it("auto Mercosur AA999AA", () => {
-    expect(analizarPatente("ab-123-cd")).toEqual({
-      normalizada: "AB123CD",
-      formato: "auto_mercosur",
-      advertencia: null,
-    });
-  });
-
-  it("moto vieja 999AAA", () => {
-    expect(analizarPatente("123 abc")).toEqual({
-      normalizada: "123ABC",
-      formato: "moto_vieja",
-      advertencia: null,
-    });
-  });
-
-  it("moto Mercosur A999AAA", () => {
-    expect(analizarPatente("a 123 bcd")).toEqual({
-      normalizada: "A123BCD",
-      formato: "moto_mercosur",
-      advertencia: null,
-    });
+    expect(analizarPatente("ab-123-cd")).toEqual({ normalizada: "AB123CD", formato: "auto_mercosur", error: null });
   });
 });
 
-describe("analizarPatente — lo que no encaja se advierte, no se bloquea", () => {
-  it("un formato raro devuelve la patente normalizada igual, con advertencia", () => {
-    const resultado = analizarPatente("ab 12 c");
-    expect(resultado.normalizada).toBe("AB12C");
-    expect(resultado.formato).toBe("otro");
-    expect(resultado.advertencia).toMatch(/formato/i);
+describe("analizarPatente — lo que no encaja frena la carga (S1, revisión del 14/12)", () => {
+  const ERROR = "La patente tiene que ser como AAA 000 o AA 000 AA.";
+
+  it.each(["123 abc", "a 123 bcd", "ab 12 c", "ABC1234", "Q 7", "1234567"])("%j es inválida, normalizada igual", (entrada) => {
+    expect(analizarPatente(entrada)).toEqual({ normalizada: normalizarPatente(entrada), formato: "invalida", error: ERROR });
   });
 
-  it("un caracter que no es separador se conserva y se advierte", () => {
-    const resultado = analizarPatente("ab/123/cd");
-    expect(resultado.normalizada).toBe("AB/123/CD");
-    expect(resultado.formato).toBe("otro");
-    expect(resultado.advertencia).not.toBeNull();
+  it("un caracter que no es separador se conserva y la hace inválida", () => {
+    expect(analizarPatente("ab/123/cd")).toEqual({ normalizada: "AB/123/CD", formato: "invalida", error: ERROR });
   });
 
-  it("demasiado larga para cualquier formato es «otro»", () => {
-    expect(analizarPatente("ABC1234").formato).toBe("otro");
-  });
-
-  it("vacía tras normalizar se indica explícitamente", () => {
+  it("vacía tras normalizar pide la patente", () => {
     for (const entrada of ["", "   ", " - . "]) {
-      const resultado = analizarPatente(entrada);
-      expect(resultado.normalizada).toBe("");
-      expect(resultado.formato).toBe("vacia");
-      expect(resultado.advertencia).toMatch(/vac[ií]a/i);
+      expect(analizarPatente(entrada)).toEqual({ normalizada: "", formato: "vacia", error: "Falta la patente." });
     }
   });
 });

@@ -22,7 +22,10 @@
   --ambar-texto: #f2b200;
   --sobre-ambar: #141415;
   --error: #f0806f;
+  /* Verde de «Listo». Con --sobre-listo da 8,3:1 (9,6:1 en hover): pasa AA y AAA. */
   --listo: #4cc38a;
+  --listo-hover: #62cf9a;
+  --sobre-listo: #141415;
   --chat: #0b141a;
   --chat-barra: #1f2c33;
   --burbuja: #1f2c33;
@@ -59,6 +62,8 @@
   --color-sobre-ambar: var(--sobre-ambar);
   --color-error: var(--error);
   --color-listo: var(--listo);
+  --color-listo-hover: var(--listo-hover);
+  --color-sobre-listo: var(--sobre-listo);
   --color-chat: var(--chat);
   --color-chat-barra: var(--chat-barra);
   --color-burbuja: var(--burbuja);

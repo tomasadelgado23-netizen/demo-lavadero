@@ -40,6 +40,10 @@ export const clienteDeLaCarga = (e: Estado, patenteEscrita: string, telefonoEscr
   return e.clientes.find((c) => c.autos.includes(patente)) ?? (telefono ? e.clientes.find((c) => c.telefono === telefono) : undefined);
 };
 
+/** El nombre guardado del cliente de la carga, para precargarlo; vacío si es nuevo o no lo tenemos. */
+export const nombreDeLaCarga = (e: Estado, patente: string, telefono: string): string =>
+  clienteDeLaCarga(e, patente, telefono)?.nombre ?? "";
+
 /** El descuento que se va a aplicar con lo escrito en la carga: el mismo que usa `cargarAuto`. */
 export const descuentoDeLaCarga = (e: Estado, local: LocalId, patente: string, telefono: string) =>
   descuentoPara(e, local, clienteDeLaCarga(e, patente, telefono)?.id ?? null, normalizarPatente(patente));

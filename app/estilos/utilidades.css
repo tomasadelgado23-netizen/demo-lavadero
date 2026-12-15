@@ -66,6 +66,17 @@
   }
 }
 
+/* «Listo» en el mostrador: verde, porque termina el lavado; el aviso (ámbar) se confirma después. */
+@utility boton-listo {
+  background: var(--listo);
+  color: var(--sobre-listo);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--listo-hover);
+    }
+  }
+}
+
 /* Botón de tinta: acciones fuertes que no mandan un WhatsApp (esas van en ámbar). */
 @utility boton-fuerte {
   background: var(--tinta);

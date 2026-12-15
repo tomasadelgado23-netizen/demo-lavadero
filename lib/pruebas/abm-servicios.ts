@@ -20,7 +20,7 @@ export function bien(r: Resultado): Estado {
   return r.estado;
 }
 
-export const AUTO = { patente: "AB123CD", telefono: "3515551234" };
+export const AUTO = { patente: "AB123CD", telefono: "3515551234", nombre: "Rita Benítez" };
 export function cargar(e: Estado, datos: Omit<DatosAuto, "patente" | "telefono">) {
   const r = cargarAuto(e, { ...AUTO, ...datos });
   if (!r.ok) throw new Error(JSON.stringify(r.errores));

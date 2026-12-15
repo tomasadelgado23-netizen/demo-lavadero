@@ -74,7 +74,7 @@ describe("finanzas (S21)", () => {
 
   it("un cobro y un gasto de ahora suman igual en hoy, semana y mes", () => {
     const base = nuevo();
-    const r = cargarAuto(base, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1 });
+    const r = cargarAuto(base, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1, nombre: "Rita Benítez" });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
     const cobrado = cobrar(marcarListo(r.estado, lavado.id), lavado.id, "efectivo");

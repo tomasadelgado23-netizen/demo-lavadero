@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { cargarAuto, type ErroresAuto } from "@/lib/acciones";
-import { clientesConTelefono, descuentoDeLaCarga, ultimoLavado } from "@/lib/consultas";
+import { clientesConTelefono, descuentoDeLaCarga, nombreDeLaCarga, ultimoLavado } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
-import { analizarPatente, normalizarPatente } from "@/lib/patente";
+import { normalizarPatente } from "@/lib/patente";
 import type { Estado, ExtraId, LocalId, ServicioId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
+import { CampoNombre } from "./CampoNombre";
+import { CampoPatente } from "./CampoPatente";
 import { CampoTelefono } from "./CampoTelefono";
 import { DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
 import { ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
-import { Error } from "./ErrorDeCampo";
-import { Renglon } from "./Renglon";
 
 /** `alCargar` corre después de cargar: el auto aparece en «Lavando», al lado. */
 export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; alCargar: () => void }) {
@@ -21,6 +21,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
   const [nombre, setNombre] = useState("");
+  // El último nombre que precargamos: si el encargado no lo tocó, se puede reemplazar.
+  const [precargado, setPrecargado] = useState("");
   // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
   const [masAbierto, setMasAbierto] = useState(false);
   const [errores, setErrores] = useState<ErroresAuto>({});
@@ -29,12 +31,24 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const { catalogo } = estado.locales[local];
   const conocido = estado.clientes.find((c) => c.autos.includes(normalizarPatente(patente)));
   const ultimo = conocido && ultimoLavado(estado, conocido.id);
-  const analizada = analizarPatente(patente);
-  const rara = analizada.formato === "otro" && analizada.normalizada.length >= 6;
   // Con la patente todavía sin reconocer, el teléfono dice quién es.
   const porTelefono = conocido ? [] : clientesConTelefono(estado, telefono);
-  // El nombre se pide solo si todavía no lo sabemos: el que ya tiene se cambia en su ficha.
-  const pideNombre = !conocido?.nombre && !porTelefono.some((c) => c.nombre);
+  const guardado = nombreDeLaCarga(estado, patente, telefono);
+
+  // El nombre guardado del cliente que se reconoce, sin pisar lo que escribió el encargado.
+  const precargar = (p: string, t: string) => {
+    const nuevo = nombreDeLaCarga(estado, p, t);
+    if (nombre === precargado) setNombre(nuevo);
+    setPrecargado(nuevo);
+  };
+  const escribirTelefono = (valor: string) => {
+    setTelefono(valor);
+    precargar(patente, valor);
+  };
+  const escribirNombre = (valor: string) => {
+    setNombre(valor);
+    if (errores.nombre) setErrores((previos) => ({ ...previos, nombre: undefined }));
+  };
 
   const escribirPatente = (valor: string) => {
     const nueva = valor.toUpperCase();
@@ -45,21 +59,24 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     // Si el auto ya vino, el teléfono no se vuelve a pedir. Si la patente dejó de
     // ser la de ese cliente, su teléfono se va: el aviso le llegaría a otro.
     // Lo mismo con su nota.
+    let tel = telefono;
     if (cliente) {
-      setTelefono(cliente.telefono);
+      tel = cliente.telefono;
       setNota(cliente.nota ?? "");
     } else if (conocido) {
-      if (telefono === conocido.telefono) setTelefono("");
+      if (telefono === conocido.telefono) tel = "";
       if (nota === (conocido.nota ?? "")) setNota("");
     }
+    setTelefono(tel);
+    precargar(nueva, tel);
   };
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre: pideNombre ? nombre : "" });
+    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre });
     if (!resultado.ok) {
       setErrores(resultado.errores);
-      const primero = (["patente", "telefono", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
+      const primero = (["patente", "telefono", "nombre", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
       if (primero === "servicio") document.querySelector<HTMLInputElement>('input[name="servicio"]')?.focus();
       else if (primero === "extras") document.querySelector<HTMLInputElement>('input[name="adicionales"]')?.focus();
       else document.getElementById(`campo-${primero}`)?.focus();
@@ -72,6 +89,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     setExtras([]);
     setNota("");
     setNombre("");
+    setPrecargado("");
     setErrores({});
     setMasAbierto(false);
     alCargar();
@@ -80,45 +98,28 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   return (
     <form onSubmit={enviar} noValidate>
       <div className="grid @sm:grid-cols-2 @sm:gap-x-4 @2xl:grid-cols-1">
-      <Renglon rotulo="Patente" para="campo-patente">
-        <input
-          id="campo-patente"
-          value={patente}
-          onChange={(e) => escribirPatente(e.target.value)}
-          placeholder="AA 000 AA"
-          maxLength={12}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          aria-invalid={Boolean(errores.patente)}
-          aria-describedby="ayuda-patente error-patente"
-          className="campo font-cartel text-2xl! font-bold tracking-wide placeholder:text-lg placeholder:font-normal placeholder:tracking-normal @2xl:max-w-xs"
-        />
-        <p id="ayuda-patente" className="mt-1.5 text-tinta-suave empty:hidden">
-          {conocido && ultimo?.listo
-            ? `${conocido.nombre ?? "Ya es cliente"}. Último lavado ${haceCuanto(ultimo.listo, estado.ahora)}, en ${nombreLocal(ultimo.local)}.`
-            : rara ? "No parece una patente argentina. Revisala; si está bien, seguí." : null}
-        </p>
-        <Error id="error-patente" texto={errores.patente} />
-      </Renglon>
+      <CampoPatente
+        patente={patente}
+        escribirPatente={escribirPatente}
+        error={errores.patente}
+        ayuda={conocido && ultimo?.listo ? `Ya es cliente. Último lavado ${haceCuanto(ultimo.listo, estado.ahora)}, en ${nombreLocal(ultimo.local)}.` : null}
+      />
 
       <CampoTelefono
         telefono={telefono}
-        setTelefono={setTelefono}
+        setTelefono={escribirTelefono}
         error={errores.telefono}
         porTelefono={porTelefono}
         patente={patente}
         escribirPatente={escribirPatente}
       />
+      <CampoNombre nombre={nombre} setNombre={escribirNombre} guardado={guardado} error={errores.nombre} />
       </div>
 
       <ElegirServicio catalogo={catalogo} servicio={servicio} error={errores.servicio} onServicio={setServicio} />
 
       <DatosOpcionalesAuto
         catalogo={catalogo}
-        pideNombre={pideNombre}
-        nombre={nombre}
-        setNombre={setNombre}
         extras={extras}
         setExtras={setExtras}
         errorExtras={errores.extras}
