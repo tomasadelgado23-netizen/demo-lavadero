@@ -42,6 +42,10 @@ export const avisoRecordatorio = (c: Cliente, patente: string, dias: number, rit
 export const avisoRecontactar = (c: Cliente, patente: string, dias: number, ritmo: number) =>
   `${quien(c, patente)} no vuelve hace ${dias} días, venía cada ${ritmo}. ¿Lo recontactás?`;
 
+/** Para el equipo: pasó el día de su reserva y no lavó en ese local. */
+export const avisoNoVino = (c: Cliente, patente: string, dia: number, minutos: number) =>
+  `${quien(c, patente)} había reservado para el ${cuando(dia, minutos)} y no vino.`;
+
 /** Para el equipo, no para el cliente. */
 export const ceraVencida = (c: Cliente, l: Lavado, dias: number, catalogo: Catalogo) =>
   `${c.nombre ?? "Este cliente"} hizo ${(servicioDe(catalogo, l.servicio)?.nombre ?? l.servicio).toLowerCase()} al ${l.patente} hace ${dias} días. ` +

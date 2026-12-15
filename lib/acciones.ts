@@ -7,6 +7,7 @@ import { normalizarPatente } from "./patente";
 import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
 import { anotarContacto, cortarEnLosDos, paraRecontactarEnTotal, puedeContactar, seguimientoDe, seguir } from "./seguimiento";
+import { vencerReservas } from "./reservas";
 import { normalizarTelefono } from "./telefono";
 import type { Catalogo, CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalDelGasto, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
 
@@ -90,15 +91,16 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   return { ok: true, estado: cortarEnLosDos(nombrado, id) };
 }
 
-function terminar(e: Estado, lavadoId: string): Estado {
+/** Lo termina a la hora `momento` (por defecto, ahora): el aviso al cliente sale a esa hora. */
+function terminar(e: Estado, lavadoId: string, momento = e.ahora): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   const cliente = lavado && buscarCliente(e, lavado.clienteId);
   if (!lavado || !cliente || lavado.listo !== null) return e;
-  const listo = { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, listo: e.ahora } : l)) };
+  const listo = { ...e, ahora: momento, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, listo: momento } : l)) };
   // Sale por el WhatsApp del local donde se lavó, con el aviso de ese local.
   const { avisoListo, catalogo } = delLocal(e, lavado.local);
   const texto = mensajes.autoListo(cliente, lavado, avisoListo, catalogo);
-  return escribir(listo, lavado.local, cliente.id, { de: "bot", texto });
+  return { ...escribir(listo, lavado.local, cliente.id, { de: "bot", texto }), ahora: e.ahora };
 }
 
 /** El encargado toca Listo: sale el aviso y la conversación en pantalla pasa a ser la de ese cliente. */
@@ -327,9 +329,29 @@ export function arquear(e: Estado, datos: DatosArqueo): ResultadoArqueo {
   return { ok: true, estado: { ...pasarUnMinuto(e), arqueos: [...otros, arqueo] } };
 }
 
-/** Los autos que quedaron adentro se terminan (y se avisan) al cerrar. */
+/**
+ * Cuánto se tarda en cada servicio de la demo, para terminar los autos que
+ * quedaron adentro al cerrar. Los que crea el dueño, 45. Siempre de 30 a 60.
+ */
+const MINUTOS_DE_LAVADO: Record<string, number> = { tradicional: 30, intermedio: 40, premium: 50, superPremium: 60 };
+
+/**
+ * A qué hora quedó listo un auto que seguía adentro al cerrar (S31): lo que
+ * tarda su servicio después de entrar, nunca después de las 21 de ese día (o de
+ * ahora, si ya pasaron) y nunca antes de entrar. No la hora del clic.
+ */
+function listoAlCerrar(e: Estado, l: Lavado): number {
+  const tope = Math.max(inicioDelDia(l.entro) + HORA_REPORTE * MINUTO, e.ahora);
+  return Math.max(l.entro, Math.min(l.entro + (MINUTOS_DE_LAVADO[l.servicio] ?? 45) * MINUTO, tope));
+}
+
+/** Los autos que quedaron adentro se terminan (y se avisan) al cerrar, cada uno a su hora y en ese orden. */
 const terminarTodos = (e: Estado): Estado =>
-  e.lavados.filter((l) => l.listo === null).reduce((x, l) => terminar(x, l.id), e);
+  e.lavados
+    .filter((l) => l.listo === null)
+    .map((l) => ({ id: l.id, momento: listoAlCerrar(e, l) }))
+    .sort((a, b) => a.momento - b.momento)
+    .reduce((x, { id, momento }) => terminar(x, id, momento), e);
 
 /** Son las 21: se cierra el día y al dueño le llega un solo reporte, con los dos locales. */
 export function cerrarDia(e: Estado): Estado {
@@ -341,8 +363,9 @@ export function cerrarDia(e: Estado): Estado {
 }
 
 /**
- * Adelanta el reloj: en cada local avisa las ceras vencidas y sigue a los que no
- * vuelven, en ese orden (el premium va primero, en los dos locales).
+ * Adelanta el reloj: en cada local cierra las reservas cuyo día pasó (y avisa
+ * quién no vino), avisa las ceras vencidas y sigue a los que no vuelven, en ese
+ * orden (el premium va primero, en los dos locales).
  */
 export function adelantarDias(e: Estado, dias: number): Estado {
   const cerrado = terminarTodos(cerrarDia(e));
@@ -353,7 +376,8 @@ export function adelantarDias(e: Estado, dias: number): Estado {
     lavados: [...cerrado.lavados, ...crearJornada(dia, cerrado.clientes)],
   };
 
-  const conCeras = LOCALES.reduce(avisarCerasVencidas, futuro);
+  const conReservas = LOCALES.reduce(vencerReservas, futuro);
+  const conCeras = LOCALES.reduce(avisarCerasVencidas, conReservas);
   return LOCALES.reduce(seguir, conCeras);
 }
 

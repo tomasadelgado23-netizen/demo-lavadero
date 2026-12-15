@@ -43,7 +43,8 @@ export function seguimientoDe(e: Estado, local: LocalId, clienteId: string): Seg
   if (!cliente || cliente.sinPromos || !ultimo?.listo) return null;
   if (e.lavados.some((l) => l.clienteId === clienteId && l.listo === null)) return null;
   const { avisos, seguimiento: s } = delLocal(e, local);
-  if (avisos.some((a) => a.clienteId === clienteId && a.tipo === "reserva" && a.hora > ultimo.entro)) return null;
+  // Una reserva corta el seguimiento mientras está por venir; si pasó el día y no vino, vuelve a contar.
+  if (avisos.some((a) => a.clienteId === clienteId && a.tipo === "reserva" && a.hora > ultimo.entro && !a.reserva?.revisada)) return null;
   const dias = diasEntre(ultimo.listo, e.ahora);
   const ritmo = ritmoDe(e, local, clienteId);
   const etapa: Etapa =
@@ -110,6 +111,8 @@ export function seguir(e: Estado, local: LocalId): Estado {
     const { avisos, contactos, seguimiento } = delLocal(x, local);
     const delSeguimiento = (tipo: Aviso["tipo"]) => (a: Aviso) => a.tipo === tipo && desde(a);
     if (s.etapa === "perdido") return cortarSeguimiento(x, local, s.cliente.id);
+    // Mientras el equipo tiene abierto el «No vino a su reserva», no le suma otro aviso ni un recordatorio.
+    if (avisos.some((a) => a.clienteId === s.cliente.id && a.tipo === "noVino" && !a.resuelto)) return x;
     if (s.etapa === "recontactar") {
       const sinRecordatorio = resolver(x, local, delSeguimiento("recordatorio"));
       if (avisos.some(delSeguimiento("recontactar"))) return sinRecordatorio;
