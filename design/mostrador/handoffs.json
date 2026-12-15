@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "02-tablero-del-dia.html",
+  "handoffs": {
+    "02-tablero-del-dia.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-15T20:40:00.664Z",
+      "startedAt": null,
+      "implementedAt": null,
+      "feature": "odd/tasks/ajustes-revision-1412.md"
+    }
+  }
+}

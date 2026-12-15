@@ -118,6 +118,10 @@ Tomás: «Genial, que opinas de hacer un calendario?», «cada local separado, s
 
 Tomás, con captura del Mostrador (formulario «Entra un auto», Lavando, Para retirar, Agenda de hoy): «me gusto la agenda pero ahora quiero que cambies esto, un rediseño. dame opciones». Opciones en `design/mostrador/`.
 
+### S13 — Sin agenda: cupo de autos lavándose a la vez
+
+Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo botoncito de ya se termina para que se libere cupos». Decidido: el bot «No reserva: dice el horario y que venga»; con el local lleno, el auto «Queda en «Esperando»» y pasa a Lavando cuando se libera un lugar; «Ya se termina» «Libera el lugar, sigue en Lavando» (después se toca «Listo» como siempre); Mostrador: «2 · Tablero del día» (`design/mostrador/02-tablero-del-dia.html`). Se van la sección Agenda, «Agenda de hoy», los turnos de 1 hora, las reservas (del bot y a mano) y «No vino a su reserva». Queda el horario de cada local (el bot lo usa) y el cupo pasa a ser autos lavándose a la vez por local. Esto deja sin efecto S2 (cupos por turno) y S11 (agenda).
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia | Qué |
@@ -132,7 +136,9 @@ Tomás, con captura del Mostrador (formulario «Entra un auto», Lavando, Para r
 | T8 | S2 | worker | [x] | RED 22/22 → GREEN; junto con T4: 427 tests, build ok; clave v16; «Traé tu auto» usa el horario de la agenda | Implementar cupos como quedó en `odd/tasks/cupos.md` |
 | T9 | detalles L10 | worker | [x] | RED 18/23 → GREEN; 488 tests; 4 filas a 360×640; sin «Sobrecupo» tras pasar días | 4 «Cobrar» a 360×640; nombres de servicio sin cortar en celular; sin sobrecupo al pasar días; el bot contesta consultas comunes |
 | T10 | S11 | worker | [x] | RED 19/19 + módulo inexistente → GREEN 29/29; 517 tests; entra en 1366×650 sin scroll | Agenda de la semana según el artboard A |
-| T11 | S12 | — | [ ] | | Rediseño del Mostrador: opciones y, elegida una, implementarla |
+| T11 | S12 | worker | [x] | 3 opciones en `design/mostrador/`; elegida la 2 | Rediseño del Mostrador: opciones y, elegida una, implementarla |
+| T12 | S13 | worker | [ ] | | Sacar agenda, turnos y reservas; cupo = autos lavándose a la vez; «Esperando»; «Ya se termina»; el bot no reserva |
+| T13 | S12, S13 | worker | [ ] | | Mostrador «Tablero del día» (opción 2) sobre el modelo nuevo |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -153,3 +159,5 @@ Tomás, con captura del Mostrador (formulario «Entra un auto», Lavando, Para r
 - **L14 (2026-12-15)** — Tomás eligió: «El A, pero remodelalo algo no me convence» y «el A, pero necesito que se vea mejor mas prolijo». Decisiones: reservar a mano y cancelar no avisan por WhatsApp («Ninguno»); «Agenda» va «Segunda, después de Mostrador» (en el celular Finanzas sale de la barra de abajo); sobrecupo: «Mostrarlo y avisar». Se rehace `01-tablero-con-panel.html` más prolijo; B y C quedan como alternativas.
 - **L15 (2026-12-15)** — Opción A rehecha (encabezados centrados sobre su columna, una lectura por casilla, sin ámbar en la grilla, panel parejo). Tomás: «Si la A». Elegida `design/agenda-semana/01-tablero-con-panel.html`; `02-tarjetas-con-nombres.html` y `03-franja-y-dia.html` quedan como alternativas. Nuevo S11 y T10; handoff de diseño iniciado.
 - **L16 (2026-12-15)** — T10 revisado con Tomás en :3001: «me gusto la agenda». Decisiones del worker que quedan: reserva a mano para cualquier cliente del negocio; el turno en curso se puede reservar; cancelar pide confirmar y deja «Deshacer»; en el celular Finanzas pasa a un ícono arriba; cargar un auto en un turno lleno avisa «Este turno ya está completo: queda en sobrecupo.». Queda abierto: un cliente nuevo creado solo por una reserva a mano no aparece en Clientes; la semana futura de ejemplo está casi toda en «3 libres». Risk: none. Después, con captura del Mostrador: «me gusto la agenda pero ahora quiero que cambies esto, un rediseño. dame opciones» (S12).
+- **L17 (2026-12-15)** — Tomás: «si publicalo». PR #17 (T10, agenda) mergeado a `main` (04c2cfa), verificado en producción: Local 2 → Agenda muestra la semana del 14 al 19/12 y «Reservar a mano». Diseño del Mostrador (S12): `design/mostrador/01-carga-rapida-arriba.html` (formulario horizontal arriba y tres columnas abajo), `02-tablero-del-dia.html` (carriles Esperan → Lavando → Para retirar, formulario en hoja lateral), `03-dos-tiempos.html` (formulario a la izquierda y una lista «Ahora» por hora). Las tres suman «Cobrar» desde el Mostrador como comportamiento nuevo. Falta que Tomás elija.
+- **L18 (2026-12-15)** — Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo botoncito de ya se termina para que se libere cupos». Respuestas: bot «No reserva: dice el horario y que venga»; lleno → «Queda en «Esperando»»; «Ya se termina» → «Libera el lugar, sigue en Lavando»; Mostrador «2 · Tablero del día». Nuevo S13, T12 y T13. La agenda publicada en PR #17 se retira.

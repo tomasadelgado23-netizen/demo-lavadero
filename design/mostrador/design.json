@@ -1,0 +1,10 @@
+{
+  "title": "Mostrador · rediseño",
+  "brief": "Rediseño del «Mostrador» de Local 1 (pantalla principal del encargado): «Entra un auto» con patente (cliente conocido / nuevo / inválida), WhatsApp («Ya vino: … Usar …»), nombre, servicio (4 a 6), «Adicionales y nota», total con descuento, aviso de sobrecupo y «Cargar en Local 1» (botón tinta); «Lavando» con «Listo» → «¿Avisar al cliente…?» y «Sí, avisar» (ámbar, manda WhatsApp); «Para retirar» (con «Cobrar» como atajo nuevo a los medios de Caja); «Agenda de hoy» con turnos, ocupación y nombres. Notebook 1366×650 sin scroll de página con 6 servicios; celular 360 con el botón «Celular 360» dentro de cada artboard.",
+  "feature": "odd/tasks/ajustes-revision-1412.md",
+  "artboards": [
+    { "file": "01-carga-rapida-arriba.html", "title": "01 · Carga rápida arriba", "tradeoff": "La carga entera en una pasada horizontal arriba (patente · WhatsApp · nombre, servicios en una fila, total y «Cargar») y abajo las tres listas lado a lado, cada fila con su acción; se pierde altura para los autos: el tablero queda en ~300 px, las columnas son angostas (el trabajo largo va en dos renglones) y se achica al abrir adicionales o al marcar errores", "width": 1366, "height": 650 },
+    { "file": "02-tablero-del-dia.html", "title": "02 · Tablero del día", "tradeoff": "Los autos son lo principal: carriles Esperan turno → Lavando → Para retirar, el más viejo arriba, cada tarjeta con su acción y las reservas que faltan con nombre y «Llegó»; cargar —lo más frecuente— pide un toque más (o patente arriba + Enter) y la hoja tapa el tablero mientras se carga; la agenda se reduce a los turnos que quedan hoy", "width": 1366, "height": 650 },
+    { "file": "03-dos-tiempos.html", "title": "03 · Dos tiempos", "tradeoff": "La carga siempre a mano, apretada en dos columnas (la nota ocupa el hueco del nombre) con total y «Cargar» fijos abajo; a la derecha un solo hilo «Ahora» por hora, lo más viejo arriba, con la línea de ahora y la próxima reserva. Se pierde la separación por listas: cada fila dice su estado en palabras (hay filtro) y la ocupación de la agenda pasa a una línea", "width": 1366, "height": 650 }
+  ]
+}
