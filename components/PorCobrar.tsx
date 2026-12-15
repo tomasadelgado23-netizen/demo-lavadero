@@ -42,13 +42,14 @@ export function PorCobrar({ estado, local, hacer }: { estado: Estado; local: Loc
   return (
     <div className="space-y-8">
       <section aria-labelledby="por-cobrar">
-        <h2 id="por-cobrar" className="text-xl font-medium">
+        {/* En el celular la pestaña ya dice cuántos y cuánto: el título queda para el lector de pantalla y entran 4 autos a 360×640 (T9). */}
+        <h2 id="por-cobrar" className="text-xl font-medium max-sm:sr-only">
           Por cobrar{" "}
           <span className="text-tinta-suave tabular-nums">
             ({autos}){autos > 0 ? ` · ${pesos(total)}` : ""}
           </span>
         </h2>
-        <p className="mt-1 text-tinta-suave max-sm:text-sm">El más viejo arriba. Tocá «Cobrar» y cómo pagó.</p>
+        <p className="mt-1 text-tinta-suave max-sm:mt-0 max-sm:text-sm">El más viejo arriba. Tocá «Cobrar» y cómo pagó.</p>
         {lista.length === 0 ? (
           <p className="mt-4 border-t-2 border-tinta pt-4 text-tinta-suave">Todo lo terminado hoy ya está cobrado.</p>
         ) : (

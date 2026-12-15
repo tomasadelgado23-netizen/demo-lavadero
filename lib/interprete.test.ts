@@ -55,9 +55,19 @@ describe("interpretarCliente: lo demás", () => {
   });
 
   it.each([
-    "¿Hacen limpieza de tapizado?",
+    ["Hola", { tipo: "saludo" }],
+    ["¿Hacen limpieza de tapizado?", { tipo: "consulta", temas: ["hacen"], texto: "hacen limpieza de tapizado", objeto: "limpieza de tapizado" }],
+    ["cuánto sale el sábado en el local 2", { tipo: "consulta", temas: ["precios"], texto: "cuanto sale el sabado en el local 2", objeto: "" }],
+    ["¿Dónde quedan y a qué hora abren?", { tipo: "consulta", temas: ["horario", "donde"], texto: "donde quedan y a que hora abren", objeto: "" }],
+    ["¿Aceptan transferencia?", { tipo: "consulta", temas: ["pago"], texto: "aceptan transferencia", objeto: "" }],
+    ["¿Cuánto tarda el lavado?", { tipo: "consulta", temas: ["demora"], texto: "cuanto tarda el lavado", objeto: "" }],
+  ])("consulta (T9): %s", (texto, esperado) => {
+    expect(leer(texto)).toEqual(esperado);
+  });
+
+  it.each([
     "El sábado no puedo",
-    "cuánto sale el sábado en el local 2",
+    "me cobraron mal el precio",
     "me quedó una raya en la puerta",
     "quiero cancelar lo del sábado",
     "sábado o domingo, local 1",

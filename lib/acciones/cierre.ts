@@ -2,19 +2,14 @@ import { escribirDueno } from "../cambios";
 import { cierreDelDia, resumenDelDia } from "../consultas";
 import { DIA, MINUTO, inicioDelDia } from "../formato";
 import * as mensajes from "../mensajes";
-import { HORA_REPORTE, LOCALES } from "../negocio";
+import { abreEseDia, lugaresLibres } from "../agenda";
+import { HORA_REPORTE, LOCALES, minutosDeLavado } from "../negocio";
 import { HORA_INICIO, crearJornada } from "../semilla";
 import { paraRecontactarEnTotal, seguir } from "../seguimiento";
 import { vencerReservas } from "../reservas";
-import type { Estado, Lavado } from "../tipos";
+import type { Estado, Lavado, LocalId } from "../tipos";
 import { terminar } from "./listo";
 import { avisarCerasVencidas } from "./premium";
-
-/**
- * Cuánto se tarda en cada servicio de la demo, para terminar los autos que
- * quedaron adentro al cerrar. Los que crea el dueño, 45. Siempre de 30 a 60.
- */
-const MINUTOS_DE_LAVADO: Record<string, number> = { tradicional: 30, intermedio: 40, premium: 50, superPremium: 60 };
 
 /**
  * A qué hora quedó listo un auto que seguía adentro al cerrar (S31): lo que
@@ -23,7 +18,7 @@ const MINUTOS_DE_LAVADO: Record<string, number> = { tradicional: 30, intermedio:
  */
 function listoAlCerrar(e: Estado, l: Lavado): number {
   const tope = Math.max(inicioDelDia(l.entro) + HORA_REPORTE * MINUTO, e.ahora);
-  return Math.max(l.entro, Math.min(l.entro + (MINUTOS_DE_LAVADO[l.servicio] ?? 45) * MINUTO, tope));
+  return Math.max(l.entro, Math.min(l.entro + minutosDeLavado(l.servicio) * MINUTO, tope));
 }
 
 /** Los autos que quedaron adentro se terminan (y se avisan) al cerrar, cada uno a su hora y en ese orden. */
@@ -51,10 +46,14 @@ export function cerrarDia(e: Estado): Estado {
 export function adelantarDias(e: Estado, dias: number): Estado {
   const cerrado = terminarTodos(cerrarDia(e));
   const dia = inicioDelDia(e.ahora) + dias * DIA;
+  // Los que llegan sin reserva entran donde hay lugar (T9): se mira a las 0 de
+  // ese día, así cuentan todas sus reservas. El día que el local cierra no se mira.
+  const libres = (local: LocalId, d: number, minutos: number) =>
+    abreEseDia(cerrado, local, d) ? lugaresLibres({ ...cerrado, ahora: d }, local, d, minutos) : Infinity;
   const futuro: Estado = {
     ...cerrado,
     ahora: dia + HORA_INICIO * MINUTO,
-    lavados: [...cerrado.lavados, ...crearJornada(dia, cerrado.clientes)],
+    lavados: [...cerrado.lavados, ...crearJornada(dia, cerrado.clientes, libres)],
   };
 
   const conReservas = LOCALES.reduce(vencerReservas, futuro);

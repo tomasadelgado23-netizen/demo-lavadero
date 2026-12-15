@@ -4,3 +4,4 @@ export * from "./mensajes/reporte";
 export * from "./mensajes/caja";
 export * from "./mensajes/promos";
 export * from "./mensajes/cupos";
+export * from "./mensajes/consultas";

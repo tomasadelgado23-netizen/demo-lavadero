@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { editarAgenda, type DatosAgenda } from "@/lib/acciones";
-import { nombreLocal } from "@/lib/negocio";
+import { DIRECCIONES, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { FilaAjuste } from "./FilaAjuste";
 
@@ -28,10 +28,14 @@ export function AjustesAgenda({ estado, local, aplicar }: { estado: Estado; loca
       <h2 id="ajustes-agenda" className="text-xl font-medium">Agenda</h2>
       <p className="mt-1 text-tinta-suave">
         Los turnos son de 1 hora. Ocupan lugar las reservas del WhatsApp y los autos que llegan sin reserva. Si un turno se llena, el bot
-        ofrece el otro local o el próximo turno libre.
+        ofrece el otro local o el próximo turno libre. Si le preguntan el horario o dónde quedan, contesta con estos datos.
       </p>
 
       <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
+        <li className="grid gap-1 py-4 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-6">
+          <p className="font-medium">Dirección</p>
+          <p>{DIRECCIONES[local]}</p>
+        </li>
         <FilaAjuste
           key={`horario-${local}-${agenda.abre}-${agenda.cierra}`}
           titulo="Horario"

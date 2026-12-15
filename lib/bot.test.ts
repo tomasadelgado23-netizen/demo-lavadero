@@ -62,19 +62,19 @@ describe("el cliente contesta", () => {
   });
 
   it("si no entiende, avisa al encargado en vez de inventar (criterio 8)", () => {
-    const r = escribe(e, "¿Hacen limpieza de tapizado?");
-    expect(deEl(r)[0]).toMatchObject({ tipo: "persona", texto: "¿Hacen limpieza de tapizado?" });
+    const r = escribe(e, "¿Arreglan rayones?");
+    expect(deEl(r)[0]).toMatchObject({ tipo: "persona", texto: "¿Arreglan rayones?" });
     const largo = chatDe(r, 2, id).length;
-    const insiste = escribe(r, "es un sillón de auto viejo");
+    const insiste = escribe(r, "es en la puerta, un rayón largo");
     // Lista de Ezequiel: «After handing off to a person, a client who keeps writing gets nothing.»
     expect(chatDe(insiste, 2, id)).toHaveLength(largo + 2);
     expect(ultimo(insiste)).toMatchObject({ de: "bot", texto: "Se lo sumé al encargado. Te escribe por acá." });
     expect(deEl(insiste)).toHaveLength(1);
-    expect(deEl(insiste)[0].texto).toContain("sillón");
+    expect(deEl(insiste)[0].texto).toContain("puerta");
   });
 
   it("el encargado contesta y el aviso queda resuelto", () => {
-    const r = escribe(e, "¿Hacen limpieza de tapizado?");
+    const r = escribe(e, "¿Arreglan rayones?");
     const contestado = responderAviso(r, 2, deEl(r)[0].id, "Sí, pasá y lo vemos");
     expect(ultimo(contestado)).toMatchObject({ de: "encargado", texto: "Sí, pasá y lo vemos" });
     expect(deEl(contestado)[0].resuelto).toBe(true);
