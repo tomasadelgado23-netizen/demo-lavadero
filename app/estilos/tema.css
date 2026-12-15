@@ -1,0 +1,74 @@
+/* Único lugar con colores. Grafito oscuro y ámbar (S35: vuelve el oscuro de la dirección C,
+   con las letras y las reglas del mostrador de S30). */
+:root {
+  color-scheme: dark;
+  --fondo: #141415;
+  --lateral: #0f0f10;
+  --superficie: #19191b;
+  --hundido: #232325;
+  --hundido-hover: #2c2c2f;
+  --borde: rgb(237 237 237 / 0.08);
+  --borde-fuerte: rgb(237 237 237 / 0.16);
+  --tinta: #ededed;
+  --tinta-hover: #ffffff;
+  --tinta-suave: #a1a1a6;
+  /* Más clara que la de la dirección C (#85858b): así llega a 4,5:1 también sobre --hundido. */
+  --tinta-tenue: #8e8e94;
+  --serie-2: #6e6e74;
+  --ambar: #f2b200;
+  --ambar-hover: #ffc21a;
+  --ambar-suave: rgb(242 178 0 / 0.1);
+  /* Sobre grafito el ámbar ya pasa 8:1 como letra; el token queda para no mezclar usos. */
+  --ambar-texto: #f2b200;
+  --sobre-ambar: #141415;
+  --error: #f0806f;
+  --listo: #4cc38a;
+  --chat: #0b141a;
+  --chat-barra: #1f2c33;
+  --burbuja: #1f2c33;
+  --burbuja-propia: #144d37;
+  --chat-tinta: #e9edef;
+  --chapa: oklch(0.985 0.002 250);
+  --chapa-banda: oklch(0.42 0.14 262);
+  --chapa-negra: oklch(0.22 0.008 250);
+  --carroceria: oklch(0.52 0.16 28);
+  --carroceria-luz: oklch(0.66 0.15 30);
+  --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Notebook: 768 px de alto menos la barra del navegador dejan unos 650. */
+@custom-variant bajita (@media (min-width: 64rem) and (max-height: 720px));
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-lateral: var(--lateral);
+  --color-superficie: var(--superficie);
+  --color-hundido: var(--hundido);
+  --color-hundido-hover: var(--hundido-hover);
+  --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
+  --color-tinta: var(--tinta);
+  --color-tinta-hover: var(--tinta-hover);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-tinta-tenue: var(--tinta-tenue);
+  --color-serie-2: var(--serie-2);
+  --color-ambar: var(--ambar);
+  --color-ambar-hover: var(--ambar-hover);
+  --color-ambar-suave: var(--ambar-suave);
+  --color-ambar-texto: var(--ambar-texto);
+  --color-sobre-ambar: var(--sobre-ambar);
+  --color-error: var(--error);
+  --color-listo: var(--listo);
+  --color-chat: var(--chat);
+  --color-chat-barra: var(--chat-barra);
+  --color-burbuja: var(--burbuja);
+  --color-burbuja-propia: var(--burbuja-propia);
+  --color-chat-tinta: var(--chat-tinta);
+  --color-chapa: var(--chapa);
+  --color-chapa-banda: var(--chapa-banda);
+  --color-chapa-negra: var(--chapa-negra);
+  --font-sans: var(--fuente-figtree), ui-sans-serif, sans-serif;
+  --font-titulo: var(--fuente-bricolage), var(--fuente-figtree), sans-serif;
+  --font-mono: var(--fuente-geist-mono), ui-monospace, monospace;
+  --font-cartel: var(--fuente-barlow-condensada), sans-serif;
+}

@@ -1,0 +1,84 @@
+export type LocalId = 1 | 2;
+/**
+ * Los de la demo («tradicional», «premium»…) y los que crea el dueño en un local
+ * (S37). Un id no cambia nunca: lo guardan los lavados.
+ */
+export type ServicioId = string;
+export type ExtraId = string;
+/** Cómo pagó: fijo e igual en los dos locales. Solo el efectivo entra y sale de la caja. */
+export type MedioId = "efectivo" | "transferencia" | "credito" | "debito";
+/** En qué se fue un gasto. */
+export type CategoriaId = "insumos" | "personal" | "servicios" | "otro";
+
+/** Un cliente es una persona (su teléfono) con sus autos: "el de la mujer y el de él". */
+export type Cliente = {
+  id: string;
+  /** Patentes, en el orden en que las trajo. Nunca vacío. */
+  autos: string[];
+  telefono: string;
+  /** El encargado no lo pide; solo lo tienen los clientes de ejemplo. */
+  nombre: string | null;
+  /** De ejemplo: viene todas las semanas cuando se adelanta el reloj. */
+  habitual: boolean;
+  /** Pidió la baja: no recibe recordatorios ni promos. */
+  sinPromos: boolean;
+  /** Porcentaje prometido, que se descuenta en el próximo lavado. */
+  descuento: number | null;
+  promoEn: number | null;
+  /** Lo que el encargado tiene que saber de este auto: "sin siliconas". */
+  nota: string | null;
+};
+
+/** Un servicio de un local. Si no se ofrece, no aparece al cargar, pero los lavados lo siguen nombrando. */
+export type Servicio = { id: ServicioId; nombre: string; descripcion: string; precio: number; activo: boolean };
+export type Adicional = { id: ExtraId; nombre: string; precio: number; activo: boolean };
+
+/**
+ * Lo que arma el dueño en cada local (S19, S37): servicios y adicionales, en el
+ * orden en que se ofrecen. No se borran: dejan de ofrecerse.
+ */
+export type Catalogo = {
+  servicios: Servicio[];
+  extras: Adicional[];
+};
+
+export type Lavado = {
+  id: string;
+  clienteId: string;
+  /** Cuál de sus autos se lavó. */
+  patente: string;
+  local: LocalId;
+  servicio: ServicioId;
+  extras: ExtraId[];
+  /** Pesos enteros, con el descuento ya aplicado. */
+  importe: number;
+  entro: number;
+  /** `null` mientras se está lavando. Solo lo listo factura. */
+  listo: number | null;
+  /** `null` mientras no lo pagó: está "por cobrar". */
+  cobro: { medio: MedioId; hora: number } | null;
+};
+
+/** De qué local es un gasto. «ambos»: un gasto conjunto, no se reparte ni sale de la caja de ninguno (S33). */
+export type LocalDelGasto = LocalId | "ambos";
+
+export type Gasto = {
+  id: string;
+  local: LocalDelGasto;
+  concepto: string;
+  /** Pesos enteros. */
+  monto: number;
+  /** Solo los de efectivo de un local salen de la caja de ese local. */
+  medio: MedioId;
+  categoria: CategoriaId;
+  hora: number;
+};
+
+/** Lo que el encargado contó en la caja. El esperado y la diferencia se calculan. */
+export type Arqueo = {
+  local: LocalId;
+  /** Pesos enteros, sin el fondo para dar cambio. */
+  contado: number;
+  nota: string | null;
+  hora: number;
+};

@@ -6,11 +6,11 @@ import { nombreLocal } from "@/lib/negocio";
 import { analizarPatente, normalizarPatente } from "@/lib/patente";
 import type { Estado, ExtraId, LocalId, ServicioId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
-import { ElegirAdicionales, ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
+import { CampoTelefono } from "./CampoTelefono";
+import { DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
+import { ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
+import { Error } from "./ErrorDeCampo";
 import { Renglon } from "./Renglon";
-
-const Error = ({ id, texto }: { id: string; texto?: string }) =>
-  texto ? <p id={id} className="mt-1.5 font-medium text-error">{texto}</p> : null;
 
 /** `alCargar` corre después de cargar: el auto aparece en «Lavando», al lado. */
 export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; alCargar: () => void }) {
@@ -102,82 +102,31 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
         <Error id="error-patente" texto={errores.patente} />
       </Renglon>
 
-      <Renglon rotulo="WhatsApp" para="campo-telefono">
-        <input
-          id="campo-telefono"
-          type="tel"
-          inputMode="tel"
-          autoComplete="off"
-          value={telefono}
-          onChange={(e) => setTelefono(e.target.value)}
-          placeholder="351 555 1234"
-          maxLength={24}
-          aria-invalid={Boolean(errores.telefono)}
-          aria-describedby="ayuda-telefono error-telefono"
-          className="campo font-mono text-base! tabular-nums @2xl:max-w-xs"
-        />
-        <div id="ayuda-telefono" aria-live="polite">
-          {porTelefono.map((c) => (
-            <div key={c.id} className="mt-1.5 text-tinta-suave">
-              <p className="flex flex-wrap items-center gap-x-3">
-                Ya vino{c.nombre ? `: ${c.nombre}` : ""}.
-                {c.autos.map((p) => (
-                  <button key={p} type="button" onClick={() => escribirPatente(p)} className="font-medium text-tinta underline decoration-tinta-tenue underline-offset-2">
-                    Usar {p}
-                  </button>
-                ))}
-              </p>
-              {normalizarPatente(patente) ? <p>Si trae otro auto, se suma a su ficha.</p> : null}
-            </div>
-          ))}
-        </div>
-        <Error id="error-telefono" texto={errores.telefono} />
-      </Renglon>
+      <CampoTelefono
+        telefono={telefono}
+        setTelefono={setTelefono}
+        error={errores.telefono}
+        porTelefono={porTelefono}
+        patente={patente}
+        escribirPatente={escribirPatente}
+      />
       </div>
 
       <ElegirServicio catalogo={catalogo} servicio={servicio} error={errores.servicio} onServicio={setServicio} />
 
-      <details
-        open={masAbierto || extras.length > 0 || nota !== "" || (pideNombre && nombre !== "")}
-        onToggle={(e) => setMasAbierto(e.currentTarget.open)}
-        className="group border-b border-borde"
-      >
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
-          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-tinta-suave transition-transform group-open:rotate-90">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-          {pideNombre ? "Nombre, adicionales y nota" : "Adicionales y nota"}
-          <span className="ml-auto truncate font-normal text-tinta-suave">
-            {[pideNombre && nombre.trim() ? nombre.trim() : "", extras.length > 0 ? `${extras.length} ${extras.length === 1 ? "adicional" : "adicionales"}` : "", nota ? "con nota" : ""].filter(Boolean).join(" · ") || "Opcional"}
-          </span>
-        </summary>
-        {pideNombre ? (
-          <Renglon rotulo="Nombre" detalle="Para saludarlo por su nombre" para="campo-nombre">
-            <input
-              id="campo-nombre"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Ej.: Jorge Paz"
-              maxLength={60}
-              autoComplete="off"
-              className="campo"
-            />
-          </Renglon>
-        ) : null}
-        <ElegirAdicionales catalogo={catalogo} extras={extras} onExtras={setExtras} />
-        <Error id="error-extras" texto={errores.extras} />
-      <Renglon rotulo="Nota" detalle="Queda en la ficha" para="campo-nota">
-        <input
-          id="campo-nota"
-          value={nota}
-          onChange={(e) => setNota(e.target.value)}
-          placeholder="Ej.: sin siliconas, no tocar el baúl"
-          maxLength={80}
-          autoComplete="off"
-          className="campo"
-        />
-      </Renglon>
-      </details>
+      <DatosOpcionalesAuto
+        catalogo={catalogo}
+        pideNombre={pideNombre}
+        nombre={nombre}
+        setNombre={setNombre}
+        extras={extras}
+        setExtras={setExtras}
+        errorExtras={errores.extras}
+        nota={nota}
+        setNota={setNota}
+        masAbierto={masAbierto}
+        setMasAbierto={setMasAbierto}
+      />
 
       {/* En la computadora, el botón arranca donde arrancan los campos. */}
       <div className="flex flex-col-reverse gap-3 pt-5 @sm:flex-row @sm:items-center @sm:gap-6 @2xl:pl-[calc(9rem+1.5rem)] bajita:pt-4">
