@@ -48,13 +48,16 @@ export type Lavado = {
   cobro: { medio: MedioId; hora: number } | null;
 };
 
+/** De qué local es un gasto. «ambos»: un gasto conjunto, no se reparte ni sale de la caja de ninguno (S33). */
+export type LocalDelGasto = LocalId | "ambos";
+
 export type Gasto = {
   id: string;
-  local: LocalId;
+  local: LocalDelGasto;
   concepto: string;
   /** Pesos enteros. */
   monto: number;
-  /** Solo los de efectivo salen de la caja. */
+  /** Solo los de efectivo de un local salen de la caja de ese local. */
   medio: MedioId;
   categoria: CategoriaId;
   hora: number;

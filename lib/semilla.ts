@@ -3,7 +3,7 @@ import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, LOCALES, SEGUIMIENTO
 import { PREFIJO_EJEMPLO } from "./telefono";
 import { recordatorio } from "./mensajes";
 import { seguimientoDe, textoDelAviso } from "./seguimiento";
-import type { Aviso, Cliente, Contacto, DatosLocal, Estado, ExtraId, Gasto, Lavado, LocalId, MedioId, ServicioId } from "./tipos";
+import type { Aviso, Cliente, Contacto, DatosLocal, Estado, ExtraId, Gasto, Lavado, LocalDelGasto, LocalId, MedioId, ServicioId } from "./tipos";
 
 /** La demo arranca a las 17:30: hay autos hechos y autos adentro. */
 export const HORA_INICIO = 17 * 60 + 30;
@@ -155,12 +155,13 @@ const crearHistoria = (hoy: number, clientes: Cliente[]): Lavado[] =>
  * Gastos de ejemplo de esos días, del orden de los de un lavadero de dos locales:
  * insumos y viandas a diario, la compra grande de productos los lunes y los
  * servicios una vez en el mes. Sin sueldos ni alquiler, como dice Finanzas.
+ * Dos son conjuntos, de los dos locales (S33): el contador y la publicidad.
  */
 const gastosDeHistoria = (hoy: number): Gasto[] =>
   diasDeHistoria(hoy).flatMap((d, i) => {
     const n = d / DIA;
     const a = (hora: number) => d + hora * 60 * MINUTO;
-    const gasto = (k: number, local: 1 | 2, concepto: string, monto: number, medio: MedioId, categoria: Gasto["categoria"], hora: number): Gasto => ({
+    const gasto = (k: number, local: LocalDelGasto, concepto: string, monto: number, medio: MedioId, categoria: Gasto["categoria"], hora: number): Gasto => ({
       id: `gh${n}-${k}`, local, concepto, monto, medio, categoria, hora: a(hora),
     });
     const lunes = new Date(d).getUTCDay() === 1;
@@ -173,6 +174,8 @@ const gastosDeHistoria = (hoy: number): Gasto[] =>
       ...(i === 3 ? [gasto(6, 1, "Luz", 96000, "transferencia", "servicios", 10), gasto(7, 2, "Luz", 74000, "transferencia", "servicios", 10)] : []),
       ...(i === 6 ? [gasto(8, 1, "Agua", 62000, "transferencia", "servicios", 10), gasto(9, 2, "Agua", 48000, "transferencia", "servicios", 10)] : []),
       ...(i === 8 ? [gasto(10, 1, "Arreglo de la hidrolavadora", 85000, "efectivo", "otro", 15)] : []),
+      ...(i === 1 ? [gasto(11, "ambos", "Honorarios del contador", 150000, "transferencia", "servicios", 12)] : []),
+      ...(i === 4 ? [gasto(12, "ambos", "Publicidad en redes", 60000, "credito", "otro", 16)] : []),
     ];
   });
 

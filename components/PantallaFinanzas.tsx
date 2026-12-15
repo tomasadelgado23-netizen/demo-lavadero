@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
-import { finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
+import { finanzas, type Finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
 import { paraRecontactar as lineaRecontactar, reporte } from "@/lib/mensajes";
 import { paraRecontactar, paraRecontactarEnTotal, resultadoDelMes, type Resultado } from "@/lib/seguimiento";
 import { enlaceParaElegir } from "@/lib/telefono";
 import { diaCorto, hora, pesos } from "@/lib/formato";
-import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal } from "@/lib/negocio";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal, nombreMedio } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { Opciones } from "./Opciones";
@@ -31,6 +31,10 @@ export function PantallaFinanzas({ estado, local: delLocal }: { estado: Estado; 
   const f = finanzas(estado, local, periodo);
   const desde = periodo === "hoy" ? "Hoy" : `Desde el ${diaCorto(f.desde)}`;
   const categorias = CATEGORIAS_EN_ORDEN.filter((c) => f.porCategoria[c] > 0);
+  const filasGastos: [string, number][] = [
+    ...categorias.map((c): [string, number] => [CATEGORIAS[c].nombre, f.porCategoria[c]]),
+    ...(f.conjuntos.total > 0 ? [["Gastos conjuntos", f.conjuntos.total] as [string, number]] : []),
+  ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -64,15 +68,18 @@ export function PantallaFinanzas({ estado, local: delLocal }: { estado: Estado; 
         <div className={`${TARJETA} flex-[1_1_10rem]`}>
           <p className="text-sm text-tinta-suave">Gastos</p>
           <p className={CIFRA}>{pesos(f.gastos)}</p>
-          <p className="text-xs text-tinta-tenue">En efectivo y por otros medios</p>
+          <p className="text-xs text-tinta-tenue">
+            En efectivo y por otros medios{f.conjuntos.total > 0 ? `. Con ${pesos(f.conjuntos.total)} de gastos conjuntos` : ""}
+          </p>
         </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Columna titulo="Ingresos por medio" total={f.ingresos} filas={f.porMedio.filter((m) => m.monto > 0).map((m) => [m.nombre, m.monto])} />
-        <Columna titulo="Gastos por tipo" total={f.gastos} filas={categorias.map((c) => [CATEGORIAS[c].nombre, f.porCategoria[c]])} />
+        <Columna titulo="Gastos por tipo" total={f.gastos} filas={filasGastos} />
       </div>
 
+      {local === "ambos" ? <GastosConjuntos f={f} /> : null}
       {local === "ambos" ? <PorLocal estado={estado} periodo={periodo} /> : null}
       <Seguimiento estado={estado} local={local} />
       <ResumenDeLas21 estado={estado} />
@@ -145,6 +152,40 @@ function ResumenDeLas21({ estado }: { estado: Estado }) {
           Mandármelo por WhatsApp
         </a>
       </div>
+    </section>
+  );
+}
+
+/**
+ * El apartado de los gastos de los dos locales (S33): no se reparten, no salen de
+ * ninguna caja y no están en las finanzas de cada local. Solo en «Los dos».
+ */
+function GastosConjuntos({ f }: { f: Finanzas }) {
+  const { gastos, total } = f.conjuntos;
+  return (
+    <section aria-labelledby="gastos-conjuntos" className={TARJETA}>
+      <h3 id="gastos-conjuntos" className="font-medium">Gastos conjuntos</h3>
+      <p className="mt-1 text-sm text-tinta-suave">
+        De los dos locales: no se reparten ni salen de la caja de ninguno. Ya están sumados en los gastos de arriba.
+      </p>
+      <dl className="mt-2 divide-y divide-borde border-y border-borde">
+        {gastos.length === 0 ? <p className="py-2.5 text-tinta-suave">Nada en este período.</p> : null}
+        {gastos.map((g) => (
+          <div key={g.id} className="flex justify-between gap-3 py-2.5">
+            <dt className="min-w-0">
+              <span className="block truncate">{g.concepto}</span>
+              <span className="block text-sm text-tinta-suave tabular-nums">
+                {[diaCorto(g.hora), CATEGORIAS[g.categoria].nombre, nombreMedio(g.medio)].join(" · ")}
+              </span>
+            </dt>
+            <dd className="shrink-0 font-mono tabular-nums">{pesos(g.monto)}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-3 py-2.5 font-medium">
+          <dt>Total</dt>
+          <dd className="font-mono tabular-nums">{pesos(total)}</dd>
+        </div>
+      </dl>
     </section>
   );
 }

@@ -11,9 +11,12 @@ import type { AjustesSeguimiento, Aviso, Cliente, Contacto, Estado, Lavado, Loca
  * recordatorio suave), para recontactar (el equipo decide) y perdido.
  * Cada local sigue a sus clientes con sus lavados, sus plazos y su WhatsApp
  * (S32); la espera entre mensajes de venta mira los dos: la persona es una.
+ * Los días se cuentan desde la última visita a cualquiera de los dos: si lavó
+ * en cualquier local, está al día (S36).
  */
 
 export type Etapa = "alDia" | "atrasado" | "recontactar" | "perdido";
+/** `ultimo`: su última visita, en cualquiera de los dos locales (S36). `ritmo`: el de este local. */
 export type Seguimiento = { cliente: Cliente; etapa: Etapa; dias: number; ritmo: number; ultimo: Lavado };
 
 const AVISOS_DEL_SEGUIMIENTO: Aviso["tipo"][] = ["recordatorio", "recontactar"];
@@ -32,10 +35,11 @@ export function ritmoDe(e: Estado, local: LocalId, clienteId: string): number {
 /**
  * Dónde está el cliente para ese local. `null` si no entra al seguimiento: no
  * vino a ese local, pidió la baja, está adentro (en cualquiera) o ya reservó ahí.
+ * El ritmo es el de ese local; los días, desde la última visita a cualquiera.
  */
 export function seguimientoDe(e: Estado, local: LocalId, clienteId: string): Seguimiento | null {
   const cliente = buscarCliente(e, clienteId);
-  const ultimo = ultimosLavados(e, local).get(clienteId);
+  const ultimo = ultimosLavados(e, local).has(clienteId) ? ultimosLavados(e).get(clienteId) : undefined;
   if (!cliente || cliente.sinPromos || !ultimo?.listo) return null;
   if (e.lavados.some((l) => l.clienteId === clienteId && l.listo === null)) return null;
   const { avisos, seguimiento: s } = delLocal(e, local);
@@ -83,9 +87,13 @@ const desdeLaVisita = (s: Seguimiento) => (a: { clienteId: string; hora: number 
 const resolver = (e: Estado, local: LocalId, que: (a: Aviso) => boolean): Estado =>
   cambiarLocal(e, local, (d) => ({ avisos: d.avisos.map((a) => (!a.resuelto && que(a) ? { ...a, resuelto: true } : a)) }));
 
-/** Volvió o reservó en ese local: los avisos del seguimiento de ese cliente ahí desaparecen. */
+/** Reservó en ese local (o volvió: ver `cortarEnLosDos`): los avisos del seguimiento de ese cliente ahí desaparecen. */
 export const cortarSeguimiento = (e: Estado, local: LocalId, clienteId: string): Estado =>
   resolver(e, local, (a) => a.clienteId === clienteId && AVISOS_DEL_SEGUIMIENTO.includes(a.tipo));
+
+/** Volvió a lavar, en cualquiera de los dos: está al día en los dos (S36). */
+export const cortarEnLosDos = (e: Estado, clienteId: string): Estado =>
+  LOCALES.reduce((x, local) => cortarSeguimiento(x, local, clienteId), e);
 
 export const textoDelAviso = (tipo: "recordatorio" | "recontactar", s: Seguimiento) =>
   (tipo === "recordatorio" ? mensajes.avisoRecordatorio : mensajes.avisoRecontactar)(s.cliente, s.ultimo.patente, s.dias, s.ritmo);

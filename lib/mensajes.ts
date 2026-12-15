@@ -133,7 +133,10 @@ export const caja = (c: Cierre, ahora: number) =>
 /** `recontactar`: los avisos del seguimiento que el equipo tiene abiertos. */
 export const reporte = (r: Resumen, ahora: number, recontactar: number, c: Cierre) =>
   `Así cerró el ${diaCorto(ahora)}:\n\n${porLocal(r, ahora)}\n\n` +
-  `*Los dos juntos*\n${pesos(r.total)} · ${autos(r.autos)}\n${comparar(r.total, r.totalAntes, ahora)}\n\n` +
+  `*Los dos juntos*\n${pesos(r.total)} · ${autos(r.autos)}\n${comparar(r.total, r.totalAntes, ahora)}\n` +
+  // Los gastos conjuntos no son de ningún local: van con los dos (S33).
+  (c.conjuntos > 0 ? `Gastos conjuntos: ${pesos(c.conjuntos)} (no salen de ninguna caja)\n` : "") +
+  "\n" +
   `*Caja*\n\n${c.locales.map(cajaDe).join("\n\n")}` +
   (recontactar > 0 ? `\n\n${paraRecontactar(recontactar)}` : "");
 

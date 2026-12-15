@@ -1,15 +1,20 @@
 import { useState } from "react";
 import { cargarGasto, editarGasto, type ResultadoGasto } from "@/lib/acciones";
 import { pesos } from "@/lib/formato";
-import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, MEDIOS, nombreLocal, nombreMedio } from "@/lib/negocio";
-import type { CategoriaId, Estado, Gasto, LocalId, MedioId } from "@/lib/tipos";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, MEDIOS, nombreLocal, nombreMedio } from "@/lib/negocio";
+import type { CategoriaId, Estado, Gasto, LocalDelGasto, LocalId, MedioId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 import { GastosDeHoy } from "./GastosDeHoy";
 import { Opciones } from "./Opciones";
 import { Renglon } from "./Renglon";
 
 type Errores = Extract<ResultadoGasto, { ok: false }>["errores"];
-const OPCIONES = LOCALES.map((l) => ({ valor: l, texto: nombreLocal(l) }));
+/** El local en el que se trabaja o los dos: un gasto conjunto no se reparte (S33). */
+const opcionesDe = (local: LocalId): { valor: LocalDelGasto; texto: string }[] => [
+  { valor: local, texto: nombreLocal(local) },
+  { valor: "ambos", texto: "Los dos locales" },
+];
+const dondeVa = (local: LocalDelGasto) => (local === "ambos" ? "los dos locales (gasto conjunto)" : nombreLocal(local));
 
 const Error = ({ id, texto }: { id: string; texto?: string }) =>
   texto ? <p id={id} className="mt-1.5 font-medium text-error">{texto}</p> : null;
@@ -33,9 +38,12 @@ function Fichas<T extends string>(props: { nombre: string; valor: T; alCambiar: 
   );
 }
 
-/** Un gasto se carga en un paso. Solo el de efectivo resta de la caja de su local. Arranca en el local en el que se trabaja. */
+/**
+ * Un gasto se carga en un paso. Solo el de efectivo resta de la caja de su local.
+ * Es del local en el que se trabaja o de los dos (conjunto: no sale de ninguna caja).
+ */
 export function FormularioGasto({ estado, local: delLocal, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
-  const [local, setLocal] = useState<LocalId>(delLocal);
+  const [local, setLocal] = useState<LocalDelGasto>(delLocal);
   const [concepto, setConcepto] = useState("");
   const [monto, setMonto] = useState("");
   const [medio, setMedio] = useState<MedioId>("efectivo");
@@ -75,7 +83,7 @@ export function FormularioGasto({ estado, local: delLocal, hacer }: { estado: Es
     }
     const gasto = enEdicion ? r.estado.gastos.find((g) => g.id === enEdicion) : r.estado.gastos.at(-1);
     const hecho = enEdicion ? "Gasto corregido" : "Gasto cargado";
-    hacer(() => r.estado, { texto: `${hecho} en ${nombreLocal(local)}: ${pesos(gasto?.monto ?? 0)}.` });
+    hacer(() => r.estado, { texto: `${hecho} en ${dondeVa(local)}: ${pesos(gasto?.monto ?? 0)}.` });
     limpiar();
   };
 
@@ -83,10 +91,13 @@ export function FormularioGasto({ estado, local: delLocal, hacer }: { estado: Es
     <div className="space-y-8">
       <section aria-labelledby="gastos">
         <h2 id="gastos" className="scroll-mt-4 text-xl font-medium">{enEdicion ? "Corregir gasto" : "Cargar gasto"}</h2>
-        <p className="mt-1 mb-5 text-tinta-suave">Solo el que se paga en efectivo sale de la caja del local.</p>
+        <p className="mt-1 mb-5 text-tinta-suave">
+          Solo el que se paga en efectivo sale de la caja del local. Uno de los dos locales (el contador, la publicidad) no sale de
+          ninguna caja: va en Finanzas → Los dos, en «Gastos conjuntos».
+        </p>
         <form onSubmit={enviar} noValidate className="border-t-2 border-tinta">
           <Renglon rotulo="Local">
-            <Opciones nombre="local-gasto" rotulo="Local del gasto" opciones={OPCIONES} valor={local} alCambiar={setLocal} />
+            <Opciones nombre="local-gasto" rotulo="De qué local es el gasto" opciones={opcionesDe(delLocal)} valor={local} alCambiar={setLocal} />
           </Renglon>
           <Renglon rotulo="En qué" para="campo-concepto">
             <input

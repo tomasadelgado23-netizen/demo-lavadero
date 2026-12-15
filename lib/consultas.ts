@@ -135,7 +135,7 @@ export function resumenDelDia(e: Estado): Resumen {
 const esDeHoy = (e: Estado, hora: number) => hora >= inicioDelDia(e.ahora) && hora < inicioDelDia(e.ahora) + DIA;
 
 /** Sin `local`, de los dos. */
-const enLocal = (local?: LocalId) => (x: { local: LocalId }) => local === undefined || x.local === local;
+const enLocal = (local?: LocalId) => (x: { local: LocalId | "ambos" }) => local === undefined || x.local === local;
 
 /** Terminados hoy que todavía no se pagaron; el que salió primero, primero. Con `local`, solo los de ese local. */
 export const sinCobrar = (e: Estado, local?: LocalId) =>
@@ -151,9 +151,12 @@ export const cobradosHoy = (e: Estado, local?: LocalId) =>
     .filter((l) => l.cobro && esDeHoy(e, l.cobro.hora))
     .sort((a, b) => (b.cobro?.hora ?? 0) - (a.cobro?.hora ?? 0));
 
-/** Los gastos de hoy, el último arriba. Con `local`, solo los de ese local. */
+/** Los gastos de hoy, el último arriba. Con `local`, solo los de ese local (sin los conjuntos). */
 export const gastosDeHoy = (e: Estado, local?: LocalId) =>
   e.gastos.filter(enLocal(local)).filter((g) => esDeHoy(e, g.hora)).toReversed();
+
+/** Los gastos conjuntos de hoy, el último arriba: de los dos locales, no salen de ninguna caja (S33). */
+export const gastosConjuntosDeHoy = (e: Estado) => gastosDeHoy(e).filter((g) => g.local === "ambos");
 
 export type CierreLocal = {
   local: LocalId;
@@ -181,7 +184,11 @@ export type ArqueoDelDia = {
   /** Se cobró o se gastó en efectivo después de contar: hay que volver a contar. */
   cambioDespues: boolean;
 };
-export type Cierre = Omit<CierreLocal, "local" | "arqueo"> & { locales: CierreLocal[] };
+/**
+ * Los totales suman solo lo de cada local. `conjuntos`: los gastos conjuntos de
+ * hoy, aparte; no están en `gastos` ni en el efectivo en caja (S33).
+ */
+export type Cierre = Omit<CierreLocal, "local" | "arqueo"> & { locales: CierreLocal[]; conjuntos: number };
 
 /** La caja de hoy, calculada solo desde los cobros y los gastos cargados. */
 export function cierreDelDia(e: Estado): Cierre {
@@ -241,6 +248,7 @@ export function cierreDelDia(e: Estado): Cierre {
     ) as Record<CategoriaId, number>,
     enCaja: total((c) => c.enCaja),
     porCobrar: total((c) => c.porCobrar),
+    conjuntos: gastosConjuntosDeHoy(e).reduce((t, g) => t + g.monto, 0),
   };
 }
 

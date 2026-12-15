@@ -7,10 +7,14 @@
 // no puede contradecir a esta pantalla. Gasto es todo lo cargado, se pague en
 // efectivo o no. No hay sueldos ni alquiler: la ganancia es
 // «después de los gastos cargados», y la pantalla lo dice.
+//
+// Los gastos conjuntos (de los dos locales, S33) no se reparten: no cuentan en
+// ningún local y en «Los dos» van una vez, en su propio apartado, sumados al
+// total de gastos.
 
 import { DIA, inicioDelDia } from "./formato";
 import { CATEGORIAS_EN_ORDEN, MEDIOS, nombreMedio } from "./negocio";
-import type { CategoriaId, Estado, LocalId } from "./tipos";
+import type { CategoriaId, Estado, Gasto, LocalId } from "./tipos";
 
 export type Periodo = "hoy" | "semana" | "mes";
 export type LocalOAmbos = LocalId | "ambos";
@@ -35,7 +39,10 @@ export type Finanzas = {
   /** Terminados en el período que todavía no se cobraron: no son ingreso hasta que se cobran. */
   porCobrar: number;
   porMedio: { id: string; nombre: string; monto: number }[];
+  /** Los gastos de los locales por tipo, sin los conjuntos (van aparte). */
   porCategoria: Record<CategoriaId, number>;
+  /** Gastos conjuntos: solo en «Los dos». Ya están sumados en `gastos`. */
+  conjuntos: { total: number; gastos: Gasto[] };
 };
 
 export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finanzas {
@@ -44,9 +51,12 @@ export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finan
   const delLocal = (x: { local: LocalId }) => local === "ambos" || x.local === local;
 
   const cobrados = e.lavados.filter((l) => delLocal(l) && l.cobro && enPeriodo(l.cobro.hora));
-  const gastos = e.gastos.filter((g) => delLocal(g) && enPeriodo(g.hora));
+  const enElPeriodo = e.gastos.filter((g) => enPeriodo(g.hora));
+  const gastos = enElPeriodo.filter((g) => g.local !== "ambos" && delLocal({ local: g.local }));
+  const conjuntos = local === "ambos" ? enElPeriodo.filter((g) => g.local === "ambos") : [];
+  const sumar = (lista: Gasto[]) => lista.reduce((t, g) => t + g.monto, 0);
   const ingresos = cobrados.reduce((t, l) => t + l.importe, 0);
-  const totalGastos = gastos.reduce((t, g) => t + g.monto, 0);
+  const totalGastos = sumar(gastos) + sumar(conjuntos);
 
   return {
     desde,
@@ -63,7 +73,8 @@ export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finan
       monto: cobrados.filter((l) => l.cobro?.medio === id).reduce((t, l) => t + l.importe, 0),
     })),
     porCategoria: Object.fromEntries(
-      CATEGORIAS_EN_ORDEN.map((c) => [c, gastos.filter((g) => g.categoria === c).reduce((t, g) => t + g.monto, 0)]),
+      CATEGORIAS_EN_ORDEN.map((c) => [c, sumar(gastos.filter((g) => g.categoria === c))]),
     ) as Record<CategoriaId, number>,
+    conjuntos: { total: sumar(conjuntos), gastos: conjuntos.toReversed() },
   };
 }

@@ -6,9 +6,9 @@ import { CON_CERA, HORA_REPORTE, LOCALES, esMedio, nombreLocal, precioCon } from
 import { normalizarPatente } from "./patente";
 import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
-import { anotarContacto, cortarSeguimiento, paraRecontactarEnTotal, puedeContactar, seguimientoDe, seguir } from "./seguimiento";
+import { anotarContacto, cortarEnLosDos, paraRecontactarEnTotal, puedeContactar, seguimientoDe, seguir } from "./seguimiento";
 import { normalizarTelefono } from "./telefono";
-import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
+import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalDelGasto, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
 
 export type DatosAuto = {
   patente: string;
@@ -80,10 +80,10 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
       },
     ],
   };
-  // Volvió a este local: los avisos del seguimiento de este cliente ahí desaparecen.
+  // Volvió: los avisos del seguimiento de este cliente desaparecen en los dos locales (S36).
   const activo = cambiarLocal(estado, local, { clienteActivo: id });
   const nombrado = datos.nombre?.trim() ? nombrarCliente(activo, id, datos.nombre) : activo;
-  return { ok: true, estado: cortarSeguimiento(nombrado, local, id) };
+  return { ok: true, estado: cortarEnLosDos(nombrado, id) };
 }
 
 function terminar(e: Estado, lavadoId: string): Estado {
@@ -172,7 +172,7 @@ export function deshacerCobro(e: Estado, lavadoId: string): Estado {
   return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro: null } : l)) };
 }
 
-export type DatosGasto = { local: LocalId; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId };
+export type DatosGasto = { local: LocalDelGasto; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId };
 type ErroresGasto = Partial<Record<"concepto" | "monto", string>>;
 export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores: ErroresGasto };
 
