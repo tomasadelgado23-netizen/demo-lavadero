@@ -1,5 +1,5 @@
 import { DIA, MINUTO } from "../formato";
-import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL, precioCon } from "../negocio";
+import { AGENDA_INICIAL, AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL, precioCon } from "../negocio";
 import { PREFIJO_EJEMPLO } from "../telefono";
 import { recordatorio } from "../mensajes";
 import { seguimientoDe, textoDelAviso } from "../seguimiento";
@@ -8,6 +8,7 @@ import { CON_DOS_AUTOS, NO_HABITUALES, NOMBRES, NOTAS, PARA_RECONTACTAR, PREMIUM
 import { crearAzar, elegirMedio, elegirServicio } from "./azar";
 import { HORA_INICIO, crearJornada } from "./jornada";
 import { crearHistoria, gastosDe, gastosDeHistoria } from "./historia";
+import { reservasDeHoy } from "./reservas";
 
 export function crearSemilla(hoy: number): Estado {
   const azar = crearAzar(7);
@@ -100,7 +101,11 @@ export function crearSemilla(hoy: number): Estado {
       const s = seguimientoDe(estado, local, clientes[i].id);
       return s ? [{ id: `as${i}`, clienteId: s.cliente.id, tipo: "recontactar" as const, texto: textoDelAviso("recontactar", s), hora: a(0, 9 * 60), resuelto: false }] : [];
     });
-  return { ...estado, locales: { 1: { ...locales[1], avisos: avisosDe(1) }, 2: { ...locales[2], avisos: avisosDe(2) } } };
+  const reservas = reservasDeHoy(hoy, estado.lavados);
+  return {
+    ...estado,
+    locales: { 1: { ...locales[1], avisos: [...avisosDe(1), ...reservas[1]] }, 2: { ...locales[2], avisos: [...avisosDe(2), ...reservas[2]] } },
+  };
 }
 
 /** Los ajustes de arranque, iguales en los dos locales, y sin actividad. Cada local después los cambia por su lado. */
@@ -108,6 +113,7 @@ const localInicial = (): DatosLocal => ({
   catalogo: CATALOGO_INICIAL,
   avisoListo: AVISO_LISTO_ORIGINAL,
   diasCera: DIAS_CERA,
+  agenda: AGENDA_INICIAL,
   seguimiento: SEGUIMIENTO_INICIAL,
   promos: [],
   contactos: [],

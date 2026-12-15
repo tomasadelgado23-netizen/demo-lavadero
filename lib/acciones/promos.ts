@@ -32,7 +32,7 @@ export function avisarPromo(e: Estado, local: LocalId, id: string | "traeTuAuto"
   const promo = delLocal(e, local).promos.find((p) => p.id === id);
   if (!promo && id !== "traeTuAuto") return e;
   const texto = (c: Cliente) => {
-    if (!promo) return mensajes.traeTuAuto(c, local, e.negocio);
+    if (!promo) return mensajes.traeTuAuto(c, local, e.negocio, e.locales[local].agenda);
     if (promo.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, promo.descuento, e.negocio);
     if (promo.tipo === "unDia") return mensajes.promoUnDia(c, promo.dia, promo.descuento, e.negocio);
     return mensajes.promoCadaN(c, promo.cada, promo.descuento, promo.cada - (lavadosDe(e, local, c.id) % promo.cada), e.negocio);

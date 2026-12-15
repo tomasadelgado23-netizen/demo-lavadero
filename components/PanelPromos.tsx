@@ -26,7 +26,7 @@ const CADA = [4, 5, 6, 10].map((n) => ({ valor: n, texto: `Cada ${n}` }));
 
 /** Lo que le llega a un cliente: el mismo texto que manda `avisarPromo`. */
 function textoPara(e: Estado, local: LocalId, c: Cliente, p: NuevaPromo | null) {
-  if (!p) return mensajes.traeTuAuto(c, local, e.negocio);
+  if (!p) return mensajes.traeTuAuto(c, local, e.negocio, e.locales[local].agenda);
   if (p.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, p.descuento, e.negocio);
   if (p.tipo === "unDia") return mensajes.promoUnDia(c, p.dia, p.descuento, e.negocio);
   return mensajes.promoCadaN(c, p.cada, p.descuento, p.cada - (lavadosDe(e, local, c.id) % p.cada), e.negocio);

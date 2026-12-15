@@ -1,14 +1,9 @@
-import { avisar, buscarCliente, cambiarCliente, cambiarLocal, delLocal, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
-import { cortarSeguimiento } from "./seguimiento";
+import { avisar, cambiarCliente, cambiarLocal, delLocal, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
 import { cierreDelDia, clientesDormidos, resumenDelDia } from "./consultas";
-import { MINUTO } from "./formato";
 import { interpretarCliente, interpretarDueno } from "./interprete";
 import * as mensajes from "./mensajes";
-import { ABRE, CIERRA, nombreLocal } from "./negocio";
-import type { Estado, LocalId, ReservaParcial } from "./tipos";
-
-/** Sin horario pedido, se reserva a la mañana. */
-const HORARIO_POR_DEFECTO = 10 * 60;
+import { guardarParcial, seguirReserva } from "./reservar";
+import type { Estado, LocalId } from "./tipos";
 
 /** Un mensaje del cliente al WhatsApp de `local`: ese es el local de la reserva, sin preguntarlo (S32). */
 export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, entrada: string): Estado {
@@ -39,44 +34,6 @@ export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, e
         minutos: intencion.minutos ?? previa?.minutos ?? null,
       });
   }
-}
-
-function guardarParcial(e: Estado, local: LocalId, clienteId: string, parcial: ReservaParcial | null): Estado {
-  return cambiarLocal(e, local, (d) => {
-    const pendientes = { ...d.pendientes };
-    if (parcial) pendientes[clienteId] = parcial;
-    else delete pendientes[clienteId];
-    return { pendientes };
-  });
-}
-
-/** Pide solo lo que falta; con el día, confirma en el local del número. */
-function seguirReserva(e: Estado, local: LocalId, clienteId: string, r: ReservaParcial): Estado {
-  const preguntar = (parcial: ReservaParcial, pregunta: string) =>
-    escribir(guardarParcial(e, local, clienteId, parcial), local, clienteId, { de: "bot", texto: pregunta });
-
-  if (r.minutos !== null && (r.minutos < ABRE || r.minutos >= CIERRA)) {
-    return preguntar({ ...r, minutos: null }, mensajes.cerradoAEsaHora);
-  }
-  if (r.dia === null) return preguntar(r, mensajes.pedirDia);
-  const minutos = r.minutos ?? HORARIO_POR_DEFECTO;
-  if (r.dia + minutos * MINUTO <= e.ahora) {
-    return preguntar({ dia: null, minutos: null }, mensajes.yaPaso);
-  }
-
-  const descuento = buscarCliente(e, clienteId)?.descuento ?? null;
-  const confirmada = escribir(guardarParcial(e, local, clienteId, null), local, clienteId, {
-    de: "bot",
-    texto: mensajes.reservaConfirmada(r.dia, minutos, local, descuento),
-  });
-  // Reservó: el seguimiento de este local se corta, como si hubiera vuelto.
-  return avisar(cortarSeguimiento(confirmada, local, clienteId), local, {
-    clienteId,
-    tipo: "reserva",
-    texto: `Viene el ${mensajes.cuando(r.dia, minutos)} a ${nombreLocal(local)}`,
-    // Pasado ese día, `vencerReservas` mira si vino.
-    reserva: { dia: r.dia, minutos, revisada: false },
-  });
 }
 
 /** Mientras espera a la persona, suma lo nuevo al mismo aviso y le dice que lo sumó: si calla, parece caído. */

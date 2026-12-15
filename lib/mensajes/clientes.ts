@@ -50,7 +50,6 @@ export const cuando = (dia: number, minutos: number) =>
   `${diaCorto(dia)} a las ${hora(dia + minutos * MINUTO)}`;
 
 export const pedirDia = "¡Buenísimo! ¿Qué día te queda bien?";
-export const cerradoAEsaHora = "A esa hora estamos cerrados: atendemos de 9 a 19. ¿Qué otro horario te sirve?";
 export const yaPaso = "Ese horario ya pasó. ¿Qué otro día te queda bien?";
 export const sumadoAPersona = "Se lo sumé al encargado. Te escribe por acá.";
 export const paseAPersona = "Eso prefiero que te lo conteste alguien del lavadero. Ya le avisé, te escribe por acá.";

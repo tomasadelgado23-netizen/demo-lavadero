@@ -2,6 +2,7 @@ import { enElLavadero, paraRetirar, renglonParaRetirar } from "@/lib/consultas";
 import { pesos } from "@/lib/formato";
 import { nombreLocal, trabajoDe } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
+import { AgendaDeHoy } from "./AgendaDeHoy";
 import { AutoAdentro } from "./AutoAdentro";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
@@ -12,6 +13,7 @@ const TARJETA = "rounded-2xl bg-superficie shadow-[0_0_0_1px_var(--borde)]";
 /**
  * Lo que hace el encargado, en una sola pantalla: a la izquierda entra el auto,
  * a la derecha lo ve lavándose y, cuando toca Listo, pasa a «Para retirar» hasta que lo cobra.
+ * Abajo, la agenda de hoy con los cupos de cada turno (S2).
  */
 export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId }) {
   const { estado, hacer, local } = props;
@@ -71,6 +73,8 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
             <p className="mt-2 text-sm text-tinta-tenue">Y {retirar.length - 4} más, en Caja → Por cobrar.</p>
           ) : null}
         </section>
+
+        <AgendaDeHoy estado={estado} local={local} />
       </div>
     </div>
   );
