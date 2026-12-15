@@ -4,11 +4,12 @@ import { useState } from "react";
 import { verTelefonoDe } from "@/lib/acciones";
 import { cambiar, useEstado } from "@/lib/almacen";
 import { avisosAbiertos } from "@/lib/consultas";
-import { NEGOCIO } from "@/lib/negocio";
+import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
+import { NEGOCIO, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { BarraDemo } from "./BarraDemo";
-import { Cabecera } from "./Cabecera";
-import { Lateral, SECCIONES, type Seccion } from "./Lateral";
+import { ElegirLocal } from "./ElegirLocal";
+import { COLOR_LOCAL, Lateral, SECCIONES, type Seccion } from "./Lateral";
 import { PantallaAvisos, type PestanaAvisos } from "./Avisos";
 import { PantallaAjustes } from "./PantallaAjustes";
 import { PantallaCaja } from "./PantallaCaja";
@@ -26,13 +27,14 @@ export type Hacer = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
 export function Demo() {
   const estado = useEstado();
   const [vista, setVista] = useState<Seccion>("mostrador");
-  // Todo lo que se ve es de este local (S32). Hasta T46 se cambia con el selector del Mostrador.
-  const [local, setLocal] = useState<LocalId>(1);
+  // Todo lo que se ve es del local elegido al entrar (S32). `undefined` hasta leer lo guardado.
+  const elegido = useLocalElegido();
   const [novedad, setNovedad] = useState<Novedad | null>(null);
   // Notificaciones abre en Pendientes; «Ver chat» y «Ver conversación» la abren en Conversaciones.
   const [pestanaAvisos, setPestanaAvisos] = useState<PestanaAvisos>("pendientes");
 
-  if (!estado) return <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
+  // Hasta leer el estado y el local guardado no se muestra nada: así no aparece un rato la pantalla equivocada.
+  if (!estado || elegido === undefined) return <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
 
   const hacer: Hacer = (accion, nueva) => {
     cambiar(accion);
@@ -43,6 +45,22 @@ export function Demo() {
     setPestanaAvisos("pendientes");
     setNovedad(null);
   };
+  const entrarA = (l: LocalId) => {
+    elegirLocal(l);
+    irA("mostrador");
+  };
+
+  if (elegido === null) {
+    return (
+      <div className="flex h-dvh flex-col">
+        <BarraDemo estado={estado} hacer={hacer} alReiniciar={() => irA("mostrador")} />
+        <ElegirLocal estado={estado} elegir={entrarA} />
+      </div>
+    );
+  }
+
+  const local = elegido;
+  const cambiarLocal = () => elegirLocal(null);
   const verChat = (clienteId: string) => {
     cambiar((e) => verTelefonoDe(e, local, clienteId));
     setVista("avisos");
@@ -63,28 +81,39 @@ export function Demo() {
     <div className="flex h-dvh flex-col">
       <BarraDemo estado={estado} hacer={hacer} alReiniciar={() => irA("mostrador")} />
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} />
+        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} />
         <div className="flex min-h-0 flex-1 flex-col">
-          <header className="border-b border-borde bg-lateral px-4 py-3 lg:hidden">
+          <header className="flex items-center gap-x-2.5 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
             <h1 className="flex items-center gap-2.5 text-[1.0625rem]">
               <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">
                 <span className="h-1 w-2.5 rounded-full bg-ambar" />
               </span>
               {NEGOCIO}
-              <button
-                type="button"
-                onClick={() => irA("ajustes")}
-                aria-current={izquierda === "ajustes" ? "page" : undefined}
-                className="ml-auto flex min-h-11 items-center gap-1.5 px-1 font-sans text-sm font-normal text-tinta-suave"
-              >
-                <IconoAjustes />
-                Ajustes
-              </button>
             </h1>
+            {/* El local, en corto: «Local N · Cambiar». */}
+            <p className="flex min-w-0 items-center gap-1.5 text-sm whitespace-nowrap">
+              <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
+              {nombreLocal(local)}
+            </p>
+            <button
+              type="button"
+              onClick={cambiarLocal}
+              className="flex min-h-11 items-center px-1 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
+            >
+              Cambiar<span className="sr-only"> de local</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => irA("ajustes")}
+              aria-current={izquierda === "ajustes" ? "page" : undefined}
+              className="ml-auto flex min-h-11 items-center gap-1.5 px-1 text-sm text-tinta-suave"
+            >
+              <IconoAjustes />
+              Ajustes
+            </button>
           </header>
-          {izquierda === "mostrador" ? <Cabecera estado={estado} local={local} setLocal={setLocal} /> : null}
-          {/* Con la `key`, cambiar de sección arranca arriba de todo. */}
-          <main key={izquierda} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
+          {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
+          <main key={`${izquierda}-${local}`} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
             {izquierda === "finanzas" ? (
               <PantallaFinanzas estado={estado} local={local} />
             ) : izquierda === "ajustes" ? (
@@ -103,7 +132,7 @@ export function Demo() {
                 verChat={verChat}
               />
             ) : (
-              <PantallaMostrador estado={estado} hacer={hacer} local={local} setLocal={setLocal} />
+              <PantallaMostrador estado={estado} hacer={hacer} local={local} />
             )}
           </main>
         </div>

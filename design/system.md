@@ -34,7 +34,7 @@ Source: `app/globals.css` (grafito oscuro y ámbar, con barra lateral; S35 vuelv
 ## Spacing and radius
 
 - Buttons: min-height 48px, padding 0 1.125rem, radius 10px (`@utility boton`). Fields: min-height 52px (44px desktop), radius 10px (`@utility campo`).
-- Sidebar: 13.5rem (15rem from 2xl), items min-height 36px, radius 8px (`components/Lateral.tsx`). Segmented control radius 10px outer, 7px inner (`components/Cabecera.tsx`).
+- Sidebar: 13.5rem (15rem from 2xl), items min-height 36px, radius 8px (`components/Lateral.tsx`). Segmented control radius 10px outer, 7px inner (`components/ElegirLocal.tsx`).
 
 ## Shadows
 
