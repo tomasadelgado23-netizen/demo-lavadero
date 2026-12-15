@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { avisosAbiertos } from "@/lib/consultas";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Conversaciones } from "./Conversaciones";
@@ -16,18 +15,19 @@ export function PantallaAvisos(props: {
   estado: Estado;
   local: LocalId;
   hacer: Hacer;
-  pestanaInicial: PestanaAvisos;
+  /** La pestaña la guarda Demo: elegir otro chat no la vuelve a Pendientes. */
+  pestana: PestanaAvisos;
+  elegirPestana: (p: PestanaAvisos) => void;
   verChat: (clienteId: string) => void;
 }) {
-  const { estado, local, hacer, verChat } = props;
-  const [pestana, setPestana] = useState<PestanaAvisos>(props.pestanaInicial);
+  const { estado, local, hacer, verChat, pestana, elegirPestana } = props;
   const abiertos = avisosAbiertos(estado, local);
   return (
     <div className="mx-auto max-w-5xl">
       <Pestanas
         rotulo="Notificaciones"
         activa={pestana}
-        alElegir={setPestana}
+        alElegir={elegirPestana}
         pestanas={[
           { id: "pendientes", texto: "Pendientes", cuenta: abiertos.length },
           { id: "conversaciones", texto: "Conversaciones" },

@@ -1,9 +1,9 @@
 import { DIA, MINUTO } from "../formato";
 import { AGENDA_INICIAL, AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL, precioCon } from "../negocio";
 import { PREFIJO_EJEMPLO } from "../telefono";
-import { recordatorio } from "../mensajes";
 import { seguimientoDe, textoDelAviso } from "../seguimiento";
-import type { Aviso, Cliente, Contacto, DatosLocal, Estado, Lavado, LocalId } from "../tipos";
+import type { Aviso, Cliente, DatosLocal, Estado, Lavado, LocalId } from "../tipos";
+import { crearActividad, horaDelRecordatorio } from "./chats";
 import { CON_DOS_AUTOS, NO_HABITUALES, NOMBRES, NOTAS, PARA_RECONTACTAR, PREMIUM_POR_VENCER, localDe } from "./datos";
 import { crearAzar, elegirMedio, elegirServicio } from "./azar";
 import { HORA_INICIO, crearJornada } from "./jornada";
@@ -58,38 +58,23 @@ export function crearSemilla(hoy: number): Estado {
   const recordados = NO_HABITUALES.flatMap(({ visitas, recordado }, i) => {
     if (recordado === undefined) return [];
     const anterior = visitas.find((d) => d > recordado) ?? recordado;
-    return [{ cliente: clientes[i], local: localDe(i), hora: a(recordado, 11 * 60), dias: anterior - recordado }];
+    return [{ cliente: clientes[i], local: localDe(i), hora: hoy - recordado * DIA + horaDelRecordatorio(i), dias: anterior - recordado }];
   });
-  const enOrden = recordados.toSorted((x, y) => x.hora - y.hora);
-  // Cada recordatorio salió por el WhatsApp del local al que va ese cliente.
-  const actividad = (local: LocalId): Pick<DatosLocal, "contactos" | "chats"> => ({
-    contactos: recordados
-      .filter((r) => r.local === local)
-      .map((r): Contacto => ({ clienteId: r.cliente.id, tipo: "recordatorio", hora: r.hora })),
-    chats: Object.fromEntries(
-      enOrden.flatMap((r, k) =>
-        r.local !== local
-          ? []
-          : [[
-              r.cliente.id,
-              [{
-                id: `m-${enOrden.length - k}`,
-                de: "bot" as const,
-                texto: recordatorio(r.cliente, SEGUIMIENTO_INICIAL.textoRecordatorio, r.dias, r.cliente.autos[0], NEGOCIO),
-                hora: r.hora,
-              }],
-            ]],
-      ),
-    ),
-  });
-  const locales = Object.fromEntries(LOCALES.map((local) => [local, { ...localInicial(), ...actividad(local) }])) as Record<LocalId, DatosLocal>;
+  const ahora = hoy + HORA_INICIO * MINUTO;
+  const lavados = [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)];
+  const reservas = reservasDeHoy(hoy, lavados);
+  // Cada mensaje salió por el WhatsApp del local al que va ese cliente, a su hora (S9).
+  const actividad = crearActividad(hoy, ahora, clientes, lavados, recordados, reservas);
+  const locales = Object.fromEntries(
+    LOCALES.map((local) => [local, { ...localInicial(), chats: actividad[local].chats, contactos: actividad[local].contactos }]),
+  ) as Record<LocalId, DatosLocal>;
 
   const estado: Estado = {
     negocio: NEGOCIO,
-    ahora: hoy + HORA_INICIO * MINUTO,
+    ahora,
     secuencia: 0,
     clientes,
-    lavados: [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)],
+    lavados,
     gastos: [...gastosDeHistoria(hoy), ...gastosDe(hoy)],
     arqueos: [],
     chatDueno: [],
@@ -101,10 +86,10 @@ export function crearSemilla(hoy: number): Estado {
       const s = seguimientoDe(estado, local, clientes[i].id);
       return s ? [{ id: `as${i}`, clienteId: s.cliente.id, tipo: "recontactar" as const, texto: textoDelAviso("recontactar", s), hora: a(0, 9 * 60), resuelto: false }] : [];
     });
-  const reservas = reservasDeHoy(hoy, estado.lavados);
+  const avisos = (local: LocalId) => [...avisosDe(local), ...reservas[local], ...actividad[local].avisos];
   return {
     ...estado,
-    locales: { 1: { ...locales[1], avisos: [...avisosDe(1), ...reservas[1]] }, 2: { ...locales[2], avisos: [...avisosDe(2), ...reservas[2]] } },
+    locales: { 1: { ...locales[1], avisos: avisos(1) }, 2: { ...locales[2], avisos: avisos(2) } },
   };
 }
 

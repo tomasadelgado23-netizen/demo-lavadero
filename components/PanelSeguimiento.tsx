@@ -15,7 +15,7 @@ function enQueQuedo(e: Estado, local: LocalId, s: Seguimiento): string {
   const desde = (a: { clienteId: string; hora: number }) => a.clienteId === s.cliente.id && a.hora > s.ultimo.entro;
   if (avisos.some((a) => a.tipo === "recontactar" && !a.resuelto && desde(a))) return "Para recontactar: está en Notificaciones";
   if (contactos.some((c) => c.tipo === "recontacto" && desde(c))) return "Recontactado";
-  if (contactos.some((c) => c.tipo === "recordatorio" && desde(c))) return "Le llegó el recordatorio";
+  if (contactos.some((c) => c.tipo === "recordatorio" && desde(c))) return "Recordatorio en su chat";
   if (avisos.some((a) => a.tipo === "recordatorio" && !a.resuelto && desde(a))) return "El recordatorio espera tu aprobación";
   return "El recordatorio sale al pasar el reloj";
 }
@@ -85,14 +85,14 @@ export function PanelSeguimiento(props: { estado: Estado; local: LocalId; hacer:
                   type="button"
                   className="boton boton-principal whitespace-nowrap"
                   onClick={() =>
-                    hacer((e) => mandarAPerdidos(e, local), { texto: `Promo enviada a ${clientes(aMandar.length)}.`, persona: "cliente" })
+                    hacer((e) => mandarAPerdidos(e, local), { texto: `Promo en el chat de ${clientes(aMandar.length)}.`, persona: "cliente" })
                   }
                 >
                   Mandarles la promo ({clientes(aMandar.length)})
                 </button>
               ) : (
                 <p className="font-medium text-listo">
-                  Promo enviada. Para no cansarlos, no se les manda otra por {diasEntreMensajes} días.
+                  Promo en el chat de cada uno. Para no cansarlos, no se les manda otra por {diasEntreMensajes} días.
                 </p>
               )}
             </div>

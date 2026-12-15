@@ -39,6 +39,15 @@ export function haceCuanto(desde: number, ahora: number): string {
   return dias === 1 ? "ayer" : `hace ${dias} días`;
 }
 
+/** Cuándo fue el último mensaje, como en la lista de WhatsApp: «17:12», «ayer», «jueves» o «28/11». */
+export function cuandoFue(t: number, ahora: number): string {
+  const dias = diasEntre(t, ahora);
+  if (dias <= 0) return hora(t);
+  if (dias === 1) return "ayer";
+  const d = new Date(t);
+  return dias < 7 ? diaSemana(t) : `${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+}
+
 /** Lo que se ve como una letra: un emoji con tono de piel o una familia (ZWJ) cuenta como uno. */
 const letras = (texto: string) => Array.from(new Intl.Segmenter("es", { granularity: "grapheme" }).segment(texto), (s) => s.segment);
 /** Cuántas letras se ven, con cada emoji como una. */

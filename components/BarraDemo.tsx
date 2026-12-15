@@ -41,7 +41,7 @@ export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: ()
           type="button"
           className={`${BOTON} flex-1`}
           disabled={cerrado}
-          onClick={() => hacer(cerrarDia, { texto: "Son las 21: al dueño le llegó el reporte.", persona: "dueno" })}
+          onClick={() => hacer(cerrarDia, { texto: "Son las 21: el reporte del dueño está listo.", persona: "dueno" })}
         >
           Ir a las 21 hs
         </button>

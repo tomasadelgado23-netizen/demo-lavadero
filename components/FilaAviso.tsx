@@ -24,7 +24,7 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
   const responder = (evento: React.FormEvent) => {
     evento.preventDefault();
     if (respuesta.trim() === "") return;
-    hacer((e) => responderAviso(e, local, aviso.id, respuesta), { texto: "Respuesta enviada.", persona: "cliente" });
+    hacer((e) => responderAviso(e, local, aviso.id, respuesta), { texto: "Respuesta en el chat del cliente.", persona: "cliente" });
   };
 
   return (
@@ -65,7 +65,7 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => aprobarRecordatorio(e, local, aviso.id), { texto: "Recordatorio enviado.", persona: "cliente" })}
+            onClick={() => hacer((e) => aprobarRecordatorio(e, local, aviso.id), { texto: "Recordatorio en el chat del cliente.", persona: "cliente" })}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Mandárselo
@@ -78,7 +78,7 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => mandarPromoRecontacto(e, local, aviso.id), { texto: "Promo enviada.", persona: "cliente" })}
+            onClick={() => hacer((e) => mandarPromoRecontacto(e, local, aviso.id), { texto: "Promo en el chat del cliente.", persona: "cliente" })}
             className="boton boton-principal whitespace-nowrap"
           >
             Mandar promo
@@ -105,7 +105,7 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => ofrecerPremium(e, local, aviso.id), { texto: "Oferta enviada.", persona: "cliente" })}
+            onClick={() => hacer((e) => ofrecerPremium(e, local, aviso.id), { texto: "Oferta en el chat del cliente.", persona: "cliente" })}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Ofrecérselo

@@ -14,7 +14,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
   // Antes de mandar, la patente a la vista: un aviso al cliente equivocado no se borra.
   const avisar = () =>
     hacer((e) => marcarListo(e, lavado.id), {
-      texto: `Aviso enviado al cliente del ${lavado.patente}.`,
+      texto: `Aviso de listo en el chat del ${lavado.patente}.`,
       persona: "cliente",
     });
 

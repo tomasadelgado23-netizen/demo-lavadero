@@ -30,14 +30,16 @@ export function seguirReserva(e: Estado, local: LocalId, clienteId: string, r: R
   const { agenda } = delLocal(e, destino);
   const preguntar = (parcial: ReservaParcial, pregunta: string) =>
     escribir(guardarParcial(e, local, clienteId, parcial), local, clienteId, { de: "bot", texto: pregunta });
+  // Mientras falta un dato, no se olvida del local que pidió (S9).
+  const conLocal = (parcial: ReservaParcial): ReservaParcial => (r.local ? { ...parcial, local: r.local } : parcial);
 
   if (r.minutos !== null && !dentroDelHorario(e, destino, r.minutos)) {
-    return preguntar({ dia: r.dia, minutos: null }, mensajes.fueraDeHorario(agenda.abre, agenda.cierra));
+    return preguntar(conLocal({ dia: r.dia, minutos: null }), mensajes.fueraDeHorario(agenda.abre, agenda.cierra));
   }
-  if (r.dia === null) return preguntar({ dia: null, minutos: r.minutos }, mensajes.pedirDia);
+  if (r.dia === null) return preguntar(conLocal({ dia: null, minutos: r.minutos }), mensajes.pedirDia);
   const minutos = r.minutos ?? (dentroDelHorario(e, destino, HORARIO_POR_DEFECTO) ? HORARIO_POR_DEFECTO : agenda.abre * 60);
-  if (r.dia + minutos * MINUTO <= e.ahora) return preguntar({ dia: null, minutos: null }, mensajes.yaPaso);
-  if (!abreEseDia(e, destino, r.dia)) return preguntar({ dia: null, minutos: r.minutos }, mensajes.diaCerrado(r.dia));
+  if (r.dia + minutos * MINUTO <= e.ahora) return preguntar(conLocal({ dia: null, minutos: null }), mensajes.yaPaso);
+  if (!abreEseDia(e, destino, r.dia)) return preguntar(conLocal({ dia: null, minutos: r.minutos }), mensajes.diaCerrado(r.dia));
   if (lugaresLibres(e, destino, r.dia, minutos) > 0) return confirmar(e, local, clienteId, destino, r.dia, minutos);
 
   const otro = otroLocal(destino);

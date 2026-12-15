@@ -1,5 +1,5 @@
 import { DIA, inicioDelDia } from "./formato";
-import type { ReservaParcial } from "./tipos";
+import type { LocalId, ReservaParcial } from "./tipos";
 
 /**
  * Entiende por reglas, sin LLM: en la reunión tiene que contestar siempre igual.
@@ -81,6 +81,16 @@ export function interpretarCliente(entrada: string, ahora: number): IntencionCli
   const nada = dias.size === 0 && !nombraLocal && minutos === null;
   if (nada || dias.size > 1 || /\d/.test(t)) return { tipo: "duda" };
   return { tipo: "reserva", dia: [...dias][0] ?? null, minutos };
+}
+
+/**
+ * El local que nombra el cliente («en el local 2», «en el 1»), o `null`. El bot
+ * lo respeta: si escribió al Local 1 pidiendo el 2, reserva en el 2 (S9).
+ */
+export function localNombrado(entrada: string): LocalId | null {
+  const m = /\b(?:local|en el) (1|2|uno|dos)\b/.exec(normalizar(entrada));
+  if (!m) return null;
+  return m[1] === "1" || m[1] === "uno" ? 1 : 2;
 }
 
 export type IntencionDueno = "facturacion" | "dormidos" | "caja" | "duda";
