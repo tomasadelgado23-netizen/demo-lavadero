@@ -2,7 +2,7 @@ import { useState } from "react";
 import { nombrarCliente } from "@/lib/acciones";
 import { historial } from "@/lib/consultas";
 import { diaCorto, pesos } from "@/lib/formato";
-import { nombreLocal, nombreMedio, nombreTrabajo } from "@/lib/negocio";
+import { nombreLocal, nombreMedio, trabajoDe } from "@/lib/negocio";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
@@ -100,7 +100,7 @@ export function FichaCliente(props: {
               <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                 <Chapa patente={l.patente} />
                 <span className="min-w-0 flex-1 basis-48 leading-snug">
-                  <span className="block font-medium">{nombreTrabajo(l.servicio, l.extras)}</span>
+                  <span className="block font-medium">{trabajoDe(estado, l)}</span>
                   <span className="text-tinta-suave tabular-nums">
                     {diaCorto(l.entro)} · {nombreLocal(l.local)}
                   </span>

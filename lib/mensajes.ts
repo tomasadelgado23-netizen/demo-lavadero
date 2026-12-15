@@ -1,7 +1,7 @@
 import type { Cierre, CierreLocal, Dormido, Resumen } from "./consultas";
 import { DIA, MINUTO, diaCorto, hora, pesos } from "./formato";
-import { CATEGORIAS, CATEGORIAS_EN_ORDEN, EFECTIVO, NEGOCIO, SERVICIOS, nombreLocal, nombreTrabajo } from "./negocio";
-import type { Cliente, Lavado, LocalId } from "./tipos";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, EFECTIVO, NEGOCIO, nombreLocal, nombreTrabajo, servicioDe } from "./negocio";
+import type { Catalogo, Cliente, Lavado, LocalId } from "./tipos";
 
 /** Todos los textos de WhatsApp. Si cambia el tono, cambia acá. */
 
@@ -15,13 +15,13 @@ const BAJA = "Si no querés recibir promos, respondé BAJA.";
 const completar = (plantilla: string, marcas: Record<string, string>) =>
   plantilla.replace(/\{(\w+)\}/g, (marca, nombre: string) => marcas[nombre] ?? marca);
 
-/** El aviso con el texto que eligió el dueño: cada marca se cambia por lo de este auto. */
-export const autoListo = (c: Cliente, l: Lavado, plantilla: string) =>
+/** El aviso con el texto que eligió el dueño: cada marca se cambia por lo de este auto, con los nombres del catálogo de su local. */
+export const autoListo = (c: Cliente, l: Lavado, plantilla: string, catalogo: Catalogo) =>
   completar(plantilla, {
     saludo: hola(c),
     patente: l.patente,
     local: nombreLocal(l.local),
-    trabajo: nombreTrabajo(l.servicio, l.extras),
+    trabajo: nombreTrabajo(catalogo, l.servicio, l.extras),
     precio: pesos(l.importe),
   });
 
@@ -43,8 +43,8 @@ export const avisoRecontactar = (c: Cliente, patente: string, dias: number, ritm
   `${quien(c, patente)} no vuelve hace ${dias} días, venía cada ${ritmo}. ¿Lo recontactás?`;
 
 /** Para el equipo, no para el cliente. */
-export const ceraVencida = (c: Cliente, l: Lavado, dias: number) =>
-  `${c.nombre ?? "Este cliente"} hizo ${SERVICIOS[l.servicio].nombre.toLowerCase()} al ${l.patente} hace ${dias} días. ` +
+export const ceraVencida = (c: Cliente, l: Lavado, dias: number, catalogo: Catalogo) =>
+  `${c.nombre ?? "Este cliente"} hizo ${(servicioDe(catalogo, l.servicio)?.nombre ?? l.servicio).toLowerCase()} al ${l.patente} hace ${dias} días. ` +
   "La cera ya no protege: es buen momento para ofrecerle otro.";
 
 export const ofertaPremium = (c: Cliente, patente: string) =>

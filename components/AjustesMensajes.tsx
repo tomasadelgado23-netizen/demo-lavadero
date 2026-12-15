@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { editarAvisoListo, editarDiasCera } from "@/lib/acciones";
 import { autoListo } from "@/lib/mensajes";
-import { AVISO_LISTO_ORIGINAL, nombreLocal, precioCon } from "@/lib/negocio";
+import { AVISO_LISTO_ORIGINAL, nombreLocal, precioCon, serviciosOfrecidos } from "@/lib/negocio";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { FilaAjuste } from "./FilaAjuste";
@@ -11,13 +11,19 @@ type Aplicar = (r: { ok: true; estado: Estado } | { ok: false; errores: Record<s
 const MARCAS = ["{saludo}", "{patente}", "{local}", "{trabajo}", "{precio}"];
 
 /** Un auto inventado, en ese local, para mostrar cómo queda el aviso mientras el dueño lo escribe. */
-const ejemplo = (e: Estado, local: LocalId): { cliente: Cliente; lavado: Lavado } => ({
-  cliente: { id: "ejemplo", autos: ["AB123CD"], telefono: "", nombre: "Juan", habitual: false, sinPromos: false, descuento: null, promoEn: null, nota: null },
-  lavado: {
-    id: "ejemplo", clienteId: "ejemplo", patente: "AB123CD", servicio: "premium", extras: [], local,
-    importe: precioCon(e.locales[local].catalogo, "premium", [], null), entro: e.ahora, listo: e.ahora, cobro: null,
-  },
-});
+const ejemplo = (e: Estado, local: LocalId): { cliente: Cliente; lavado: Lavado } => {
+  const { catalogo } = e.locales[local];
+  // El premium si se ofrece; si no, el primero que se ofrezca.
+  const ofrecidos = serviciosOfrecidos(catalogo);
+  const servicio = (ofrecidos.find((s) => s.id === "premium") ?? ofrecidos[0])?.id ?? "premium";
+  return {
+    cliente: { id: "ejemplo", autos: ["AB123CD"], telefono: "", nombre: "Juan", habitual: false, sinPromos: false, descuento: null, promoEn: null, nota: null },
+    lavado: {
+      id: "ejemplo", clienteId: "ejemplo", patente: "AB123CD", servicio, extras: [], local,
+      importe: precioCon(catalogo, servicio, [], null), entro: e.ahora, listo: e.ahora, cobro: null,
+    },
+  };
+};
 
 /** El aviso de auto listo del local con sus marcas, y a los cuántos días se avisa que venció la cera del premium. */
 export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: Aplicar }) {
@@ -78,7 +84,7 @@ export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; lo
         <div>
           <p className="mb-1 text-sm text-tinta-suave">Así le llega, con un auto de ejemplo</p>
           <div className="rounded-lg bg-chat p-3">
-            <Burbuja texto={autoListo(cliente, lavado, texto.trim() || " ")} />
+            <Burbuja texto={autoListo(cliente, lavado, texto.trim() || " ", estado.locales[local].catalogo)} />
           </div>
         </div>
       </form>

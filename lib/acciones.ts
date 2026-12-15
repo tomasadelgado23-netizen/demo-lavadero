@@ -2,13 +2,13 @@ import { avisar, buscarCliente, cambiarCliente, cambiarLocal, delLocal, escribir
 import { cierreDelDia, clienteDeLaCarga, clientesDe, descuentoPara, lavadosDe, resumenDelDia } from "./consultas";
 import { DIA, MINUTO, diasEntre, inicioDelDia } from "./formato";
 import * as mensajes from "./mensajes";
-import { CON_CERA, HORA_REPORTE, LOCALES, esMedio, nombreLocal, precioCon } from "./negocio";
+import { CON_CERA, HORA_REPORTE, LOCALES, adicionalDe, esMedio, nombreLocal, precioCon, servicioDe } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { leerPesos } from "./pesos";
 import { HORA_INICIO, crearJornada } from "./semilla";
 import { anotarContacto, cortarEnLosDos, paraRecontactarEnTotal, puedeContactar, seguimientoDe, seguir } from "./seguimiento";
 import { normalizarTelefono } from "./telefono";
-import type { CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalDelGasto, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
+import type { Catalogo, CategoriaId, Cliente, Estado, ExtraId, Lavado, LocalDelGasto, LocalId, MedioId, NuevaPromo, Promo, ServicioId } from "./tipos";
 
 export type DatosAuto = {
   patente: string;
@@ -21,7 +21,7 @@ export type DatosAuto = {
   /** Opcional. Vacío no borra el nombre que el cliente ya tenía. */
   nombre?: string;
 };
-export type ErroresAuto = Partial<Record<"patente" | "telefono" | "servicio", string>>;
+export type ErroresAuto = Partial<Record<"patente" | "telefono" | "servicio" | "extras", string>>;
 export type ResultadoCarga = { ok: true; estado: Estado } | { ok: false; errores: ErroresAuto };
 
 export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
@@ -41,6 +41,10 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   else if (adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(adentro.local)}.`;
   if (!telefono) errores.telefono = "Poné el celular con característica, por ejemplo 351 555 1234.";
   if (!servicio) errores.servicio = "Elegí un servicio.";
+  // Solo lo que ese local ofrece hoy: lo que dejó de ofrecerse o es del otro local no se carga (S37).
+  const { catalogo } = delLocal(e, local);
+  if (servicio && !servicioDe(catalogo, servicio)?.activo) errores.servicio = `Ese servicio no se ofrece en ${nombreLocal(local)}.`;
+  if (extras.some((x) => !adicionalDe(catalogo, x)?.activo)) errores.extras = `Ese adicional no se ofrece en ${nombreLocal(local)}.`;
   if (Object.keys(errores).length > 0 || !telefono || !servicio) return { ok: false, errores };
 
   const id = conocido?.id ?? `n${e.secuencia}`;
@@ -73,7 +77,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
         servicio,
         extras,
         // Los precios del local donde se carga.
-        importe: precioCon(delLocal(e, local).catalogo, servicio, extras, descuento?.porcentaje ?? null),
+        importe: precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null),
         entro: base.ahora,
         listo: null,
         cobro: null,
@@ -92,7 +96,8 @@ function terminar(e: Estado, lavadoId: string): Estado {
   if (!lavado || !cliente || lavado.listo !== null) return e;
   const listo = { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, listo: e.ahora } : l)) };
   // Sale por el WhatsApp del local donde se lavó, con el aviso de ese local.
-  const texto = mensajes.autoListo(cliente, lavado, delLocal(e, lavado.local).avisoListo);
+  const { avisoListo, catalogo } = delLocal(e, lavado.local);
+  const texto = mensajes.autoListo(cliente, lavado, avisoListo, catalogo);
   return escribir(listo, lavado.local, cliente.id, { de: "bot", texto });
 }
 
@@ -129,8 +134,13 @@ export function cobrar(e: Estado, lavadoId: string, medio: MedioId): Estado {
   return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro } : l)) };
 }
 
-export type DatosServicio = { descripcion: string; precio: string };
-export type ResultadoCatalogo = { ok: true; estado: Estado } | { ok: false; errores: { precio?: string } };
+export type DatosServicio = { nombre: string; descripcion: string; precio: string };
+export type DatosAdicional = { nombre: string; precio: string };
+type ErroresCatalogo = { nombre?: string; precio?: string; oferta?: string };
+export type ResultadoCatalogo = { ok: true; estado: Estado } | { ok: false; errores: ErroresCatalogo };
+
+/** Más largo no entra en la tarjeta de Cargar auto. */
+export const MAX_NOMBRE_CATALOGO = 30;
 
 /** El precio, como lo escriba el dueño. Cero no: un servicio no se regala desde el catálogo. */
 function leerPrecio(texto: string): { ok: true; precio: number } | { ok: false; errores: { precio: string } } {
@@ -140,24 +150,110 @@ function leerPrecio(texto: string): { ok: true; precio: number } | { ok: false; 
   return { ok: true, precio: lectura.pesos };
 }
 
+/** Para comparar nombres: sin acentos, mayúsculas ni espacios de más. */
+const comparable = (texto: string) =>
+  texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+type Tipo = "servicios" | "extras";
+const PALABRA: Record<Tipo, string> = { servicios: "servicio", extras: "adicional" };
+
 /**
- * El dueño cambia descripción y precio en un local; el otro queda como estaba.
- * Vale para lo que se cargue después: cada lavado ya guardó su importe.
+ * Nombre y precio de un servicio o adicional de un local. El nombre no se repite
+ * en ese local, tampoco con uno que no se ofrece; `propio` es el que se edita.
+ */
+function leerItem(
+  catalogo: Catalogo,
+  tipo: Tipo,
+  local: LocalId,
+  datos: { nombre: string; precio: string },
+  propio: string | null,
+): { ok: true; nombre: string; precio: number } | { ok: false; errores: ErroresCatalogo } {
+  const nombre = datos.nombre.trim().replace(/\s+/g, " ");
+  const palabra = PALABRA[tipo];
+  const errores: ErroresCatalogo = {};
+  const igual = catalogo[tipo].find((x) => x.id !== propio && comparable(x.nombre) === comparable(nombre));
+  if (nombre === "") errores.nombre = `Poné el nombre del ${palabra}.`;
+  else if (nombre.length > MAX_NOMBRE_CATALOGO) errores.nombre = `El nombre tiene hasta ${MAX_NOMBRE_CATALOGO} letras.`;
+  else if (igual) {
+    errores.nombre = `Ya hay un ${palabra} «${igual.nombre}» en ${nombreLocal(local)}` +
+      (igual.activo ? "." : ", que no se ofrece: tocá «Volver a ofrecer».");
+  }
+  const leido = leerPrecio(datos.precio);
+  if (!leido.ok) errores.precio = leido.errores.precio;
+  if (!leido.ok || Object.keys(errores).length > 0) return { ok: false, errores };
+  return { ok: true, nombre, precio: leido.precio };
+}
+
+const noEsta = (tipo: Tipo, local: LocalId): ResultadoCatalogo => ({
+  ok: false,
+  errores: { nombre: `Ese ${PALABRA[tipo]} no está en ${nombreLocal(local)}.` },
+});
+
+const descripcionDe = (texto: string) => texto.trim().slice(0, 120);
+
+/** Un servicio nuevo, solo en el local donde estás (S37). Se ofrece desde ya, al final de la lista. */
+export function crearServicio(e: Estado, local: LocalId, datos: DatosServicio): ResultadoCatalogo {
+  const { catalogo } = delLocal(e, local);
+  const leido = leerItem(catalogo, "servicios", local, datos, null);
+  if (!leido.ok) return leido;
+  const servicio = { id: `s${e.secuencia}`, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio, activo: true };
+  const estado = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, { catalogo: { ...catalogo, servicios: [...catalogo.servicios, servicio] } });
+  return { ok: true, estado };
+}
+
+/**
+ * El dueño cambia nombre, descripción y precio en un local; el otro queda como
+ * estaba. Vale para lo que se cargue después: cada lavado ya guardó su importe
+ * (el historial lo nombra como se llama hoy).
  */
 export function editarServicio(e: Estado, local: LocalId, servicio: ServicioId, datos: DatosServicio): ResultadoCatalogo {
-  const leido = leerPrecio(datos.precio);
-  if (!leido.ok) return leido;
-  const descripcion = datos.descripcion.trim().slice(0, 120);
   const { catalogo } = delLocal(e, local);
-  const servicios = { ...catalogo.servicios, [servicio]: { descripcion, precio: leido.precio } };
+  if (!servicioDe(catalogo, servicio)) return noEsta("servicios", local);
+  const leido = leerItem(catalogo, "servicios", local, datos, servicio);
+  if (!leido.ok) return leido;
+  const servicios = catalogo.servicios.map((s) =>
+    s.id === servicio ? { ...s, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio } : s,
+  );
   return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, servicios } }) };
 }
 
-export function editarAdicional(e: Estado, local: LocalId, extra: ExtraId, precio: string): ResultadoCatalogo {
-  const leido = leerPrecio(precio);
-  if (!leido.ok) return leido;
+/** Deja de ofrecerse (o vuelve). No se borra: lo ya lavado lo sigue nombrando. Un local no se queda sin servicios. */
+export function ofrecerServicio(e: Estado, local: LocalId, servicio: ServicioId, ofrecer: boolean): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  const extras = { ...catalogo.extras, [extra]: { precio: leido.precio } };
+  const actual = servicioDe(catalogo, servicio);
+  if (!actual) return noEsta("servicios", local);
+  const otrosActivos = catalogo.servicios.filter((s) => s.activo && s.id !== servicio).length;
+  if (!ofrecer && actual.activo && otrosActivos === 0) {
+    return { ok: false, errores: { oferta: `Tiene que quedar al menos un servicio para ofrecer en ${nombreLocal(local)}.` } };
+  }
+  const servicios = catalogo.servicios.map((s) => (s.id === servicio ? { ...s, activo: ofrecer } : s));
+  return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, servicios } }) };
+}
+
+/** Un adicional nuevo, solo en el local donde estás. */
+export function crearAdicional(e: Estado, local: LocalId, datos: DatosAdicional): ResultadoCatalogo {
+  const { catalogo } = delLocal(e, local);
+  const leido = leerItem(catalogo, "extras", local, datos, null);
+  if (!leido.ok) return leido;
+  const adicional = { id: `x${e.secuencia}`, nombre: leido.nombre, precio: leido.precio, activo: true };
+  const estado = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, { catalogo: { ...catalogo, extras: [...catalogo.extras, adicional] } });
+  return { ok: true, estado };
+}
+
+export function editarAdicional(e: Estado, local: LocalId, extra: ExtraId, datos: DatosAdicional): ResultadoCatalogo {
+  const { catalogo } = delLocal(e, local);
+  if (!adicionalDe(catalogo, extra)) return noEsta("extras", local);
+  const leido = leerItem(catalogo, "extras", local, datos, extra);
+  if (!leido.ok) return leido;
+  const extras = catalogo.extras.map((x) => (x.id === extra ? { ...x, nombre: leido.nombre, precio: leido.precio } : x));
+  return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, extras } }) };
+}
+
+/** Los adicionales son opcionales: pueden quedar todos sin ofrecer. */
+export function ofrecerAdicional(e: Estado, local: LocalId, extra: ExtraId, ofrecer: boolean): ResultadoCatalogo {
+  const { catalogo } = delLocal(e, local);
+  if (!adicionalDe(catalogo, extra)) return noEsta("extras", local);
+  const extras = catalogo.extras.map((x) => (x.id === extra ? { ...x, activo: ofrecer } : x));
   return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, extras } }) };
 }
 
@@ -282,7 +378,7 @@ function avisarCerasVencidas(e: Estado, local: LocalId): Estado {
     const yaAvisado = delLocal(x, local).avisos.some((a) => a.clienteId === l.clienteId && a.tipo === "premium" && a.hora > l.entro);
     const enFecha = dias >= diasCera && dias <= diasCera + 30;
     if (!cliente || !enFecha || yaAvisado || seguimientoDe(x, local, l.clienteId) === null || !puedeContactar(x, local, l.clienteId)) return x;
-    const texto = mensajes.ceraVencida(cliente, l, diasEntre(l.listo ?? 0, x.ahora));
+    const texto = mensajes.ceraVencida(cliente, l, diasEntre(l.listo ?? 0, x.ahora), delLocal(x, local).catalogo);
     return avisar(x, local, { clienteId: cliente.id, tipo: "premium", texto });
   }, e);
 }

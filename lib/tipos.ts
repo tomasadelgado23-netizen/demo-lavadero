@@ -1,6 +1,10 @@
 export type LocalId = 1 | 2;
-export type ServicioId = "tradicional" | "intermedio" | "premium" | "superPremium";
-export type ExtraId = "motor" | "chasis" | "matafuego" | "optica" | "detailing";
+/**
+ * Los de la demo («tradicional», «premium»…) y los que crea el dueño en un local
+ * (S37). Un id no cambia nunca: lo guardan los lavados.
+ */
+export type ServicioId = string;
+export type ExtraId = string;
 /** Cómo pagó: fijo e igual en los dos locales. Solo el efectivo entra y sale de la caja. */
 export type MedioId = "efectivo" | "transferencia" | "credito" | "debito";
 /** En qué se fue un gasto. */
@@ -25,10 +29,17 @@ export type Cliente = {
   nota: string | null;
 };
 
-/** Lo que el dueño edita: la descripción y el precio de cada servicio, y el precio de cada adicional. */
+/** Un servicio de un local. Si no se ofrece, no aparece al cargar, pero los lavados lo siguen nombrando. */
+export type Servicio = { id: ServicioId; nombre: string; descripcion: string; precio: number; activo: boolean };
+export type Adicional = { id: ExtraId; nombre: string; precio: number; activo: boolean };
+
+/**
+ * Lo que arma el dueño en cada local (S19, S37): servicios y adicionales, en el
+ * orden en que se ofrecen. No se borran: dejan de ofrecerse.
+ */
 export type Catalogo = {
-  servicios: Record<ServicioId, { descripcion: string; precio: number }>;
-  extras: Record<ExtraId, { precio: number }>;
+  servicios: Servicio[];
+  extras: Adicional[];
 };
 
 export type Lavado = {

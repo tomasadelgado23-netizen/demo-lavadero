@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cargarAuto, editarAdicional, editarServicio } from "./acciones";
 import { delLocal } from "./cambios";
-import { EXTRAS_EN_ORDEN, precioCon } from "./negocio";
+import { adicionalDe, precioCon, servicioDe } from "./negocio";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
 
@@ -23,23 +23,23 @@ function editado(e: Estado, ...args: Parameters<typeof editarServicio> extends [
 
 describe("servicios como los arma el dueño (S19)", () => {
   it("cada servicio trae la descripción que dio el dueño", () => {
-    const { servicios } = delLocal(nuevo(), 1).catalogo;
-    expect(servicios.premium.descripcion).toMatch(/cera/i);
-    expect(servicios.superPremium.descripcion).toMatch(/cielo raso/i);
+    const { catalogo } = delLocal(nuevo(), 1);
+    expect(servicioDe(catalogo, "premium")?.descripcion).toMatch(/cera/i);
+    expect(servicioDe(catalogo, "superPremium")?.descripcion).toMatch(/cielo raso/i);
   });
 
   it("el precio nuevo vale para el próximo lavado; lo ya cargado no cambia", () => {
     const base = nuevo();
     const antes = base.lavados.map((l) => l.importe);
-    const e = editado(base, 1, "premium", { descripcion: "Con cera", precio: "$ 70.000" });
+    const e = editado(base, 1, "premium", { nombre: "Premium", descripcion: "Con cera", precio: "$ 70.000" });
     expect(e.lavados.map((l) => l.importe)).toEqual(antes);
     expect(cargar(e).lavado.importe).toBe(70000);
-    expect(delLocal(e, 1).catalogo.servicios.premium.descripcion).toBe("Con cera");
+    expect(servicioDe(delLocal(e, 1).catalogo, "premium")?.descripcion).toBe("Con cera");
   });
 
   it("un precio que no es un monto no se guarda y dice por qué", () => {
     for (const precio of ["1500,50", "-1", "0", ""]) {
-      const r = editarServicio(nuevo(), 1, "premium", { descripcion: "x", precio });
+      const r = editarServicio(nuevo(), 1, "premium", { nombre: "Premium", descripcion: "x", precio });
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.errores.precio).toBeTruthy();
     }
@@ -47,18 +47,19 @@ describe("servicios como los arma el dueño (S19)", () => {
 
   it("Óptica y Detailing son adicionales con precio, y se suman al servicio", () => {
     const e = nuevo();
-    expect(EXTRAS_EN_ORDEN).toEqual(expect.arrayContaining(["optica", "detailing"]));
+    const c = delLocal(e, 1).catalogo;
+    expect(c.extras.map((x) => x.id)).toEqual(expect.arrayContaining(["optica", "detailing"]));
     const { lavado } = cargar(e, { ...DATOS, extras: ["optica", "detailing"] });
-    const { servicios, extras } = delLocal(e, 1).catalogo;
-    expect(lavado.importe).toBe(servicios.premium.precio + extras.optica.precio + extras.detailing.precio);
+    const precio = (id: string) => adicionalDe(c, id)?.precio ?? NaN;
+    expect(lavado.importe).toBe((servicioDe(c, "premium")?.precio ?? NaN) + precio("optica") + precio("detailing"));
   });
 
   it("el precio de un adicional también se edita, y el descuento va sobre el total", () => {
-    const r = editarAdicional(nuevo(), 1, "optica", "12.000");
+    const r = editarAdicional(nuevo(), 1, "optica", { nombre: "Óptica", precio: "12.000" });
     if (!r.ok) throw new Error("no guardó");
     const c = delLocal(r.estado, 1).catalogo;
-    expect(delLocal(r.estado, 2).catalogo.extras.optica.precio).toBe(25000);
-    expect(c.extras.optica.precio).toBe(12000);
-    expect(precioCon(c, "tradicional", ["optica"], 10)).toBe(Math.round((c.servicios.tradicional.precio + 12000) * 0.9));
+    expect(adicionalDe(delLocal(r.estado, 2).catalogo, "optica")?.precio).toBe(25000);
+    expect(adicionalDe(c, "optica")?.precio).toBe(12000);
+    expect(precioCon(c, "tradicional", ["optica"], 10)).toBe(Math.round(((servicioDe(c, "tradicional")?.precio ?? NaN) + 12000) * 0.9));
   });
 });

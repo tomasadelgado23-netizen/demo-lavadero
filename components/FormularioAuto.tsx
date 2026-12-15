@@ -59,8 +59,10 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre: pideNombre ? nombre : "" });
     if (!resultado.ok) {
       setErrores(resultado.errores);
-      const primero = (["patente", "telefono", "servicio"] as const).find((c) => resultado.errores[c]);
-      document.getElementById(primero === "servicio" ? "servicio-tradicional" : `campo-${primero}`)?.focus();
+      const primero = (["patente", "telefono", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
+      if (primero === "servicio") document.querySelector<HTMLInputElement>('input[name="servicio"]')?.focus();
+      else if (primero === "extras") document.querySelector<HTMLInputElement>('input[name="adicionales"]')?.focus();
+      else document.getElementById(`campo-${primero}`)?.focus();
       return;
     }
     hacer(() => resultado.estado, { texto: `${normalizarPatente(patente)} cargado en ${nombreLocal(local)}.` });
@@ -163,6 +165,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           </Renglon>
         ) : null}
         <ElegirAdicionales catalogo={catalogo} extras={extras} onExtras={setExtras} />
+        <Error id="error-extras" texto={errores.extras} />
       <Renglon rotulo="Nota" detalle="Queda en la ficha" para="campo-nota">
         <input
           id="campo-nota"

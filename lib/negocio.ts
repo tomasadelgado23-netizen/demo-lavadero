@@ -1,4 +1,4 @@
-import type { AjustesSeguimiento, Catalogo, CategoriaId, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
+import type { Adicional, AjustesSeguimiento, Catalogo, CategoriaId, Estado, ExtraId, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. */
 export const NEGOCIO = "Lavadero";
@@ -7,41 +7,32 @@ export const nombreLocal = (local: LocalId) => `Local ${local}`;
 /** Cada local tiene su WhatsApp (S32): el mensaje llega al número de un local. Inventados. */
 export const TELEFONOS_LOCAL: Record<LocalId, string> = { 1: "351 555-0101", 2: "351 555-0202" };
 
-/** Los nombres son los del dueño y quedan fijos; descripción y precio están en `Estado.catalogo`. */
-export const SERVICIOS: Record<ServicioId, { nombre: string }> = {
-  tradicional: { nombre: "Tradicional" },
-  intermedio: { nombre: "Intermedio" },
-  premium: { nombre: "Premium" },
-  superPremium: { nombre: "Super premium" },
-};
-export const SERVICIOS_EN_ORDEN = Object.keys(SERVICIOS) as ServicioId[];
-
-/** Se suman a cualquier servicio. */
-export const EXTRAS: Record<ExtraId, { nombre: string }> = {
-  motor: { nombre: "Motor" },
-  chasis: { nombre: "Chasis" },
-  optica: { nombre: "Óptica" },
-  detailing: { nombre: "Detailing" },
-  matafuego: { nombre: "Recarga de matafuego" },
-};
-export const EXTRAS_EN_ORDEN = Object.keys(EXTRAS) as ExtraId[];
-
-/** Con lo que arranca la demo. Las descripciones son las del dueño; los precios, inventados. */
+/**
+ * Con lo que arranca cada local. Nombres y descripciones son los del dueño; los
+ * precios, inventados. Los ids quedan fijos: los usan los lavados y `CON_CERA`.
+ * Los adicionales se suman a cualquier servicio.
+ */
 export const CATALOGO_INICIAL: Catalogo = {
-  servicios: {
-    tradicional: { descripcion: "Carrocería e interior.", precio: 30000 },
-    intermedio: { descripcion: "Lavado y butacas, o lavado y descontaminado de plásticos.", precio: 36000 },
-    premium: { descripcion: "Butacas, cera en la chapa y descontaminado de plásticos.", precio: 58000 },
-    superPremium: { descripcion: "Todo el premium, más cielo raso y piso.", precio: 75000 },
-  },
-  extras: {
-    motor: { precio: 20000 },
-    chasis: { precio: 25000 },
-    optica: { precio: 25000 },
-    detailing: { precio: 60000 },
-    matafuego: { precio: 20000 },
-  },
+  servicios: [
+    { id: "tradicional", nombre: "Tradicional", descripcion: "Carrocería e interior.", precio: 30000, activo: true },
+    { id: "intermedio", nombre: "Intermedio", descripcion: "Lavado y butacas, o lavado y descontaminado de plásticos.", precio: 36000, activo: true },
+    { id: "premium", nombre: "Premium", descripcion: "Butacas, cera en la chapa y descontaminado de plásticos.", precio: 58000, activo: true },
+    { id: "superPremium", nombre: "Super premium", descripcion: "Todo el premium, más cielo raso y piso.", precio: 75000, activo: true },
+  ],
+  extras: [
+    { id: "motor", nombre: "Motor", precio: 20000, activo: true },
+    { id: "chasis", nombre: "Chasis", precio: 25000, activo: true },
+    { id: "optica", nombre: "Óptica", precio: 25000, activo: true },
+    { id: "detailing", nombre: "Detailing", precio: 60000, activo: true },
+    { id: "matafuego", nombre: "Recarga de matafuego", precio: 20000, activo: true },
+  ],
 };
+
+export const servicioDe = (catalogo: Catalogo, id: ServicioId): Servicio | undefined => catalogo.servicios.find((s) => s.id === id);
+export const adicionalDe = (catalogo: Catalogo, id: ExtraId): Adicional | undefined => catalogo.extras.find((x) => x.id === id);
+/** Lo que se ofrece al cargar un auto en ese local, en su orden. */
+export const serviciosOfrecidos = (catalogo: Catalogo) => catalogo.servicios.filter((s) => s.activo);
+export const adicionalesOfrecidos = (catalogo: Catalogo) => catalogo.extras.filter((x) => x.activo);
 
 /**
  * Cómo paga el cliente. Fijos e iguales en los dos locales: no importa desde qué
@@ -78,6 +69,7 @@ export const DIAS_CERA = 60;
  */
 export const AVISO_LISTO_ORIGINAL =
   `{saludo} 🚗 Tu auto {patente} ya está listo.\nPasalo a buscar por ${NEGOCIO}, {local}.\n\n{trabajo}: {precio}`;
+/** Solo los de la demo, por su id: un servicio creado por el dueño nunca avisa de la cera (S37). */
 export const CON_CERA: readonly ServicioId[] = ["premium", "superPremium"];
 /** La promo que manda el equipo al recontactar, y la que va a los perdidos. */
 export const DESCUENTO_RECONTACTO = 15;
@@ -112,11 +104,21 @@ export function precioCon(catalogo: Catalogo, servicio: ServicioId, extras: read
  * peso, y el encargado puede sumar lo que ve en la pantalla.
  */
 export function desglose(catalogo: Catalogo, servicio: ServicioId, extras: readonly ExtraId[], descuento: number | null) {
-  const lista = catalogo.servicios[servicio].precio + extras.reduce((t, x) => t + catalogo.extras[x].precio, 0);
+  const lista =
+    (servicioDe(catalogo, servicio)?.precio ?? 0) + extras.reduce((t, x) => t + (adicionalDe(catalogo, x)?.precio ?? 0), 0);
   const total = Math.round((lista * (100 - (descuento ?? 0))) / 100);
   return { lista, rebaja: lista - total, total };
 }
 
-/** "Premium + motor + recarga de matafuego". */
-export const nombreTrabajo = (servicio: ServicioId, extras: readonly ExtraId[]) =>
-  [SERVICIOS[servicio].nombre, ...extras.map((x) => EXTRAS[x].nombre.toLowerCase())].join(" + ");
+/**
+ * "Premium + motor + recarga de matafuego", con los nombres de hoy de ese
+ * catálogo: aunque ya no se ofrezca, sigue ahí y se nombra.
+ */
+export const nombreTrabajo = (catalogo: Catalogo, servicio: ServicioId, extras: readonly ExtraId[]) =>
+  [
+    servicioDe(catalogo, servicio)?.nombre ?? servicio,
+    ...extras.map((x) => (adicionalDe(catalogo, x)?.nombre ?? x).toLowerCase()),
+  ].join(" + ");
+
+/** El trabajo de un lavado, con los nombres del local donde se hizo. */
+export const trabajoDe = (e: Estado, l: Lavado) => nombreTrabajo(e.locales[l.local].catalogo, l.servicio, l.extras);
