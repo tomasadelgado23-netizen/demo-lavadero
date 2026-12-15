@@ -1,5 +1,5 @@
-import { DIA, inicioDelDia } from "../formato";
-import { CATEGORIAS_EN_ORDEN, LOCALES, MEDIOS, nombreMedio } from "../negocio";
+import { DIA, MINUTO, inicioDelDia } from "../formato";
+import { CATEGORIAS_EN_ORDEN, HORA_REPORTE, LOCALES, MEDIOS, nombreMedio } from "../negocio";
 import type { CategoriaId, Estado, Gasto, Lavado, LocalId, MedioId } from "../tipos";
 
 const esDeHoy = (e: Estado, hora: number) => hora >= inicioDelDia(e.ahora) && hora < inicioDelDia(e.ahora) + DIA;
@@ -13,6 +13,12 @@ export const sinCobrar = (e: Estado, local?: LocalId) =>
     .filter(enLocal(local))
     .filter((l) => l.listo !== null && !l.cobro && esDeHoy(e, l.listo))
     .sort((a, b) => (a.listo ?? 0) - (b.listo ?? 0));
+
+/** Cuántos autos faltan cobrar y cuánto suman: el título de «Por cobrar». Es lo pendiente, no plata que entró. */
+export function porCobrarDe(e: Estado, local?: LocalId) {
+  const lista = sinCobrar(e, local);
+  return { autos: lista.length, total: lista.reduce((t, l) => t + l.importe, 0) };
+}
 
 /** Los autos cobrados hoy, el último cobro arriba: para corregir un toque equivocado. Con `local`, solo los de ese local. */
 export const cobradosHoy = (e: Estado, local?: LocalId) =>
@@ -37,12 +43,19 @@ export type CierreLocal = {
   gastos: number;
   /** Los gastos pagados con la plata de la caja. */
   gastosEfectivo: number;
+  /** «Pagado sin efectivo»: transferencia o tarjeta. Es gasto, pero no sale de la caja. */
+  sinEfectivo: number;
   porCategoria: Record<CategoriaId, number>;
   /** Efectivo cobrado menos los gastos en efectivo. */
   enCaja: number;
-  /** Terminados hoy que todavía no se pagaron. */
+  /** Terminados hoy que todavía no se pagaron: pendiente, no está en la caja. */
   porCobrar: number;
   arqueo: ArqueoDelDia | null;
+  /**
+   * Ya son las 21, el local movió efectivo hoy y no contó la caja. Antes de las
+   * 21 el día sigue; sin efectivo en todo el día no hay nada que contar.
+   */
+  faltaContar: boolean;
 };
 /** El arqueo de hoy, con el esperado del momento. */
 export type ArqueoDelDia = {
@@ -58,7 +71,7 @@ export type ArqueoDelDia = {
  * Los totales suman solo lo de cada local. `conjuntos`: los gastos conjuntos de
  * hoy, aparte; no están en `gastos` ni en el efectivo en caja (S33).
  */
-export type Cierre = Omit<CierreLocal, "local" | "arqueo"> & { locales: CierreLocal[]; conjuntos: number };
+export type Cierre = Omit<CierreLocal, "local" | "arqueo" | "faltaContar"> & { locales: CierreLocal[]; conjuntos: number };
 
 /** La caja de hoy, calculada solo desde los cobros y los gastos cargados. */
 export function cierreDelDia(e: Estado): Cierre {
@@ -80,6 +93,8 @@ export function cierreDelDia(e: Estado): Cierre {
     ) as Record<CategoriaId, number>;
     const enCaja = porMedio.efectivo - gastosEfectivo;
     const contado = e.arqueos.find((a) => a.local === local && hoy(a.hora));
+    const movioEfectivo = porMedio.efectivo > 0 || gastosEfectivo > 0;
+    const cerro = e.ahora >= inicioDelDia(e.ahora) + HORA_REPORTE * MINUTO;
     const arqueo = contado
       ? {
           contado: contado.contado,
@@ -98,10 +113,12 @@ export function cierreDelDia(e: Estado): Cierre {
       cobrado: sumar(cobrados),
       gastos: gastar(gastosLocal),
       gastosEfectivo,
+      sinEfectivo: gastar(gastosLocal) - gastosEfectivo,
       porCategoria,
       enCaja,
-      porCobrar: sumar(sinCobrar(e).filter((l) => l.local === local)),
+      porCobrar: sumar(sinCobrar(e, local)),
       arqueo,
+      faltaContar: !contado && cerro && movioEfectivo,
     };
   });
 
@@ -113,6 +130,7 @@ export function cierreDelDia(e: Estado): Cierre {
     cobrado: total((c) => c.cobrado),
     gastos: total((c) => c.gastos),
     gastosEfectivo: total((c) => c.gastosEfectivo),
+    sinEfectivo: total((c) => c.sinEfectivo),
     porCategoria: Object.fromEntries(
       CATEGORIAS_EN_ORDEN.map((k) => [k, total((c) => c.porCategoria[k])]),
     ) as Record<CategoriaId, number>,

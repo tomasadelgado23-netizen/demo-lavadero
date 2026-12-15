@@ -37,6 +37,10 @@ export function CierreDelDia({ estado, local }: { estado: Estado; local: LocalId
           <p className="text-sm text-tinta-suave">Facturado</p>
           <p className={CIFRA}>{pesos(resumen.total)}</p>
           <Cambio diferencia={porcentaje(resumen.total, resumen.totalAntes)} contra={contra} />
+          {/* Lo lavado: lo cobrado (los ingresos de Finanzas) más lo que falta cobrar. */}
+          <p className="font-mono text-xs text-tinta-tenue tabular-nums">
+            {pesos(cierre.cobrado)} cobrado{cierre.porCobrar > 0 ? ` + ${pesos(cierre.porCobrar)} por cobrar` : ""}
+          </p>
         </div>
         <div className={`${TARJETA} flex-[1_1_7rem]`}>
           <p className="text-sm text-tinta-suave">Autos lavados</p>
@@ -69,7 +73,7 @@ function Cambio({ diferencia, contra, autos = false }: { diferencia: number | nu
   );
 }
 
-/** Lo cobrado hoy en el local por medio, el más grande primero, y lo que falta cobrar. */
+/** Lo cobrado hoy en el local por medio, el más grande primero, y el total: lo que falta cobrar no es plata que entró (S6). */
 export function CobradoPorMedio({ estado, local }: { estado: Estado; local: LocalId }) {
   const cierre = delLocal(cierreDelDia(estado).locales, local);
   const medios = cierre.medios.map(({ id: m, nombre }) => ({ m, nombre, monto: cierre.porMedio[m] })).toSorted((a, b) => b.monto - a.monto);
@@ -92,9 +96,9 @@ export function CobradoPorMedio({ estado, local }: { estado: Estado; local: Loca
           </div>
         </div>
       ))}
-      <p className="mt-auto flex justify-between border-t border-borde pt-3 text-sm">
-        <span className="text-tinta-suave">Por cobrar</span>
-        <span className="font-mono tabular-nums">{pesos(cierre.porCobrar)}</span>
+      <p className="mt-auto flex justify-between border-t border-borde pt-3 text-sm font-medium">
+        <span>Total cobrado</span>
+        <span className="font-mono tabular-nums">{pesos(cierre.cobrado)}</span>
       </p>
     </section>
   );

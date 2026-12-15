@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { avisarPromo, cerrarDia, crearPromo, mandarMensajeLibre } from "./acciones";
 import { recibirDeCliente } from "./bot";
-import { chatDe, clientesDe, descuentoPara } from "./consultas";
+import { chatDe, clientesDe, descuentoPara, resumenDelDia } from "./consultas";
+import { pesos } from "./formato";
 import type { Estado, LocalId } from "./tipos";
 import { nuevo, vacio, conCliente } from "./pruebas/locales";
 
@@ -51,10 +52,11 @@ describe("el reporte de las 21 (S32)", () => {
   it("sigue siendo un solo mensaje al dueño con los dos locales y el total", () => {
     const e = cerrarDia(nuevo());
     expect(e.chatDueno).toHaveLength(1);
-    const texto = e.chatDueno[0].texto;
-    expect(texto).toContain("*Local 1*");
-    expect(texto).toContain("*Local 2*");
-    expect(texto).toContain("*Los dos juntos*");
-    expect(texto).toContain("Hoy hay 4 clientes para recontactar.");
+    const lineas = e.chatDueno[0].texto.split("\n");
+    const r = resumenDelDia(e);
+    expect(lineas[0]).toMatch(/^Así cerró el /);
+    expect(lineas[0]).toContain(`*${pesos(r.total)} · ${r.autos} autos*`);
+    for (const l of r.locales) expect(lineas.some((x) => x.startsWith(`Local ${l.local}: ${pesos(l.total)} · ${l.autos} autos`))).toBe(true);
+    expect(lineas).toContain("Hoy hay 4 clientes para recontactar.");
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cargarGasto, cerrarDia, cobrar } from "./acciones";
 import { recibirDeDueno } from "./bot";
-import { cierreDelDia } from "./consultas";
+import { cierreDelDia, resumenDelDia } from "./consultas";
 import { pesos } from "./formato";
 import { interpretarDueno } from "./interprete";
 import { nuevo, listoSinCobrar, sumarAMano } from "./pruebas/caja";
@@ -24,6 +24,13 @@ describe("cierre del día (S8)", () => {
     expect(cierre.cobrado).toBeGreaterThan(0);
     expect(cierre.gastos).toBeGreaterThan(0);
     expect(cierre.gastosEfectivo).toBeLessThan(cierre.gastos);
+  });
+
+  it("lo facturado de cada local es lo cobrado más lo que falta cobrar, antes y después de las 21 (S6)", () => {
+    for (const e of [nuevo(), cerrarDia(nuevo())]) {
+      const resumen = resumenDelDia(e).locales;
+      for (const c of cierreDelDia(e).locales) expect(resumen[c.local - 1].total).toBe(c.cobrado + c.porCobrar);
+    }
   });
 
   it("lo que se cobra en la reunión pasa de «por cobrar» a la cuenta elegida", () => {
@@ -59,13 +66,18 @@ describe("gastos por medio y categoría (S13)", () => {
     expect(nuevo().gastos.some((g) => g.medio === "transferencia")).toBe(true);
   });
 
-  it("el dueño ve los gastos por categoría en la caja y en el reporte de las 21", () => {
+  it("el dueño ve los gastos por categoría en la caja; el reporte de las 21, los gastos del local que no contó (S7)", () => {
     const e = nuevo();
     const cierre = cierreDelDia(e);
     const texto = recibirDeDueno(e, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
     const reporte = cerrarDia(e).chatDueno[0].texto;
     expect(texto).toContain(`Insumos ${pesos(cierre.locales[0].porCategoria.insumos)}`);
-    for (const c of cierreDelDia(cerrarDia(e)).locales) expect(reporte).toContain(`Insumos ${pesos(c.porCategoria.insumos)}`);
+    const [uno, dos] = cierreDelDia(cerrarDia(e)).locales;
+    expect([uno.faltaContar, dos.faltaContar]).toEqual([true, true]);
+    // En los datos de ejemplo, el Local 1 pagó todo en efectivo y el Local 2, nada.
+    expect([uno.sinEfectivo, dos.gastosEfectivo]).toEqual([0, 0]);
+    expect(reporte).toContain(`. Gastos ${pesos(uno.gastos)}, todo en efectivo`);
+    expect(reporte).toContain(`. Gastos ${pesos(dos.gastos)}, nada en efectivo`);
   });
 });
 
@@ -90,6 +102,6 @@ describe("el dueño y la caja (S8)", () => {
 
   it("el reporte de las 21 trae la caja de cada local", () => {
     const e = cerrarDia(nuevo());
-    for (const c of cierreDelDia(e).locales) expect(e.chatDueno[0].texto).toContain(`Efectivo en caja: ${pesos(c.enCaja)}`);
+    for (const c of cierreDelDia(e).locales) expect(e.chatDueno[0].texto).toContain(`Local ${c.local}: ${pesos(c.enCaja)} en caja`);
   });
 });
