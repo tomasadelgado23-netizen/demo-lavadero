@@ -25,7 +25,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 | 4 | Abrí **Caja**, pestaña **Por cobrar**: su auto está ahí, tocá cómo pagó. En **Gastos**, cargá uno pagado por transferencia, y en **Resumen** mostrá que el efectivo en caja no se movió. | "Al final del día ya sabés cuánto es efectivo, cuánto transferencia, cuánto tarjeta y en qué se gastó. Sin sumar a mano." |
 | 5 | Abrí **Clientes** y buscá su patente o su celular. Tocá **Ver ficha**: sus autos y todo lo que se le hizo en ese local, con cuánto y cómo pagó. | "La base se arma sola, la de cada local. Si va a los dos, está en los dos, con lo de cada uno. Lo primero que le preguntes al cliente te trae su historial." |
 | 6 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "Cada cliente tiene su ritmo. Cuando se pasa, le llega un recordatorio suave, sin descuento; contesta y queda reservado. Si lavó en el otro local, está al día: no le llega nada." |
-| 7 | Abrí **Notificaciones**: en el Local 2 a un cliente se le venció la cera del premium (en el Local 1, a dos más). Tocá **Ofrecérselo**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |
+| 7 | Abrí **Notificaciones**: en el Local 2 a un cliente se le venció la cera del premium (en el Local 1, a dos más). Tocá **Ofrecérselo**. Más abajo está **No vino a su reserva**: el cliente del paso 3 reservó el sábado y ese día no cargaste su auto. Tocá **Escribirle**. | "El sistema le avisa a tu gente a quién venderle un premium y quién faltó a su reserva. Nadie tiene que acordarse." |
 | 8 | Tocá **¿Hacen limpieza de tapizado?** y abrí **Notificaciones**. | "Si no sabe, no inventa: le avisa a tu gente." |
 | 9 | En **Notificaciones**, en un **No vuelve**, tocá **Mandar promo**. Después abrí **Clientes → Seguimiento**: quién se pasó de su ritmo y los perdidos. En **Finanzas**, «Clientes que no vuelven» dice cuántos volvieron y cuánto facturaron. | "Hoy, ¿cómo te enterás de quién dejó de venir? Acá te avisa, y ves si recontactarlos sirve." |
 | 10 | Tocá **Cambiar de local** y elegí **Local 1**. En **Caja**, pestaña **Contar la caja**, poné $500 menos que lo esperado y la nota "faltó cambio". Tocá **Ir a las 21 hs** y después **Ver en Finanzas**: abajo está el resumen de las 21, con **Mandármelo por WhatsApp**. | "Los dos locales y la caja, sin abrir ningún sistema. Si falta plata, te enterás esa misma noche y sabés en qué local." |
@@ -43,6 +43,9 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 - El bot entiende reservas, sí, no, gracias y BAJA. No pregunta el local: es el del
   número al que escribió el cliente. La BAJA vale para los dos locales. Todo lo demás se lo pasa al
   encargado. La respuesta del cliente se escribe a mano en Conversaciones: decí que es simulada.
+- **Ir a las 21 hs** termina los autos que seguían lavando a la hora que tarda su
+  servicio (de 30 a 60 minutos después de entrar, nunca después de las 21): por eso
+  en **Avisados hoy** pueden quedar con una hora anterior a la del reloj.
 - No prometas precio, fecha, factura ni agenda de turnos. La caja de la demo
   suma cobros y gastos; conciliar contra el extracto del banco no está.
 - Si carga su número real, tocá **Reiniciar** al terminar. Se guarda solo en esa

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ofrecerPremium } from "@/lib/acciones";
 import { resolverAviso, responderAviso } from "@/lib/bot";
 import { avisosAbiertos } from "@/lib/consultas";
+import { escribirleQueNoVino } from "@/lib/reservas";
 import { aprobarRecordatorio, escribirle, mandarPromoRecontacto } from "@/lib/seguimiento";
 import type { Aviso, Estado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
@@ -47,7 +48,7 @@ export function PantallaAvisos(props: {
       <h2 id="avisos" className="text-xl font-medium">
         Notificaciones <span className="text-tinta-suave">({abiertos.length})</span>
       </h2>
-      <p className="mt-1 text-tinta-suave">Lo que el WhatsApp no puede resolver solo: reservas, preguntas, a quién ofrecerle un premium y a quién recontactar.</p>
+      <p className="mt-1 text-tinta-suave">Lo que el WhatsApp no puede resolver solo: reservas, quién no vino a la suya, preguntas, a quién ofrecerle un premium y a quién recontactar.</p>
       {abiertos.length === 0 ? (
         <p className="mt-6 border-t-2 border-tinta pt-4 text-tinta-suave">No hay nada pendiente. Cuando un cliente reserve o pregunte algo, aparece acá.</p>
       ) : (
@@ -69,6 +70,7 @@ const TITULOS: Record<Aviso["tipo"], string> = {
   premium: "Le toca repetir el premium",
   recordatorio: "Se pasó de su ritmo",
   recontactar: "No vuelve",
+  noVino: "No vino a su reserva",
 };
 
 function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId; hacer: Hacer; verConversacion: () => void }) {
@@ -96,6 +98,26 @@ function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId; hacer:
         <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario lg:justify-self-end">
           Visto
         </button>
+      ) : aviso.tipo === "noVino" ? (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              hacer((e) => escribirleQueNoVino(e, local, aviso.id));
+              verConversacion();
+            }}
+            className="boton boton-secundario flex-1 whitespace-nowrap"
+          >
+            Escribirle
+          </button>
+          <button
+            type="button"
+            onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso cerrado." })}
+            className="boton flex-1 text-tinta-suave hover:text-tinta"
+          >
+            Cerrar
+          </button>
+        </div>
       ) : aviso.tipo === "recordatorio" ? (
         <div className="flex gap-2">
           <button

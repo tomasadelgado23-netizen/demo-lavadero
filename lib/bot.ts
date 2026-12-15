@@ -74,6 +74,8 @@ function seguirReserva(e: Estado, local: LocalId, clienteId: string, r: ReservaP
     clienteId,
     tipo: "reserva",
     texto: `Viene el ${mensajes.cuando(r.dia, minutos)} a ${nombreLocal(local)}`,
+    // Pasado ese día, `vencerReservas` mira si vino.
+    reserva: { dia: r.dia, minutos, revisada: false },
   });
 }
 

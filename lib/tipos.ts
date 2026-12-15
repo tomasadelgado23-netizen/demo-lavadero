@@ -96,10 +96,16 @@ export type Aviso = {
   /**
    * "premium": se le venció la cera y conviene ofrecerle otro. "recordatorio":
    * se pasó de su ritmo y el dueño aprueba el recordatorio. "recontactar": sigue
-   * sin venir después del recordatorio.
+   * sin venir después del recordatorio. "noVino": pasó el día de su reserva y no
+   * lavó en ese local.
    */
-  tipo: "reserva" | "persona" | "premium" | "recordatorio" | "recontactar";
+  tipo: "reserva" | "persona" | "premium" | "recordatorio" | "recontactar" | "noVino";
   texto: string;
+  /**
+   * Solo en los de reserva: el día (a las 0) y la hora. `revisada`: ya pasó ese
+   * día y se vio si vino (si no vino, salió el aviso «noVino»).
+   */
+  reserva?: { dia: number; minutos: number; revisada: boolean };
   hora: number;
   resuelto: boolean;
 };

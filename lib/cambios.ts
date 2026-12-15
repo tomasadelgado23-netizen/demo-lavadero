@@ -35,7 +35,7 @@ export const escribirDueno = (e: Estado, m: Nuevo): Estado => ({
   chatDueno: [...e.chatDueno, armar(e, m)],
 });
 
-export const avisar = (e: Estado, local: LocalId, a: Pick<Aviso, "clienteId" | "tipo" | "texto">): Estado =>
+export const avisar = (e: Estado, local: LocalId, a: Pick<Aviso, "clienteId" | "tipo" | "texto" | "reserva">): Estado =>
   cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, (d) => ({
     avisos: [...d.avisos, { ...a, id: `a${e.secuencia}`, hora: e.ahora, resuelto: false }],
   }));
