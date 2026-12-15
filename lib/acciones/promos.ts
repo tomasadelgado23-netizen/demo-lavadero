@@ -1,6 +1,6 @@
 import { cambiarLocal, delLocal, escribir, pasarUnMinuto } from "../cambios";
 import { clientesDe, lavadosDe } from "../consultas";
-import { inicioDelDia } from "../formato";
+import { inicioDelDia, recortar } from "../formato";
 import * as mensajes from "../mensajes";
 import { anotarContacto } from "../seguimiento";
 import type { Cliente, Estado, LocalId, NuevaPromo, Promo } from "../tipos";
@@ -32,10 +32,10 @@ export function avisarPromo(e: Estado, local: LocalId, id: string | "traeTuAuto"
   const promo = delLocal(e, local).promos.find((p) => p.id === id);
   if (!promo && id !== "traeTuAuto") return e;
   const texto = (c: Cliente) => {
-    if (!promo) return mensajes.traeTuAuto(c, local);
-    if (promo.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, promo.descuento);
-    if (promo.tipo === "unDia") return mensajes.promoUnDia(c, promo.dia, promo.descuento);
-    return mensajes.promoCadaN(c, promo.cada, promo.descuento, promo.cada - (lavadosDe(e, local, c.id) % promo.cada));
+    if (!promo) return mensajes.traeTuAuto(c, local, e.negocio);
+    if (promo.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, promo.descuento, e.negocio);
+    if (promo.tipo === "unDia") return mensajes.promoUnDia(c, promo.dia, promo.descuento, e.negocio);
+    return mensajes.promoCadaN(c, promo.cada, promo.descuento, promo.cada - (lavadosDe(e, local, c.id) % promo.cada), e.negocio);
   };
   const lista = destinatariosDelLocal(e, local);
   if (lista.length === 0) return e;
@@ -52,7 +52,7 @@ export function mandarMensajeLibre(
   local: LocalId,
   entrada: string,
 ): { ok: true; estado: Estado } | { ok: false; errores: { mensaje?: string } } {
-  const texto = entrada.trim().slice(0, 500);
+  const texto = recortar(entrada.trim(), 500);
   if (texto === "") return { ok: false, errores: { mensaje: "Escribí el mensaje." } };
   const lista = destinatariosDelLocal(e, local);
   const enviada = lista.reduce(

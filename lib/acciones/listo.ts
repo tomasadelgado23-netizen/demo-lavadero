@@ -10,7 +10,7 @@ export function terminar(e: Estado, lavadoId: string, momento = e.ahora): Estado
   const listo = { ...e, ahora: momento, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, listo: momento } : l)) };
   // Sale por el WhatsApp del local donde se lavó, con el aviso de ese local.
   const { avisoListo, catalogo } = delLocal(e, lavado.local);
-  const texto = mensajes.autoListo(cliente, lavado, avisoListo, catalogo);
+  const texto = mensajes.autoListo(cliente, lavado, avisoListo, catalogo, e.negocio);
   return { ...escribir(listo, lavado.local, cliente.id, { de: "bot", texto }), ahora: e.ahora };
 }
 

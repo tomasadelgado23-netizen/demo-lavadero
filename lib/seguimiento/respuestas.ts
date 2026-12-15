@@ -25,7 +25,7 @@ export function aprobarRecordatorio(e: Estado, local: LocalId, avisoId: string):
 /** Le manda la promo con descuento. Lo que se promete se cumple: queda guardado para su próximo lavado. */
 function mandarPromo(e: Estado, local: LocalId, cliente: Cliente, tipo: Contacto["tipo"]): Estado {
   const descuento = Math.max(cliente.descuento ?? 0, DESCUENTO_RECONTACTO);
-  const texto = mensajes.promoRecontacto(cliente, delLocal(e, local).seguimiento.textoPromo, descuento);
+  const texto = mensajes.promoRecontacto(cliente, delLocal(e, local).seguimiento.textoPromo, descuento, e.negocio);
   const marcado = cambiarCliente(e, cliente.id, { descuento, promoEn: e.ahora });
   return anotarContacto(escribir(marcado, local, cliente.id, { de: "bot", texto }), local, cliente.id, tipo);
 }

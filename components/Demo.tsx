@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { verTelefonoDe } from "@/lib/acciones";
 import { cambiar, useEstado } from "@/lib/almacen";
 import { avisosAbiertos } from "@/lib/consultas";
@@ -31,6 +31,11 @@ export function Demo() {
   const [novedad, setNovedad] = useState<Novedad | null>(null);
   // Notificaciones abre en Pendientes; «Ver chat» y «Ver conversación» la abren en Conversaciones.
   const [pestanaAvisos, setPestanaAvisos] = useState<PestanaAvisos>("pendientes");
+  // La pestaña del navegador también lleva el nombre de Ajustes.
+  const negocio = estado?.negocio;
+  useEffect(() => {
+    if (negocio) document.title = `${negocio} · Demo`;
+  }, [negocio]);
 
   // Hasta leer el estado y el local guardado no se muestra nada: así no aparece un rato la pantalla equivocada.
   if (!estado || elegido === undefined) return <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
@@ -82,7 +87,7 @@ export function Demo() {
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
         <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} />
         <div className="flex min-h-0 flex-1 flex-col">
-          <CabeceraMovil local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} />
+          <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} />
           {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
           <main key={`${izquierda}-${local}`} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
             {izquierda === "finanzas" ? (

@@ -33,6 +33,6 @@ describe("conversaciones (S28)", () => {
 
 describe("enlace para elegir a quién (S28)", () => {
   it("abre WhatsApp con el texto y sin número", () => {
-    expect(enlaceParaElegir("Caja: $1.000 & listo")).toBe("https://wa.me/?text=Caja%3A%20%241.000%20%26%20listo");
+    expect(enlaceParaElegir("Caja: $1.000 & listo")).toBe("https://api.whatsapp.com/send?text=Caja%3A%20%241.000%20%26%20listo");
   });
 });

@@ -118,7 +118,7 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 | T1 | S1, S3 | worker | [x] | RED 20/27 → GREEN 27/27 (`carga-validaciones.test.ts`); 363 tests; contraste «Listo» 8,31:1 | Carga: nombre principal y obligatorio, patente AAA000/AA000AA bloquea; «Listo» verde |
 | T2 | S4 | worker | [x] | RED 5/5 → GREEN 5/5 (`para-retirar.test.ts`); 366 tests; `rg -i "avisados hoy"` vacío fuera de odd/ | «Para retirar», «listo 17:32 · avisado», sale si pagó o se retiró |
 | T3 | S5, S6, S7 | worker | [x] | RED 14/18 → GREEN 18/18; 385 tests; resumen de las 21 en 10-11 líneas | Caja: Por cobrar primero con botón «Cobrar», auditoría con día armado, resumen de las 21 corto |
-| T4 | S8 | — | [ ] | | Emoji en wa.me y nombre del negocio en los mensajes |
+| T4 | S8 | worker | [x] | RED 18 → GREEN 405; causa: la redirección de wa.me cambia los emoji por «�»; ahora api.whatsapp.com/send. Falta la prueba en un teléfono real | Emoji en wa.me y nombre del negocio en los mensajes |
 | T5 | S9 | — | [ ] | | Conversaciones con historia creíble, acciones del bot, orden y «esperan respuesta» |
 | T6 | S2 | worker | [x] | ebb96f8: `odd/tasks/cupos.md` con decisiones | Propuesta de cupos en `odd/tasks/cupos.md` (sin implementar) |
 | T8 | S2 | — | [ ] | | Implementar cupos como quedó en `odd/tasks/cupos.md` |
@@ -132,3 +132,4 @@ De paso, "Pasalo a buscar por Lavadero, Local 1" suena raro. Usar el nombre del 
 - **L4 (2026-12-15)** — Tomás, sobre T0 en :3001: «si, segui». Commit 0d5da43 (T0) y ebb96f8 (cupos).
 - **L5 (2026-12-15)** — T1 y T2 revisados con Tomás en :3001: «si me parece bien». Decisiones confirmadas: nombre obligatorio también para clientes sin nombre; cambiar el nombre precargado lo cambia en su ficha; patentes de moto rechazadas (solo AAA000 y AA000AA); sin «Se lo llevó»: sale de «Para retirar» al cobrar. Corregido antes del commit: Patente y WhatsApp desalineados cuando aparece «Ya es cliente» (`content-start` en `Renglon`). Risk: none (datos de demo; los tests cubren las validaciones).
 - **L6 (2026-12-15)** — T3 revisado con Tomás en :3001: «si esta bien, alcance sin detalle». Confirmado: «todavía no contó la caja» solo desde las 21 y si el local movió efectivo; un sobrante solo no lleva detalle. Queda: a 360×640 el cuarto «Cobrar» queda bajo el menú (a 360×740 entran los 4, como pide S5). Risk: none (texto y pantalla; los números ya cerraban y ahora están probados con un día armado).
+- **L7 (2026-12-15)** — Tomás: «evalua si podes hacer algo simultaneo de eso que falta». En paralelo: T4 en el repo, T8 y T7 en worktrees aparte. Después, con T4 y T8 revisados en :3001 y :3003: «OK todo, segui». Risk: none.

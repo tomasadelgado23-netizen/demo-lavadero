@@ -1,21 +1,22 @@
-import { NEGOCIO, nombreLocal } from "@/lib/negocio";
+import { nombreLocal } from "@/lib/negocio";
 import type { LocalId } from "@/lib/tipos";
 import { IconoAjustes } from "./Iconos";
 import { COLOR_LOCAL, SECCIONES, type Seccion } from "./Lateral";
 
 /** Arriba, en el celular: el negocio, el local y Ajustes. */
-export function CabeceraMovil(props: { local: LocalId; seccion: Seccion; irA: (v: Seccion) => void; cambiarLocal: () => void }) {
-  const { local, seccion: izquierda, irA, cambiarLocal } = props;
+export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion: Seccion; irA: (v: Seccion) => void; cambiarLocal: () => void }) {
+  const { negocio, local, seccion: izquierda, irA, cambiarLocal } = props;
   return (
     <header className="flex items-center gap-x-2.5 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
-      <h1 className="flex items-center gap-2.5 text-[1.0625rem]">
-        <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">
+      <h1 className="flex min-w-0 shrink items-center gap-2.5 text-[1.0625rem]">
+        {/* En 360 px el nombre necesita el lugar del logo: «Lavadero Sierras» entra en dos renglones. */}
+        <span aria-hidden className="flex size-5.5 shrink-0 items-center justify-center rounded-md bg-tinta max-[400px]:hidden">
           <span className="h-1 w-2.5 rounded-full bg-ambar" />
         </span>
-        {NEGOCIO}
+        <span className="line-clamp-2 min-w-0 leading-tight wrap-break-word">{negocio}</span>
       </h1>
       {/* El local, en corto: «Local N · Cambiar». */}
-      <p className="flex min-w-0 items-center gap-1.5 text-sm whitespace-nowrap">
+      <p className="flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap">
         <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
         {nombreLocal(local)}
       </p>

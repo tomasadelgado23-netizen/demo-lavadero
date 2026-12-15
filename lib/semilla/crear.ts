@@ -1,5 +1,5 @@
 import { DIA, MINUTO } from "../formato";
-import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, LOCALES, SEGUIMIENTO_INICIAL, precioCon } from "../negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL, precioCon } from "../negocio";
 import { PREFIJO_EJEMPLO } from "../telefono";
 import { recordatorio } from "../mensajes";
 import { seguimientoDe, textoDelAviso } from "../seguimiento";
@@ -74,7 +74,7 @@ export function crearSemilla(hoy: number): Estado {
               [{
                 id: `m-${enOrden.length - k}`,
                 de: "bot" as const,
-                texto: recordatorio(r.cliente, SEGUIMIENTO_INICIAL.textoRecordatorio, r.dias, r.cliente.autos[0]),
+                texto: recordatorio(r.cliente, SEGUIMIENTO_INICIAL.textoRecordatorio, r.dias, r.cliente.autos[0], NEGOCIO),
                 hora: r.hora,
               }],
             ]],
@@ -84,6 +84,7 @@ export function crearSemilla(hoy: number): Estado {
   const locales = Object.fromEntries(LOCALES.map((local) => [local, { ...localInicial(), ...actividad(local) }])) as Record<LocalId, DatosLocal>;
 
   const estado: Estado = {
+    negocio: NEGOCIO,
     ahora: hoy + HORA_INICIO * MINUTO,
     secuencia: 0,
     clientes,

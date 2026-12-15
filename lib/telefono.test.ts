@@ -20,7 +20,7 @@ describe("normalizarTelefono", () => {
 describe("enlaceWhatsApp", () => {
   it("arma el enlace con código de país y el texto escapado", () => {
     expect(enlaceWhatsApp("3515551234", "Listo & limpio")).toBe(
-      "https://wa.me/5493515551234?text=Listo%20%26%20limpio",
+      "https://api.whatsapp.com/send?phone=5493515551234&text=Listo%20%26%20limpio",
     );
   });
 

@@ -24,7 +24,7 @@ export const textoDelAviso = (tipo: "recordatorio" | "recontactar", s: Seguimien
   (tipo === "recordatorio" ? mensajes.avisoRecordatorio : mensajes.avisoRecontactar)(s.cliente, s.ultimo.patente, s.dias, s.ritmo);
 
 export function mandarRecordatorio(e: Estado, local: LocalId, s: Seguimiento): Estado {
-  const texto = mensajes.recordatorio(s.cliente, delLocal(e, local).seguimiento.textoRecordatorio, s.dias, s.ultimo.patente);
+  const texto = mensajes.recordatorio(s.cliente, delLocal(e, local).seguimiento.textoRecordatorio, s.dias, s.ultimo.patente, e.negocio);
   return anotarContacto(escribir(e, local, s.cliente.id, { de: "bot", texto }), local, s.cliente.id, "recordatorio");
 }
 

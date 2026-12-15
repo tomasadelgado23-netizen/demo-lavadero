@@ -4,9 +4,10 @@ import type { Catalogo, Cliente, Lavado, LocalId } from "../tipos";
 import { BAJA, completar, hola, quien } from "./comun";
 
 /** El aviso con el texto que eligió el dueño: cada marca se cambia por lo de este auto, con los nombres del catálogo de su local. */
-export const autoListo = (c: Cliente, l: Lavado, plantilla: string, catalogo: Catalogo) =>
+export const autoListo = (c: Cliente, l: Lavado, plantilla: string, catalogo: Catalogo, negocio: string) =>
   completar(plantilla, {
     saludo: hola(c),
+    negocio,
     patente: l.patente,
     local: nombreLocal(l.local),
     trabajo: nombreTrabajo(catalogo, l.servicio, l.extras),
@@ -14,12 +15,12 @@ export const autoListo = (c: Cliente, l: Lavado, plantilla: string, catalogo: Ca
   });
 
 /** El recordatorio suave del seguimiento, con el texto del dueño. Sin descuento. */
-export const recordatorio = (c: Cliente, plantilla: string, dias: number, patente: string) =>
-  `${completar(plantilla, { saludo: hola(c), dias: String(dias), patente })}\n\n${BAJA}`;
+export const recordatorio = (c: Cliente, plantilla: string, dias: number, patente: string, negocio: string) =>
+  `${completar(plantilla, { saludo: hola(c), dias: String(dias), patente, negocio })}\n\n${BAJA}`;
 
 /** La promo para el que no vuelve, con el texto del dueño. */
-export const promoRecontacto = (c: Cliente, plantilla: string, descuento: number) =>
-  `${completar(plantilla, { saludo: hola(c), descuento: String(descuento) })}\n\n${BAJA}`;
+export const promoRecontacto = (c: Cliente, plantilla: string, descuento: number, negocio: string) =>
+  `${completar(plantilla, { saludo: hola(c), descuento: String(descuento), negocio })}\n\n${BAJA}`;
 
 export const avisoRecordatorio = (c: Cliente, patente: string, dias: number, ritmo: number) =>
   `${quien(c, patente)} venía cada ${ritmo} días y hace ${dias} que no viene. ¿Le mandás el recordatorio?`;

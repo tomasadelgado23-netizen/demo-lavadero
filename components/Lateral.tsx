@@ -1,5 +1,5 @@
 import { avisosAbiertos } from "@/lib/consultas";
-import { NEGOCIO, TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
+import { TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoFinanzas } from "./Iconos";
 
@@ -36,10 +36,10 @@ export function Lateral(props: {
   return (
     <nav aria-label="Secciones" className="hidden min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-borde bg-lateral px-3 py-6 lg:flex 2xl:px-4 bajita:py-4">
       <h1 className="flex items-center gap-2.5 px-2 pb-4 text-[1.1875rem] bajita:pb-3">
-        <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">
+        <span aria-hidden className="flex size-5.5 shrink-0 items-center justify-center rounded-md bg-tinta">
           <span className="h-1 w-2.5 rounded-full bg-ambar" />
         </span>
-        {NEGOCIO}
+        <span className="min-w-0 leading-tight wrap-anywhere">{estado.negocio}</span>
       </h1>
       {/* El local en el que se está trabajando (S32): todo lo de abajo es de él. */}
       <div className="mb-5 grid gap-2 rounded-xl bg-superficie px-3 py-2.5 ring-1 ring-borde ring-inset bajita:mb-3 bajita:py-2">
