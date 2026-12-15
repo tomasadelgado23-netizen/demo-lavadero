@@ -21,9 +21,11 @@ export type Aviso = {
   /**
    * Solo en los de reserva: el día (a las 0) y la hora. `revisada`: ya pasó ese
    * día y se vio si vino (si no vino, salió el aviso «noVino»). `llego`: el
-   * lavado con el que llegó, cargado ese día en ese local (S2).
+   * lavado con el que llegó, cargado ese día en ese local (S2). `aMano`: la
+   * cargó el encargado en Agenda, sin escribirle al cliente. `cancelada`: ya no
+   * ocupa lugar ni sale como «No vino» (S11).
    */
-  reserva?: { dia: number; minutos: number; revisada: boolean; llego?: string };
+  reserva?: { dia: number; minutos: number; revisada: boolean; llego?: string; aMano?: true; cancelada?: true };
   hora: number;
   resuelto: boolean;
 };

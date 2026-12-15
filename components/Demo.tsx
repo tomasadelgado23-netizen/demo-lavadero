@@ -7,10 +7,12 @@ import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { BarraDemo } from "./BarraDemo";
+import { BarraNovedad } from "./BarraNovedad";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
 import { ElegirLocal } from "./ElegirLocal";
 import { Lateral, type Seccion } from "./Lateral";
 import { PantallaAvisos, type PestanaAvisos } from "./Avisos";
+import { PantallaAgenda } from "./PantallaAgenda";
 import { PantallaAjustes } from "./PantallaAjustes";
 import { PantallaCaja } from "./PantallaCaja";
 import { PantallaFinanzas } from "./PantallaFinanzas";
@@ -19,8 +21,11 @@ import { PantallaMostrador } from "./PantallaMostrador";
 
 /** A quién le llegó algo: al cliente (se ve en Conversaciones) o al dueño (el resumen, en Finanzas). */
 export type Persona = "cliente" | "dueno";
-/** Con `persona`, salió un WhatsApp y la confirmación ofrece ir a verlo. Sin ella, es solo una confirmación. */
-export type Novedad = { texto: string; persona?: Persona };
+/**
+ * Con `persona`, salió un WhatsApp y la confirmación ofrece ir a verlo. Sin ella, es solo una confirmación.
+ * Con `deshacer`, ofrece volver atrás lo que se hizo (S11).
+ */
+export type Novedad = { texto: string; persona?: Persona; deshacer?: (e: Estado) => Estado };
 export type Hacer = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
 
 export function Demo() {
@@ -90,7 +95,9 @@ export function Demo() {
           <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} />
           {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
           <main key={`${izquierda}-${local}`} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
-            {izquierda === "finanzas" ? (
+            {izquierda === "agenda" ? (
+              <PantallaAgenda estado={estado} local={local} hacer={hacer} />
+            ) : izquierda === "finanzas" ? (
               <PantallaFinanzas estado={estado} local={local} />
             ) : izquierda === "ajustes" ? (
               <PantallaAjustes estado={estado} local={local} hacer={hacer} />
@@ -108,32 +115,17 @@ export function Demo() {
                 verChat={verChat}
               />
             ) : (
-              <PantallaMostrador estado={estado} hacer={hacer} local={local} />
+              <PantallaMostrador estado={estado} hacer={hacer} local={local} verSemana={() => irA("agenda")} />
             )}
           </main>
         </div>
       </div>
 
-      <div role="status">
-        {novedad ? (
-          <div key={novedad.texto} className="llega flex min-h-14 items-center gap-3 border-t border-borde bg-hundido px-4 py-1.5 lg:px-8">
-            <span className="flex-1">
-              {novedad.texto}
-              {/* La simulación se dice: en la demo no sale ningún mensaje solo (S9). */}
-              {novedad.persona ? (
-                <span className="text-tinta-tenue">
-                  {" "}En la demo no sale solo por WhatsApp: lo mandás desde {novedad.persona === "dueno" ? "Finanzas" : "la conversación"}.
-                </span>
-              ) : null}
-            </span>
-            {novedad.persona ? (
-              <button type="button" onClick={() => verNovedad(novedad.persona!)} className="min-h-11 px-2 text-ambar-texto">
-                {novedad.persona === "dueno" ? "Ver en Finanzas" : "Ver conversación"}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      <BarraNovedad
+        novedad={novedad}
+        verNovedad={verNovedad}
+        deshacer={() => novedad?.deshacer && hacer(novedad.deshacer, { texto: "Listo, se deshizo." })}
+      />
 
       <NavegacionMovil vista={vista} irA={irA} pendientes={pendientes} />
     </div>

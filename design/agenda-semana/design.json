@@ -1,0 +1,10 @@
+{
+  "title": "Agenda de la semana",
+  "brief": "Nueva sección «Agenda» del local elegido: la semana (lun a sáb, domingo cerrado) en turnos de 1 hora con su ocupación (libre, casi lleno, completo, sobrecupo, cerrado, ya pasó); tocar un turno muestra quién viene (nombre, patente, llegó/falta) con «Cancelar reserva», y «Reservar a mano» respeta el cupo. Semana anterior/siguiente y «Hoy». Notebook 1366×650; en celular, un día por vez con flechas (botón «Celular 360» dentro de cada artboard).",
+  "feature": "odd/tasks/ajustes-revision-1412.md",
+  "artboards": [
+    { "file": "01-tablero-con-panel.html", "title": "A · Tablero de la semana con panel", "tradeoff": "Toda la semana y su ocupación de un vistazo, sin bajar, y el detalle o el formulario al lado sin tapar la grilla; los nombres no se ven hasta tocar un turno y la grilla resigna ancho por el panel", "width": 1366, "height": 650 },
+    { "file": "02-tarjetas-con-nombres.html", "title": "B · Tarjetas con nombres a la vista", "tradeoff": "Se lee quién viene sin tocar nada y se reserva desde el hueco libre; hay que bajar para ver la tarde y comparar ocupación entre días cuesta más. El detalle y el formulario tapan la semana", "width": 1366, "height": 650 },
+    { "file": "03-franja-y-dia.html", "title": "C · Franja de la semana y el día", "tradeoff": "Primero dónde hay lugar en la semana (barras por día), después el día elegido con nombres y el formulario siempre a mano; se trabaja un día por vez y la franja da forma, no cifras exactas", "width": 1366, "height": 650 }
+  ]
+}

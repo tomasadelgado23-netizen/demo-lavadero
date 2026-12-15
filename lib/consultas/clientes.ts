@@ -38,18 +38,26 @@ const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g,
  */
 export function buscarClientes(e: Estado, local: LocalId, texto: string): Cliente[] {
   const delLocal = clientesDe(e, local);
-  if (texto.trim() === "") return delLocal;
+  return texto.trim() === "" ? delLocal : delLocal.filter(coincide(texto));
+}
+
+/**
+ * Para «Reservar a mano» (S11): los clientes del negocio, de los dos locales y
+ * también los que solo reservaron, con la misma búsqueda. Sin texto, ninguno.
+ */
+export const buscarEnElNegocio = (e: Estado, texto: string): Cliente[] =>
+  texto.trim() === "" ? [] : e.clientes.filter(coincide(texto));
+
+function coincide(texto: string) {
   const patente = normalizarPatente(texto);
   const telefono = normalizarTelefono(texto);
   const digitos = texto.replace(/\D/g, "");
   const nombre = sinAcentos(texto);
-  return delLocal.filter(
-    (c) =>
-      (patente !== "" && c.autos.some((a) => a.includes(patente))) ||
-      (telefono !== null && c.telefono === telefono) ||
-      (digitos.length >= 3 && c.telefono.includes(digitos)) ||
-      (c.nombre !== null && sinAcentos(c.nombre).includes(nombre)),
-  );
+  return (c: Cliente) =>
+    (patente !== "" && c.autos.some((a) => a.includes(patente))) ||
+    (telefono !== null && c.telefono === telefono) ||
+    (digitos.length >= 3 && c.telefono.includes(digitos)) ||
+    (c.nombre !== null && sinAcentos(c.nombre).includes(nombre));
 }
 
 export type Dormido = { cliente: Cliente; dias: number };

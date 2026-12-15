@@ -19,9 +19,10 @@ export type Turno = {
   reservas: { avisoId: string; clienteId: string; nombre: string; llego: boolean }[];
 };
 
-type ConReserva = Aviso & { reserva: NonNullable<Aviso["reserva"]> };
-const reservasDe = (e: Estado, local: LocalId) =>
-  delLocal(e, local).avisos.filter((a): a is ConReserva => a.tipo === "reserva" && !!a.reserva);
+export type ConReserva = Aviso & { reserva: NonNullable<Aviso["reserva"]> };
+/** Las reservas que siguen en pie en ese local: las canceladas no ocupan lugar (S11). */
+export const reservasDe = (e: Estado, local: LocalId) =>
+  delLocal(e, local).avisos.filter((a): a is ConReserva => a.tipo === "reserva" && !!a.reserva && !a.reserva.cancelada);
 
 /** Si el local abre ese día (`dia` a las 0). */
 export const abreEseDia = (e: Estado, local: LocalId, dia: number) =>

@@ -1,12 +1,11 @@
 import { marcarLlegada } from "../agenda";
 import { cambiarLocal, delLocal, pasarUnMinuto } from "../cambios";
-import { clienteDeLaCarga, descuentoPara } from "../consultas";
+import { descuentoPara } from "../consultas";
 import { adicionalDe, nombreLocal, precioCon, servicioDe } from "../negocio";
-import { analizarPatente } from "../patente";
 import { cortarEnLosDos } from "../seguimiento";
-import { normalizarTelefono } from "../telefono";
 import type { Cliente, Estado, ExtraId, LocalId, ServicioId } from "../tipos";
 import { nombrarCliente } from "./clientes";
+import { datosDelCliente } from "./datos-cliente";
 
 export type DatosAuto = {
   patente: string;
@@ -26,21 +25,13 @@ export type ErroresAuto = Partial<Record<"patente" | "telefono" | "nombre" | "se
 export type ResultadoCarga = { ok: true; estado: Estado } | { ok: false; errores: ErroresAuto };
 
 export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
-  const analizada = analizarPatente(datos.patente);
-  const patente = analizada.normalizada;
-  const nombre = datos.nombre?.trim() ?? "";
-  const telefono = normalizarTelefono(datos.telefono);
+  // Solo AAA 000 o AA 000 AA, celular y nombre: las mismas reglas que al reservar a mano (S1, S11).
+  const { patente, telefono, nombre, conocido, errores: delCliente } = datosDelCliente(e, datos);
   const { servicio, local, extras = [] } = datos;
-  const conocido = clienteDeLaCarga(e, patente, telefono ?? "");
   const adentro = patente !== "" && e.lavados.find((l) => l.patente === patente && l.listo === null);
 
-  const errores: ErroresAuto = {};
-  // Solo AAA 000 o AA 000 AA: lo demás frena la carga (S1).
-  if (analizada.error) errores.patente = analizada.error;
-  else if (adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(adentro.local)}.`;
-  if (!telefono) errores.telefono = "Poné el celular con característica, por ejemplo 351 555 1234.";
-  // Que ningún cliente quede solo con el teléfono: el nombre se pide si no lo sabemos.
-  if (!nombre && !conocido?.nombre) errores.nombre = "Poné el nombre del cliente.";
+  const errores: ErroresAuto = { ...delCliente };
+  if (!errores.patente && adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(adentro.local)}.`;
   if (!servicio) errores.servicio = "Elegí un servicio.";
   // Solo lo que ese local ofrece hoy: lo que dejó de ofrecerse o es del otro local no se carga (S37).
   const { catalogo } = delLocal(e, local);

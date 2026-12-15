@@ -4,6 +4,7 @@ import { clientesConTelefono, descuentoDeLaCarga, nombreDeLaCarga, ultimoLavado 
 import { haceCuanto } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
+import { avisoDeSobrecupo } from "@/lib/semana";
 import type { Estado, ExtraId, LocalId, ServicioId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 import { CampoNombre } from "./CampoNombre";
@@ -11,6 +12,7 @@ import { CampoPatente } from "./CampoPatente";
 import { CampoTelefono } from "./CampoTelefono";
 import { DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
 import { ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
+import { IconoAlerta } from "./IconosAgenda";
 
 /** `alCargar` corre después de cargar: el auto aparece en «Lavando», al lado. */
 export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; alCargar: () => void }) {
@@ -34,6 +36,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   // Con la patente todavía sin reconocer, el teléfono dice quién es.
   const porTelefono = conocido ? [] : clientesConTelefono(estado, telefono);
   const guardado = nombreDeLaCarga(estado, patente, telefono);
+  // El turno de ahora está completo: se carga igual (el que llega es real), pero queda en sobrecupo (S11).
+  const sobrecupo = avisoDeSobrecupo(estado, local, patente, telefono);
 
   // El nombre guardado del cliente que se reconoce, sin pisar lo que escribió el encargado.
   const precargar = (p: string, t: string) => {
@@ -82,7 +86,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       else document.getElementById(`campo-${primero}`)?.focus();
       return;
     }
-    hacer(() => resultado.estado, { texto: `${normalizarPatente(patente)} cargado en ${nombreLocal(local)}.` });
+    hacer(() => resultado.estado, { texto: `${normalizarPatente(patente)} cargado en ${nombreLocal(local)}.${sobrecupo ? ` ${sobrecupo}` : ""}` });
     setPatente("");
     setTelefono("");
     setServicio(null);
@@ -134,6 +138,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
         <button type="submit" className="boton boton-fuerte shrink-0 text-lg whitespace-nowrap @sm:px-8">Cargar en {nombreLocal(local)}</button>
         <TotalTrabajo catalogo={catalogo} servicio={servicio} extras={extras} descuento={descuentoDeLaCarga(estado, local, patente, telefono || conocido?.telefono || "")} />
       </div>
+      <p role="status" className="mt-3 flex items-start gap-2 text-sm text-error empty:hidden @2xl:pl-[calc(9rem+1.5rem)]">{sobrecupo ? <><IconoAlerta chico />{sobrecupo}</> : null}</p>
     </form>
   );
 }

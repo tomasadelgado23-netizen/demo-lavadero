@@ -2,12 +2,15 @@ import { avisosAbiertos } from "@/lib/consultas";
 import { TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoFinanzas } from "./Iconos";
+import { IconoAgenda } from "./IconosAgenda";
 
-export type Seccion = "mostrador" | "avisos" | "clientes" | "caja" | "finanzas" | "ajustes";
+export type Seccion = "mostrador" | "agenda" | "avisos" | "clientes" | "caja" | "finanzas" | "ajustes";
 
 /** `texto` va en la barra lateral; `corto`, en la barra de abajo del celular (cinco en 360 px). */
 export const SECCIONES: { id: Exclude<Seccion, "ajustes">; texto: string; corto: string; Icono: () => React.ReactNode }[] = [
   { id: "mostrador", texto: "Mostrador", corto: "Mostrador", Icono: IconoAuto },
+  // La agenda de la semana va segunda: es lo que se mira después del mostrador (S11).
+  { id: "agenda", texto: "Agenda", corto: "Agenda", Icono: () => <IconoAgenda /> },
   { id: "avisos", texto: "Notificaciones", corto: "Avisos", Icono: IconoAvisos },
   { id: "clientes", texto: "Clientes", corto: "Clientes", Icono: IconoClientes },
   { id: "caja", texto: "Caja", corto: "Caja", Icono: IconoCaja },

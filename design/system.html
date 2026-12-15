@@ -1,13 +1,163 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Lavadero — sistema</title><style>
-:root{color-scheme:dark;--fondo:#141415;--lateral:#0f0f10;--superficie:#19191b;--hundido:#232325;--borde:rgb(237 237 237/.08);--borde-fuerte:rgb(237 237 237/.16);--tinta:#ededed;--tinta-suave:#a1a1a6;--tinta-tenue:#8e8e94;--serie-2:#6e6e74;--ambar:#f2b200;--ambar-texto:#f2b200;--sobre-ambar:#141415;--error:#f0806f;--listo:#4cc38a}
-body{margin:0;background:var(--fondo);color:var(--tinta);font-family:ui-sans-serif,system-ui,sans-serif;width:1440px}
-main{padding:40px;display:grid;gap:32px}h1,h2{font-weight:600;letter-spacing:-.01em;margin:0}
-.sw{display:flex;flex-wrap:wrap;gap:12px}.sw div{width:150px;border-radius:10px;background:var(--superficie);box-shadow:inset 0 0 0 1px var(--borde);overflow:hidden;font-size:13px}.sw i{display:block;height:56px}.sw span{display:block;padding:8px;font-family:ui-monospace,monospace}
-.b{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:10px;font-weight:500;border:0;font:inherit;margin-right:8px}
-</style></head><body><main>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Lavadero — sistema de diseño</title>
+<style>
+:root{color-scheme:dark;
+--fondo:#141415;--lateral:#0f0f10;--superficie:#19191b;--hundido:#232325;--hundido-hover:#2c2c2f;--borde:rgb(237 237 237/.08);--borde-fuerte:rgb(237 237 237/.16);
+--tinta:#ededed;--tinta-hover:#fff;--tinta-suave:#a1a1a6;--tinta-tenue:#8e8e94;--serie-2:#6e6e74;
+--ambar:#f2b200;--ambar-hover:#ffc21a;--ambar-suave:rgb(242 178 0/.1);--ambar-texto:#f2b200;--sobre-ambar:#141415;--error:#f0806f;
+--listo:#4cc38a;--listo-hover:#62cf9a;--sobre-listo:#141415;
+--chat:#0b141a;--chat-barra:#1f2c33;--burbuja:#1f2c33;--burbuja-propia:#144d37;--chat-tinta:#e9edef;
+--chapa:oklch(.985 .002 250);--chapa-banda:oklch(.42 .14 262);--chapa-negra:oklch(.22 .008 250);--carroceria:oklch(.52 .16 28);--carroceria-luz:oklch(.66 .15 30);
+--ease-salida:cubic-bezier(.23,1,.32,1);
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--cartel:"Arial Narrow","Roboto Condensed",ui-sans-serif,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.5 var(--sans);width:1440px}
+main{padding:40px 48px;display:grid;gap:40px}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:28px}h2{font-size:24px;margin-bottom:6px}h3{font-size:15px;font-weight:500;color:var(--tinta-suave);margin:16px 0 8px}
+p{margin:0}.sub{color:var(--tinta-suave)}.tenue{color:var(--tinta-tenue)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--tinta);outline-offset:2px}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:12px}
+.sw figure{margin:0;border-radius:10px;background:var(--superficie);box-shadow:0 0 0 1px var(--borde);overflow:hidden;font-size:12px}
+.sw i{display:block;height:52px;box-shadow:inset 0 -1px 0 var(--borde)}
+.sw figcaption{padding:8px 10px;display:grid;gap:2px}.sw b{font-family:var(--mono);font-weight:500;font-size:12px}
+.fila{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.tarjeta{background:var(--superficie);border-radius:16px;box-shadow:0 0 0 1px var(--borde);padding:20px}
+.boton{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:10px;font:500 15px var(--sans);border:0;cursor:pointer;transition:transform 140ms var(--ease-salida),background-color 140ms ease}
+.boton:active{transform:scale(.97)}
+.principal{background:var(--ambar);color:var(--sobre-ambar)}.principal:hover{background:var(--ambar-hover)}
+.listo{background:var(--listo);color:var(--sobre-listo)}.listo:hover{background:var(--listo-hover)}
+.fuerte{background:var(--tinta);color:var(--lateral)}.fuerte:hover{background:var(--tinta-hover)}
+.secundario{background:var(--hundido);color:var(--tinta);box-shadow:inset 0 0 0 1px var(--borde-fuerte)}.secundario:hover{background:var(--hundido-hover)}
+label{display:grid;gap:6px;font-size:14px;color:var(--tinta-suave)}
+.campo{width:280px;min-height:44px;padding:0 14px;border:1px solid var(--borde-fuerte);border-radius:10px;background:var(--fondo);color:var(--tinta);font:17px var(--sans)}
+.campo::placeholder{color:var(--tinta-tenue)}.campo[aria-invalid=true]{border-color:var(--error)}
+.err{color:var(--error);font-size:14px}
+.pill{border-radius:999px;background:var(--ambar-suave);color:var(--ambar-texto);padding:0 8px;font-size:14px}
+.chapa{display:inline-flex;flex-direction:column;min-width:108px;border-radius:5px;overflow:hidden;text-align:center;font:700 22px/1 var(--cartel);letter-spacing:.03em;font-stretch:condensed}
+.chapa.nueva{background:var(--chapa);color:var(--chapa-negra);border:1px solid rgb(0 0 0/.3)}.chapa.nueva::before{content:"";height:6px;background:var(--chapa-banda)}
+.chapa.vieja{background:var(--chapa-negra);color:var(--chapa);border:1px solid rgb(255 255 255/.3)}.chapa.vieja::before{content:"";height:4px}
+.chapa span{padding:4px 8px 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.esc div{display:flex;align-items:baseline;gap:20px;padding:6px 0;border-top:1px solid var(--borde)}.esc span.mono{width:90px;color:var(--tinta-tenue);font-size:13px}
+.esp{display:flex;gap:16px;align-items:flex-end}.esp i{display:block;background:var(--tinta-suave);border-radius:2px}
+.rad{display:flex;gap:16px}.rad div{width:96px;height:64px;background:var(--hundido);box-shadow:inset 0 0 0 1px var(--borde-fuerte);display:grid;place-items:center;font-size:12px}
+.sombras{display:flex;gap:20px}.sombras div{width:220px;height:80px;background:var(--superficie);border-radius:12px;display:grid;place-items:center;font-size:13px}
+.lateral{width:216px;background:var(--lateral);border-radius:12px;padding:16px 12px;display:grid;gap:2px;box-shadow:0 0 0 1px var(--borde)}
+.item{min-height:36px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:8px;color:var(--tinta-suave);font-size:15px}
+.item[aria-current]{background:var(--hundido);color:var(--tinta);font-weight:500;box-shadow:inset 0 1px 0 rgb(255 255 255/.08)}
+.local{background:var(--superficie);border-radius:12px;box-shadow:inset 0 0 0 1px var(--borde);padding:10px 12px;display:grid;gap:8px;margin-bottom:12px}
+.punto{width:8px;height:8px;border-radius:50%;display:inline-block}
+.cambiar{min-height:32px;border-radius:7px;background:var(--hundido);color:var(--tinta-suave);box-shadow:inset 0 0 0 1px var(--borde-fuerte);border:0;font:14px var(--sans)}
+.seg{display:inline-flex;padding:4px;border-radius:10px;background:var(--lateral);box-shadow:inset 0 0 0 1px var(--borde)}
+.seg button{min-height:36px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--tinta-suave);font:500 15px var(--sans)}
+.seg button[aria-pressed=true]{background:var(--hundido);color:var(--tinta);box-shadow:inset 0 1px 0 rgb(255 255 255/.08)}
+.mov{display:flex;gap:16px;align-items:center}
+.demo-llega{padding:12px 16px;border-radius:10px;background:var(--hundido);animation:llega 260ms var(--ease-salida) both infinite alternate;animation-duration:1600ms}
+@keyframes llega{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){@keyframes llega{from{opacity:0}}.boton{transition:none}.boton:active{transform:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
 <h1>Lavadero — sistema de diseño</h1>
-<section><h2>Colores</h2><div class="sw">
-<div><i style="background:var(--fondo)"></i><span>--fondo</span></div><div><i style="background:var(--superficie)"></i><span>--superficie</span></div><div><i style="background:var(--lateral)"></i><span>--lateral</span></div><div><i style="background:var(--hundido)"></i><span>--hundido</span></div><div><i style="background:var(--tinta)"></i><span>--tinta</span></div><div><i style="background:var(--tinta-suave)"></i><span>--tinta-suave</span></div><div><i style="background:var(--tinta-tenue)"></i><span>--tinta-tenue</span></div><div><i style="background:var(--serie-2)"></i><span>--serie-2</span></div><div><i style="background:var(--ambar)"></i><span>--ambar</span></div><div><i style="background:var(--ambar-texto)"></i><span>--ambar-texto</span></div><div><i style="background:var(--error)"></i><span>--error</span></div><div><i style="background:var(--listo)"></i><span>--listo</span></div></div></section>
-<section><h2>Tipografía</h2><p style="font-size:30px;font-weight:600;margin:8px 0">Títulos · Bricolage Grotesque</p><p>Cuerpo · Figtree. <span style="font-family:ui-monospace,monospace">$30.000 · 12</span> números en Geist Mono.</p></section>
-<section><h2>Botones</h2><button class="b" style="background:var(--ambar);color:var(--sobre-ambar)">Avisar al cliente</button><button class="b" style="background:var(--tinta);color:var(--lateral)">Cobrar</button><button class="b" style="background:var(--hundido);color:var(--tinta);box-shadow:inset 0 0 0 1px var(--borde-fuerte)">Cancelar</button></section>
-</main></body></html>
+<p class="sub">Grafito oscuro con ámbar. Fuentes: <span class="mono">app/estilos/tema.css</span>, <span class="mono">app/estilos/utilidades.css</span> y componentes en <span class="mono">components/</span>. Las letras del producto (Figtree, Bricolage Grotesque, Geist Mono, Barlow Condensed) se muestran acá con fuentes del sistema.</p>
+</header>
+
+<section aria-labelledby="c"><h2 id="c">Colores</h2>
+<h3>Superficies y tinta</h3>
+<div class="sw">
+<figure><i style="background:var(--fondo)"></i><figcaption><b>--fondo</b><span class="tenue">#141415</span></figcaption></figure>
+<figure><i style="background:var(--lateral)"></i><figcaption><b>--lateral</b><span class="tenue">#0f0f10</span></figcaption></figure>
+<figure><i style="background:var(--superficie)"></i><figcaption><b>--superficie</b><span class="tenue">#19191b</span></figcaption></figure>
+<figure><i style="background:var(--hundido)"></i><figcaption><b>--hundido</b><span class="tenue">#232325</span></figcaption></figure>
+<figure><i style="background:var(--hundido-hover)"></i><figcaption><b>--hundido-hover</b><span class="tenue">#2c2c2f</span></figcaption></figure>
+<figure><i style="background:var(--borde)"></i><figcaption><b>--borde</b><span class="tenue">237/.08</span></figcaption></figure>
+<figure><i style="background:var(--borde-fuerte)"></i><figcaption><b>--borde-fuerte</b><span class="tenue">237/.16</span></figcaption></figure>
+<figure><i style="background:var(--tinta)"></i><figcaption><b>--tinta</b><span class="tenue">#ededed</span></figcaption></figure>
+<figure><i style="background:var(--tinta-hover)"></i><figcaption><b>--tinta-hover</b><span class="tenue">#ffffff</span></figcaption></figure>
+<figure><i style="background:var(--tinta-suave)"></i><figcaption><b>--tinta-suave</b><span class="tenue">#a1a1a6</span></figcaption></figure>
+<figure><i style="background:var(--tinta-tenue)"></i><figcaption><b>--tinta-tenue</b><span class="tenue">#8e8e94</span></figcaption></figure>
+<figure><i style="background:var(--serie-2)"></i><figcaption><b>--serie-2</b><span class="tenue">#6e6e74 · Local 2</span></figcaption></figure>
+</div>
+<h3>Acentos y estados</h3>
+<div class="sw">
+<figure><i style="background:var(--ambar)"></i><figcaption><b>--ambar</b><span class="tenue">#f2b200 · Local 1</span></figcaption></figure>
+<figure><i style="background:var(--ambar-hover)"></i><figcaption><b>--ambar-hover</b><span class="tenue">#ffc21a</span></figcaption></figure>
+<figure><i style="background:var(--ambar-suave)"></i><figcaption><b>--ambar-suave</b><span class="tenue">242 178 0/.1</span></figcaption></figure>
+<figure><i style="background:var(--ambar-texto)"></i><figcaption><b>--ambar-texto</b><span class="tenue">#f2b200</span></figcaption></figure>
+<figure><i style="background:var(--sobre-ambar)"></i><figcaption><b>--sobre-ambar</b><span class="tenue">#141415</span></figcaption></figure>
+<figure><i style="background:var(--error)"></i><figcaption><b>--error</b><span class="tenue">#f0806f</span></figcaption></figure>
+<figure><i style="background:var(--listo)"></i><figcaption><b>--listo</b><span class="tenue">#4cc38a</span></figcaption></figure>
+<figure><i style="background:var(--listo-hover)"></i><figcaption><b>--listo-hover</b><span class="tenue">#62cf9a</span></figcaption></figure>
+<figure><i style="background:var(--sobre-listo)"></i><figcaption><b>--sobre-listo</b><span class="tenue">#141415</span></figcaption></figure>
+</div>
+<h3>WhatsApp simulado, chapa y auto</h3>
+<div class="sw">
+<figure><i style="background:var(--chat)"></i><figcaption><b>--chat</b><span class="tenue">#0b141a</span></figcaption></figure>
+<figure><i style="background:var(--chat-barra)"></i><figcaption><b>--chat-barra</b><span class="tenue">#1f2c33</span></figcaption></figure>
+<figure><i style="background:var(--burbuja)"></i><figcaption><b>--burbuja</b><span class="tenue">#1f2c33</span></figcaption></figure>
+<figure><i style="background:var(--burbuja-propia)"></i><figcaption><b>--burbuja-propia</b><span class="tenue">#144d37</span></figcaption></figure>
+<figure><i style="background:var(--chat-tinta)"></i><figcaption><b>--chat-tinta</b><span class="tenue">#e9edef</span></figcaption></figure>
+<figure><i style="background:var(--chapa)"></i><figcaption><b>--chapa</b><span class="tenue">oklch .985</span></figcaption></figure>
+<figure><i style="background:var(--chapa-banda)"></i><figcaption><b>--chapa-banda</b><span class="tenue">oklch .42 .14 262</span></figcaption></figure>
+<figure><i style="background:var(--chapa-negra)"></i><figcaption><b>--chapa-negra</b><span class="tenue">oklch .22</span></figcaption></figure>
+<figure><i style="background:var(--carroceria)"></i><figcaption><b>--carroceria</b><span class="tenue">oklch .52 .16 28</span></figcaption></figure>
+<figure><i style="background:var(--carroceria-luz)"></i><figcaption><b>--carroceria-luz</b><span class="tenue">oklch .66 .15 30</span></figcaption></figure>
+</div>
+</section>
+
+<section class="grid2">
+<div aria-labelledby="t"><h2 id="t">Tipografía</h2>
+<div class="esc">
+<div><span class="mono">2rem · 600</span><span style="font-size:32px;font-weight:600;letter-spacing:-.01em">¿En qué local estás?</span></div>
+<div><span class="mono">1.5rem · 600</span><span style="font-size:24px;font-weight:600;letter-spacing:-.01em">Agenda de hoy</span></div>
+<div><span class="mono">1.0625rem</span><span style="font-size:17px">Campo: Marta Gómez</span></div>
+<div><span class="mono">0.9375rem</span><span style="font-size:15px">Mostrador · Notificaciones · Clientes</span></div>
+<div><span class="mono">text-sm</span><span style="font-size:14px" class="sub">3 autos por turno de 1 hora</span></div>
+<div><span class="mono">mono</span><span class="mono" style="font-size:15px">351 555-0101 · 10:00 · 2/3 · $18.500</span></div>
+<div><span class="mono">cartel</span><span class="chapa nueva"><span>AC 762 RZ</span></span><span class="chapa vieja"><span>KJT 482</span></span></div>
+</div></div>
+<div><h2>Espaciado y radios</h2>
+<h3>Alturas mínimas</h3>
+<div class="esp"><div><i style="width:32px;height:32px"></i><span class="mono tenue">32 cambiar</span></div><div><i style="width:36px;height:36px"></i><span class="mono tenue">36 ítem</span></div><div><i style="width:44px;height:44px"></i><span class="mono tenue">44 campo / táctil</span></div><div><i style="width:48px;height:48px"></i><span class="mono tenue">48 botón</span></div><div><i style="width:52px;height:52px"></i><span class="mono tenue">52 campo celular</span></div><div><i style="width:56px;height:56px"></i><span class="mono tenue">56 barra inferior</span></div></div>
+<h3>Radios</h3>
+<div class="rad"><div>5 chapa</div><div style="border-radius:6px">6 opción</div><div style="border-radius:7px">7 cambiar</div><div style="border-radius:8px">8 ítem</div><div style="border-radius:10px">10 botón</div><div style="border-radius:12px">12 local</div><div style="border-radius:16px">16 tarjeta</div></div>
+</div>
+</section>
+
+<section><h2>Sombras</h2>
+<div class="sombras"><div style="box-shadow:inset 0 1px 0 rgb(255 255 255/.08);background:var(--hundido)">active-highlight</div><div style="box-shadow:0 0 0 1px var(--borde)">card-ring</div><div style="box-shadow:inset 0 0 0 1px var(--borde-fuerte);background:var(--hundido)">secondary-ring</div></div>
+</section>
+
+<section><h2>Movimiento</h2>
+<div class="mov"><div class="demo-llega">«llega» · 260ms · <span class="mono">--ease-salida</span></div><p class="sub">Botón: 140ms, escala 0,97 al apretar. Con movimiento reducido, «llega» queda solo en fundido.</p></div>
+</section>
+
+<section class="grid2">
+<div><h2>Botones y campos</h2>
+<div class="fila"><button class="boton principal">Avisar al cliente</button><button class="boton listo">Listo</button><button class="boton fuerte">Cobrar</button><button class="boton secundario">Cancelar</button></div>
+<p class="tenue" style="margin-top:8px;font-size:14px">Ámbar: solo lo que manda un WhatsApp. Verde: Listo. Tinta: acciones fuertes sin WhatsApp.</p>
+<div class="fila" style="margin-top:16px;align-items:flex-start">
+<label>Teléfono<input class="campo mono" placeholder="351 555-1234"></label>
+<label>Patente<input class="campo" aria-invalid="true" value="AC 76" aria-describedby="e1"><span class="err" id="e1">Falta completar la patente.</span></label>
+</div>
+<div class="fila" style="margin-top:16px"><span class="mono">10:00 · 3/3</span><span class="pill">Completo</span><span class="pill">Sobrecupo</span>
+<div class="seg" role="group" aria-label="Ejemplo de opciones"><button aria-pressed="true">Efectivo</button><button aria-pressed="false">Transferencia</button></div></div>
+</div>
+<div><h2>Barra lateral</h2>
+<nav class="lateral" aria-label="Ejemplo de barra lateral">
+<p style="font-weight:600;font-size:19px;padding:0 8px 12px">Lavadero</p>
+<div class="local"><p><span class="punto" style="background:var(--ambar)"></span> <b style="font-weight:500">Local 1</b> <span class="mono tenue" style="font-size:13px">351 555-0101</span></p><button class="cambiar">Cambiar de local</button></div>
+<span class="item" aria-current="page">Mostrador</span><span class="item">Notificaciones <span class="mono" style="margin-left:auto;color:var(--ambar-texto);font-size:12px">3</span></span><span class="item">Clientes</span><span class="item">Caja</span><span class="item">Finanzas</span><span class="item" style="margin-top:16px">Ajustes</span>
+</nav></div>
+</section>
+</main>
+</body>
+</html>
