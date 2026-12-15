@@ -75,15 +75,26 @@ export const destinatariosPromo = (e: Estado) =>
   );
 
 /**
- * Los chats del WhatsApp de ese local, el que se movió último arriba. El id del
- * mensaje lleva el orden en que se escribió.
+ * Espera respuesta (S9): lo último lo escribió el cliente, o el bot se lo pasó
+ * al encargado y nadie le contestó todavía.
  */
-export function conversaciones(e: Estado, local: LocalId): { cliente: Cliente; ultimo: Mensaje }[] {
-  const orden = (m: Mensaje) => Number(m.id.slice(1));
+export function esperaRespuesta(e: Estado, local: LocalId, clienteId: string): boolean {
+  if (chatDe(e, local, clienteId).at(-1)?.de === "cliente") return true;
+  return e.locales[local].avisos.some((a) => a.clienteId === clienteId && a.tipo === "persona" && !a.resuelto);
+}
+
+export type Conversacion = { cliente: Cliente; ultimo: Mensaje; espera: boolean };
+
+/**
+ * Los chats del WhatsApp de ese local, el del último mensaje arriba. A la misma
+ * hora, manda el orden en que se escribió (lo lleva el id: `m-3`, `m12`).
+ */
+export function conversaciones(e: Estado, local: LocalId): Conversacion[] {
+  const orden = (m: Mensaje) => Number(m.id.slice(1)) || 0;
   return e.clientes
     .flatMap((cliente) => {
       const ultimo = chatDe(e, local, cliente.id).at(-1);
-      return ultimo ? [{ cliente, ultimo }] : [];
+      return ultimo ? [{ cliente, ultimo, espera: esperaRespuesta(e, local, cliente.id) }] : [];
     })
-    .sort((a, b) => orden(b.ultimo) - orden(a.ultimo));
+    .sort((a, b) => b.ultimo.hora - a.ultimo.hora || orden(b.ultimo) - orden(a.ultimo));
 }

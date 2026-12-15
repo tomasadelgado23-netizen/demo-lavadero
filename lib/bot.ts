@@ -1,6 +1,6 @@
 import { avisar, cambiarCliente, cambiarLocal, delLocal, escribir, escribirDueno, pasarUnMinuto } from "./cambios";
 import { cierreDelDia, clientesDormidos, resumenDelDia } from "./consultas";
-import { interpretarCliente, interpretarDueno } from "./interprete";
+import { interpretarCliente, interpretarDueno, localNombrado } from "./interprete";
 import * as mensajes from "./mensajes";
 import { guardarParcial, seguirReserva } from "./reservar";
 import type { Estado, LocalId } from "./tipos";
@@ -28,11 +28,15 @@ export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, e
       return contestar(x, mensajes.deNada);
     case "si":
       return seguirReserva(x, local, clienteId, previa ?? { dia: null, minutos: null });
-    case "reserva":
+    case "reserva": {
+      // Si nombra un local, es ahí; si no, el que ya había quedado (el que le ofreció el bot) o el del número.
+      const destino = localNombrado(texto) ?? previa?.local ?? local;
       return seguirReserva(x, local, clienteId, {
         dia: intencion.dia ?? previa?.dia ?? null,
         minutos: intencion.minutos ?? previa?.minutos ?? null,
+        ...(destino === local ? {} : { local: destino }),
       });
+    }
   }
 }
 

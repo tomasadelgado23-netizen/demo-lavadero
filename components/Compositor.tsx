@@ -12,7 +12,7 @@ export function Compositor({ sugerencias, alEnviar }: { sugerencias: string[]; a
 
   return (
     <div className="space-y-2 p-3 bajita:py-2">
-      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 py-0.5 lg:flex-wrap lg:gap-1.5 bajita:flex-nowrap">
+      <div role="group" aria-label="Respuestas simuladas del cliente" className="-mx-3 flex gap-2 overflow-x-auto px-3 py-0.5 lg:flex-wrap lg:gap-1.5 bajita:flex-nowrap">
         {sugerencias.map((s) => (
           <button
             key={s}
