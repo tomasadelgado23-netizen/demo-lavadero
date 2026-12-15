@@ -12,7 +12,7 @@ const desdeLaVisita = (s: Seguimiento) => (a: { clienteId: string; hora: number 
 export const resolver = (e: Estado, local: LocalId, que: (a: Aviso) => boolean): Estado =>
   cambiarLocal(e, local, (d) => ({ avisos: d.avisos.map((a) => (!a.resuelto && que(a) ? { ...a, resuelto: true } : a)) }));
 
-/** Reservó en ese local (o volvió: ver `cortarEnLosDos`): los avisos del seguimiento de ese cliente ahí desaparecen. */
+/** Volvió a ese local (ver `cortarEnLosDos`) o se perdió: los avisos del seguimiento de ese cliente ahí desaparecen. */
 export const cortarSeguimiento = (e: Estado, local: LocalId, clienteId: string): Estado =>
   resolver(e, local, (a) => a.clienteId === clienteId && AVISOS_DEL_SEGUIMIENTO.includes(a.tipo));
 
@@ -35,8 +35,6 @@ export function seguir(e: Estado, local: LocalId): Estado {
     const { avisos, contactos, seguimiento } = delLocal(x, local);
     const delSeguimiento = (tipo: Aviso["tipo"]) => (a: Aviso) => a.tipo === tipo && desde(a);
     if (s.etapa === "perdido") return cortarSeguimiento(x, local, s.cliente.id);
-    // Mientras el equipo tiene abierto el «No vino a su reserva», no le suma otro aviso ni un recordatorio.
-    if (avisos.some((a) => a.clienteId === s.cliente.id && a.tipo === "noVino" && !a.resuelto)) return x;
     if (s.etapa === "recontactar") {
       const sinRecordatorio = resolver(x, local, delSeguimiento("recordatorio"));
       if (avisos.some(delSeguimiento("recontactar"))) return sinRecordatorio;

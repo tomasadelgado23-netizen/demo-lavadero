@@ -14,10 +14,6 @@ export function ultimosLavados(e: Estado, local?: LocalId): Map<string, Lavado> 
 
 export const ultimoLavado = (e: Estado, clienteId: string) => ultimosLavados(e).get(clienteId);
 
-/** Los autos que se están lavando; el que entró primero, primero. */
-export const enElLavadero = (e: Estado, local: LocalId) =>
-  e.lavados.filter((l) => l.listo === null && l.local === local).sort((a, b) => a.entro - b.entro);
-
 /**
  * «Para retirar»: los terminados hoy en ese local que todavía no se pagaron, el
  * que espera hace más primero (S4). Se paga al retirar, así que cobrarlo es lo

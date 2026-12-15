@@ -6,7 +6,7 @@ const AHORA = Date.UTC(2026, 11, 8, 17, 30);
 const dia = (d: number) => Date.UTC(2026, 11, d);
 const leer = (t: string) => interpretarCliente(t, AHORA);
 
-describe("interpretarCliente: reservas", () => {
+describe("interpretarCliente: querer venir, con día y hora si los dice (S13)", () => {
   it.each([
     ["Sábado a la mañana", dia(12), 600],
     ["el sabado a las 11", dia(12), 660],
@@ -15,12 +15,12 @@ describe("interpretarCliente: reservas", () => {
     ["viernes a las 4", dia(11), 960],
     ["el martes", dia(15), null],
   ])("%s", (texto, d, minutos) => {
-    expect(leer(texto)).toEqual({ tipo: "reserva", dia: d, minutos });
+    expect(leer(texto)).toEqual({ tipo: "venir", dia: d, minutos });
   });
 
   it("acepta datos sueltos", () => {
-    expect(leer("el jueves")).toEqual({ tipo: "reserva", dia: dia(10), minutos: null });
-    expect(leer("a la mañana")).toEqual({ tipo: "reserva", dia: null, minutos: 600 });
+    expect(leer("el jueves")).toEqual({ tipo: "venir", dia: dia(10), minutos: null });
+    expect(leer("a la mañana")).toEqual({ tipo: "venir", dia: null, minutos: 600 });
   });
 
   // Cada local tiene su WhatsApp (S32): el local es el del número, y nombrarlo no es una duda.
@@ -34,7 +34,7 @@ describe("interpretarCliente: reservas", () => {
     ["el martes en el local 1", dia(15), null],
     ["en el local 2", null, null],
   ])("nombrar el local no es una duda: %s", (texto, d, minutos) => {
-    expect(leer(texto)).toEqual({ tipo: "reserva", dia: d, minutos });
+    expect(leer(texto)).toEqual({ tipo: "venir", dia: d, minutos });
   });
 
   it("un «2» pelado no es nada: el bot ya no pregunta el local", () => {

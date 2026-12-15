@@ -21,14 +21,5 @@ export { arquear, type DatosArqueo, type ResultadoArqueo } from "./acciones/arqu
 export { adelantarDias, cerrarDia } from "./acciones/cierre";
 export { ofrecerPremium } from "./acciones/premium";
 export { avisarPromo, crearPromo, destinatariosDelLocal, mandarMensajeLibre, terminarPromo, type ResultadoPromo } from "./acciones/promos";
-export { editarAgenda, type DatosAgenda, type ResultadoAgenda } from "./acciones/agenda";
-export {
-  cancelarReserva,
-  deshacerCancelacion,
-  reservarAMano,
-  type ClienteDeLaReserva,
-  type DatosReserva,
-  type ErroresReserva,
-  type ResultadoCancelar,
-  type ResultadoReserva,
-} from "./acciones/reservas";
+export { editarHorario, type DatosHorario, type ErroresHorario, type ResultadoHorario } from "./acciones/horario";
+export { deshacerYaSeTermina, yaSeTermina } from "./acciones/lugares";

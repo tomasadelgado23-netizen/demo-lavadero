@@ -1,0 +1,94 @@
+import { useState } from "react";
+import type { ErroresAuto } from "@/lib/acciones";
+import { clientesConTelefono, nombreDeLaCarga, ultimoLavado } from "@/lib/consultas";
+import { analizarPatente, normalizarPatente } from "@/lib/patente";
+import type { Estado, ExtraId, ServicioId } from "@/lib/tipos";
+
+/**
+ * Lo que el encargado va escribiendo del auto que entra. Vive en el Mostrador y
+ * no en la hoja: cerrar «Entra un auto» no borra lo escrito («Seguir con …»), y
+ * la patente rápida de arriba lo puede empezar.
+ */
+export function useBorradorAuto(estado: Estado) {
+  const [patente, setPatente] = useState("");
+  const [telefono, setTelefono] = useState("");
+  const [servicio, setServicio] = useState<ServicioId | null>(null);
+  const [extras, setExtras] = useState<ExtraId[]>([]);
+  const [nota, setNota] = useState("");
+  const [nombre, setNombre] = useState("");
+  // El último nombre que precargamos: si el encargado no lo tocó, se puede reemplazar.
+  const [precargado, setPrecargado] = useState("");
+  // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
+  const [masAbierto, setMasAbierto] = useState(false);
+  const [errores, setErrores] = useState<ErroresAuto>({});
+
+  const conocido = estado.clientes.find((c) => c.autos.includes(normalizarPatente(patente)));
+  const ultimo = conocido && ultimoLavado(estado, conocido.id);
+  // Con la patente todavía sin reconocer, el teléfono dice quién es.
+  const porTelefono = conocido ? [] : clientesConTelefono(estado, telefono);
+  const guardado = nombreDeLaCarga(estado, patente, telefono);
+
+  // El nombre guardado del cliente que se reconoce, sin pisar lo que escribió el encargado.
+  const precargar = (p: string, t: string) => {
+    const nuevo = nombreDeLaCarga(estado, p, t);
+    if (nombre === precargado) setNombre(nuevo);
+    setPrecargado(nuevo);
+  };
+  const escribirTelefono = (valor: string) => {
+    setTelefono(valor);
+    precargar(patente, valor);
+  };
+  const escribirNombre = (valor: string) => {
+    setNombre(valor);
+    if (errores.nombre) setErrores((previos) => ({ ...previos, nombre: undefined }));
+  };
+
+  const escribirPatente = (valor: string) => {
+    const nueva = valor.toUpperCase();
+    const cliente = estado.clientes.find((c) => c.autos.includes(normalizarPatente(nueva)));
+    setPatente(nueva);
+    // El error era de la patente anterior: si se corrige, no puede quedar pegado.
+    if (errores.patente) setErrores((previos) => ({ ...previos, patente: undefined }));
+    // Si el auto ya vino, el teléfono no se vuelve a pedir. Si la patente dejó de
+    // ser la de ese cliente, su teléfono se va: el aviso le llegaría a otro.
+    // Lo mismo con su nota.
+    let tel = telefono;
+    if (cliente) {
+      tel = cliente.telefono;
+      setNota(cliente.nota ?? "");
+    } else if (conocido) {
+      if (telefono === conocido.telefono) tel = "";
+      if (nota === (conocido.nota ?? "")) setNota("");
+    }
+    setTelefono(tel);
+    precargar(nueva, tel);
+  };
+
+  const vaciar = () => {
+    setPatente("");
+    setTelefono("");
+    setServicio(null);
+    setExtras([]);
+    setNota("");
+    setNombre("");
+    setPrecargado("");
+    setErrores({});
+    setMasAbierto(false);
+  };
+
+  // Lo que dice el botón con la carga a medias: «Seguir con AB 123 CD».
+  const p = analizarPatente(patente);
+  const aMedias = p.error === null
+    ? (p.normalizada.match(/[A-Z]+|\d+/g) ?? []).join(" ")
+    : patente.trim() || (telefono.trim() || nombre.trim() || servicio ? "la carga" : "");
+  // Al abrir, el cursor va a lo que falta: la patente, el teléfono o, si ya vino, el servicio.
+  const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
+
+  return {
+    patente, telefono, servicio, extras, nota, nombre, masAbierto, errores,
+    conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
+    escribirPatente, escribirTelefono, escribirNombre, setServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar,
+  };
+}
+
+export type BorradorAuto = ReturnType<typeof useBorradorAuto>;

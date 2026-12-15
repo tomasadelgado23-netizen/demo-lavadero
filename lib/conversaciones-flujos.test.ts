@@ -1,54 +1,36 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { avisarPromo, destinatariosDelLocal } from "./acciones";
-import { turnoDe } from "./agenda";
 import { recibirDeCliente, responderAviso } from "./bot";
 import { chatDe, conversaciones } from "./consultas";
-import { DIA } from "./formato";
 import { crearSemilla } from "./semilla";
 import type { Estado, LocalId } from "./tipos";
-import { reservan } from "./pruebas/cupos";
 
 /** Martes 8/12/2026, 17:30. Los tres flujos de Conversaciones, con los clientes del Local 1 de la semilla (S9). */
 const HOY = Date.UTC(2026, 11, 8);
-const SABADO = HOY + 4 * DIA;
 const e = crearSemilla(HOY);
 const ultimo = (x: Estado, local: LocalId, id: string) => chatDe(x, local, id).at(-1);
-const reservasDe = (x: Estado, local: LocalId, id: string) => x.locales[local].avisos.filter((a) => a.tipo === "reserva" && a.clienteId === id);
+const SIN_TURNO = "Vení cuando quieras: no hace falta turno, te atendemos por orden de llegada.";
 
-describe("reserva: Paula contesta el recordatorio (S9 con S2)", () => {
-  it("la semilla la deja con el recordatorio sin contestar", () => {
+describe("«¿puedo ir?»: Paula contesta el recordatorio y el bot no reserva (S9 con S13)", () => {
+  it("la semilla la deja con el recordatorio sin contestar, que no ofrece reservar", () => {
     expect(ultimo(e, 1, "c8")).toMatchObject({ de: "bot" });
     expect(ultimo(e, 1, "c8")?.texto).toContain("Hace ");
+    expect(ultimo(e, 1, "c8")?.texto).not.toMatch(/reserv/i);
   });
 
-  it("«Sábado a la mañana en el local 2» reserva en el Local 2, ocupa el cupo y el aviso va al Local 2", () => {
-    const r = recibirDeCliente(e, 1, "c8", "Sábado a la mañana en el local 2");
-    expect(ultimo(r, 1, "c8")?.texto).toBe("¡Listo! Te espero el sábado 12/12 a las 10:00 en Local 2. 🙌");
-    expect(reservasDe(r, 1, "c8")).toEqual([]);
-    expect(reservasDe(r, 2, "c8").map((a) => a.texto)).toEqual([
-      "Viene el sábado 12/12 a las 10:00 a Local 2 (escribió al WhatsApp de Local 1). Quedan 2 lugares a las 10.",
-    ]);
-    expect(turnoDe(r, 2, SABADO, 10).ocupados).toBe(1);
+  it("«¿Puedo ir el sábado a la mañana?»: el horario y que venga, sin avisos ni nada guardado", () => {
+    const r = recibirDeCliente(e, 1, "c8", "¿Puedo ir el sábado a la mañana?");
+    expect(ultimo(r, 1, "c8")?.texto).toBe(`¡Dale! En Local 1 atendemos de lunes a sábado, de 9 a 19. Los domingos cerramos.\n\n${SIN_TURNO}`);
+    expect(r.locales[1].avisos).toEqual(e.locales[1].avisos);
+    expect(r.locales[2].avisos).toEqual(e.locales[2].avisos);
     expect(conversaciones(r, 1)[0]).toMatchObject({ cliente: { id: "c8" }, espera: false });
   });
 
-  it("con el sábado a las 10 lleno en el Local 2, ofrece el Local 1 y «sí» reserva ahí", () => {
-    const lleno = reservan(e, 2, 3, "el sábado a las 10");
-    const ofrecido = recibirDeCliente(lleno, 1, "c8", "Sábado a la mañana en el local 2");
-    expect(ultimo(ofrecido, 1, "c8")?.texto).toBe("A las 10 ya estamos completos en Local 2. En Local 1 hay lugar a las 10, ¿te sirve?");
-    expect(reservasDe(ofrecido, 2, "c8")).toEqual([]);
-    const r = recibirDeCliente(ofrecido, 1, "c8", "sí");
-    expect(ultimo(r, 1, "c8")?.texto).toBe("¡Listo! Te espero el sábado 12/12 a las 10:00 en Local 1. 🙌");
-    expect(reservasDe(r, 1, "c8")).toHaveLength(1);
-    expect(turnoDe(r, 2, SABADO, 10).ocupados).toBe(3);
-  });
-
-  it("«en el local 2» sin día: pregunta el día y no se olvida del local", () => {
-    const pregunta = recibirDeCliente(e, 1, "c8", "en el local 2");
-    expect(ultimo(pregunta, 1, "c8")?.texto).toBe("¡Buenísimo! ¿Qué día te queda bien?");
-    const r = recibirDeCliente(pregunta, 1, "c8", "el sábado a las 11");
-    expect(reservasDe(r, 2, "c8")).toHaveLength(1);
+  it("si nombra el otro local, le dice el horario de ese", () => {
+    const r = recibirDeCliente(e, 1, "c8", "Sábado a la mañana en el local 2");
+    expect(ultimo(r, 1, "c8")?.texto).toMatch(/^¡Dale! En Local 2 atendemos/);
+    expect(r.locales[2].avisos).toEqual(e.locales[2].avisos);
   });
 });
 
@@ -62,12 +44,12 @@ describe("consulta: Vanina pregunta por el tapizado y por los rayones", () => {
     expect(aviso?.texto).toBe("¿Y arreglan rayones?");
   });
 
-  it("el encargado contesta, el aviso se cierra y ella reserva", () => {
-    const contestado = responderAviso(e, 1, aviso?.id ?? "", "Los rayones chicos sí, con un pulido. ¿Te reservo un lugar?");
+  it("el encargado contesta, el aviso se cierra y ella pregunta si puede ir", () => {
+    const contestado = responderAviso(e, 1, aviso?.id ?? "", "Los rayones chicos sí, con un pulido. Traelo cuando quieras.");
     expect(ultimo(contestado, 1, "c14")).toMatchObject({ de: "encargado" });
     expect(contestado.locales[1].avisos.find((a) => a.id === aviso?.id)?.resuelto).toBe(true);
     const r = recibirDeCliente(contestado, 1, "c14", "El jueves a la tarde");
-    expect(ultimo(r, 1, "c14")?.texto).toBe("¡Listo! Te espero el jueves 10/12 a las 16:00 en Local 1. 🙌");
+    expect(ultimo(r, 1, "c14")?.texto).toMatch(/^¡Dale! En Local 1 atendemos/);
   });
 
   it("otra pregunta, de otro cliente, también pasa al encargado y queda esperando", () => {

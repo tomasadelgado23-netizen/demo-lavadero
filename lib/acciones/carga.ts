@@ -1,6 +1,6 @@
-import { marcarLlegada } from "../agenda";
 import { cambiarLocal, delLocal, pasarUnMinuto } from "../cambios";
 import { descuentoPara } from "../consultas";
+import { lugaresLibres } from "../lugares";
 import { adicionalDe, nombreLocal, precioCon, servicioDe } from "../negocio";
 import { cortarEnLosDos } from "../seguimiento";
 import type { Cliente, Estado, ExtraId, LocalId, ServicioId } from "../tipos";
@@ -22,10 +22,11 @@ export type DatosAuto = {
   nombre?: string;
 };
 export type ErroresAuto = Partial<Record<"patente" | "telefono" | "nombre" | "servicio" | "extras", string>>;
-export type ResultadoCarga = { ok: true; estado: Estado } | { ok: false; errores: ErroresAuto };
+/** `esperando`: no había lugar en ese local y quedó esperando (S13). */
+export type ResultadoCarga = { ok: true; estado: Estado; esperando: boolean } | { ok: false; errores: ErroresAuto };
 
 export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
-  // Solo AAA 000 o AA 000 AA, celular y nombre: las mismas reglas que al reservar a mano (S1, S11).
+  // Solo AAA 000 o AA 000 AA, celular y nombre (S1).
   const { patente, telefono, nombre, conocido, errores: delCliente } = datosDelCliente(e, datos);
   const { servicio, local, extras = [] } = datos;
   const adentro = patente !== "" && e.lavados.find((l) => l.patente === patente && l.listo === null);
@@ -46,6 +47,8 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   };
   const base = pasarUnMinuto(e);
   const descuento = descuentoPara(e, local, conocido?.id ?? null, patente);
+  // Con todos los lugares ocupados, llega igual pero espera (S13).
+  const esperando = lugaresLibres(e, local) === 0;
   const usoPersonal = descuento !== null && descuento.porcentaje === conocido?.descuento && descuento.motivo === "promo para que vuelva";
   const estado: Estado = {
     ...base,
@@ -71,6 +74,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
         // Los precios del local donde se carga.
         importe: precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null),
         entro: base.ahora,
+        ...(esperando ? { esperando: true as const } : {}),
         listo: null,
         cobro: null,
       },
@@ -79,6 +83,5 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   // Volvió: los avisos del seguimiento de este cliente desaparecen en los dos locales (S36).
   const activo = cambiarLocal(estado, local, { clienteActivo: id });
   const nombrado = nombre ? nombrarCliente(activo, id, nombre) : activo;
-  // Si tenía reserva hoy en este local, llegó: su auto ocupa el lugar de la reserva (S2).
-  return { ok: true, estado: marcarLlegada(cortarEnLosDos(nombrado, id), local, id, `l${e.secuencia}`) };
+  return { ok: true, estado: cortarEnLosDos(nombrado, id), esperando };
 }

@@ -1,5 +1,5 @@
 import { DIA, MINUTO } from "../formato";
-import { AGENDA_INICIAL, CATALOGO_INICIAL, precioCon } from "../negocio";
+import { CATALOGO_INICIAL, HORARIO_INICIAL, LUGARES_INICIAL, precioCon } from "../negocio";
 import type { Cliente, Lavado, LocalId } from "../tipos";
 import { crearAzar, elegirExtras, elegirMedio, elegirServicio } from "./azar";
 
@@ -19,31 +19,29 @@ const cobroDe = (listo: number | null, hasta: number, azar: number): Lavado["cob
  */
 const localDelHabitual = (c: Cliente): LocalId => (Number(c.id.slice(1)) % 5 < 3 ? 1 : 2);
 
-/** Cuántos lugares quedan en un turno de un local, sin contar los autos que se están armando. */
-export type Libres = (local: LocalId, dia: number, minutos: number) => number;
-/** La semilla arranca con la agenda de arranque y sin reservas. */
-const conAgendaInicial: Libres = (_local, _dia, minutos) =>
-  minutos >= AGENDA_INICIAL.abre * 60 && minutos < AGENDA_INICIAL.cierra * 60 ? AGENDA_INICIAL.cupo : 0;
+/** El horario y los lugares de un local ese día (S13). */
+export type Capacidad = (local: LocalId) => { abre: number; cierra: number; lugares: number };
+const deArranque: Capacidad = () => ({ ...HORARIO_INICIAL, lugares: LUGARES_INICIAL });
 
 /**
  * Un día de trabajo con los clientes habituales, hasta el momento `hasta`. Cada
- * auto entra en su turno si hay lugar; si no, en el próximo turno libre de ese
- * día, y si no hay ninguno antes de `hasta`, ese día no viene (T9).
+ * auto llega a su hora (si es antes de abrir, al abrir) y entra si hay lugar;
+ * si no, cuando se libera el primero. Si eso pasa después de `hasta` o del
+ * cierre, ese día no viene. Así nunca hay más autos lavándose que lugares.
  */
-export function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: number, libres = conAgendaInicial): Lavado[] {
+export function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: number, capacidad = deArranque): Lavado[] {
   const azar = crearAzar(dia / DIA);
-  const puestos = new Map<string, number>();
+  /** Cuándo deja su lugar cada auto que entró, por local. */
+  const salen: Record<LocalId, number[]> = { 1: [], 2: [] };
   /** El momento en que entra al local, o `null` si ese día no hay lugar. */
-  const ubicar = (local: LocalId, minutos: number) => {
-    for (let h = Math.floor(minutos / 60); h < 24; h++) {
-      const turno = `${local}-${h}`;
-      if (libres(local, dia, h * 60) - (puestos.get(turno) ?? 0) <= 0) continue;
-      const entro = dia + (h === Math.floor(minutos / 60) ? minutos : h * 60 + (minutos % 60)) * MINUTO;
-      if (entro > hasta) return null;
-      puestos.set(turno, (puestos.get(turno) ?? 0) + 1);
-      return entro;
-    }
-    return null;
+  const ubicar = (local: LocalId, minutos: number, demora: number) => {
+    const { abre, cierra, lugares } = capacidad(local);
+    let entro = dia + (minutos < abre * 60 ? abre * 60 + (minutos % 60) : minutos) * MINUTO;
+    const adentro = salen[local].filter((s) => s > entro).sort((a, b) => a - b);
+    if (adentro.length >= lugares) entro = adentro[adentro.length - lugares];
+    if (entro > hasta || entro >= dia + cierra * 60 * MINUTO) return null;
+    salen[local].push(entro + demora);
+    return entro;
   };
   return clientes
     .filter((c) => c.habitual)
@@ -56,7 +54,7 @@ export function crearDia(dia: number, cantidad: number, clientes: Cliente[], has
       const demora = (60 + Math.floor(azar() * 10)) * MINUTO;
       const alCobrar = azar();
       const local = localDelHabitual(c);
-      const entro = ubicar(local, Math.round(9 * 60 + i * 20.5));
+      const entro = ubicar(local, Math.round(9 * 60 + i * 20.5), demora);
       if (entro === null) return [];
       const terminado = entro + demora <= hasta ? entro + demora : null;
       return [{
@@ -74,8 +72,8 @@ export function crearDia(dia: number, cantidad: number, clientes: Cliente[], has
     });
 }
 
-/** El día `dia` y el mismo de la semana anterior, para poder comparar. `libres`: el lugar de cada turno. */
-export const crearJornada = (dia: number, clientes: Cliente[], libres?: Libres): Lavado[] => [
-  ...crearDia(dia - 7 * DIA, AUTOS_SEMANA_PASADA, clientes, dia, libres),
-  ...crearDia(dia, AUTOS_HOY, clientes, dia + HORA_INICIO * MINUTO, libres),
+/** El día `dia` y el mismo de la semana anterior, para poder comparar. */
+export const crearJornada = (dia: number, clientes: Cliente[], capacidad?: Capacidad): Lavado[] => [
+  ...crearDia(dia - 7 * DIA, AUTOS_SEMANA_PASADA, clientes, dia, capacidad),
+  ...crearDia(dia, AUTOS_HOY, clientes, dia + HORA_INICIO * MINUTO, capacidad),
 ];

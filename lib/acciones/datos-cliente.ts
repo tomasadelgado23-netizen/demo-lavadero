@@ -14,8 +14,8 @@ export type DatosCliente = {
 };
 
 /**
- * Patente, teléfono y nombre como los escribe el encargado, con las mismas
- * reglas en la carga del auto y en «Reservar a mano» (S1, S11): patente AAA 000
+ * Patente, teléfono y nombre como los escribe el encargado al cargar el auto
+ * (S1): patente AAA 000
  * o AA 000 AA, celular con característica y el nombre si no lo sabemos.
  */
 export function datosDelCliente(e: Estado, datos: { patente: string; telefono: string; nombre?: string }): DatosCliente {

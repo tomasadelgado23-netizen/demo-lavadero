@@ -3,12 +3,12 @@ import { cargarAuto, cerrarDia } from "./acciones";
 import { chatDe } from "./consultas";
 import { MINUTO } from "./formato";
 import type { Estado, Lavado } from "./tipos";
-import { HOY, nuevo, vacio, conJuan } from "./pruebas/reserva";
+import { HOY, conCliente, nuevo, vacio } from "./pruebas/locales";
 
 describe("«Ir a las 21 hs»: listos a una hora razonable (S31, sospecha del «listo 17:46»)", () => {
   /** Carga el auto de Juan para que entre a `minutos` del día de hoy. */
   function entraA(minutos: number, servicio = "tradicional") {
-    const base = { ...conJuan(vacio(), [5]), ahora: HOY + (minutos - 1) * MINUTO };
+    const base = { ...conCliente(vacio(), "juan", { 2: [5] }), ahora: HOY + (minutos - 1) * MINUTO };
     const r = cargarAuto(base, { patente: "AB123CD", telefono: "3515550001", servicio, local: 2 });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;

@@ -41,13 +41,6 @@ export function buscarClientes(e: Estado, local: LocalId, texto: string): Client
   return texto.trim() === "" ? delLocal : delLocal.filter(coincide(texto));
 }
 
-/**
- * Para «Reservar a mano» (S11): los clientes del negocio, de los dos locales y
- * también los que solo reservaron, con la misma búsqueda. Sin texto, ninguno.
- */
-export const buscarEnElNegocio = (e: Estado, texto: string): Cliente[] =>
-  texto.trim() === "" ? [] : e.clientes.filter(coincide(texto));
-
 function coincide(texto: string) {
   const patente = normalizarPatente(texto);
   const telefono = normalizarTelefono(texto);

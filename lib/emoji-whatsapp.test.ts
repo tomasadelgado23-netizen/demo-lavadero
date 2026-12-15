@@ -30,7 +30,6 @@ describe("emoji en el enlace de WhatsApp (S8)", () => {
     ["promo segundo auto", () => mensajes.promoSegundoAuto(RITA, 30, "Lavadero Sierras")],
     ["no vuelve (recordatorio)", () => mensajes.recordatorio(RITA, `{saludo} ${TONO} Hace {dias} días que no pasás por {negocio}.`, 40, "AB123CD", "Lavadero")],
     ["no vuelve (promo)", () => mensajes.promoRecontacto(RITA, `{saludo} Te extrañamos ${FAMILIA}`, 15, "Lavadero")],
-    ["reserva confirmada", () => mensajes.reservaConfirmada(Date.UTC(2026, 11, 12), 600, 1, 15)],
     ["mensaje libre largo, con tono de piel y ZWJ", () => mensajes.libre(RITA, LARGO)],
   ];
 

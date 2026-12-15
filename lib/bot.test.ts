@@ -29,36 +29,18 @@ const ultimo = (x: Estado) => chatDe(x, 2, id).at(-1);
 const deEl = (x: Estado) => delLocal(x, 2).avisos.filter((a) => a.clienteId === id);
 
 describe("el cliente contesta", () => {
-  it("con el día confirma la reserva en el local del número y le avisa al encargado", () => {
+  it("con el día no reserva: le dice el horario del local del número y no le avisa al encargado (S13)", () => {
     const r = escribe(e, "Sábado a la mañana");
-    expect(ultimo(r)?.texto).toMatch(/sábado 26\/12 a las 10:00 en Local 2/);
-    // El recordatorio no promete descuento: la reserva tampoco lo nombra.
+    expect(ultimo(r)?.texto).toMatch(/^¡Dale! En Local 2 atendemos de lunes a sábado, de 9 a 19\./);
     expect(ultimo(r)?.texto).not.toContain("%");
-    expect(deEl(r)).toHaveLength(1);
-    expect(deEl(r)[0]).toMatchObject({ tipo: "reserva", clienteId: id, resuelto: false });
+    expect(deEl(r)).toEqual(deEl(e));
   });
 
-  it("junta los datos de a uno, sin volver a pedir lo que ya dijo ni preguntar el local", () => {
-    let r = escribe(e, "dale");
-    expect(ultimo(r)?.texto).toBe("¡Buenísimo! ¿Qué día te queda bien?");
-    r = escribe(r, "a la tarde");
-    expect(ultimo(r)?.texto).toBe("¡Buenísimo! ¿Qué día te queda bien?");
-    expect(deEl(r)).toHaveLength(0);
-    r = escribe(r, "el sábado");
-    expect(ultimo(r)?.texto).toMatch(/sábado 26\/12 a las 16:00 en Local 2/);
-  });
-
-  it("si nombra el local en el mensaje, reserva igual en el local del número", () => {
-    const r = escribe(e, "Sábado a la mañana en el local 2");
-    expect(ultimo(r)?.texto).toMatch(/sábado 26\/12 a las 10:00 en Local 2/);
-    expect(deEl(r).map((a) => a.tipo)).toEqual(["reserva"]);
-  });
-
-  it("no reserva en un horario que ya pasó ni con el local cerrado", () => {
+  it("a una hora con el local cerrado lo dice, y tampoco avisa a nadie", () => {
     expect(deEl(escribe(e, "hoy a la mañana"))).toHaveLength(0);
     const cerrado = escribe(e, "sábado a las 22");
     expect(deEl(cerrado)).toHaveLength(0);
-    expect(ultimo(cerrado)?.texto).toContain("9 a 19");
+    expect(ultimo(cerrado)?.texto).toMatch(/^A esa hora estamos cerrados\. En Local 2 atendemos de lunes a sábado, de 9 a 19\./);
   });
 
   it("si no entiende, avisa al encargado en vez de inventar (criterio 8)", () => {

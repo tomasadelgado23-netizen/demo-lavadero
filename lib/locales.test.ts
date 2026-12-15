@@ -11,13 +11,13 @@ describe("cada local con su WhatsApp (S32)", () => {
     expect(TELEFONOS_LOCAL).toEqual({ 1: "351 555-0101", 2: "351 555-0202" });
   });
 
-  it("un mensaje al número del Local 2 reserva en el Local 2 sin preguntar el local", () => {
+  it("un mensaje al número del Local 2 contesta con el horario del Local 2 sin preguntar el local ni crear avisos", () => {
     const e = conCliente(vacio(), "juan", { 2: [10] });
     const r = recibirDeCliente(e, 2, "juan", "el sábado a la mañana");
     const chat = chatDe(r, 2, "juan");
-    expect(chat.at(-1)?.texto).toMatch(/sábado 12\/12 a las 10:00 en Local 2/);
+    expect(chat.at(-1)?.texto).toMatch(/^¡Dale! En Local 2 atendemos/);
     expect(chat.map((m) => m.texto).join("\n")).not.toMatch(/qué local|Local 1 o/i);
-    expect(avisosAbiertos(r, 2).filter((a) => a.clienteId === "juan").map((a) => a.tipo)).toEqual(["reserva"]);
+    expect(avisosAbiertos(r, 2)).toEqual([]);
     expect(avisosAbiertos(r, 1)).toEqual([]);
   });
 
@@ -29,18 +29,10 @@ describe("cada local con su WhatsApp (S32)", () => {
     expect(chatDe(r, 1, "juan")).toEqual([]);
   });
 
-  it("junta los datos de a uno y, con el día, confirma en el local del número", () => {
-    const e = conCliente(vacio(), "juan", { 1: [10] });
-    let r = recibirDeCliente(e, 1, "juan", "dale");
-    expect(chatDe(r, 1, "juan").at(-1)?.texto).toBe("¡Buenísimo! ¿Qué día te queda bien?");
-    r = recibirDeCliente(r, 1, "juan", "el sábado a la tarde");
-    expect(chatDe(r, 1, "juan").at(-1)?.texto).toMatch(/sábado 12\/12 a las 16:00 en Local 1/);
-  });
-
   it("nombrar un local no es una duda: se ignora", () => {
     const ahora = Date.UTC(2026, 11, 8, 17, 30);
-    expect(interpretarCliente("Sábado a la mañana en el local 2", ahora)).toEqual({ tipo: "reserva", dia: Date.UTC(2026, 11, 12), minutos: 600 });
-    expect(interpretarCliente("en el local 1", ahora)).toEqual({ tipo: "reserva", dia: null, minutos: null });
+    expect(interpretarCliente("Sábado a la mañana en el local 2", ahora)).toEqual({ tipo: "venir", dia: Date.UTC(2026, 11, 12), minutos: 600 });
+    expect(interpretarCliente("en el local 1", ahora)).toEqual({ tipo: "venir", dia: null, minutos: null });
   });
 });
 

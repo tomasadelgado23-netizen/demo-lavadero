@@ -4,10 +4,9 @@ import { escribir } from "./cambios";
 import { chatDe, conversaciones } from "./consultas";
 import { DIA, MINUTO, cuandoFue, hora } from "./formato";
 import { interpretarCliente } from "./interprete";
-import { reservaConfirmada } from "./mensajes";
-import { LOCALES } from "./negocio";
+import { puedeVenir } from "./mensajes";
+import { HORARIO_INICIAL, LOCALES } from "./negocio";
 import { crearSemilla } from "./semilla";
-import type { Mensaje } from "./tipos";
 
 /** Martes 8/12/2026, 17:30. */
 const HOY = Date.UTC(2026, 11, 8);
@@ -58,24 +57,19 @@ describe("la semilla cuenta lo que pasó con cada cliente (S9)", () => {
     for (const [m, respuesta] of delCliente) expect(respuesta).toMatchObject({ de: "bot", hora: m.hora + MINUTO });
   });
 
-  it("los que reservaron por WhatsApp tienen esa conversación: lo que pidieron y la confirmación", () => {
-    const reservas = LOCALES.flatMap((l) => e.locales[l].avisos.filter((a) => a.reserva).map((a) => ({ l, a })));
-    expect(reservas.length).toBeGreaterThan(0);
-    for (const { l, a } of reservas) {
-      const chat = chatDe(e, l, a.clienteId);
-      const pidio = chat.find((m) => m.de === "cliente" && m.hora === a.hora) as Mensaje;
-      expect(interpretarCliente(pidio.texto, pidio.hora)).toMatchObject({ tipo: "reserva", dia: a.reserva?.dia });
-      const confirmada = reservaConfirmada(a.reserva!.dia, a.reserva!.minutos, l, null);
-      expect(chat.find((m) => m.hora === a.hora + MINUTO)).toMatchObject({ de: "bot", texto: confirmada });
-    }
+  it("ningún chat de la semilla confirma o propone una reserva: no hay turnos (S13)", () => {
+    for (const { chat } of chats) expect(chat.filter((m) => m.de === "bot" && /reserv|te espero el/i.test(m.texto))).toEqual([]);
   });
 
-  it("Analía contestó el recordatorio, reservó y vino: el aviso de listo va después", () => {
+  it("Analía contestó el recordatorio preguntando si podía ir, el bot le dijo el horario y vino: el aviso de listo va después", () => {
     const chat = chatDe(e, 1, "c12");
     const contesto = chat.findIndex((m) => m.de === "cliente");
     expect(chat[contesto - 1].texto).toContain("Hace ");
-    expect(interpretarCliente(chat[contesto].texto, chat[contesto].hora).tipo).toBe("reserva");
-    expect(chat[contesto + 1].texto).toMatch(/^¡Listo! Te espero el /);
+    expect(chat[contesto].texto).toMatch(/^¿Puedo ir /);
+    const pide = interpretarCliente(chat[contesto].texto, chat[contesto].hora);
+    expect(pide.tipo).toBe("venir");
+    const dia = pide.tipo === "venir" ? pide.dia : null;
+    expect(chat[contesto + 1].texto).toBe(puedeVenir(1, HORARIO_INICIAL, dia, null));
     expect(chat.slice(contesto + 2).some((m) => m.texto.includes("está listo"))).toBe(true);
   });
 });

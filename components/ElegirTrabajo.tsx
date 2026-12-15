@@ -21,12 +21,12 @@ const opcion = (elegida: boolean) =>
 
 /**
  * El servicio, con el precio de lista: la promo se descuenta en el total, a la
- * vista. Solo los que ofrece el local. En la computadora, hasta seis entran en
- * una fila, para que «Cargar» siga a la vista sin bajar.
+ * vista. Solo los que ofrece el local. En la hoja «Entra un auto», con más de
+ * cuatro van de a tres por fila, para que la carga entre sin bajar.
  */
 export function ElegirServicio({ catalogo, servicio, error, onServicio }: Pick<Props, "catalogo" | "servicio" | "error" | "onServicio">) {
   const ofrecidos = serviciosOfrecidos(catalogo);
-  const columnas = ofrecidos.length <= 4 ? "@2xl:grid-cols-4" : ofrecidos.length === 5 ? "@2xl:grid-cols-5" : "@2xl:grid-cols-6";
+  const columnas = ofrecidos.length <= 4 ? "" : "@md:grid-cols-3";
   return (
     <Renglon rotulo="Servicio" describe="error-servicio">
         <div className={`grid grid-cols-2 gap-2 ${columnas}`}>

@@ -21,7 +21,7 @@ export function ritmoDe(e: Estado, local: LocalId, clienteId: string): number {
 
 /**
  * Dónde está el cliente para ese local. `null` si no entra al seguimiento: no
- * vino a ese local, pidió la baja, está adentro (en cualquiera) o ya reservó ahí.
+ * vino a ese local, pidió la baja o está adentro (en cualquiera).
  * El ritmo es el de ese local; los días, desde la última visita a cualquiera.
  */
 export function seguimientoDe(e: Estado, local: LocalId, clienteId: string): Seguimiento | null {
@@ -29,9 +29,7 @@ export function seguimientoDe(e: Estado, local: LocalId, clienteId: string): Seg
   const ultimo = ultimosLavados(e, local).has(clienteId) ? ultimosLavados(e).get(clienteId) : undefined;
   if (!cliente || cliente.sinPromos || !ultimo?.listo) return null;
   if (e.lavados.some((l) => l.clienteId === clienteId && l.listo === null)) return null;
-  const { avisos, seguimiento: s } = delLocal(e, local);
-  // Una reserva corta el seguimiento mientras está por venir; si pasó el día y no vino, vuelve a contar.
-  if (avisos.some((a) => a.clienteId === clienteId && a.tipo === "reserva" && a.hora > ultimo.entro && !a.reserva?.revisada)) return null;
+  const { seguimiento: s } = delLocal(e, local);
   const dias = diasEntre(ultimo.listo, e.ahora);
   const ritmo = ritmoDe(e, local, clienteId);
   const etapa: Etapa =

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** Desde `lg` (64rem): la semana con el panel al costado; más angosto, un día por vez (S11). */
+/** Desde `lg` (64rem): el Mostrador con sus tres carriles; más angosto, un paso por vez con pestañas (S12). */
 const CONSULTA = "(min-width: 64rem)";
 
 const suscribir = (avisar: () => void) => {

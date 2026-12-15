@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { editarAgenda, type DatosAgenda } from "@/lib/acciones";
+import { editarHorario, type DatosHorario } from "@/lib/acciones";
 import { DIRECCIONES, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { FilaAjuste } from "./FilaAjuste";
@@ -10,25 +10,25 @@ const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "
 /** De lunes a domingo, como se lee una semana de trabajo. */
 const EN_ORDEN = [1, 2, 3, 4, 5, 6, 0];
 
-/** El horario, los días que no abre y cuántos autos se lavan por turno de 1 hora en ese local (S2). */
-export function AjustesAgenda({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: Aplicar }) {
-  const { agenda } = estado.locales[local];
+/** El horario, los días que no abre y cuántos autos se lavan a la vez en ese local (S13). */
+export function AjustesHorario({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: Aplicar }) {
+  const { horario, lugares } = estado.locales[local];
   const [errorDias, setErrorDias] = useState<string | null>(null);
-  const actual: DatosAgenda = { abre: String(agenda.abre), cierra: String(agenda.cierra), cupo: String(agenda.cupo), cerrados: agenda.cerrados };
-  const guardar = (cambio: Partial<DatosAgenda>, texto: string) => aplicar(editarAgenda(estado, local, { ...actual, ...cambio }), texto);
+  const actual: DatosHorario = { abre: String(horario.abre), cierra: String(horario.cierra), cerrados: horario.cerrados, lugares: String(lugares) };
+  const guardar = (cambio: Partial<DatosHorario>, texto: string) => aplicar(editarHorario(estado, local, { ...actual, ...cambio }), texto);
 
   const alternar = (dia: number) => {
-    const cerrados = agenda.cerrados.includes(dia) ? agenda.cerrados.filter((d) => d !== dia) : [...agenda.cerrados, dia];
+    const cerrados = horario.cerrados.includes(dia) ? horario.cerrados.filter((d) => d !== dia) : [...horario.cerrados, dia];
     const abre = !cerrados.includes(dia);
     setErrorDias(guardar({ cerrados }, `${nombreLocal(local)}: ${DIAS[dia].toLowerCase()} ${abre ? "abierto" : "cerrado"}.`));
   };
 
   return (
-    <section aria-labelledby="ajustes-agenda">
-      <h2 id="ajustes-agenda" className="text-xl font-medium">Agenda</h2>
+    <section aria-labelledby="ajustes-horario">
+      <h2 id="ajustes-horario" className="text-xl font-medium">Horario y lugares</h2>
       <p className="mt-1 text-tinta-suave">
-        Los turnos son de 1 hora. Ocupan lugar las reservas del WhatsApp y los autos que llegan sin reserva. Si un turno se llena, el bot
-        ofrece el otro local o el próximo turno libre. Si le preguntan el horario o dónde quedan, contesta con estos datos.
+        No hay turnos: el cliente viene cuando quiere. Si pregunta si puede ir, el horario o dónde quedan, el bot contesta con estos datos.
+        Con todos los lugares ocupados, el auto que llega queda esperando y entra solo cuando se libera uno.
       </p>
 
       <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
@@ -37,21 +37,21 @@ export function AjustesAgenda({ estado, local, aplicar }: { estado: Estado; loca
           <p>{DIRECCIONES[local]}</p>
         </li>
         <FilaAjuste
-          key={`horario-${local}-${agenda.abre}-${agenda.cierra}`}
+          key={`horario-${local}-${horario.abre}-${horario.cierra}`}
           titulo="Horario"
-          detalle="El último turno empieza una hora antes de cerrar."
+          detalle="Lo que dice el bot cuando preguntan."
           campos={[
-            { id: "agenda-abre", rotulo: "Abre a las", valor: actual.abre, ancho: "w-28", numerico: true, max: 2 },
-            { id: "agenda-cierra", rotulo: "Cierra a las", valor: actual.cierra, ancho: "w-28", numerico: true, max: 2 },
+            { id: "horario-abre", rotulo: "Abre a las", valor: actual.abre, ancho: "w-28", numerico: true, max: 2 },
+            { id: "horario-cierra", rotulo: "Cierra a las", valor: actual.cierra, ancho: "w-28", numerico: true, max: 2 },
           ]}
           guardar={([abre, cierra]) => guardar({ abre, cierra }, `${nombreLocal(local)} atiende de ${abre.trim()} a ${cierra.trim()}.`)}
         />
         <FilaAjuste
-          key={`cupo-${local}-${agenda.cupo}`}
-          titulo="Autos por turno"
-          detalle="Cuántos puede lavar el equipo en una hora. Bajarlo no cancela reservas."
-          campos={[{ id: "agenda-cupo", rotulo: "Autos", valor: actual.cupo, ancho: "w-28", numerico: true, max: 2 }]}
-          guardar={([cupo]) => guardar({ cupo }, `${nombreLocal(local)}: ${cupo.trim()} autos por turno.`)}
+          key={`lugares-${local}-${lugares}`}
+          titulo="Lugares"
+          detalle="Cuántos autos se lavan a la vez. Bajarlo no saca a nadie de Lavando."
+          campos={[{ id: "horario-lugares", rotulo: "Autos a la vez", valor: actual.lugares, ancho: "w-28", numerico: true, max: 2 }]}
+          guardar={([n]) => guardar({ lugares: n }, `${nombreLocal(local)}: ${n.trim()} autos a la vez.`)}
         />
         <li className="grid gap-3 py-4 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-6">
           <p>
@@ -61,7 +61,7 @@ export function AjustesAgenda({ estado, local, aplicar }: { estado: Estado; loca
           <div>
             <div role="group" aria-label={`Días que abre ${nombreLocal(local)}`} className="flex flex-wrap gap-2">
               {EN_ORDEN.map((dia) => {
-                const abre = !agenda.cerrados.includes(dia);
+                const abre = !horario.cerrados.includes(dia);
                 return (
                   <button
                     key={dia}

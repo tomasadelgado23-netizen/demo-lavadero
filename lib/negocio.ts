@@ -1,4 +1,4 @@
-import type { Adicional, Agenda, AjustesSeguimiento, Catalogo, CategoriaId, Estado, ExtraId, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
+import type { Adicional, AjustesSeguimiento, Catalogo, CategoriaId, Estado, ExtraId, Horario, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. El nombre con el que arranca; el dueño lo cambia en Ajustes → Mensajes. */
 export const NEGOCIO = "Lavadero";
@@ -87,15 +87,16 @@ export const SEGUIMIENTO_INICIAL: AjustesSeguimiento = {
   diasPerdido: 90,
   diasEntreMensajes: 7,
   automatico: true,
-  textoRecordatorio: "{saludo} Hace {dias} días que no pasás por {negocio}. ¿Te reservo un lugar? Decime qué día.",
-  textoPromo: "{saludo} Te extrañamos en {negocio}. Tu próximo lavado tiene {descuento}% de descuento. ¿Qué día te reservo?",
+  textoRecordatorio: "{saludo} Hace {dias} días que no pasás por {negocio}. Traelo cuando quieras: no hace falta turno.",
+  textoPromo: "{saludo} Te extrañamos en {negocio}. Tu próximo lavado tiene {descuento}% de descuento. Vení cuando quieras, sin turno.",
 };
 /** Dormido: más de estos días sin venir. */
 export const DIAS_DORMIDO = 30;
 
-/** Con lo que arranca la agenda de cada local (S2): de 9 a 19, el domingo cerrado, 3 autos por turno de 1 hora. */
-export const AGENDA_INICIAL: Agenda = { abre: 9, cierra: 19, cerrados: [0], cupo: 3 };
-/** Horario de arranque, en minutos desde las 0 hs: el gráfico de horas. El bot mira la agenda de cada local. */
+/** Con lo que arranca cada local (S13): de 9 a 19, el domingo cerrado, y 3 autos lavándose a la vez. */
+export const HORARIO_INICIAL: Horario = { abre: 9, cierra: 19, cerrados: [0] };
+export const LUGARES_INICIAL = 3;
+/** Horario de arranque, en minutos desde las 0 hs: el gráfico de horas. El bot mira el horario de cada local. */
 export const ABRE = 9 * 60;
 export const CIERRA = 19 * 60;
 /** A esta hora le llega el reporte al dueño. */

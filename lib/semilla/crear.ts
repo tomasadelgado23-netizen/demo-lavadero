@@ -1,5 +1,5 @@
 import { DIA, MINUTO } from "../formato";
-import { AGENDA_INICIAL, AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL, precioCon } from "../negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, HORARIO_INICIAL, LOCALES, LUGARES_INICIAL, NEGOCIO, SEGUIMIENTO_INICIAL, precioCon } from "../negocio";
 import { PREFIJO_EJEMPLO } from "../telefono";
 import { seguimientoDe, textoDelAviso } from "../seguimiento";
 import type { Aviso, Cliente, DatosLocal, Estado, Lavado, LocalId } from "../tipos";
@@ -8,7 +8,6 @@ import { CON_DOS_AUTOS, NO_HABITUALES, NOMBRES, NOTAS, PARA_RECONTACTAR, PREMIUM
 import { crearAzar, elegirMedio, elegirServicio } from "./azar";
 import { HORA_INICIO, crearJornada } from "./jornada";
 import { crearHistoria, gastosDe, gastosDeHistoria } from "./historia";
-import { reservasDeHoy } from "./reservas";
 
 export function crearSemilla(hoy: number): Estado {
   const azar = crearAzar(7);
@@ -62,9 +61,8 @@ export function crearSemilla(hoy: number): Estado {
   });
   const ahora = hoy + HORA_INICIO * MINUTO;
   const lavados = [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)];
-  const reservas = reservasDeHoy(hoy, lavados);
   // Cada mensaje salió por el WhatsApp del local al que va ese cliente, a su hora (S9).
-  const actividad = crearActividad(hoy, ahora, clientes, lavados, recordados, reservas);
+  const actividad = crearActividad(hoy, ahora, clientes, lavados, recordados);
   const locales = Object.fromEntries(
     LOCALES.map((local) => [local, { ...localInicial(), chats: actividad[local].chats, contactos: actividad[local].contactos }]),
   ) as Record<LocalId, DatosLocal>;
@@ -86,7 +84,7 @@ export function crearSemilla(hoy: number): Estado {
       const s = seguimientoDe(estado, local, clientes[i].id);
       return s ? [{ id: `as${i}`, clienteId: s.cliente.id, tipo: "recontactar" as const, texto: textoDelAviso("recontactar", s), hora: a(0, 9 * 60), resuelto: false }] : [];
     });
-  const avisos = (local: LocalId) => [...avisosDe(local), ...reservas[local], ...actividad[local].avisos];
+  const avisos = (local: LocalId) => [...avisosDe(local), ...actividad[local].avisos];
   return {
     ...estado,
     locales: { 1: { ...locales[1], avisos: avisos(1) }, 2: { ...locales[2], avisos: avisos(2) } },
@@ -98,12 +96,12 @@ const localInicial = (): DatosLocal => ({
   catalogo: CATALOGO_INICIAL,
   avisoListo: AVISO_LISTO_ORIGINAL,
   diasCera: DIAS_CERA,
-  agenda: AGENDA_INICIAL,
+  horario: HORARIO_INICIAL,
+  lugares: LUGARES_INICIAL,
   seguimiento: SEGUIMIENTO_INICIAL,
   promos: [],
   contactos: [],
   chats: {},
   avisos: [],
-  pendientes: {},
   clienteActivo: null,
 });

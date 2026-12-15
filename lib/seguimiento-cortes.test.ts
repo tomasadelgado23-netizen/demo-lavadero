@@ -45,10 +45,10 @@ describe("se corta solo", () => {
     expect(seguimientoDe(r.estado, 1, "juan")).toBeNull();
   });
 
-  it("si reservó por WhatsApp, también", () => {
+  it("preguntar si puede ir no lo corta: no hay reservas, se corta cuando vuelve (S13)", () => {
     const e = recibirDeCliente(conAviso(), 1, "juan", "Sábado a la mañana");
-    expect(de(e, "juan").abiertos.map((a) => a.tipo)).toEqual(["reserva"]);
-    expect(seguimientoDe(e, 1, "juan")).toBeNull();
+    expect(de(e, "juan").abiertos.map((a) => a.tipo)).toEqual(de(conAviso(), "juan").abiertos.map((a) => a.tipo));
+    expect(seguimientoDe(e, 1, "juan")).not.toBeNull();
   });
 });
 
