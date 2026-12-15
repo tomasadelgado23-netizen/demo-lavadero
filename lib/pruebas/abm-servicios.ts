@@ -10,7 +10,7 @@ export const nuevo = () => crearSemilla(HOY);
 /** Sin clientes ni actividad, para que «Pasar días» no traiga ceras de la semilla. */
 export function vacio(): Estado {
   const s = nuevo();
-  const limpio = (local: LocalId) => ({ ...s.locales[local], avisos: [], chats: {}, contactos: [], pendientes: {} });
+  const limpio = (local: LocalId) => ({ ...s.locales[local], avisos: [], chats: {}, contactos: [] });
   return { ...s, clientes: [], lavados: [], locales: { 1: limpio(1), 2: limpio(2) } };
 }
 

@@ -2,16 +2,16 @@ import { useState } from "react";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
-import { AjustesAgenda } from "./AjustesAgenda";
+import { AjustesHorario } from "./AjustesHorario";
 import { AjustesMensajes } from "./AjustesMensajes";
 import { AjustesNegocio } from "./AjustesNegocio";
 import { AjustesSeguimiento } from "./AjustesSeguimiento";
 import { Pestanas } from "./Pestanas";
 import { ListaCatalogo, type Resultado } from "./ListaCatalogo";
 
-type Pestana = "servicios" | "adicionales" | "agenda" | "mensajes" | "seguimiento";
+type Pestana = "servicios" | "adicionales" | "horario" | "mensajes" | "seguimiento";
 
-/** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, la agenda, los mensajes y el seguimiento. */
+/** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, el horario y los lugares, los mensajes y el seguimiento. */
 export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
   const [pestana, setPestana] = useState<Pestana>("servicios");
   const { servicios, extras } = estado.locales[local].catalogo;
@@ -32,7 +32,7 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
         pestanas={[
           { id: "servicios", texto: "Servicios" },
           { id: "adicionales", texto: "Adicionales" },
-          { id: "agenda", texto: "Agenda" },
+          { id: "horario", texto: "Horario y lugares" },
           { id: "mensajes", texto: "Mensajes" },
           { id: "seguimiento", texto: "Seguimiento" },
         ]}
@@ -60,8 +60,8 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
           local={local}
           aplicar={aplicar}
         />
-      ) : pestana === "agenda" ? (
-        <AjustesAgenda key={local} estado={estado} local={local} aplicar={aplicar} />
+      ) : pestana === "horario" ? (
+        <AjustesHorario key={local} estado={estado} local={local} aplicar={aplicar} />
       ) : pestana === "mensajes" ? (
         <>
           <AjustesNegocio estado={estado} aplicar={aplicar} />

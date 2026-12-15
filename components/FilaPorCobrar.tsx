@@ -1,8 +1,8 @@
 import type { MouseEvent } from "react";
 import { hora, pesos } from "@/lib/formato";
-import { MEDIOS, nombreMedio } from "@/lib/negocio";
 import type { Lavado, MedioId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
+import { MediosDePago } from "./MediosDePago";
 
 /**
  * Un auto por cobrar en una línea: la patente, el monto y el servicio, y
@@ -42,12 +42,8 @@ export function FilaPorCobrar(props: {
         </button>
       </div>
       {abierta ? (
-        <div id={grupo} role="group" aria-label={`Cómo pagó el ${l.patente}`} className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MEDIOS.map((m) => (
-            <button key={m} type="button" onClick={(ev) => alCobrar(ev, m)} className="boton boton-secundario whitespace-nowrap">
-              {nombreMedio(m)}
-            </button>
-          ))}
+        <div className="mt-2">
+          <MediosDePago id={grupo} patente={l.patente} alCobrar={alCobrar} />
         </div>
       ) : null}
     </li>

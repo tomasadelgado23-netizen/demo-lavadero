@@ -3,10 +3,9 @@ import { contestarConsulta } from "./consultar";
 import { cierreDelDia, clientesDormidos, resumenDelDia } from "./consultas";
 import { interpretarCliente, interpretarDueno, localNombrado } from "./interprete";
 import * as mensajes from "./mensajes";
-import { guardarParcial, seguirReserva } from "./reservar";
 import type { Estado, LocalId } from "./tipos";
 
-/** Un mensaje del cliente al WhatsApp de `local`: ese es el local de la reserva, sin preguntarlo (S32). */
+/** Un mensaje del cliente al WhatsApp de `local`: contesta con los datos de ese local, salvo que nombre el otro (S32). */
 export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, entrada: string): Estado {
   const texto = entrada.trim();
   if (texto === "") return e;
@@ -14,7 +13,6 @@ export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, e
   const contestar = (estado: Estado, respuesta: string) =>
     escribir(estado, local, clienteId, { de: "bot", texto: respuesta });
 
-  const previa = delLocal(x, local).pendientes[clienteId];
   const intencion = interpretarCliente(texto, x.ahora);
 
   switch (intencion.tipo) {
@@ -24,7 +22,7 @@ export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, e
       // La baja vale para los dos locales: la persona es una.
       return contestar(cambiarCliente(x, clienteId, { sinPromos: true }), mensajes.bajaConfirmada);
     case "no":
-      return contestar(guardarParcial(x, local, clienteId, null), mensajes.otraVez);
+      return contestar(x, mensajes.otraVez);
     case "gracias":
       return contestar(x, mensajes.deNada);
     case "saludo":
@@ -36,15 +34,11 @@ export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, e
       return respuesta ? contestar(x, respuesta) : pasarAPersona(x, local, clienteId, texto);
     }
     case "si":
-      return seguirReserva(x, local, clienteId, previa ?? { dia: null, minutos: null });
-    case "reserva": {
-      // Si nombra un local, es ahí; si no, el que ya había quedado (el que le ofreció el bot) o el del número.
-      const destino = localNombrado(texto) ?? previa?.local ?? local;
-      return seguirReserva(x, local, clienteId, {
-        dia: intencion.dia ?? previa?.dia ?? null,
-        minutos: intencion.minutos ?? previa?.minutos ?? null,
-        ...(destino === local ? {} : { local: destino }),
-      });
+    case "venir": {
+      // No hay turnos (S13): dice el horario del local y que venga cuando quiera.
+      const de = localNombrado(texto) ?? local;
+      const cuando = intencion.tipo === "venir" ? intencion : { dia: null, minutos: null };
+      return contestar(x, mensajes.puedeVenir(de, delLocal(x, de).horario, cuando.dia, cuando.minutos));
     }
   }
 }

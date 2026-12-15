@@ -8,7 +8,7 @@ import { FilaAviso } from "./FilaAviso";
 export type PestanaAvisos = "pendientes" | "conversaciones";
 
 /**
- * Notificaciones al equipo del local (reservas, mensajes que el bot no entendió,
+ * Notificaciones al equipo del local (mensajes que el bot no entendió,
  * ceras vencidas, los que no vuelven) y el chat de su WhatsApp con cada cliente.
  */
 export function PantallaAvisos(props: {
@@ -44,9 +44,9 @@ export function PantallaAvisos(props: {
       <h2 id="avisos" className="text-xl font-medium">
         Notificaciones <span className="text-tinta-suave">({abiertos.length})</span>
       </h2>
-      <p className="mt-1 text-tinta-suave">Lo que el WhatsApp no puede resolver solo: reservas, quién no vino a la suya, preguntas, a quién ofrecerle un premium y a quién recontactar.</p>
+      <p className="mt-1 text-tinta-suave">Lo que el WhatsApp no puede resolver solo: preguntas que el bot no sabe contestar, a quién ofrecerle un premium y a quién recontactar.</p>
       {abiertos.length === 0 ? (
-        <p className="mt-6 border-t-2 border-tinta pt-4 text-tinta-suave">No hay nada pendiente. Cuando un cliente reserve o pregunte algo, aparece acá.</p>
+        <p className="mt-6 border-t-2 border-tinta pt-4 text-tinta-suave">No hay nada pendiente. Cuando un cliente pregunte algo que el bot no sabe, aparece acá.</p>
       ) : (
         <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
           {abiertos.map((a) => (

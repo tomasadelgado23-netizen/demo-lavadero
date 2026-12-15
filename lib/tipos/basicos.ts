@@ -52,8 +52,18 @@ export type Lavado = {
   extras: ExtraId[];
   /** Pesos enteros, con el descuento ya aplicado. */
   importe: number;
+  /** Cuándo llegó al local. */
   entro: number;
-  /** `null` mientras se está lavando. Solo lo listo factura. */
+  /**
+   * Los lugares son autos lavándose a la vez (S13). `esperando`: al cargarlo no
+   * había lugar; entra solo cuando se libera uno. `empezo`: cuándo empezó a
+   * lavarse, solo si esperó (si no, es `entro`). `termina`: cuándo tocaron
+   * «Ya se termina»: sigue en Lavando pero ya no ocupa lugar.
+   */
+  esperando?: true;
+  empezo?: number;
+  termina?: number;
+  /** `null` mientras está adentro. Solo lo listo factura. */
   listo: number | null;
   /** `null` mientras no lo pagó: está "por cobrar". */
   cobro: { medio: MedioId; hora: number } | null;

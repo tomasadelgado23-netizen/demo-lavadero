@@ -1,11 +1,10 @@
-import { otroLocal } from "./agenda";
 import { normalizar, type Tema } from "./interprete";
 import * as mensajes from "./mensajes";
-import { adicionalesOfrecidos, minutosDeLavado, serviciosOfrecidos } from "./negocio";
-import type { Adicional, Agenda, Catalogo, LocalId, Servicio } from "./tipos";
+import { LOCALES, adicionalesOfrecidos, minutosDeLavado, serviciosOfrecidos } from "./negocio";
+import type { Adicional, Catalogo, Horario, LocalId, Servicio } from "./tipos";
 
 /**
- * Contesta las consultas comunes (T9) con el catálogo y la agenda del local al
+ * Contesta las consultas comunes (T9) con el catálogo y el horario del local al
  * que escribió: solo lo que ofrece hoy. Si pregunta por algo que no está en el
  * catálogo, `null`: lo contesta una persona. El bot no inventa.
  */
@@ -44,7 +43,7 @@ function quePide(cosas: Cosa[], objeto: string): Cosa[] | null {
   return coinciden.length > 0 ? coinciden : null;
 }
 
-export function contestarConsulta(datos: { catalogo: Catalogo; agenda: Agenda }, local: LocalId, c: Consulta): string | null {
+export function contestarConsulta(datos: { catalogo: Catalogo; horario: Horario }, local: LocalId, c: Consulta): string | null {
   const servicios = serviciosOfrecidos(datos.catalogo);
   const adicionales = adicionalesOfrecidos(datos.catalogo);
   const todo: Cosa[] = [...servicios, ...adicionales];
@@ -59,8 +58,8 @@ export function contestarConsulta(datos: { catalogo: Catalogo; agenda: Agenda },
       if (pide === null) return null;
       return pide.length > 0 ? mensajes.loHacemos(pide) : listaDePrecios();
     },
-    horario: () => mensajes.horario(local, datos.agenda),
-    donde: () => mensajes.donde(local, otroLocal(local)),
+    horario: () => mensajes.horario(local, datos.horario),
+    donde: () => mensajes.donde(local, LOCALES.find((l) => l !== local) ?? local),
     pago: () => mensajes.pago,
     demora: () => {
       const nombra = nombrados(servicios, c.texto);

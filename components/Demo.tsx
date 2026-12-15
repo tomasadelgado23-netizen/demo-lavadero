@@ -12,7 +12,6 @@ import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
 import { ElegirLocal } from "./ElegirLocal";
 import { Lateral, type Seccion } from "./Lateral";
 import { PantallaAvisos, type PestanaAvisos } from "./Avisos";
-import { PantallaAgenda } from "./PantallaAgenda";
 import { PantallaAjustes } from "./PantallaAjustes";
 import { PantallaCaja } from "./PantallaCaja";
 import { PantallaFinanzas } from "./PantallaFinanzas";
@@ -23,7 +22,7 @@ import { PantallaMostrador } from "./PantallaMostrador";
 export type Persona = "cliente" | "dueno";
 /**
  * Con `persona`, salió un WhatsApp y la confirmación ofrece ir a verlo. Sin ella, es solo una confirmación.
- * Con `deshacer`, ofrece volver atrás lo que se hizo (S11).
+ * Con `deshacer`, ofrece volver atrás lo que se hizo (por ejemplo, «Ya se termina»).
  */
 export type Novedad = { texto: string; persona?: Persona; deshacer?: (e: Estado) => Estado };
 export type Hacer = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
@@ -95,9 +94,7 @@ export function Demo() {
           <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} />
           {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
           <main key={`${izquierda}-${local}`} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
-            {izquierda === "agenda" ? (
-              <PantallaAgenda estado={estado} local={local} hacer={hacer} />
-            ) : izquierda === "finanzas" ? (
+            {izquierda === "finanzas" ? (
               <PantallaFinanzas estado={estado} local={local} />
             ) : izquierda === "ajustes" ? (
               <PantallaAjustes estado={estado} local={local} hacer={hacer} />
@@ -115,7 +112,7 @@ export function Demo() {
                 verChat={verChat}
               />
             ) : (
-              <PantallaMostrador estado={estado} hacer={hacer} local={local} verSemana={() => irA("agenda")} />
+              <PantallaMostrador estado={estado} hacer={hacer} local={local} />
             )}
           </main>
         </div>

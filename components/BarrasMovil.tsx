@@ -1,13 +1,11 @@
 import { nombreLocal } from "@/lib/negocio";
 import type { LocalId } from "@/lib/tipos";
-import { IconoAjustes, IconoFinanzas } from "./Iconos";
+import { IconoAjustes } from "./Iconos";
 import { COLOR_LOCAL, SECCIONES, type Seccion } from "./Lateral";
 
-/** En 360 px entran cinco: con Agenda, Finanzas pasa a la cabecera, al lado de Ajustes (S11). */
-const EN_LA_BARRA = SECCIONES.filter((s) => s.id !== "finanzas");
 const ARRIBA = "flex size-11 shrink-0 items-center justify-center rounded-lg text-tinta-suave aria-[current=page]:bg-hundido aria-[current=page]:text-tinta";
 
-/** Arriba, en el celular: el negocio, el local, Finanzas y Ajustes. */
+/** Arriba, en el celular: el negocio, el local y Ajustes. */
 export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion: Seccion; irA: (v: Seccion) => void; cambiarLocal: () => void }) {
   const { negocio, local, seccion: izquierda, irA, cambiarLocal } = props;
   return (
@@ -31,22 +29,19 @@ export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion:
       >
         Cambiar<span className="sr-only"> de local</span>
       </button>
-      {/* Finanzas y Ajustes son del dueño: van arriba, con ícono, y el nombre lo dice el lector de pantalla. */}
-      <button type="button" onClick={() => irA("finanzas")} aria-current={izquierda === "finanzas" ? "page" : undefined} aria-label="Finanzas" title="Finanzas" className={`ml-auto ${ARRIBA}`}>
-        <IconoFinanzas />
-      </button>
-      <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={`-ml-1.5 ${ARRIBA}`}>
+      {/* Ajustes es del dueño: va arriba, con ícono, y el nombre lo dice el lector de pantalla. */}
+      <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={`ml-auto ${ARRIBA}`}>
         <IconoAjustes />
       </button>
     </header>
   );
 }
 
-/** Abajo, en el celular: las secciones, con los pendientes de Notificaciones. */
+/** Abajo, en el celular: las cinco secciones, con los pendientes de Notificaciones. */
 export function NavegacionMovil({ vista, irA, pendientes }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number }) {
   return (
     <nav aria-label="Principal" className="grid grid-cols-5 border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden">
-      {EN_LA_BARRA.map((v) => (
+      {SECCIONES.map((v) => (
         <button
           key={v.id}
           type="button"

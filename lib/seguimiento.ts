@@ -9,6 +9,6 @@
  */
 export { anotarContacto, paraRecontactar, paraRecontactarEnTotal, pasadosDeRitmo, perdidos, puedeContactar, ritmoDe, seguimientoDe, seguimientos } from "./seguimiento/etapas";
 export type { Etapa, Seguimiento } from "./seguimiento/etapas";
-export { cortarEnLosDos, cortarSeguimiento, seguir, textoDelAviso } from "./seguimiento/seguir";
+export { cortarEnLosDos, seguir, textoDelAviso } from "./seguimiento/seguir";
 export { aprobarRecordatorio, escribirle, mandarAPerdidos, mandarPromoRecontacto } from "./seguimiento/respuestas";
 export { editarSeguimiento, resultadoDelMes, type DatosSeguimiento, type ErroresSeguimiento, type Resultado } from "./seguimiento/ajustes";

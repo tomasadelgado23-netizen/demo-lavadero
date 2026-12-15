@@ -2,14 +2,15 @@ import { contestarConsulta } from "../consultar";
 import { DIA, MINUTO, diaSemana, inicioDelDia } from "../formato";
 import { interpretarCliente } from "../interprete";
 import * as mensajes from "../mensajes";
-import { AGENDA_INICIAL, AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL } from "../negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, HORARIO_INICIAL, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL } from "../negocio";
 import type { Aviso, Cliente, Contacto, Lavado, LocalId, Mensaje } from "../tipos";
 
 /**
  * Los chats de la semilla salen de su propia historia (S9): el aviso de listo
  * de cada lavado, los recordatorios del seguimiento, una promo y lo que
  * contestó cada uno, con la respuesta del bot al minuto. En el Local 1 quedan
- * los tres flujos para mostrar: Paula (c8) puede reservar, Vanina (c14)
+ * los tres flujos para mostrar: Paula (c8) puede preguntar si puede ir (el bot
+ * no reserva: dice el horario, S13), Vanina (c14)
  * preguntó dos cosas (una la contestó el bot, la otra espera al encargado), y
  * Lucía (c10) puede pedir la BAJA.
  */
@@ -36,7 +37,6 @@ export function crearActividad(
   clientes: Cliente[],
   lavados: Lavado[],
   recordados: Recordado[],
-  reservas: Record<LocalId, Aviso[]>,
 ): Record<LocalId, Actividad> {
   const dichos: Borrador[] = [];
   const contactos: Record<LocalId, Contacto[]> = { 1: [], 2: [] };
@@ -61,27 +61,20 @@ export function crearActividad(
       const gracias = (listos.at(-1)?.listo ?? ahora) + (4 + (n(c) % 9)) * MINUTO;
       if (n(c) % 3 === 1 && gracias + MINUTO <= ahora) charla(local, c.id, GRACIAS[n(c) % 4], mensajes.deNada, gracias);
     }
-    // Reservaron ayer a la noche por WhatsApp: «Mañana a las 18».
-    for (const a of reservas[local]) {
-      if (!a.reserva) continue;
-      const pide = `Mañana a las ${a.reserva.minutos / 60}`;
-      charla(local, a.clienteId, pide, mensajes.reservaConfirmada(a.reserva.dia, a.reserva.minutos, local, null), a.hora);
-    }
   }
 
   for (const r of recordados) {
     const texto = mensajes.recordatorio(r.cliente, SEGUIMIENTO_INICIAL.textoRecordatorio, r.dias, r.cliente.autos[0], NEGOCIO);
     decir(r.local, r.cliente.id, "bot", texto, r.hora);
     contactos[r.local].push({ clienteId: r.cliente.id, tipo: "recordatorio", hora: r.hora });
-    // Los que volvieron contestaron el recordatorio y reservaron el día que vinieron.
+    // Los que volvieron contestaron el recordatorio preguntando si podían ir el día que vinieron.
     const vino = lavados.filter((l) => l.clienteId === r.cliente.id && l.local === r.local && l.entro > r.hora).sort((x, y) => x.entro - y.entro)[0];
     const contesta = r.hora + (25 + ((n(r.cliente) * 7) % 40)) * MINUTO;
     const dia = vino ? inicioDelDia(vino.entro) : 0;
     const faltan = (dia - inicioDelDia(contesta)) / DIA;
     if (!vino || faltan < 1 || faltan > 6) continue;
-    const horas = Math.floor((vino.entro - dia) / (60 * MINUTO));
-    const pide = `${faltan === 1 ? "Mañana" : `El ${diaSemana(dia)}`} a las ${horas}`;
-    charla(r.local, r.cliente.id, pide, mensajes.reservaConfirmada(dia, horas * 60, r.local, null), contesta);
+    const pide = `¿Puedo ir ${faltan === 1 ? "mañana" : `el ${diaSemana(dia)}`}?`;
+    charla(r.local, r.cliente.id, pide, mensajes.puedeVenir(r.local, HORARIO_INICIAL, dia, null), contesta);
   }
 
   CON_PROMO.forEach((id, k) => {
@@ -89,7 +82,7 @@ export function crearActividad(
     if (!c) return;
     const local: LocalId = n(c) % 2 === 0 ? 1 : 2;
     const hora = hoy - 12 * DIA + (19 * 60 + 5 + k * 16) * MINUTO;
-    decir(local, id, "bot", mensajes.traeTuAuto(c, local, NEGOCIO, AGENDA_INICIAL), hora);
+    decir(local, id, "bot", mensajes.traeTuAuto(c, local, NEGOCIO, HORARIO_INICIAL), hora);
     contactos[local].push({ clienteId: id, tipo: "promo", hora });
   });
 
@@ -98,7 +91,7 @@ export function crearActividad(
   const otra = pregunta + 4 * MINUTO;
   if (otra + MINUTO <= ahora) {
     const consulta = interpretarCliente(PREGUNTA, pregunta);
-    const datos = { catalogo: CATALOGO_INICIAL, agenda: AGENDA_INICIAL };
+    const datos = { catalogo: CATALOGO_INICIAL, horario: HORARIO_INICIAL };
     const contesta = consulta.tipo === "consulta" ? contestarConsulta(datos, 1, consulta) : null;
     charla(1, "c14", PREGUNTA, contesta ?? mensajes.paseAPersona, pregunta);
     charla(1, "c14", SIN_RESPUESTA, mensajes.paseAPersona, otra);

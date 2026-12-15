@@ -9,7 +9,7 @@ export const nuevo = () => crearSemilla(HOY);
 /** Sin clientes ni actividad: cada prueba arma los suyos. */
 export function vacio(): Estado {
   const s = nuevo();
-  const limpio = (local: LocalId) => ({ ...s.locales[local], avisos: [], chats: {}, contactos: [], pendientes: {} });
+  const limpio = (local: LocalId) => ({ ...s.locales[local], avisos: [], chats: {}, contactos: [] });
   return { ...s, clientes: [], lavados: [], locales: { 1: limpio(1), 2: limpio(2) } };
 }
 

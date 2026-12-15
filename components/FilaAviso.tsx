@@ -1,19 +1,16 @@
 import { useState } from "react";
 import { ofrecerPremium } from "@/lib/acciones";
 import { resolverAviso, responderAviso } from "@/lib/bot";
-import { escribirleQueNoVino } from "@/lib/reservas";
 import { aprobarRecordatorio, escribirle, mandarPromoRecontacto } from "@/lib/seguimiento";
 import type { Aviso, Estado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
 const TITULOS: Record<Aviso["tipo"], string> = {
-  reserva: "Reservó por WhatsApp",
   persona: "Necesita que le contestes",
   premium: "Le toca repetir el premium",
   recordatorio: "Se pasó de su ritmo",
   recontactar: "No vuelve",
-  noVino: "No vino a su reserva",
 };
 
 export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId; hacer: Hacer; verConversacion: () => void }) {
@@ -37,31 +34,7 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
           {aviso.tipo === "persona" ? `«${aviso.texto}»` : aviso.texto}
         </p>
       </div>
-      {aviso.tipo === "reserva" ? (
-        <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario lg:justify-self-end">
-          Visto
-        </button>
-      ) : aviso.tipo === "noVino" ? (
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              hacer((e) => escribirleQueNoVino(e, local, aviso.id));
-              verConversacion();
-            }}
-            className="boton boton-secundario flex-1 whitespace-nowrap"
-          >
-            Escribirle
-          </button>
-          <button
-            type="button"
-            onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso cerrado." })}
-            className="boton flex-1 text-tinta-suave hover:text-tinta"
-          >
-            Cerrar
-          </button>
-        </div>
-      ) : aviso.tipo === "recordatorio" ? (
+      {aviso.tipo === "recordatorio" ? (
         <div className="flex gap-2">
           <button
             type="button"
