@@ -3,12 +3,14 @@
   "chosen": "02-tablero-del-dia.html",
   "handoffs": {
     "02-tablero-del-dia.html": {
-      "status": "sent",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-15T20:40:00.664Z",
-      "startedAt": null,
-      "implementedAt": null,
-      "feature": "odd/tasks/ajustes-revision-1412.md"
+      "startedAt": "2026-12-15T21:49:32.683Z",
+      "implementedAt": "2026-12-15T23:13:45.646Z",
+      "feature": "odd/tasks/ajustes-revision-1412.md",
+      "note": "Tablero del día implementado sin agenda (S13); aprobado por Tomás",
+      "previewUrl": "http://localhost:3001/"
     }
   }
 }
