@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { adelantarDias, avisarPromo, cargarAuto, marcarListo, ofrecerPremium, type DatosAuto } from "./acciones";
 import { recibirDeCliente } from "./bot";
 import { delLocal } from "./cambios";
-import { avisadosHoy, chatDe, clientesDe, clientesDormidos } from "./consultas";
+import { chatDe, clientesDe, clientesDormidos } from "./consultas";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
 
@@ -116,26 +116,5 @@ describe("recordatorio de premium al equipo (S10, S11)", () => {
     const premium = (local: 1 | 2) => delLocal(e, local).avisos.filter((a) => a.tipo === "premium").map((a) => a.clienteId);
     expect(premium(1)).toEqual(["c4", "c6"]);
     expect(premium(2)).toEqual(["c5"]);
-  });
-});
-
-describe("avisados hoy en el mostrador", () => {
-  it("trae los autos de ese local terminados hoy, el último arriba, y deja afuera los que se están lavando", () => {
-    const base = nuevo();
-    const primero = lavar(base, { patente: "AE111AA" });
-    const segundo = lavar({ ...primero.e, ahora: primero.e.ahora + 60_000 }, { patente: "AE222BB" });
-    const otroLocal = lavar(segundo.e, { patente: "AE333CC", local: 2 });
-    const { e } = cargar(otroLocal.e, { patente: "AE444DD" });
-
-    const avisados = avisadosHoy(e, 1);
-    expect(avisados.slice(0, 2).map((l) => l.patente)).toEqual(["AE222BB", "AE111AA"]);
-    expect(avisados.every((l) => l.local === 1 && l.listo !== null)).toBe(true);
-    expect(avisados.map((l) => l.patente)).not.toContain("AE444DD");
-    expect(avisados.map((l) => l.patente)).not.toContain("AE333CC");
-  });
-
-  it("no trae lo terminado ayer", () => {
-    const e = adelantarDias(lavar(nuevo(), { patente: "AE111AA" }).e, 1);
-    expect(avisadosHoy(e, 1).map((l) => l.patente)).not.toContain("AE111AA");
   });
 });

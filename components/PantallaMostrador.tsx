@@ -1,5 +1,5 @@
-import { avisadosHoy, enElLavadero } from "@/lib/consultas";
-import { hora, pesos } from "@/lib/formato";
+import { enElLavadero, paraRetirar, renglonParaRetirar } from "@/lib/consultas";
+import { pesos } from "@/lib/formato";
 import { nombreLocal, trabajoDe } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { AutoAdentro } from "./AutoAdentro";
@@ -11,12 +11,12 @@ const TARJETA = "rounded-2xl bg-superficie shadow-[0_0_0_1px_var(--borde)]";
 
 /**
  * Lo que hace el encargado, en una sola pantalla: a la izquierda entra el auto,
- * a la derecha lo ve lavándose y, cuando toca Listo, pasa a avisados.
+ * a la derecha lo ve lavándose y, cuando toca Listo, pasa a «Para retirar» hasta que lo cobra.
  */
 export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId }) {
   const { estado, hacer, local } = props;
   const adentro = enElLavadero(estado, local);
-  const avisados = avisadosHoy(estado, local);
+  const retirar = paraRetirar(estado, local);
 
   return (
     <div className="mx-auto grid max-w-[90rem] items-start gap-7 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] bajita:gap-5">
@@ -47,28 +47,28 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
           )}
         </section>
 
-        <section aria-labelledby="avisados">
-          <h2 id="avisados" className="mb-3 flex items-baseline gap-2.5 text-2xl">
-            Avisados hoy
-            <span className="font-sans text-base font-normal text-tinta-tenue tabular-nums">{avisados.length}</span>
+        <section aria-labelledby="para-retirar">
+          <h2 id="para-retirar" className="mb-3 flex items-baseline gap-2.5 text-2xl">
+            Para retirar
+            <span className="font-sans text-base font-normal text-tinta-tenue tabular-nums">{retirar.length}</span>
           </h2>
-          {avisados.length === 0 ? (
-            <p className="text-tinta-suave">Cuando toques Listo, el auto pasa acá con la hora del aviso.</p>
+          {retirar.length === 0 ? (
+            <p className="text-tinta-suave">Cuando toques Listo, el auto espera acá hasta que lo cobres.</p>
           ) : (
             <ul className="divide-y divide-borde rounded-2xl bg-lateral px-5 shadow-[0_0_0_1px_var(--borde)]">
-              {avisados.slice(0, 4).map((l) => (
+              {retirar.slice(0, 4).map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                   <Chapa patente={l.patente} />
                   <span className="min-w-0 flex-1">{trabajoDe(estado, l)}</span>
                   <span className="text-tinta-suave tabular-nums">
-                    {pesos(l.importe)} · avisado {hora(l.listo ?? l.entro)}
+                    {pesos(l.importe)} · {renglonParaRetirar(l)}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          {avisados.length > 4 ? (
-            <p className="mt-2 text-sm text-tinta-tenue">Y {avisados.length - 4} más.</p>
+          {retirar.length > 4 ? (
+            <p className="mt-2 text-sm text-tinta-tenue">Y {retirar.length - 4} más, en Caja → Por cobrar.</p>
           ) : null}
         </section>
       </div>
