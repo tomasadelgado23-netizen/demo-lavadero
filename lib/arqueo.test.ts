@@ -73,7 +73,7 @@ describe("arqueo (S14)", () => {
 
   it("un gasto por transferencia después del arqueo no cambia la diferencia", () => {
     const e = contar(nuevo(), 1, String(esperado(nuevo(), 0)));
-    const r = cargarGasto({ ...e, ahora: e.ahora + 60_000 }, { local: 1, concepto: "Luz", monto: "5000", medio: "nacion", categoria: "servicios" });
+    const r = cargarGasto({ ...e, ahora: e.ahora + 60_000 }, { local: 1, concepto: "Luz", monto: "5000", medio: "transferencia", categoria: "servicios" });
     if (!r.ok) throw new Error("no guardó");
     expect(cierreDelDia(r.estado).locales[0].arqueo).toMatchObject({ diferencia: 0, cambioDespues: false });
   });

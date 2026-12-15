@@ -4,12 +4,12 @@
 //
 // Ingreso es lo cobrado, el día que se cobró: la misma regla que Caja. Por eso
 // «Hoy» da peso por peso lo mismo que la caja del día, y el reporte de las 21
-// no puede contradecir a esta pantalla. Gasto es todo lo cargado, salga del
-// efectivo o de una cuenta. No hay sueldos ni alquiler: la ganancia es
+// no puede contradecir a esta pantalla. Gasto es todo lo cargado, se pague en
+// efectivo o no. No hay sueldos ni alquiler: la ganancia es
 // «después de los gastos cargados», y la pantalla lo dice.
 
 import { DIA, inicioDelDia } from "./formato";
-import { CATEGORIAS_EN_ORDEN, medios, nombreMedio } from "./negocio";
+import { CATEGORIAS_EN_ORDEN, MEDIOS, nombreMedio } from "./negocio";
 import type { CategoriaId, Estado, LocalId } from "./tipos";
 
 export type Periodo = "hoy" | "semana" | "mes";
@@ -57,9 +57,9 @@ export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finan
     porCobrar: e.lavados
       .filter((l) => delLocal(l) && l.listo !== null && !l.cobro && enPeriodo(l.listo))
       .reduce((t, l) => t + l.importe, 0),
-    porMedio: medios(e).map((id) => ({
+    porMedio: MEDIOS.map((id) => ({
       id,
-      nombre: nombreMedio(e, id),
+      nombre: nombreMedio(id),
       monto: cobrados.filter((l) => l.cobro?.medio === id).reduce((t, l) => t + l.importe, 0),
     })),
     porCategoria: Object.fromEntries(

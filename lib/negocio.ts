@@ -1,4 +1,4 @@
-import type { AjustesSeguimiento, Catalogo, CategoriaId, Cuenta, Estado, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
+import type { AjustesSeguimiento, Catalogo, CategoriaId, ExtraId, LocalId, MedioId, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. */
 export const NEGOCIO = "Lavadero";
@@ -41,18 +41,20 @@ export const CATALOGO_INICIAL: Catalogo = {
   },
 };
 
-/** Cómo paga el cliente: efectivo, fijo, o una de las cuentas del dueño. */
+/**
+ * Cómo paga el cliente. Fijos e iguales en los dos locales: no importa desde qué
+ * banco transfiere (S34). Efectivo primero; solo el efectivo entra y sale de la caja.
+ */
+const NOMBRES_MEDIO: Record<MedioId, string> = {
+  efectivo: "Efectivo",
+  transferencia: "Transferencia",
+  credito: "Crédito",
+  debito: "Débito",
+};
 export const EFECTIVO: MedioId = "efectivo";
-/** Las cuentas de ejemplo con las que arranca la demo. */
-export const CUENTAS_INICIALES: readonly Cuenta[] = [
-  { id: "nacion", nombre: "Banco Nación" },
-  { id: "bancor", nombre: "Bancor" },
-  { id: "mercadoPago", nombre: "Mercado Pago" },
-];
-/** Efectivo primero y después las cuentas, en el orden en que se crearon. */
-export const medios = (e: Pick<Estado, "cuentas">): MedioId[] => [EFECTIVO, ...e.cuentas.map((c) => c.id)];
-export const nombreMedio = (e: Pick<Estado, "cuentas">, medio: MedioId) =>
-  medio === EFECTIVO ? "Efectivo" : (e.cuentas.find((c) => c.id === medio)?.nombre ?? medio);
+export const MEDIOS = Object.keys(NOMBRES_MEDIO) as MedioId[];
+export const esMedio = (medio: string): medio is MedioId => Object.hasOwn(NOMBRES_MEDIO, medio);
+export const nombreMedio = (medio: MedioId) => NOMBRES_MEDIO[medio];
 
 /** En qué se gasta. "Personal" y no "Sueldos": los sueldos no están en la demo. */
 export const CATEGORIAS: Record<CategoriaId, { nombre: string }> = {

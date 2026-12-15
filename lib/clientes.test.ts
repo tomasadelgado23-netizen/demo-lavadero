@@ -72,7 +72,7 @@ describe("historial (S18)", () => {
     const r = cargarAuto(e, { patente: c.autos[1], telefono: c.telefono, servicio: "premium", local: 2, extras: ["matafuego"] });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
-    return { e: cobrar(marcarListo(r.estado, lavado.id), lavado.id, "bancor"), c, lavado };
+    return { e: cobrar(marcarListo(r.estado, lavado.id), lavado.id, "credito"), c, lavado };
   }
 
   it("trae cada visita del cliente, la última primero, con servicio, adicionales, importe y cómo pagó", () => {
@@ -80,7 +80,7 @@ describe("historial (S18)", () => {
     const visitas = historial(e, c.id);
     expect(visitas.every((l) => l.clienteId === c.id)).toBe(true);
     expect(visitas.length).toBe(e.lavados.filter((l) => l.clienteId === c.id).length);
-    expect(visitas[0]).toMatchObject({ id: lavado.id, servicio: "premium", extras: ["matafuego"], local: 2, cobro: { medio: "bancor" } });
+    expect(visitas[0]).toMatchObject({ id: lavado.id, servicio: "premium", extras: ["matafuego"], local: 2, cobro: { medio: "credito" } });
     expect(visitas.map((l) => l.entro)).toEqual(visitas.map((l) => l.entro).toSorted((a, b) => b - a));
   });
 

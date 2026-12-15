@@ -16,8 +16,10 @@ el dueño ve en Finanzas cuánto ganó cada local y el resumen de las 21.
 4. **Recompra.** Cuando se pasa de su ritmo sale un recordatorio suave; si responde, reserva. Si sigue sin venir, el equipo lo recontacta.
 5. **Promo segmentada.** Al que no vuelve, desde el aviso para recontactar, y a la lista de perdidos.
 6. **Reporte.** A las 21 hs, los dos locales y la caja; también puede preguntar.
-7. **Caja.** Cada auto terminado se cobra en efectivo o a una cuenta; los gastos se
-   cargan por local; el cierre del día sale solo.
+7. **Caja.** Cada auto terminado se cobra en efectivo, por transferencia, con crédito o con
+   débito; los gastos se cargan por local; el cierre del día sale solo. *(Corregido 2026-12-14:
+   antes se cobraba a una de las cuentas del dueño. Tomás: «es irrelevante desde donde transfiere
+   cada uno, solamente seria transferencia, efectivo, credito o debito».)*
 
 ## 2. Alcance
 
@@ -68,7 +70,8 @@ aprobadas. La factura era opcional y queda afuera.)*
 Tres clientes tienen dos autos. Tres hicieron premium hace 48 a 56 días: al pasar
 15 días, al equipo le llega el aviso de que se les venció la cera.
 
-Medios de pago: efectivo, Banco Nación, Bancor y Mercado Pago (cuentas de ejemplo).
+Medios de pago, fijos e iguales en los dos locales: efectivo, transferencia, crédito y débito.
+Solo el efectivo entra y sale de la caja.
 Hoy tiene tres gastos cargados y los autos terminados en los últimos 45 minutos
 siguen por cobrar.
 
@@ -89,7 +92,7 @@ con precios inventados del mismo orden.)*
 7. Finanzas muestra el resumen de las 21 con los números de ahora, peso por peso igual que Caja, con «Mandármelo por WhatsApp». *(Corregido 2026-12-11: antes el dueño le preguntaba al bot en un teléfono simulado. Ezequiel pidió sacar el teléfono: «Remove the simulated phone». Finanzas ya contesta esas preguntas.)*
 8. Si el cliente escribe algo que el bot no entiende, avisa al encargado en vez de inventar.
 9. La demo corre con datos ficticios, sin tocar producción, y hay capturas de pantalla del recorrido.
-10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo cobrado menos los gastos en efectivo) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados. Cada gasto lleva con qué se pagó y de qué tipo es (insumos, personal, servicios u otro): un gasto pagado desde una cuenta no cambia el efectivo en caja, y el dueño ve los gastos por tipo. Un monto (gasto o caja contada) se escribe en pesos enteros, con o sin puntos de miles: con centavos, negativo o de más de $10.000.000 no se guarda y se dice por qué. Un cobro con el medio equivocado se deshace y el auto vuelve a «Por cobrar»; un gasto se corrige o se anula, y la caja se recalcula desde lo que queda cargado.
+10. La caja del día muestra, por local y juntos, lo cobrado en cada medio, los gastos, el efectivo en caja (efectivo cobrado menos los gastos en efectivo) y lo que falta cobrar, calculado solo desde los cobros y gastos cargados. Cada gasto lleva con qué se pagó y de qué tipo es (insumos, personal, servicios u otro): un gasto pagado por transferencia, crédito o débito no cambia el efectivo en caja, y el dueño ve los gastos por tipo. Un monto (gasto o caja contada) se escribe en pesos enteros, con o sin puntos de miles: con centavos, negativo o de más de $10.000.000 no se guarda y se dice por qué. Un cobro con el medio equivocado se deshace y el auto vuelve a «Por cobrar»; un gasto se corrige o se anula, y la caja se recalcula desde lo que queda cargado.
 11. Un auto nuevo con un teléfono conocido se suma a la ficha de esa persona; la promo le llega una vez aunque tenga dos autos.
 12. A los días que eligió el dueño (60 de entrada) de un premium sin otro, el equipo recibe un aviso con un botón para ofrecérselo por WhatsApp. No a quien pidió la baja.
 13. El encargado carga el efectivo que contó en cada local, sin el fondo para dar cambio. La pantalla muestra lo esperado (el efectivo en caja), lo contado y la diferencia: verde si coincide, y si falta o sobra dice cuánto. Volver a contar pisa el anterior. Solo se guarda lo contado, la nota y la hora. La respuesta de caja y el reporte de las 21 traen lo contado y la diferencia de cada local, o avisan que el local todavía no contó la caja. No bloquea la carga.

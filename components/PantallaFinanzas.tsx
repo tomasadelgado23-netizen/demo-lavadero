@@ -63,7 +63,7 @@ export function PantallaFinanzas({ estado }: { estado: Estado }) {
         <div className={`${TARJETA} flex-[1_1_10rem]`}>
           <p className="text-sm text-tinta-suave">Gastos</p>
           <p className={CIFRA}>{pesos(f.gastos)}</p>
-          <p className="text-xs text-tinta-tenue">De efectivo y de cuentas</p>
+          <p className="text-xs text-tinta-tenue">En efectivo y por otros medios</p>
         </div>
       </div>
 

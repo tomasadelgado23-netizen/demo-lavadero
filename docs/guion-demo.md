@@ -14,10 +14,10 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 
 | # | Qué hacés | Qué decís |
 |---|---|---|
-| 1 | En **Mostrador**, pedile la patente y el celular. Elegí **Local 2** arriba a la derecha y un servicio, y tocá **Cargar en Local 2**. El auto aparece al lado, en **Lavando**. | "Esto es todo lo que carga tu empleado." |
+| 1 | En **Mostrador**, pedile la patente y el celular. Elegí **Local 2** arriba del formulario (las secciones están en la barra de la izquierda) y un servicio, y tocá **Cargar en Local 2**. El auto aparece al lado, en **Lavando**. | "Esto es todo lo que carga tu empleado." |
 | 2 | En **Lavando**, tocá **Listo** en su auto y después **Sí, avisar**: pasa a **Avisados hoy**. Mostrá en **Ajustes → Mensajes** que el texto lo escribe él. | "Nadie tuvo que escribir nada, y el mensaje dice lo que vos dirías." |
 | 3 | Tocá **Ver conversación** y después **Enviar por WhatsApp**: se abre tu WhatsApp con el aviso escrito, y lo mandás vos. Le llega a su teléfono. Abajo, como si fueras el cliente, tocá **Sábado a la mañana en el local 2**: el bot reserva. | "En la versión real sale solo, desde el número del lavadero." |
-| 4 | Abrí **Caja**, pestaña **Por cobrar**: su auto está ahí, tocá cómo pagó. En **Gastos**, cargá uno pagado con Mercado Pago, y en **Resumen** mostrá que el efectivo en caja no se movió. | "Al final del día ya sabés cuánto es efectivo, cuánto entró a cada cuenta y en qué se gastó. Sin sumar a mano." |
+| 4 | Abrí **Caja**, pestaña **Por cobrar**: su auto está ahí, tocá cómo pagó. En **Gastos**, cargá uno pagado por transferencia, y en **Resumen** mostrá que el efectivo en caja no se movió. | "Al final del día ya sabés cuánto es efectivo, cuánto transferencia, cuánto tarjeta y en qué se gastó. Sin sumar a mano." |
 | 5 | Abrí **Clientes** y buscá su patente o su celular. Tocá **Ver ficha**: sus autos y todo lo que se le hizo, con cuánto y cómo pagó. | "La base se arma sola. Lo primero que le preguntes al cliente te trae su historial." |
 | 6 | Tocá **Pasar 15 días** y después la respuesta sugerida del sábado. | "Cada cliente tiene su ritmo. Cuando se pasa, le llega un recordatorio suave, sin descuento; contesta y queda reservado." |
 | 7 | Abrí **Notificaciones**: a tres clientes se les venció la cera del premium. Tocá **Ofrecérselo**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |

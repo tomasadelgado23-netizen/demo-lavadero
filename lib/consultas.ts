@@ -1,5 +1,5 @@
 import { DIA, diasEntre, inicioDelDia } from "./formato";
-import { ABRE, CATEGORIAS_EN_ORDEN, DIAS_DORMIDO, LOCALES, medios, nombreMedio } from "./negocio";
+import { ABRE, CATEGORIAS_EN_ORDEN, DIAS_DORMIDO, LOCALES, MEDIOS, nombreMedio } from "./negocio";
 import { normalizarPatente } from "./patente";
 import { normalizarTelefono } from "./telefono";
 import type { CategoriaId, Cliente, Estado, Gasto, Lavado, LocalId, MedioId, Mensaje } from "./tipos";
@@ -126,7 +126,7 @@ export const gastosDeHoy = (e: Estado) => e.gastos.filter((g) => esDeHoy(e, g.ho
 
 export type CierreLocal = {
   local: LocalId;
-  /** Efectivo y las cuentas, con el nombre de hoy: el orden en que se muestran. */
+  /** Los cuatro medios con su nombre, en el orden en que se muestran. */
   medios: { id: MedioId; nombre: string }[];
   porMedio: Record<MedioId, number>;
   cobrado: number;
@@ -156,13 +156,13 @@ export type Cierre = Omit<CierreLocal, "local" | "arqueo"> & { locales: CierreLo
 export function cierreDelDia(e: Estado): Cierre {
   const hoy = (hora: number) => esDeHoy(e, hora);
   const sumar = (lavados: Lavado[]) => lavados.reduce((t, l) => t + l.importe, 0);
-  const listaMedios = medios(e).map((id) => ({ id, nombre: nombreMedio(e, id) }));
+  const listaMedios = MEDIOS.map((id) => ({ id, nombre: nombreMedio(id) }));
 
   const locales = LOCALES.map((local): CierreLocal => {
     const delLocal = e.lavados.filter((l) => l.local === local);
     const cobrados = delLocal.filter((l) => l.cobro && hoy(l.cobro.hora));
     const porMedio = Object.fromEntries(
-      medios(e).map((m) => [m, sumar(cobrados.filter((l) => l.cobro?.medio === m))]),
+      MEDIOS.map((m) => [m, sumar(cobrados.filter((l) => l.cobro?.medio === m))]),
     ) as Record<MedioId, number>;
     const gastosLocal = gastosDeHoy(e).filter((g) => g.local === local);
     const gastar = (gastos: Gasto[]) => gastos.reduce((t, g) => t + g.monto, 0);
@@ -201,7 +201,7 @@ export function cierreDelDia(e: Estado): Cierre {
   return {
     locales,
     medios: listaMedios,
-    porMedio: Object.fromEntries(medios(e).map((m) => [m, total((c) => c.porMedio[m])])) as Record<MedioId, number>,
+    porMedio: Object.fromEntries(MEDIOS.map((m) => [m, total((c) => c.porMedio[m])])) as Record<MedioId, number>,
     cobrado: total((c) => c.cobrado),
     gastos: total((c) => c.gastos),
     gastosEfectivo: total((c) => c.gastosEfectivo),

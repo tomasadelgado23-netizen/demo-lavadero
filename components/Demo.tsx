@@ -5,7 +5,8 @@ import { cambiar, useEstado } from "@/lib/almacen";
 import { NEGOCIO } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { BarraDemo } from "./BarraDemo";
-import { Cabecera, SECCIONES, type Seccion } from "./Cabecera";
+import { Cabecera } from "./Cabecera";
+import { Lateral, SECCIONES, type Seccion } from "./Lateral";
 import { PantallaAvisos, type PestanaAvisos } from "./Avisos";
 import { PantallaAjustes } from "./PantallaAjustes";
 import { PantallaCaja } from "./PantallaCaja";
@@ -58,11 +59,14 @@ export function Demo() {
   return (
     <div className="flex h-dvh flex-col">
       <BarraDemo estado={estado} hacer={hacer} alReiniciar={() => irA("mostrador")} />
-      <Cabecera estado={estado} seccion={izquierda} irA={irA} local={local} setLocal={setLocal} />
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
+        <Lateral estado={estado} seccion={izquierda} irA={irA} />
         <div className="flex min-h-0 flex-1 flex-col">
           <header className="border-b border-borde bg-lateral px-4 py-3 lg:hidden">
             <h1 className="flex items-center gap-2.5 text-[1.0625rem]">
+              <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">
+                <span className="h-1 w-2.5 rounded-full bg-ambar" />
+              </span>
               {NEGOCIO}
               <button
                 type="button"
@@ -75,6 +79,7 @@ export function Demo() {
               </button>
             </h1>
           </header>
+          {izquierda === "mostrador" ? <Cabecera estado={estado} local={local} setLocal={setLocal} /> : null}
           {/* Con la `key`, cambiar de sección arranca arriba de todo. */}
           <main key={izquierda} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
             {izquierda === "finanzas" ? (

@@ -1,32 +1,35 @@
 @import "tailwindcss";
 
-/* Único lugar con colores. Dirección B en .impeccable.md: "mostrador claro", papel cálido y ámbar. */
+/* Único lugar con colores. Grafito oscuro y ámbar (S35: vuelve el oscuro de la dirección C,
+   con las letras y las reglas del mostrador de S30). */
 :root {
-  color-scheme: light;
-  --fondo: #f3f2ef;
-  --lateral: #fbfaf8;
-  --superficie: #ffffff;
-  --hundido: #e9e7e2;
-  --borde: rgb(28 27 25 / 0.1);
-  --borde-fuerte: rgb(28 27 25 / 0.2);
-  --tinta: #1c1b19;
-  --tinta-hover: #34322e;
-  --tinta-suave: #5c5a55;
-  --tinta-tenue: #6b6862;
-  --serie-2: #8d8a84;
+  color-scheme: dark;
+  --fondo: #141415;
+  --lateral: #0f0f10;
+  --superficie: #19191b;
+  --hundido: #232325;
+  --hundido-hover: #2c2c2f;
+  --borde: rgb(237 237 237 / 0.08);
+  --borde-fuerte: rgb(237 237 237 / 0.16);
+  --tinta: #ededed;
+  --tinta-hover: #ffffff;
+  --tinta-suave: #a1a1a6;
+  /* Más clara que la de la dirección C (#85858b): así llega a 4,5:1 también sobre --hundido. */
+  --tinta-tenue: #8e8e94;
+  --serie-2: #6e6e74;
   --ambar: #f2b200;
-  --ambar-hover: #e0a400;
-  --ambar-suave: rgb(242 178 0 / 0.18);
-  /* El ámbar como letra sobre claro no llega a 4,5:1: para texto va este. */
-  --ambar-texto: #8a5a00;
-  --sobre-ambar: #1c1b19;
-  --error: #b93a26;
-  --listo: #1d7f53;
-  --chat: #efeae2;
-  --chat-barra: #f0f2f5;
-  --burbuja: #ffffff;
-  --burbuja-propia: #d9fdd3;
-  --chat-tinta: #111b21;
+  --ambar-hover: #ffc21a;
+  --ambar-suave: rgb(242 178 0 / 0.1);
+  /* Sobre grafito el ámbar ya pasa 8:1 como letra; el token queda para no mezclar usos. */
+  --ambar-texto: #f2b200;
+  --sobre-ambar: #141415;
+  --error: #f0806f;
+  --listo: #4cc38a;
+  --chat: #0b141a;
+  --chat-barra: #1f2c33;
+  --burbuja: #1f2c33;
+  --burbuja-propia: #144d37;
+  --chat-tinta: #e9edef;
   --chapa: oklch(0.985 0.002 250);
   --chapa-banda: oklch(0.42 0.14 262);
   --chapa-negra: oklch(0.22 0.008 250);
@@ -43,6 +46,7 @@
   --color-lateral: var(--lateral);
   --color-superficie: var(--superficie);
   --color-hundido: var(--hundido);
+  --color-hundido-hover: var(--hundido-hover);
   --color-borde: var(--borde);
   --color-borde-fuerte: var(--borde-fuerte);
   --color-tinta: var(--tinta);
@@ -130,11 +134,11 @@
 }
 
 @utility boton-secundario {
-  background: var(--superficie);
+  background: var(--hundido);
   box-shadow: inset 0 0 0 1px var(--borde-fuerte);
   @media (hover: hover) {
     &:hover {
-      background: var(--hundido);
+      background: var(--hundido-hover);
     }
   }
 }
@@ -156,7 +160,7 @@
   padding: 0 0.875rem;
   border: 1px solid var(--borde-fuerte);
   border-radius: 10px;
-  background: var(--superficie);
+  background: var(--fondo);
   color: var(--tinta);
   font-size: 1.0625rem;
   @media (min-width: 64rem) {

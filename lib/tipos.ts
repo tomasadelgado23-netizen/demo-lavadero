@@ -1,10 +1,8 @@
 export type LocalId = 1 | 2;
 export type ServicioId = "tradicional" | "intermedio" | "premium" | "superPremium";
 export type ExtraId = "motor" | "chasis" | "matafuego" | "optica" | "detailing";
-/** "efectivo" o el id de una de las cuentas del dueño (`Estado.cuentas`). */
-export type MedioId = string;
-/** Donde entran las transferencias. El dueño las crea y las nombra. */
-export type Cuenta = { id: string; nombre: string };
+/** Cómo pagó: fijo e igual en los dos locales. Solo el efectivo entra y sale de la caja. */
+export type MedioId = "efectivo" | "transferencia" | "credito" | "debito";
 /** En qué se fue un gasto. */
 export type CategoriaId = "insumos" | "personal" | "servicios" | "otro";
 
@@ -106,8 +104,6 @@ export type Estado = {
   secuencia: number;
   /** Los precios de hoy. Cada lavado guarda su importe: cambiar un precio no cambia el pasado. */
   catalogo: Catalogo;
-  /** Sin efectivo, que es fijo. Se crean y se renombran; no se borran: pueden tener cobros. */
-  cuentas: Cuenta[];
   /** El aviso de auto listo, con marcas como {patente}. */
   avisoListo: string;
   /** A los cuántos días de un premium se avisa que venció la cera. */

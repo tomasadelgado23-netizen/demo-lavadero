@@ -1,5 +1,5 @@
 import { DIA, MINUTO } from "./formato";
-import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, CUENTAS_INICIALES, DIAS_CERA, SEGUIMIENTO_INICIAL, precioCon } from "./negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, SEGUIMIENTO_INICIAL, precioCon } from "./negocio";
 import { PREFIJO_EJEMPLO } from "./telefono";
 import { recordatorio } from "./mensajes";
 import { seguimientoDe, textoDelAviso } from "./seguimiento";
@@ -74,8 +74,8 @@ function elegirServicio(azar: number): ServicioId {
 
 function elegirMedio(azar: number): MedioId {
   if (azar < 0.37) return "efectivo";
-  if (azar < 0.67) return "mercadoPago";
-  return azar < 0.87 ? "nacion" : "bancor";
+  if (azar < 0.67) return "transferencia";
+  return azar < 0.87 ? "debito" : "credito";
 }
 
 /** Se paga al retirar; los terminados en los últimos 45 minutos siguen por cobrar. */
@@ -86,8 +86,8 @@ const cobroDe = (listo: number | null, hasta: number, azar: number): Lavado["cob
 const gastosDe = (dia: number): Gasto[] => [
   { id: "gs0", local: 1, concepto: "Shampoo y cera", monto: 18500, medio: "efectivo", categoria: "insumos", hora: dia + 9 * 60 * MINUTO },
   { id: "gs1", local: 1, concepto: "Viandas del personal", monto: 12000, medio: "efectivo", categoria: "personal", hora: dia + 13 * 60 * MINUTO },
-  // Pagado desde una cuenta: en la reunión se ve que no sale de la caja.
-  { id: "gs2", local: 2, concepto: "Paños de microfibra", monto: 9500, medio: "mercadoPago", categoria: "insumos", hora: dia + 11 * 60 * MINUTO },
+  // Pagado por transferencia: en la reunión se ve que no sale de la caja.
+  { id: "gs2", local: 2, concepto: "Paños de microfibra", monto: 9500, medio: "transferencia", categoria: "insumos", hora: dia + 11 * 60 * MINUTO },
 ];
 
 function elegirExtras(azar: number): ExtraId[] {
@@ -151,7 +151,7 @@ const gastosDeHistoria = (hoy: number): Gasto[] =>
   diasDeHistoria(hoy).flatMap((d, i) => {
     const n = d / DIA;
     const a = (hora: number) => d + hora * 60 * MINUTO;
-    const gasto = (k: number, local: 1 | 2, concepto: string, monto: number, medio: string, categoria: Gasto["categoria"], hora: number): Gasto => ({
+    const gasto = (k: number, local: 1 | 2, concepto: string, monto: number, medio: MedioId, categoria: Gasto["categoria"], hora: number): Gasto => ({
       id: `gh${n}-${k}`, local, concepto, monto, medio, categoria, hora: a(hora),
     });
     const lunes = new Date(d).getUTCDay() === 1;
@@ -159,10 +159,10 @@ const gastosDeHistoria = (hoy: number): Gasto[] =>
       gasto(0, 1, "Viandas del personal", 12000, "efectivo", "personal", 13),
       gasto(1, 2, "Viandas del personal", 9000, "efectivo", "personal", 13),
       gasto(2, 1, "Shampoo y cera", 28000, "efectivo", "insumos", 9),
-      gasto(3, 2, "Paños y esponjas", 19000, "mercadoPago", "insumos", 10),
-      ...(lunes ? [gasto(4, 1, "Compra de productos", 185000, "nacion", "insumos", 11), gasto(5, 2, "Compra de productos", 140000, "nacion", "insumos", 11)] : []),
-      ...(i === 3 ? [gasto(6, 1, "Luz", 96000, "nacion", "servicios", 10), gasto(7, 2, "Luz", 74000, "nacion", "servicios", 10)] : []),
-      ...(i === 6 ? [gasto(8, 1, "Agua", 62000, "bancor", "servicios", 10), gasto(9, 2, "Agua", 48000, "bancor", "servicios", 10)] : []),
+      gasto(3, 2, "Paños y esponjas", 19000, "debito", "insumos", 10),
+      ...(lunes ? [gasto(4, 1, "Compra de productos", 185000, "transferencia", "insumos", 11), gasto(5, 2, "Compra de productos", 140000, "transferencia", "insumos", 11)] : []),
+      ...(i === 3 ? [gasto(6, 1, "Luz", 96000, "transferencia", "servicios", 10), gasto(7, 2, "Luz", 74000, "transferencia", "servicios", 10)] : []),
+      ...(i === 6 ? [gasto(8, 1, "Agua", 62000, "transferencia", "servicios", 10), gasto(9, 2, "Agua", 48000, "transferencia", "servicios", 10)] : []),
       ...(i === 8 ? [gasto(10, 1, "Arreglo de la hidrolavadora", 85000, "efectivo", "otro", 15)] : []),
     ];
   });
@@ -235,7 +235,6 @@ export function crearSemilla(hoy: number): Estado {
     ahora: hoy + HORA_INICIO * MINUTO,
     secuencia: 0,
     catalogo: CATALOGO_INICIAL,
-    cuentas: [...CUENTAS_INICIALES],
     avisoListo: AVISO_LISTO_ORIGINAL,
     diasCera: DIAS_CERA,
     seguimiento: SEGUIMIENTO_INICIAL,

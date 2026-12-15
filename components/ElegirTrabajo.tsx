@@ -16,7 +16,7 @@ type Props = {
 
 const opcion = (elegida: boolean) =>
   `flex min-h-14 cursor-pointer flex-col justify-center rounded-[10px] px-3 py-2 leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-tinta bajita:min-h-12 bajita:py-1.5 ${
-    elegida ? "bg-superficie ring-2 ring-tinta" : "bg-superficie ring-1 ring-borde-fuerte hover:bg-hundido"
+    elegida ? "bg-hundido ring-2 ring-tinta" : "bg-superficie ring-1 ring-borde-fuerte hover:bg-hundido"
   }`;
 
 /** El servicio, con el precio de lista: la promo se descuenta en el total, a la vista. */

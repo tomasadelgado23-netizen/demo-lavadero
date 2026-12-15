@@ -1,0 +1,60 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>A · Selector de local arriba</title><style>
+:root{--fondo:#f3f2ef;--lateral:#fbfaf8;--superficie:#fff;--hundido:#e9e7e2;--borde:rgb(28 27 25/.1);--borde-fuerte:rgb(28 27 25/.2);--tinta:#1c1b19;--tinta-hover:#34322e;--tinta-suave:#5c5a55;--tinta-tenue:#6b6862;--serie-2:#8d8a84;--ambar:#f2b200;--ambar-hover:#e0a400;--ambar-texto:#8a5a00;--error:#b93a26;--listo:#1d7f53;--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--fondo);color:var(--tinta);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--tinta);outline-offset:2px}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.punto{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.l1 .punto,.punto.l1{background:var(--ambar)}.l2 .punto,.punto.l2{background:var(--serie-2)}
+header.cab{min-height:64px;display:flex;align-items:center;gap:24px;padding:0 32px;background:var(--lateral);border-bottom:1px solid var(--borde)}
+header.cab h1{font-size:19px;white-space:nowrap}
+nav.secc{display:flex;gap:4px;flex:1;align-items:center}
+.pest{min-height:36px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;color:var(--tinta-suave);white-space:nowrap;transition:background-color .14s}
+.pest:hover{background:var(--hundido);color:var(--tinta)}
+.pest[aria-current=page]{background:var(--tinta);color:var(--lateral);font-weight:500}
+.cuenta{background:var(--ambar);color:#1c1b19;border-radius:99px;padding:0 6px;font-size:12px;line-height:18px}
+main{flex:1;min-height:0;overflow:auto;padding:24px 32px}
+.titulo{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}.titulo h2{font-size:24px}
+.sub{color:var(--tinta-suave)}
+.tarjeta{background:var(--superficie);border-radius:12px;box-shadow:inset 0 0 0 1px var(--borde)}
+.lista>div{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--borde)}
+.lista>div:first-child{border-top:0}
+.lista .cab{color:var(--tinta-tenue);font-size:13px}
+.chapa{font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.04em;padding:2px 6px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--borde-fuerte);background:var(--superficie)}
+.nota{font-size:13px;color:var(--tinta-tenue)}
+.chat{display:grid;grid-template-columns:300px 1fr;gap:16px;height:100%}
+.chat ul{list-style:none;margin:0;padding:0}.chat li{padding:12px 16px;border-top:1px solid var(--borde)}.chat li:first-child{border-top:0}
+.chat li.sel{background:var(--hundido)}
+.burbujas{background:#efeae2;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.burb{max-width:70%;background:#fff;border-radius:8px;padding:8px 10px;color:#111b21}.burb.prop{align-self:flex-end;background:#d9fdd3}
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.cifras .tarjeta{padding:16px}.cifras b{display:block;font-size:26px;margin-top:4px}
+.seg{display:inline-flex;background:var(--hundido);padding:3px;border-radius:10px}
+.seg button{min-height:32px;padding:0 14px;border-radius:7px;color:var(--tinta-suave);display:flex;align-items:center;gap:8px}
+.seg button[aria-pressed=true]{background:var(--superficie);color:var(--tinta);font-weight:500;box-shadow:0 1px 2px rgb(28 27 25/.12)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.locsel{display:flex;gap:4px;background:var(--hundido);padding:3px;border-radius:10px}
+.locsel button{display:flex;align-items:center;gap:10px;padding:4px 14px 4px 12px;border-radius:7px;text-align:left;color:var(--tinta-suave);transition:background-color .14s}
+.locsel button[aria-pressed=true]{background:var(--superficie);color:var(--tinta);box-shadow:0 1px 2px rgb(28 27 25/.12)}
+.locsel b{display:block;font-weight:500;font-size:14px;line-height:1.2}.locsel small{font-size:12px;color:var(--tinta-tenue);white-space:nowrap}
+</style></head><body>
+<header class="cab"><h1>Lavadero</h1>
+<div class="locsel" role="group" aria-label="Local"></div>
+<nav class="secc" aria-label="Secciones"></nav></header>
+<main id="main"></main>
+<script>
+const DATOS={1:{wa:"351 555-0101",avisos:3,clientes:[["Marta Gómez","AC762RZ",12,"hace 3 días"],["Julián Ferreyra","AE840KR",7,"hoy"],["Sofía Paz","AD215MK",3,"hace 18 días"],["Ramiro Díaz","AB991TT",1,"hace 35 días"]],chats:[["Marta Gómez","¿Mañana a las 10 hay lugar?"],["Julián Ferreyra","Gracias, paso a las 18"],["Sofía Paz","¿Cuánto sale el premium?"]],fin:["$845.000","$118.000","$727.000"]},2:{wa:"351 555-0202",avisos:1,clientes:[["Lucía Bustos","AF118QL",9,"ayer"],["Marta Gómez","AC762RZ",2,"hace 40 días"],["Pablo Ríos","AA403NV",5,"hace 6 días"]],chats:[["Lucía Bustos","¿Abren el sábado?"],["Pablo Ríos","Listo, lo busco"]],fin:["$612.000","$91.000","$521.000"]}};
+function pantalla(sec,l){const d=DATOS[l];
+if(sec==="clientes")return `<div class="titulo"><h2>Clientes</h2><span class="sub">${d.clientes.length} clientes que vinieron a Local ${l}</span></div><div class="tarjeta lista"><div class="cab"><span>Cliente</span><span>Auto</span><span>Lavados acá</span><span>Última vez acá</span></div>${d.clientes.map(c=>`<div><b style="font-weight:500">${c[0]}</b><span><span class="chapa">${c[1]}</span></span><span class="mono">${c[2]}</span><span class="sub">${c[3]}</span></div>`).join("")}</div><p class="nota">Marta Gómez está en los dos locales: cada uno ve solo sus visitas y su chat con ella.</p>`;
+if(sec==="avisos")return `<div class="titulo"><h2>Conversaciones</h2><span class="sub">WhatsApp de Local ${l} · <span class="mono">${d.wa}</span></span></div><div class="chat"><ul class="tarjeta">${d.chats.map((c,i)=>`<li class="${i?"":"sel"}"><b style="font-weight:500">${c[0]}</b><br><span class="sub">${c[1]}</span></li>`).join("")}</ul><div class="burbujas"><div class="burb">${d.chats[0][1]}</div><div class="burb prop">¡Hola! Sí, te esperamos en Local ${l}.</div></div></div>`;
+if(sec==="finanzas")return `<div class="titulo"><h2>Finanzas</h2><div class="seg" role="group" aria-label="Qué local"><button aria-pressed="${l==1}" data-fin="1"><span class="punto l1"></span>Local 1</button><button aria-pressed="${l==2}" data-fin="2"><span class="punto l2"></span>Local 2</button><button aria-pressed="false" data-fin="dos">Los dos</button></div></div><div class="cifras"><div class="tarjeta"><span class="sub">Ingresos de hoy</span><b class="mono">${d.fin[0]}</b></div><div class="tarjeta"><span class="sub">Gastos</span><b class="mono">${d.fin[1]}</b></div><div class="tarjeta"><span class="sub">Ganancia</span><b class="mono">${d.fin[2]}</b></div></div><p class="nota">Finanzas es la única pantalla con «Los dos», para que el dueño compare.</p>`;
+return `<div class="titulo"><h2>${{mostrador:"Mostrador",caja:"Caja",ajustes:"Ajustes"}[sec]}</h2><span class="sub">Todo de Local ${l}</span></div><div class="tarjeta sub" style="padding:24px">${sec==="ajustes"?`Precios, cuentas, promos y mensajes de Local ${l}. El otro local tiene los suyos.`:`Igual que hoy, con los autos, la caja y los gastos de Local ${l}.`}</div>`;}
+const SECC=[["mostrador","Mostrador"],["avisos","Notificaciones"],["clientes","Clientes"],["caja","Caja"],["finanzas","Finanzas"]];
+function nav(sec,l){return SECC.map(([id,t])=>`<button class="pest" data-sec="${id}" ${sec===id?'aria-current="page"':""}>${t}${id==="avisos"?` <span class="cuenta mono">${DATOS[l].avisos}</span>`:""}</button>`).join("")+`<button class="pest" style="margin-left:auto" data-sec="ajustes">Ajustes de Local ${l}</button>`;}
+let l=1,sec="clientes";
+function pintar(){document.querySelector(".locsel").innerHTML=[1,2].map(n=>`<button aria-pressed="${l===n}" data-l="${n}"><span class="punto l${n}"></span><span><b>Local ${n}</b><small class="mono">WhatsApp ${DATOS[n].wa}</small></span><span class="cuenta mono" title="pendientes">${DATOS[n].avisos}</span></button>`).join("");
+document.querySelector("nav").innerHTML=nav(sec,l);document.getElementById("main").innerHTML=pantalla(sec,l);}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.l)l=+b.dataset.l;if(b.dataset.sec)sec=b.dataset.sec;if(b.dataset.fin&&b.dataset.fin!=="dos")l=+b.dataset.fin;pintar();});
+pintar();
+</script></body></html>

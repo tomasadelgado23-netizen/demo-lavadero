@@ -9,7 +9,7 @@ import { FormularioAuto } from "./FormularioAuto";
 import { Opciones } from "./Opciones";
 
 const OPCIONES_LOCAL = LOCALES.map((l) => ({ valor: l, texto: nombreLocal(l) }));
-const TARJETA = "rounded-2xl bg-superficie shadow-[0_0_0_1px_var(--borde),0_1px_3px_rgb(28_27_25/0.06)]";
+const TARJETA = "rounded-2xl bg-superficie shadow-[0_0_0_1px_var(--borde)]";
 
 /**
  * Lo que hace el encargado, en una sola pantalla: a la izquierda entra el auto,
@@ -22,7 +22,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
 
   return (
     <div className="mx-auto grid max-w-[90rem] items-start gap-7 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] bajita:gap-5">
-      {/* En la computadora el local se elige en la cabecera; acá estaría repetido. */}
+      {/* En la computadora el local se elige en la cabecera de arriba; acá estaría repetido. */}
       <div className="lg:hidden">
         <Opciones nombre="local" rotulo="Local" opciones={OPCIONES_LOCAL} valor={local} alCambiar={setLocal} />
       </div>
