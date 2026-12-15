@@ -9,7 +9,7 @@ import type { Estado, Lavado } from "./tipos";
 const HOY = Date.UTC(2026, 11, 8);
 
 function cargado(e: Estado, servicio: "tradicional" | "premium" = "tradicional") {
-  const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio, local: 2 });
+  const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio, local: 2, nombre: "Rita Benítez" });
   if (!r.ok) throw new Error("no cargó");
   return { e: r.estado, lavado: r.estado.lavados.at(-1) as Lavado };
 }
@@ -21,7 +21,7 @@ describe("aviso de auto listo editable (S24)", () => {
     expect(delLocal(e, 2).avisoListo).toBe(AVISO_LISTO_ORIGINAL);
     const { e: x, lavado } = cargado(e);
     const texto = chatDe(marcarListo(x, lavado.id), 2, lavado.clienteId).at(-1)?.texto;
-    expect(texto).toBe("¡Hola! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por Lavadero, Local 2.\n\nTradicional: $30.000");
+    expect(texto).toBe("¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por Lavadero, Local 2.\n\nTradicional: $30.000");
   });
 
   it("el dueño lo cambia en un local y las marcas se completan con cada auto; el otro local sigue igual", () => {
@@ -30,7 +30,7 @@ describe("aviso de auto listo editable (S24)", () => {
     expect(delLocal(r.estado, 1).avisoListo).toBe(AVISO_LISTO_ORIGINAL);
     const { e, lavado } = cargado(r.estado);
     const mensaje = chatDe(marcarListo(e, lavado.id), 2, lavado.clienteId).at(-1);
-    expect(mensaje?.texto).toBe("¡Hola! El AB123CD ya brilla en Local 2. Tradicional, $30.000.");
+    expect(mensaje?.texto).toBe("¡Hola, Rita! El AB123CD ya brilla en Local 2. Tradicional, $30.000.");
     expect(mensaje).not.toHaveProperty("foto");
   });
 

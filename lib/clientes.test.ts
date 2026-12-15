@@ -59,7 +59,7 @@ describe("cliente con varios autos (S17, bug QA 5)", () => {
   });
 
   it("el nombre se escribe y se puede borrar", () => {
-    const r = cargarAuto(nuevo(), { patente: "AA999ZZ", telefono: "3515550000", servicio: "tradicional", local: 1 });
+    const r = cargarAuto(nuevo(), { patente: "AA999ZZ", telefono: "3515550000", servicio: "tradicional", local: 1, nombre: "Rita Benítez" });
     if (!r.ok) throw new Error("no cargó");
     const id = r.estado.lavados.at(-1)!.clienteId;
     const nombrado = nombrarCliente(r.estado, id, "  Marta Gómez  ");

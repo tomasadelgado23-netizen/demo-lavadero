@@ -29,7 +29,7 @@ describe("autosPorHora (S12)", () => {
 
   it("el auto que se termina en la reunión suma en su hora y en su local", () => {
     const e = nuevo();
-    const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 2 });
+    const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 2, nombre: "Rita Benítez" });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
     const antes = autosPorHora(r.estado, 2).at(-1)?.autos ?? 0;
@@ -38,7 +38,7 @@ describe("autosPorHora (S12)", () => {
 
   it("un auto que se está lavando no cuenta", () => {
     const e = nuevo();
-    const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1 });
+    const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1, nombre: "Rita Benítez" });
     if (!r.ok) throw new Error("no cargó");
     expect(autosPorHora(r.estado, 1)).toEqual(autosPorHora(e, 1));
   });

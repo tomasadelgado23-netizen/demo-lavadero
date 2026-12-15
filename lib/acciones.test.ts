@@ -44,34 +44,23 @@ describe("cargarAuto", () => {
   it("dice qué falta en cada campo y no carga nada", () => {
     const r = cargarAuto(nuevo(), { patente: " ", telefono: "123", servicio: null, local: 1 });
     expect(r).toMatchObject({ ok: false });
-    if (!r.ok) expect(Object.keys(r.errores).sort()).toEqual(["patente", "servicio", "telefono"]);
+    if (!r.ok) expect(Object.keys(r.errores).sort()).toEqual(["nombre", "patente", "servicio", "telefono"]);
   });
 
-  it.each([
-    ["QA-004!!", /solo letras y números/i],
-    ["ABCDEFGHIJKLMNO", /hasta 8/i],
-    ["Q 7", /al menos 5/i],
-    ["AB 1", /al menos 5/i],
-    ["1234567", /letras y números/i],
-    ["ABCDEFG", /letras y números/i],
-  ])("con la patente %j no carga y dice por qué (bug QA 3)", (patente, error) => {
-    const r = cargarAuto(nuevo(), { ...DATOS, patente });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errores.patente).toMatch(error);
-  });
+  // Desde la revisión del 14/12 (S1) todas dicen lo mismo: el formato que sí se carga.
+  it.each(["QA-004!!", "ABCDEFGHIJKLMNO", "Q 7", "AB 1", "1234567", "ABCDEFG", "QA 004 A"])(
+    "con la patente %j no carga y dice por qué (bug QA 3)",
+    (patente) => {
+      const r = cargarAuto(nuevo(), { ...DATOS, patente });
+      expect(r).toEqual({ ok: false, errores: { patente: "La patente tiene que ser como AAA 000 o AA 000 AA." } });
+    },
+  );
 
-  it("una patente con formato raro pero posible se carga igual: se advierte, no se bloquea", () => {
-    expect(cargarAuto(nuevo(), { ...DATOS, patente: "QA 004 A" }).ok).toBe(true);
-  });
-
-  it("el nombre es opcional: si viene, queda en la ficha; vacío, no borra el que tenía", () => {
+  it("el nombre queda en la ficha; cuando vuelve, vacío no borra el que tenía", () => {
     const r = cargarAuto(nuevo(), { ...DATOS, nombre: "  Jorge Paz " });
     if (!r.ok) throw new Error("no cargó");
     const cliente = r.estado.clientes.find((c) => c.telefono === "3515551234");
     expect(cliente?.nombre).toBe("Jorge Paz");
-    const otra = cargarAuto(nuevo(), DATOS);
-    if (!otra.ok) throw new Error("no cargó");
-    expect(otra.estado.clientes.find((c) => c.telefono === "3515551234")?.nombre).toBeNull();
     const conNombre = { ...r.estado, lavados: r.estado.lavados.map((l) => ({ ...l, listo: l.listo ?? r.estado.ahora })) };
     const vuelve = cargarAuto(conNombre, { ...DATOS, nombre: "" });
     if (!vuelve.ok) throw new Error("no cargó");

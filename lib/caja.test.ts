@@ -12,7 +12,7 @@ describe("cobrar (S8)", () => {
   });
 
   it("no se cobra un auto que se está lavando, ni dos veces el mismo", () => {
-    const r = cargarAuto(nuevo(), { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 2 });
+    const r = cargarAuto(nuevo(), { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 2, nombre: "Rita Benítez" });
     if (!r.ok) throw new Error("no cargó");
     const adentro = r.estado.lavados.at(-1) as Lavado;
     expect(cobrar(r.estado, adentro.id, "efectivo")).toBe(r.estado);

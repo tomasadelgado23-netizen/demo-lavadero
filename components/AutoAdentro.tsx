@@ -50,7 +50,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
             type="button"
             onClick={() => setAbierto(true)}
             aria-label={`Listo, ${lavado.patente}`}
-            className="boton boton-principal min-w-24 text-lg"
+            className="boton boton-listo min-w-24 text-lg"
           >
             Listo
           </button>

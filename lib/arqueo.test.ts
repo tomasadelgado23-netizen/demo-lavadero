@@ -61,7 +61,7 @@ describe("arqueo (S14)", () => {
   });
 
   it("un cobro en efectivo después del arqueo avisa que hay que volver a contar", () => {
-    const r = cargarAuto(nuevo(), { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1 });
+    const r = cargarAuto(nuevo(), { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1, nombre: "Rita Benítez" });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
     const listo = marcarListo(r.estado, lavado.id);

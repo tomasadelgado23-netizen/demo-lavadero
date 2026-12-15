@@ -31,8 +31,8 @@ export function conCliente(e: Estado, id: string, visitas: Partial<Record<LocalI
   return { ...e, clientes: [...e.clientes, cliente], lavados: [...e.lavados, ...lavados] };
 }
 
-export function cargarYTerminar(e: Estado, local: LocalId, datos: { patente: string; telefono: string }) {
-  const r = cargarAuto(e, { ...datos, servicio: "tradicional", local });
+export function cargarYTerminar(e: Estado, local: LocalId, datos: { patente: string; telefono: string; nombre?: string }) {
+  const r = cargarAuto(e, { nombre: "Rita Benítez", ...datos, servicio: "tradicional", local });
   if (!r.ok) throw new Error(JSON.stringify(r.errores));
   const lavado = r.estado.lavados.at(-1) as Lavado;
   return { e: marcarListo(r.estado, lavado.id), lavado };

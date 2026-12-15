@@ -9,7 +9,7 @@ export const nuevo = () => crearSemilla(HOY);
 
 /** Un auto cargado y listo en el Local 2, todavía sin cobrar. */
 export function listoSinCobrar(e: Estado = nuevo()) {
-  const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 2 });
+  const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 2, nombre: "Rita Benítez" });
   if (!r.ok) throw new Error("no cargó");
   const lavado = r.estado.lavados.at(-1) as Lavado;
   return { e: marcarListo(r.estado, lavado.id), lavado };

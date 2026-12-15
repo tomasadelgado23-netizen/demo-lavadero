@@ -8,7 +8,7 @@ import type { Estado, Lavado } from "./tipos";
 
 const nuevo = () => crearSemilla(Date.UTC(2026, 11, 8));
 function listo(e: Estado, patente: string, telefono: string) {
-  const r = cargarAuto(e, { patente, telefono, servicio: "tradicional", local: 1 });
+  const r = cargarAuto(e, { patente, telefono, servicio: "tradicional", local: 1, nombre: "Rita Benítez" });
   if (!r.ok) throw new Error("no cargó");
   const lavado = r.estado.lavados.at(-1) as Lavado;
   return { e: marcarListo(r.estado, lavado.id), id: lavado.clienteId };

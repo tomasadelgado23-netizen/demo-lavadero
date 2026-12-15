@@ -14,7 +14,7 @@ describe("baja: deja de ofrecerse (S37)", () => {
     const baja = bien(ofrecerServicio(e, 1, "intermedio", false));
     expect(ofrecidos(baja, 1)).not.toContain("Intermedio");
     expect(ofrecidos(baja, 2)).toContain("Intermedio");
-    expect(cargarAuto(baja, { patente: "AC456EF", telefono: "3515552222", servicio: "intermedio", local: 1 })).toEqual({
+    expect(cargarAuto(baja, { patente: "AC456EF", telefono: "3515552222", servicio: "intermedio", local: 1, nombre: "Rita Benítez" })).toEqual({
       ok: false,
       errores: { servicio: "Ese servicio no se ofrece en Local 1." },
     });
