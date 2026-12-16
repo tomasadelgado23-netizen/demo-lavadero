@@ -14,7 +14,7 @@ export const sinCobrar = (e: Estado, local?: LocalId) =>
     .filter((l) => l.listo !== null && !l.cobro && esDeHoy(e, l.listo))
     .sort((a, b) => (a.listo ?? 0) - (b.listo ?? 0));
 
-/** Cuántos autos faltan cobrar y cuánto suman: el título de «Por cobrar». Es lo pendiente, no plata que entró. */
+/** Cuántos autos faltan cobrar y cuánto suman: el título de «Falta cobrar» en Caja. Es lo pendiente, no plata que entró. */
 export function porCobrarDe(e: Estado, local?: LocalId) {
   const lista = sinCobrar(e, local);
   return { autos: lista.length, total: lista.reduce((t, l) => t + l.importe, 0) };

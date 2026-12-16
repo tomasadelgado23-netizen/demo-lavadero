@@ -9,7 +9,7 @@ export function cobrar(e: Estado, lavadoId: string, medio: MedioId): Estado {
   return { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, cobro } : l)) };
 }
 
-/** El encargado tocó el medio equivocado: el auto vuelve a «Por cobrar». */
+/** El encargado tocó el medio equivocado: el auto vuelve a «Falta cobrar». */
 export function deshacerCobro(e: Estado, lavadoId: string): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   if (!lavado?.cobro) return e;

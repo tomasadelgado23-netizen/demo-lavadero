@@ -16,7 +16,7 @@ const PAUSA_TRAS_ABRIR = 400;
 
 /**
  * «Cobrar» y cómo pagó, con las pausas contra el doble toque. Lo usan Caja →
- * Por cobrar y «Para retirar» del Mostrador; con `conDeshacer`, la confirmación
+ * Falta cobrar (S23) y «Para retirar» del Mostrador; con `conDeshacer`, la confirmación
  * ofrece «Deshacer» (el auto vuelve a la lista).
  */
 export function useCobro(hacer: Hacer, conDeshacer = false) {

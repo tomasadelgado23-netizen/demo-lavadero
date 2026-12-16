@@ -188,7 +188,7 @@ Tomás, con captura de Caja (pestañas Por cobrar · Resumen · Gastos · Contar
 | T20 | S20 | inline | [x] | 429 tests, lint y build ok | «Mostrador» → «Inicio» en el menú |
 | T21 | S21 | worker | [x] | RED → GREEN 10/10; 435 tests; las dos vistas y el mensaje salen de `numerosDelResumen` | Opciones para mostrar el resumen de las 21 en Finanzas; implementar la elegida |
 | T22 | S22 | worker | [x] | RED 9/9 → GREEN; 425 tests; sin «Conversaciones» en ninguna pantalla; barras ocultas y los carriles siguen desplazándose | Sacar Conversaciones y ocultar las barras de desplazamiento internas |
-| T23 | S23 | worker | [ ] | | Rediseño de Caja: 3 opciones y, elegida una, implementarla |
+| T23 | S23 | worker | [x] | RED 20/20 → GREEN; 455 tests; navegador: cobrar, gasto, gasto conjunto, contar con diferencia, «Volvé a contar» | Rediseño de Caja: 3 opciones y, elegida una, implementarla |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -227,3 +227,8 @@ Tomás, con captura de Caja (pestañas Por cobrar · Resumen · Gastos · Contar
 - **L32 (2026-12-15)** — Tomás: «La 2 y si commitea y pushea». Elegida `design/resumen-21/02-resumen-en-tarjeta.html` para T21. T14 a T22 (salvo T21) van en un solo commit: comparten archivos del Mostrador, Notificaciones y Lateral.
 - **L33 (2026-12-15)** — PR #19 (T14-T22) mergeado a `main` (1c86255), verificado en producción (menú con «Inicio»). Tomás: «estamos pensando un rediseño de caja, no nos convence mucho dame 3 opciones de artifcat». S23 y T23.
 - **L34 (2026-12-15)** — Tomás, sobre la tarjeta del resumen: «sacalo tambien» (la comparación con la semana pasada) y «si abre la lista de clientes» («Ver en Clientes» queda como está). Sacada de la vista «Números» (total y tabla por local). La vista «Mensaje» muestra el WhatsApp tal cual, que todavía trae «+N% vs el martes pasado».
+- **L35 (2026-12-15)** — PR #20 (T21) mergeado a `main` (6153df7), verificado en producción: Finanzas muestra la tarjeta con «Total del día» y «Mandármelo por WhatsApp». Diseño de Caja (S23) en `design/caja/`: `01-panel-del-dia.html` (una pantalla sin pestañas, movimientos y caja con «Contar»), `02-libro-de-caja.html` (registro con entradas, salidas y saldo de efectivo), `03-cierre-guiado.html` (tres pasos: cobrar, gastos, contar). Falta que Tomás elija.
+- **L36 (2026-12-15)** — Tomás, sobre Caja: «el 1 pero con menos informacion, o de una manera para no tener tanta informacion asi ellos lo ven bien». Elegida `design/caja/01-panel-del-dia.html`, a simplificar antes de implementar.
+- **L37 (2026-12-15)** — Tomás: «PARA usa la A, pero que el apartado de efectivo en caja se vea abajo o de otra manera, eso es lo que genera mucho numero creemos». A la pregunta: «La 01, completa». Se arma `design/caja/05-panel-caja-abajo.html`: la 01 con el efectivo en caja abajo, plegado.
+- **L38 (2026-12-15)** — Artboard `05-panel-caja-abajo.html` (la 01 con el efectivo en una barra abajo que se despliega al contar; 89 → 61 datos a la vista). Tomás: «sii me sirve asi OK implementalo». Confirmado: al abrir «Contar la caja» la lista se achica; el desglose del efectivo solo se ve abierto.
+- **L39 (2026-12-15)** — T23 revisado con Tomás en :3001: «si commitea y pushea». Queda como está: deshacer un cobro en efectivo después de contar no pide volver a contar.

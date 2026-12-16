@@ -17,7 +17,7 @@ export const ultimoLavado = (e: Estado, clienteId: string) => ultimosLavados(e).
 /**
  * «Para retirar»: los terminados hoy en ese local que todavía no se pagaron, el
  * que espera hace más primero (S4). Se paga al retirar, así que cobrarlo es lo
- * que lo saca de la lista: son los mismos de «Por cobrar» de ese local.
+ * que lo saca de la lista: son los mismos de «Falta cobrar» en Caja.
  */
 export const paraRetirar = (e: Estado, local: LocalId) => sinCobrar(e, local);
 
