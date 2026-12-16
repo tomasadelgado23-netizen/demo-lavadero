@@ -4,7 +4,8 @@ import { diaCorto, hora, pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Opciones } from "./Opciones";
-import { GastosConjuntos, PorLocal, ResumenDeLas21, TARJETA } from "./FinanzasSecciones";
+import { GastosConjuntos, PorLocal, TARJETA } from "./FinanzasSecciones";
+import { ResumenDeLas21 } from "./ResumenDeLas21";
 
 const CIFRA = "font-mono text-[1.5rem] leading-9 font-medium tabular-nums sm:text-[2rem] sm:leading-11";
 
@@ -19,7 +20,8 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
 ];
 
 /** Lo que gana el lavadero: lo cobrado menos los gastos cargados, por local y por período. */
-export function PantallaFinanzas({ estado, local: delLocal }: { estado: Estado; local: LocalId }) {
+export function PantallaFinanzas(props: { estado: Estado; local: LocalId; verClientes: () => void }) {
+  const { estado, local: delLocal, verClientes } = props;
   // «Los dos» solo está acá (S32); arranca en el local en el que se trabaja.
   const [local, setLocal] = useState<LocalOAmbos>(delLocal);
   const [periodo, setPeriodo] = useState<Periodo>("semana");
@@ -76,7 +78,7 @@ export function PantallaFinanzas({ estado, local: delLocal }: { estado: Estado; 
 
       {local === "ambos" ? <GastosConjuntos f={f} /> : null}
       {local === "ambos" ? <PorLocal estado={estado} periodo={periodo} /> : null}
-      <ResumenDeLas21 estado={estado} />
+      <ResumenDeLas21 estado={estado} verClientes={verClientes} />
     </div>
   );
 }

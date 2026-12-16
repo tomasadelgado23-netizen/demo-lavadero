@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "chosen": "02-resumen-en-tarjeta.html",
+  "handoffs": {
+    "02-resumen-en-tarjeta.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-16T00:56:23.089Z",
+      "startedAt": "2026-12-16T00:56:42.912Z",
+      "implementedAt": "2026-12-16T01:06:33.642Z",
+      "feature": "odd/tasks/ajustes-revision-1412.md",
+      "note": "Implementado sin la comparación con la semana pasada en «Números» (pedido de Tomás)",
+      "previewUrl": "http://localhost:3001/"
+    }
+  }
+}
