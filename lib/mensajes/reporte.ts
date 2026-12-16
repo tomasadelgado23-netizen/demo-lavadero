@@ -1,21 +1,10 @@
-import type { Cierre, CierreLocal, Dormido, Resumen } from "../consultas";
-import { DIA, diaCorto, diaSemana, hora, pesos } from "../formato";
+import type { Cierre, CierreLocal, Resumen } from "../consultas";
+import { DIA, diaCorto, diaSemana, pesos } from "../formato";
 import { EFECTIVO, nombreLocal } from "../negocio";
-import { diferencia } from "./caja";
 import { autos } from "./comun";
 
-/** "18% más que el martes pasado" */
-function comparar(total: number, antes: number, ahora: number): string {
-  if (antes === 0) return "sin datos de la semana pasada";
-  const referencia = `el ${diaCorto(ahora - 7 * DIA)}`;
-  const pct = Math.round(((total - antes) / antes) * 100);
-  return pct === 0 ? `igual que ${referencia}` : `${Math.abs(pct)}% ${pct > 0 ? "más" : "menos"} que ${referencia}`;
-}
-
-const porLocal = (r: Resumen, ahora: number) =>
-  r.locales
-    .map((l) => `*${nombreLocal(l.local)}*\n${pesos(l.total)} · ${autos(l.autos)}\n${comparar(l.total, l.totalAntes, ahora)}`)
-    .join("\n\n");
+/** "faltan $500", "sobran $500" o "coincide". */
+const diferencia = (d: number) => (d === 0 ? "coincide" : `${d < 0 ? "faltan" : "sobran"} ${pesos(Math.abs(d))}`);
 
 /** "+12%", "-15%" o "igual"; `null` sin datos de la semana pasada. */
 function variacion(total: number, antes: number): string | null {
@@ -83,21 +72,3 @@ export function reporte(r: Resumen, ahora: number, recontactar: number, c: Cierr
 
 export const paraRecontactar = (n: number) =>
   n === 1 ? "Hoy hay 1 cliente para recontactar." : `Hoy hay ${n} clientes para recontactar.`;
-
-export const facturacionHoy = (r: Resumen, ahora: number) =>
-  `Hoy, hasta las ${hora(ahora)}:\n\n${porLocal(r, ahora)}\n\n` +
-  `En total, ${pesos(r.total)}. Comparo contra la misma hora de la semana pasada.`;
-
-export function quienNoVuelve(lista: Dormido[]): string {
-  if (lista.length === 0) return "Nadie: todos tus clientes vinieron en los últimos 30 días.";
-  const filas = lista.slice(0, 5).map((d) => `• ${d.cliente.nombre ?? "Sin nombre"}, ${d.cliente.autos.join(" y ")}: ${d.dias} días`);
-  const resto = lista.length > 5 ? `\ny ${lista.length - 5} más.` : "";
-  const titulo =
-    lista.length === 1
-      ? "1 cliente no viene hace más de 30 días:"
-      : `${lista.length} clientes no vienen hace más de 30 días:`;
-  return `${titulo}\n\n${filas.join("\n")}${resto}\n\nDesde Clientes les podés mandar una promo.`;
-}
-
-export const duenoNoEntiendo =
-  "Eso todavía no te lo sé contestar. Preguntame cuánto facturaste hoy en cada local, cómo cerró la caja, o quién no vuelve hace un mes.";

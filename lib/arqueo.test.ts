@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { arquear, cargarGasto, cerrarDia, cobrar, marcarListo, cargarAuto } from "./acciones";
-import { recibirDeDueno } from "./bot";
 import { cierreDelDia } from "./consultas";
 import { pesos } from "./formato";
+import { resumenDeAhora } from "./pruebas/caja";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
 
@@ -80,21 +80,20 @@ describe("arqueo (S14)", () => {
 });
 
 describe("el arqueo llega al dueño (S15)", () => {
-  it("«¿Cómo cerró la caja?» trae lo contado y cuánto falta; que el otro no contó, recién a las 21 (S6)", () => {
+  it("el resumen trae cuánto falta en lo contado; que el otro no contó, recién a las 21 (S6)", () => {
     const e = nuevo();
     const contado = contar(e, 1, String(esperado(e, 0) - 2000));
-    const texto = recibirDeDueno(contado, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
-    expect(texto).toContain(`Contado: ${pesos(esperado(e, 0) - 2000)}, faltan ${pesos(2000)}`);
+    const texto = resumenDeAhora(contado);
+    expect(texto).toContain(`Local 1: ${pesos(esperado(e, 0))} en caja · faltan ${pesos(2000)} (Nota de prueba)`);
     expect(texto).not.toContain("todavía no contó");
-    const alCerrar = recibirDeDueno(cerrarDia(contado), "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
-    expect(alCerrar).toContain("Local 2 todavía no contó la caja");
-    expect(alCerrar).not.toContain("Local 1 todavía no contó la caja");
+    const alCerrar = cerrarDia(contado).chatDueno.at(-1)?.texto ?? "";
+    expect(alCerrar).toMatch(/Local 2: [^\n]*· todavía no contó la caja/);
+    expect(alCerrar).not.toMatch(/Local 1: [^\n]*todavía no contó la caja/);
   });
 
   it("si lo contado coincide, lo dice", () => {
     const e = nuevo();
-    const texto = recibirDeDueno(contar(e, 2, String(esperado(e, 1))), "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
-    expect(texto).toContain(`Contado: ${pesos(esperado(e, 1))}, coincide`);
+    expect(resumenDeAhora(contar(e, 2, String(esperado(e, 1))))).toContain(`Local 2: ${pesos(esperado(e, 1))} en caja · contada, coincide`);
   });
 
   it("el reporte de las 21 trae la caja de cada local, igual que la pantalla", () => {

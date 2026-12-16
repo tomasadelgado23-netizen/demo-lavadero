@@ -1,7 +1,7 @@
 import { diasEntre } from "../formato";
 import { DIAS_DORMIDO } from "../negocio";
 import { normalizarPatente } from "../patente";
-import { normalizarTelefono } from "../telefono";
+import { enlaceWhatsApp, normalizarTelefono } from "../telefono";
 import type { Cliente, Estado, LocalId, Mensaje } from "../tipos";
 import { ultimosLavados } from "./lavados";
 
@@ -76,26 +76,12 @@ export const destinatariosPromo = (e: Estado) =>
   );
 
 /**
- * Espera respuesta (S9): lo último lo escribió el cliente, o el bot se lo pasó
- * al encargado y nadie le contestó todavía.
+ * Lo último que le salió solo a ese cliente por el WhatsApp del local (aviso de
+ * listo, promo, recordatorio), para mandarlo de verdad desde el WhatsApp propio
+ * (S22). `null` si no salió nada o el teléfono es de ejemplo.
  */
-export function esperaRespuesta(e: Estado, local: LocalId, clienteId: string): boolean {
-  if (chatDe(e, local, clienteId).at(-1)?.de === "cliente") return true;
-  return e.locales[local].avisos.some((a) => a.clienteId === clienteId && a.tipo === "persona" && !a.resuelto);
-}
-
-export type Conversacion = { cliente: Cliente; ultimo: Mensaje; espera: boolean };
-
-/**
- * Los chats del WhatsApp de ese local, el del último mensaje arriba. A la misma
- * hora, manda el orden en que se escribió (lo lleva el id: `m-3`, `m12`).
- */
-export function conversaciones(e: Estado, local: LocalId): Conversacion[] {
-  const orden = (m: Mensaje) => Number(m.id.slice(1)) || 0;
-  return e.clientes
-    .flatMap((cliente) => {
-      const ultimo = chatDe(e, local, cliente.id).at(-1);
-      return ultimo ? [{ cliente, ultimo, espera: esperaRespuesta(e, local, cliente.id) }] : [];
-    })
-    .sort((a, b) => b.ultimo.hora - a.ultimo.hora || orden(b.ultimo) - orden(a.ultimo));
+export function enlaceParaMandar(e: Estado, local: LocalId, clienteId: string): string | null {
+  const cliente = e.clientes.find((c) => c.id === clienteId);
+  const ultimo = chatDe(e, local, clienteId).findLast((m) => m.de === "bot");
+  return cliente && ultimo ? enlaceWhatsApp(cliente.telefono, ultimo.texto) : null;
 }

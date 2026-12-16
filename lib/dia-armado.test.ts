@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cerrarDia } from "./acciones";
-import { recibirDeDueno } from "./bot";
 import { cierreDelDia, cobradosHoy, gastosConjuntosDeHoy, gastosDeHoy, porCobrarDe, resumenDelDia, sinCobrar } from "./consultas";
 import { finanzas } from "./finanzas";
+import { resumenDeAhora } from "./pruebas/caja";
 import { a, diaArmado, diaSinContar } from "./pruebas/dia-armado";
 
 const patentes = (lista: { patente: string }[]) => lista.map((l) => l.patente);
@@ -90,16 +90,15 @@ describe("«todavía no contó la caja», solo cuando corresponde (S6)", () => {
   it("antes de las 21 no se avisa: el día sigue y se cuenta al cerrar", () => {
     const e = diaSinContar();
     expect(cierreDelDia(e).locales.map((l) => l.faltaContar)).toEqual([false, false]);
-    const texto = recibirDeDueno(e, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
-    expect(texto).not.toContain("todavía no contó");
+    expect(resumenDeAhora(e)).not.toContain("todavía no contó");
   });
 
   it("a las 21, el local que movió efectivo y no contó", () => {
     const e = cerrarDia(diaSinContar());
     expect(cierreDelDia(e).locales.map((l) => l.faltaContar)).toEqual([true, true]);
-    const texto = recibirDeDueno(e, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
-    expect(texto).toContain("Local 1 todavía no contó la caja");
-    expect(texto).toContain("Local 2 todavía no contó la caja");
+    const texto = e.chatDueno.at(-1)?.texto ?? "";
+    expect(texto).toMatch(/Local 1: [^\n]*· todavía no contó la caja/);
+    expect(texto).toMatch(/Local 2: [^\n]*· todavía no contó la caja/);
   });
 
   it("a las 21, un local sin efectivo en todo el día no tiene nada que contar", () => {
@@ -112,9 +111,9 @@ describe("«todavía no contó la caja», solo cuando corresponde (S6)", () => {
     expect(cierreDelDia(cerrarDia(sinEfectivo)).locales.map((l) => l.faltaContar)).toEqual([true, false]);
   });
 
-  it("«Falta cobrar» se dice como pendiente: no es plata que entró", () => {
-    const texto = recibirDeDueno(diaArmado(), "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
-    expect(texto).toContain("Falta cobrar: $50.000 (todavía no entró)");
-    expect(texto).not.toContain("Por cobrar:");
+  it("«falta cobrar» se dice como pendiente: no es plata que entró", () => {
+    const texto = resumenDeAhora(diaArmado());
+    expect(texto).toContain("· falta cobrar $50.000");
+    expect(texto).not.toContain("Por cobrar");
   });
 });

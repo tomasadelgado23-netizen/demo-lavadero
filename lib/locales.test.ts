@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cargarAuto, editarServicio } from "./acciones";
 import { recibirDeCliente } from "./bot";
-import { avisosAbiertos, buscarClientes, chatDe, clientesDe, conversaciones, historial } from "./consultas";
-import { interpretarCliente } from "./interprete";
+import { avisosAbiertos, buscarClientes, chatDe, clientesDe, historial } from "./consultas";
 import { TELEFONOS_LOCAL } from "./negocio";
 import { nuevo, vacio, conCliente, cargarYTerminar } from "./pruebas/locales";
 
@@ -11,28 +10,22 @@ describe("cada local con su WhatsApp (S32)", () => {
     expect(TELEFONOS_LOCAL).toEqual({ 1: "351 555-0101", 2: "351 555-0202" });
   });
 
-  it("un mensaje al número del Local 2 contesta con el horario del Local 2 sin preguntar el local ni crear avisos", () => {
+  it("un mensaje al número del Local 2 queda en el chat del Local 2, sin preguntar el local ni crear avisos (S14)", () => {
     const e = conCliente(vacio(), "juan", { 2: [10] });
     const r = recibirDeCliente(e, 2, "juan", "el sábado a la mañana");
     const chat = chatDe(r, 2, "juan");
-    expect(chat.at(-1)?.texto).toMatch(/^¡Dale! En Local 2 atendemos/);
+    expect(chat).toHaveLength(1);
+    expect(chat.at(-1)).toMatchObject({ de: "cliente", texto: "el sábado a la mañana" });
     expect(chat.map((m) => m.texto).join("\n")).not.toMatch(/qué local|Local 1 o/i);
     expect(avisosAbiertos(r, 2)).toEqual([]);
     expect(avisosAbiertos(r, 1)).toEqual([]);
   });
 
-  it("la conversación aparece solo en las conversaciones del local que recibió el mensaje", () => {
+  it("el mensaje queda solo en el chat del local que lo recibió", () => {
     const e = conCliente(vacio(), "juan", { 1: [20], 2: [10] });
     const r = recibirDeCliente(e, 2, "juan", "gracias");
-    expect(conversaciones(r, 2).map((c) => c.cliente.id)).toEqual(["juan"]);
-    expect(conversaciones(r, 1)).toEqual([]);
+    expect(chatDe(r, 2, "juan").map((m) => m.texto)).toEqual(["gracias"]);
     expect(chatDe(r, 1, "juan")).toEqual([]);
-  });
-
-  it("nombrar un local no es una duda: se ignora", () => {
-    const ahora = Date.UTC(2026, 11, 8, 17, 30);
-    expect(interpretarCliente("Sábado a la mañana en el local 2", ahora)).toEqual({ tipo: "venir", dia: Date.UTC(2026, 11, 12), minutos: 600 });
-    expect(interpretarCliente("en el local 1", ahora)).toEqual({ tipo: "venir", dia: null, minutos: null });
   });
 });
 

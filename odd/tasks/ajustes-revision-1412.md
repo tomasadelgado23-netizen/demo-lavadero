@@ -122,6 +122,42 @@ Tomás, con captura del Mostrador (formulario «Entra un auto», Lavando, Para r
 
 Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo botoncito de ya se termina para que se libere cupos». Decidido: el bot «No reserva: dice el horario y que venga»; con el local lleno, el auto «Queda en «Esperando»» y pasa a Lavando cuando se libera un lugar; «Ya se termina» «Libera el lugar, sigue en Lavando» (después se toca «Listo» como siempre); Mostrador: «2 · Tablero del día» (`design/mostrador/02-tablero-del-dia.html`). Se van la sección Agenda, «Agenda de hoy», los turnos de 1 hora, las reservas (del bot y a mano) y «No vino a su reserva». Queda el horario de cada local (el bot lo usa) y el cupo pasa a ser autos lavándose a la vez por local. Esto deja sin efecto S2 (cupos por turno) y S11 (agenda).
 
+### S14 — WhatsApp solo para promos: el bot no contesta
+
+Tomás: «sisis, pero solo PROMOS nomas, enfocate en la demo para eso, no con lo del asistente se entiende?? no va  aresponder el bot». Decidido: el aviso de auto listo «Sí, queda»; si un cliente contesta, «Se ve la respuesta, nadie contesta» (queda en Conversaciones marcada para el encargado); BAJA: «Lo da de baja el encargado»; recordatorios de los que no vuelven y resumen de las 21 al dueño: «Quedan los dos». El asistente que contesta (consultas, saludo, gracias, pase a persona) queda como agregado a futuro, fuera de la demo.
+
+### S15 — Orden del menú
+
+Tomás: «Otro cambio: mostrador, caja, clientes, notiifcaciones, finanzas. asi va el orden la side bar». Ajustes sigue al pie.
+
+### S16 — Sin «Ya se termina»
+
+Tomás, con captura del cartel «● Ya se termina»: «saca el ya se termina ese, no tiene mucha logica». Elegido: «Todo, botón incluido». El lugar se libera recién con «Listo»; el que espera entra en ese momento. Deja sin efecto la parte de S13 que pedía «Ya se termina».
+
+### S17 — Caja sin textos explicativos
+
+Tomás, con capturas de Caja: «estos 2 textos explicativos sacalos» («El más viejo arriba. Tocá «Cobrar» y cómo pagó.» y «Todo lo terminado hoy ya está cobrado.») y «ese tambien» («¿Tocaste el medio equivocado? Deshacé y volvé a cobrar.» bajo «Cobrados hoy»).
+
+### S18 — Finanzas sin «Clientes que no vuelven»
+
+Tomás, con captura del bloque «Clientes que no vuelven» de Finanzas («Hoy hay 1 cliente para recontactar.» / «En los últimos 30 días, de 5 recontactados volvieron 2 y facturaron $72.000.»): «sacar».
+
+### S19 — Caja sin comparar con la semana pasada
+
+Tomás, con captura de la tarjeta «Facturado» («+4% vs el martes pasado»): «que en caja no compare con la semana pasada».
+
+### S20 — «Inicio» en el menú
+
+Tomás: «la palabra mostrador del side bar cambiala por INICIO». En el menú (computadora y celular) dice «Inicio»; la pantalla sigue siendo el tablero del día.
+
+### S21 — «Resumen de las 21» de otra manera
+
+Tomás, con captura de Finanzas → «Resumen de las 21» (burbuja de chat a la izquierda, botón «Mandármelo por WhatsApp» a la derecha): «esto de otra manera». Aclaró: «Cómo se ve en Finanzas» (el texto del mensaje no cambia). Opciones en `design/resumen-21/`.
+
+### S22 — Sin Conversaciones y sin barras de desplazamiento a la vista
+
+Tomás: «sacar conversaciones» y, con captura de una barra de desplazamiento con flechas (▲ ● ▼): «sacar eso de la imagen». Se va la pestaña Conversaciones y todo lo que lleva a ella («Ver conversación», «Ver chat», «Contestar», respuestas simuladas). Notificaciones queda con los avisos (incluido «Pidió la baja de promos»). Las zonas que se desplazan por dentro siguen desplazándose, pero sin barra visible.
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia | Qué |
@@ -139,6 +175,15 @@ Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo
 | T11 | S12 | worker | [x] | 3 opciones en `design/mostrador/`; elegida la 2 | Rediseño del Mostrador: opciones y, elegida una, implementarla |
 | T12 | S13 | worker | [x] | 495 tests; navegador: 4.º auto a Esperando, «Ya se termina» lo hace entrar, el bot contesta horario sin reservar | Sacar agenda, turnos y reservas; cupo = autos lavándose a la vez; «Esperando»; «Ya se termina»; el bot no reserva |
 | T13 | S12, S13 | worker | [x] | 495 tests; navegador a 1366×650, 360×740 y 360×640: hoja con «Seguir con…», Esperando → Lavando → Para retirar, Cobrar con Deshacer | Mostrador «Tablero del día» (opción 2) sobre el modelo nuevo |
+| T14 | S14 | worker | [x] | RED 29/32 → GREEN; navegador: respuestas esperan al encargado, BAJA → «Dar de baja» | El bot no contesta: respuestas visibles para el encargado; BAJA la marca el encargado |
+| T15 | S15 | inline | [x] | Menú verificado en :3001 | Orden del menú: Mostrador, Caja, Clientes, Notificaciones, Finanzas |
+| T16 | S16 | worker | [x] | RED 2/4 → GREEN; 429 tests; navegador: solo «Listo» libera y hace entrar al que espera | Sacar «Ya se termina» (estado, acción, botón, textos y tests) |
+| T17 | S17 | inline | [x] | Sacados en `components/PorCobrar.tsx` y `components/CobradosHoy.tsx`; se verifica con el build de T16 | Caja sin los 3 textos explicativos |
+| T18 | S18 | inline | [x] | Sacado de `FinanzasSecciones.tsx`; build sin los textos | Sacar «Clientes que no vuelven» de Finanzas |
+| T19 | S19 | inline | [x] | 429 tests, lint y build ok | Caja sin la comparación con la semana pasada |
+| T20 | S20 | inline | [x] | 429 tests, lint y build ok | «Mostrador» → «Inicio» en el menú |
+| T21 | S21 | worker | [ ] | | Opciones para mostrar el resumen de las 21 en Finanzas; implementar la elegida |
+| T22 | S22 | worker | [x] | RED 9/9 → GREEN; 425 tests; sin «Conversaciones» en ninguna pantalla; barras ocultas y los carriles siguen desplazándose | Sacar Conversaciones y ocultar las barras de desplazamiento internas |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -162,3 +207,16 @@ Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo
 - **L17 (2026-12-15)** — Tomás: «si publicalo». PR #17 (T10, agenda) mergeado a `main` (04c2cfa), verificado en producción: Local 2 → Agenda muestra la semana del 14 al 19/12 y «Reservar a mano». Diseño del Mostrador (S12): `design/mostrador/01-carga-rapida-arriba.html` (formulario horizontal arriba y tres columnas abajo), `02-tablero-del-dia.html` (carriles Esperan → Lavando → Para retirar, formulario en hoja lateral), `03-dos-tiempos.html` (formulario a la izquierda y una lista «Ahora» por hora). Las tres suman «Cobrar» desde el Mostrador como comportamiento nuevo. Falta que Tomás elija.
 - **L18 (2026-12-15)** — Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo botoncito de ya se termina para que se libere cupos». Respuestas: bot «No reserva: dice el horario y que venga»; lleno → «Queda en «Esperando»»; «Ya se termina» → «Libera el lugar, sigue en Lavando»; Mostrador «2 · Tablero del día». Nuevo S13, T12 y T13. La agenda publicada en PR #17 se retira.
 - **L19 (2026-12-15)** — T12 y T13 revisados con Tomás en :3001: «si esta bien». Confirmado: sin «Pasar a lavando» (el que espera entra solo), «Cobrar» gris en el Mostrador, sin tarjetas de reservas ni tira de turnos. Un solo commit: T12 y T13 comparten archivos del Mostrador. Risk: none (demo; se retira la agenda publicada en PR #17 a pedido de Tomás).
+- **L20 (2026-12-15)** — PR #18 (T12, T13) mergeado a `main` (f287109) con Vercel en verde. Verificado en https://demo-lavadero.vercel.app con sesión limpia en Local 1: «Hoy en Local 1 · 2 de 3 lugares ocupados», carriles Esperando / Lavando / Para retirar con «Ya se termina», «Listo» y «Cobrar»; el menú ya no tiene «Agenda».
+- **L21 (2026-12-15)** — Tomás, sobre el asistente: «te consulto el asistente que tal?? porq eso es un agregado extra a futuruo». Después: «sisis, pero solo PROMOS nomas, enfocate en la demo para eso, no con lo del asistente se entiende?? no va  aresponder el bot». Respuestas: aviso de listo «Sí, queda»; respuestas «Se ve la respuesta, nadie contesta»; BAJA «Lo da de baja el encargado»; recordatorios y resumen «Quedan los dos». Nuevo S14 y T14. Antes, a pedido de Tomás: push de `tomas/registro-mostrador` (3907811) antes de migrar de Mac.
+- **L22 (2026-12-15)** — Tomás, desde la reunión: «Otro cambio: mostrador, caja, clientes, notiifcaciones, finanzas. asi va el orden la side bar (yo te voy pasando porq estoy en reunion y vos lo vas mandando)». S15 y T15, hecho inline en `components/Lateral.tsx` (la barra del celular usa la misma lista). Se publica junto con T14.
+- **L23 (2026-12-15)** — Tomás, con captura de «● Ya se termina»: «saca el ya se termina ese, no tiene mucha logica». A la pregunta: «Todo, botón incluido». Nuevo S16 y T16. T14 (sin bot) y T15 (menú) están listos sin commitear en `tomas/solo-promos`.
+- **L24 (2026-12-15)** — Tomás, con capturas: «estos 2 textos explicativos sacalos» y «ese tambien». S17 y T17, hecho inline. Con «Por cobrar» vacío ya no se muestra ningún texto: el título dice «(0)».
+- **L25 (2026-12-15)** — Tomás, con captura de Finanzas: «sacar» («Clientes que no vuelven»). S18 y T18, inline. Queda la línea de recontactar del resumen de las 21 (no la pidió sacar).
+- **L26 (2026-12-15)** — Tomás: «que en caja no compare con la semana pasada» (captura de «+4% vs el martes pasado»). S19 y T19, inline en `components/CierreDelDia.tsx`: se van el «contra el martes pasado a la misma hora» del subtítulo y las variaciones de «Facturado» y «Autos lavados». El resumen de las 21 conserva su «vs el martes pasado» (no se pidió).
+- **L27 (2026-12-15)** — Tomás: «la palabra mostrador del side bar cambiala por INICIO ç». S20 y T20, inline en `components/Lateral.tsx` (la barra del celular usa la misma lista). Escrito «Inicio», como el resto del menú.
+- **L28 (2026-12-15)** — Tomás: «esto de otra manera» (Resumen de las 21). A la pregunta: «Cómo se ve en Finanzas». S21 y T21.
+- **L29 (2026-12-15)** — Tomás: «sacar conversaciones, sacar eso de la imagen» (captura de una barra de desplazamiento con flechas). S22 y T22. Deja sin efecto la parte de S14 «Se ve la respuesta, nadie contesta» en la demo: sin chats, las respuestas no se muestran; el aviso de BAJA queda.
+- **L30 (2026-12-15)** — Diseño `design/resumen-21/`: `01-vista-previa-whatsapp.html` (tarjeta tipo chat y columna con botones), `02-resumen-en-tarjeta.html` (números ordenados con interruptor «Números / Mensaje»), `03-barra-arriba.html` (barra fina arriba de Finanzas que se despliega). Las tres suman «Copiar texto». Falta que Tomás elija.
+- **L31 (2026-12-15)** — T22 hecho. Tomás pidió pasar la tabla de las 3 formas de conectar WhatsApp para armar el presupuesto con Claude: `interno/opciones-whatsapp.md` (alcance sin bot, 3 opciones, costos recalculados con el volumen real de la planilla: Meta USD 37 a 53 por mes, supuestos marcados). Guion: corregidos «Mostrador» → «Inicio» y la mención a «Clientes que no vuelven» en Finanzas.
+- **L32 (2026-12-15)** — Tomás: «La 2 y si commitea y pushea». Elegida `design/resumen-21/02-resumen-en-tarjeta.html` para T21. T14 a T22 (salvo T21) van en un solo commit: comparten archivos del Mostrador, Notificaciones y Lateral.

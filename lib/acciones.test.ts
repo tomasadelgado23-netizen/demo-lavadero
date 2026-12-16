@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { cargarAuto, marcarListo } from "./acciones";
-import { delLocal } from "./cambios";
 import { chatDe, clientesDormidos, ultimoLavado } from "./consultas";
 import { HOY, nuevo, DATOS, cargar } from "./pruebas/acciones";
 
@@ -29,8 +28,6 @@ describe("cargarAuto", () => {
     expect(cliente).toMatchObject({ autos: ["AB123CD"], telefono: "3515551234" });
     expect(lavado).toMatchObject({ local: 2, servicio: "tradicional", importe: 30000, listo: null });
     expect(e.clientes).toHaveLength(41);
-    expect(delLocal(e, 2).clienteActivo).toBe(lavado.clienteId);
-    expect(delLocal(e, 1).clienteActivo).toBeNull();
   });
 
   it("no duplica a un cliente que vuelve y actualiza su teléfono", () => {

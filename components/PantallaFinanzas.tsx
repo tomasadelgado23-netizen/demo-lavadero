@@ -4,7 +4,7 @@ import { diaCorto, hora, pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Opciones } from "./Opciones";
-import { GastosConjuntos, PorLocal, ResumenDeLas21, Seguimiento, TARJETA } from "./FinanzasSecciones";
+import { GastosConjuntos, PorLocal, ResumenDeLas21, TARJETA } from "./FinanzasSecciones";
 
 const CIFRA = "font-mono text-[1.5rem] leading-9 font-medium tabular-nums sm:text-[2rem] sm:leading-11";
 
@@ -76,7 +76,6 @@ export function PantallaFinanzas({ estado, local: delLocal }: { estado: Estado; 
 
       {local === "ambos" ? <GastosConjuntos f={f} /> : null}
       {local === "ambos" ? <PorLocal estado={estado} periodo={periodo} /> : null}
-      <Seguimiento estado={estado} local={local} />
       <ResumenDeLas21 estado={estado} />
     </div>
   );

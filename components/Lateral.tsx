@@ -7,10 +7,10 @@ export type Seccion = "mostrador" | "avisos" | "clientes" | "caja" | "finanzas" 
 
 /** `texto` va en la barra lateral; `corto`, en la barra de abajo del celular (cinco en 360 px). */
 export const SECCIONES: { id: Exclude<Seccion, "ajustes">; texto: string; corto: string; Icono: () => React.ReactNode }[] = [
-  { id: "mostrador", texto: "Mostrador", corto: "Mostrador", Icono: IconoAuto },
-  { id: "avisos", texto: "Notificaciones", corto: "Avisos", Icono: IconoAvisos },
-  { id: "clientes", texto: "Clientes", corto: "Clientes", Icono: IconoClientes },
+  { id: "mostrador", texto: "Inicio", corto: "Inicio", Icono: IconoAuto },
   { id: "caja", texto: "Caja", corto: "Caja", Icono: IconoCaja },
+  { id: "clientes", texto: "Clientes", corto: "Clientes", Icono: IconoClientes },
+  { id: "avisos", texto: "Notificaciones", corto: "Avisos", Icono: IconoAvisos },
   { id: "finanzas", texto: "Finanzas", corto: "Finanzas", Icono: IconoFinanzas },
 ];
 
@@ -34,7 +34,7 @@ export function Lateral(props: {
   const avisos = avisosAbiertos(estado, local).length;
 
   return (
-    <nav aria-label="Secciones" className="hidden min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-borde bg-lateral px-3 py-6 lg:flex 2xl:px-4 bajita:py-4">
+    <nav aria-label="Secciones" className="sin-barra hidden min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-borde bg-lateral px-3 py-6 lg:flex 2xl:px-4 bajita:py-4">
       <h1 className="flex items-center gap-2.5 px-2 pb-4 text-[1.1875rem] bajita:pb-3">
         <span aria-hidden className="flex size-5.5 shrink-0 items-center justify-center rounded-md bg-tinta">
           <span className="h-1 w-2.5 rounded-full bg-ambar" />

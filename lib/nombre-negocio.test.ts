@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, avisarPromo, crearPromo, editarAvisoListo, editarNegocio, marcarListo } from "./acciones";
+import { adelantarDias, avisarPromo, crearPromo, destinatariosDelLocal, editarAvisoListo, editarNegocio, marcarListo } from "./acciones";
 import { delLocal } from "./cambios";
 import { chatDe } from "./consultas";
 import { AVISO_LISTO_ORIGINAL, NEGOCIO } from "./negocio";
@@ -48,13 +48,13 @@ describe("nombre del negocio (S8)", () => {
   it("las promos y el seguimiento de los que no vuelven usan el nombre", () => {
     const e = renombrado();
     const trae = avisarPromo(e, 1, "traeTuAuto");
-    expect(ultimo(trae, 1, delLocal(trae, 1).clienteActivo ?? "")).toContain(`Te esperamos en ${SIERRAS}, Local 1,`);
+    expect(ultimo(trae, 1, destinatariosDelLocal(e, 1)[0]?.id ?? "")).toContain(`Te esperamos en ${SIERRAS}, Local 1,`);
 
     const conPromo = crearPromo(e, 1, { tipo: "segundoAuto", descuento: 30 });
     if (!conPromo.ok) throw new Error("no creó");
     const promo = delLocal(conPromo.estado, 1).promos[0];
     const segundo = avisarPromo(conPromo.estado, 1, promo.id);
-    expect(ultimo(segundo, 1, delLocal(segundo, 1).clienteActivo ?? "")).toContain(`En ${SIERRAS}, si traés otro auto`);
+    expect(ultimo(segundo, 1, destinatariosDelLocal(conPromo.estado, 1)[0]?.id ?? "")).toContain(`En ${SIERRAS}, si traés otro auto`);
 
     const { e: x, lavado } = cargar(e);
     const a15 = adelantarDias(marcarListo(x, lavado.id), 15);

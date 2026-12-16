@@ -14,7 +14,7 @@ const texto = (html: string) =>
 
 /** Clientes, en su pestaña de entrada: el número que muestra la pestaña Seguimiento (0 si no muestra ninguno). */
 export function cuentaDeLaPestana(e: Estado, local: LocalId): number {
-  const html = renderToStaticMarkup(createElement(PantallaClientes, { estado: e, local, hacer: nada, verChat: nada }));
+  const html = renderToStaticMarkup(createElement(PantallaClientes, { estado: e, local, hacer: nada }));
   const boton = html.match(/<button[^>]*>Seguimiento(.*?)<\/button>/)?.[1];
   if (boton === undefined) throw new Error("no está la pestaña Seguimiento");
   return Number(texto(boton).trim() || 0);

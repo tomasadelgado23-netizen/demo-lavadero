@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adelantarDias, avisarPromo, cargarAuto, marcarListo, ofrecerPremium, type DatosAuto } from "./acciones";
-import { recibirDeCliente } from "./bot";
+import { darDeBaja, recibirDeCliente } from "./bot";
 import { delLocal } from "./cambios";
 import { chatDe, clientesDe, clientesDormidos } from "./consultas";
 import { crearSemilla } from "./semilla";
@@ -95,8 +95,10 @@ describe("recordatorio de premium al equipo (S10, S11)", () => {
     const tradicional = lavar(nuevo()).e;
     expect(avisosPremium(adelantarDias(tradicional, 60))).toHaveLength(0);
     const { e, lavado } = premium();
-    // La baja se pide en el otro WhatsApp: vale igual.
-    const baja = recibirDeCliente(e, 2, lavado.clienteId, "BAJA");
+    // La baja se pide en el otro WhatsApp y la da el encargado (S14): vale igual.
+    const pidio = recibirDeCliente(e, 2, lavado.clienteId, "BAJA");
+    const aviso = delLocal(pidio, 2).avisos.find((a) => a.tipo === "baja" && a.clienteId === lavado.clienteId);
+    const baja = darDeBaja(pidio, 2, aviso?.id ?? "");
     expect(avisosPremium(adelantarDias(baja, 60))).toHaveLength(0);
   });
 

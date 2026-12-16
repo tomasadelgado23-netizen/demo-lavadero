@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { deshacerYaSeTermina, marcarListo, yaSeTermina } from "@/lib/acciones";
+import { marcarListo } from "@/lib/acciones";
+import { enlaceParaMandar } from "@/lib/consultas";
 import { MINUTO, hora, pesos } from "@/lib/formato";
-import { estadoDe } from "@/lib/lugares";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { TARJETA } from "./Carril";
@@ -9,9 +9,9 @@ import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
 /**
- * Un auto en Lavando. «Ya se termina» (S13) libera su lugar para el que espera
- * y lo deja en Lavando hasta que se toca «Listo». «Listo» pide confirmar a quién
- * se avisa: un aviso al cliente equivocado no se borra.
+ * Un auto en Lavando. Ocupa su lugar hasta «Listo» (S16): ahí entra el que
+ * espera. «Listo» pide confirmar a quién se avisa: un aviso al cliente
+ * equivocado no se borra.
  */
 const minutosDesde = (ahora: number, desde: number) => {
   const n = Math.round((ahora - desde) / MINUTO);
@@ -22,21 +22,13 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
   const [abierto, setAbierto] = useState(false);
   const cliente = estado.clientes.find((c) => c.id === lavado.clienteId);
   if (!cliente) return null;
-  const terminando = estadoDe(lavado) === "terminando";
 
-  const liberar = () => {
-    const despues = yaSeTermina(estado, lavado.id);
-    const entro = despues.lavados.find((l) => l.empezo !== undefined && !l.esperando && estado.lavados.some((x) => x.id === l.id && x.esperando));
-    hacer(() => despues, {
-      texto: `${lavado.patente}: ya se termina, liberó su lugar.${entro ? ` Entró el ${entro.patente}.` : ""}`,
-      deshacer: (e) => deshacerYaSeTermina(e, lavado.id),
-    });
-  };
-
+  // El aviso «sale» por WhatsApp: la confirmación ofrece abrirlo en el WhatsApp propio (S22).
   const avisar = () =>
     hacer((e) => marcarListo(e, lavado.id), {
-      texto: `Aviso de listo en el chat del ${lavado.patente}.`,
+      texto: `Aviso de listo para el ${lavado.patente}.`,
       persona: "cliente",
+      enlace: enlaceParaMandar(marcarListo(estado, lavado.id), lavado.local, lavado.clienteId),
     });
 
   return (
@@ -54,35 +46,23 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
           </button>
         )}
       </div>
-      <div className="flex items-center gap-3">
-        <p className="min-w-0 flex-1 text-sm leading-snug">
-          <span className="block font-medium">{trabajoDe(estado, lavado)}</span>
-          <span className="text-tinta-suave tabular-nums">
-            {pesos(lavado.importe)} · entró {hora(lavado.empezo ?? lavado.entro)}
-            <span className="sr-only">, hace {minutosDesde(estado.ahora, lavado.empezo ?? lavado.entro)}</span>
+      <p className="min-w-0 text-sm leading-snug">
+        <span className="block font-medium">{trabajoDe(estado, lavado)}</span>
+        <span className="text-tinta-suave tabular-nums">
+          {pesos(lavado.importe)} · entró {hora(lavado.empezo ?? lavado.entro)}
+          <span className="sr-only">, hace {minutosDesde(estado.ahora, lavado.empezo ?? lavado.entro)}</span>
+        </span>
+        {cliente.nota ? (
+          <span className="mt-1 flex w-fit items-center gap-1.5 rounded-md bg-ambar-suave px-2 py-0.5 text-ambar-texto">
+            <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+            </svg>
+            <span className="sr-only">Nota: </span>{cliente.nota}
           </span>
-          {cliente.nota ? (
-            <span className="mt-1 flex w-fit items-center gap-1.5 rounded-md bg-ambar-suave px-2 py-0.5 text-ambar-texto">
-              <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-                <path d="M12 9v4" />
-                <path d="M12 17h.01" />
-              </svg>
-              <span className="sr-only">Nota: </span>{cliente.nota}
-            </span>
-          ) : null}
-        </p>
-        {terminando ? (
-          <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium whitespace-nowrap">
-            <span aria-hidden className="size-1.5 rounded-full bg-listo" />
-            Ya se termina
-          </span>
-        ) : abierto ? null : (
-          <button type="button" onClick={liberar} aria-label={`Ya se termina, ${lavado.patente}`} className="boton boton-secundario min-h-10 shrink-0 px-3 text-sm whitespace-nowrap">
-            Ya se termina
-          </button>
-        )}
-      </div>
+        ) : null}
+      </p>
       {abierto ? (
         <div role="group" aria-label="Avisar al cliente" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-hundido px-3 py-2.5">
           <p className="flex-[1_1_9rem] text-sm font-medium">

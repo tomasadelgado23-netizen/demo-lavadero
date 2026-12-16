@@ -34,5 +34,9 @@ export function enlaceWhatsApp(telefono: string, texto: string): string | null {
   return `${ENVIAR}?phone=549${telefono}&text=${encodeURIComponent(texto)}`;
 }
 
+/** «Escribirle» (S22): abre el chat de ese cliente en el WhatsApp propio, sin texto. Nunca a un teléfono de ejemplo. */
+export const enlaceChat = (telefono: string): string | null =>
+  telefono.startsWith(PREFIJO_EJEMPLO) ? null : `${ENVIAR}?phone=549${telefono}`;
+
 /** Abre WhatsApp con el texto escrito y deja elegir a quién mandárselo: no lleva ningún número. */
 export const enlaceParaElegir = (texto: string) => `${ENVIAR}?text=${encodeURIComponent(texto)}`;

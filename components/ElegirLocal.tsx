@@ -8,7 +8,7 @@ export function ElegirLocal(props: { estado: Estado; elegir: (l: LocalId) => voi
   const { estado, elegir } = props;
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-8 sm:justify-center sm:py-10">
+    <main className="sin-barra flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-8 sm:justify-center sm:py-10">
       <section aria-labelledby="elegir-local" className="flex w-full max-w-[44rem] flex-col items-center gap-7">
         <p className="flex items-center gap-2.5 font-titulo text-[1.0625rem] font-semibold">
           <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">

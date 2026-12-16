@@ -1,7 +1,7 @@
 import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
-import { finanzas, type Finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
-import { paraRecontactar as lineaRecontactar, reporte } from "@/lib/mensajes";
-import { paraRecontactar, paraRecontactarEnTotal, resultadoDelMes, type Resultado } from "@/lib/seguimiento";
+import { finanzas, type Finanzas, type Periodo } from "@/lib/finanzas";
+import { reporte } from "@/lib/mensajes";
+import { paraRecontactarEnTotal } from "@/lib/seguimiento";
 import { enlaceParaElegir } from "@/lib/telefono";
 import { diaCorto, pesos } from "@/lib/formato";
 import { CATEGORIAS, LOCALES, nombreLocal, nombreMedio } from "@/lib/negocio";
@@ -9,31 +9,6 @@ import type { Estado } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 
 export const TARJETA = "rounded-2xl bg-superficie px-5 py-4 ring-1 ring-borde ring-inset sm:px-6 sm:py-5 bajita:py-4";
-
-/** Si el seguimiento sirve: a cuántos hay que recontactar hoy y qué pasó con los del último mes. Cada local mide lo suyo. */
-export function Seguimiento({ estado, local }: { estado: Estado; local: LocalOAmbos }) {
-  const locales = local === "ambos" ? LOCALES : [local];
-  const hoy = locales.reduce((t, l) => t + paraRecontactar(estado, l), 0);
-  const { recontactados, volvieron, facturado } = locales
-    .map((l) => resultadoDelMes(estado, l))
-    .reduce<Resultado>(
-      (t, r) => ({ recontactados: t.recontactados + r.recontactados, volvieron: t.volvieron + r.volvieron, facturado: t.facturado + r.facturado }),
-      { recontactados: 0, volvieron: 0, facturado: 0 },
-    );
-  return (
-    <section aria-labelledby="seguimiento-finanzas">
-      <h3 id="seguimiento-finanzas" className="font-medium">Clientes que no vuelven</h3>
-      <ul className="mt-2 space-y-1">
-        <li>{hoy === 0 ? "Hoy no hay clientes para recontactar." : lineaRecontactar(hoy)}</li>
-        <li>
-          {recontactados === 0
-            ? "En los últimos 30 días no se recontactó a nadie."
-            : `En los últimos 30 días, de ${recontactados} recontactados volvieron ${volvieron} y facturaron ${pesos(facturado)}.`}
-        </li>
-      </ul>
-    </section>
-  );
-}
 
 /**
  * El resumen que le llega al dueño a las 21, con los números de ahora. Sale de

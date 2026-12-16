@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editarAvisoListo, mandarMensajeLibre, marcarListo, nombrarCliente } from "./acciones";
+import { destinatariosDelLocal, editarAvisoListo, mandarMensajeLibre, marcarListo, nombrarCliente } from "./acciones";
 import { delLocal } from "./cambios";
 import { chatDe } from "./consultas";
 import { recortar } from "./formato";
@@ -81,7 +81,7 @@ describe("recortar sin romper emoji (S8)", () => {
   it("el mensaje libre de 500 no deja medio emoji", () => {
     const r = mandarMensajeLibre(nuevo(), 1, justoEnElLimite(500));
     if (!r.ok) throw new Error("no mandó");
-    const id = delLocal(r.estado, 1).clienteActivo ?? "";
+    const id = destinatariosDelLocal(nuevo(), 1)[0]?.id ?? "";
     const texto = chatDe(r.estado, 1, id).at(-1)?.texto ?? "";
     expect(texto.isWellFormed()).toBe(true);
     expect(() => enlaceParaElegir(texto)).not.toThrow();

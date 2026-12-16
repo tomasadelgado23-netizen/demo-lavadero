@@ -108,6 +108,14 @@
   }
 }
 
+/* Zonas que se desplazan por dentro: siguen con la rueda, el touch y el teclado, pero sin barra a la vista (S22). */
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* El mensaje que llega: el único movimiento con protagonismo. */
 @utility llega {
   animation: llega 260ms var(--ease-salida) both;

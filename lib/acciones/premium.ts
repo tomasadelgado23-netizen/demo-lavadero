@@ -45,6 +45,5 @@ export function ofrecerPremium(e: Estado, local: LocalId, avisoId: string): Esta
   );
   return cambiarLocal(escrito, local, (d) => ({
     avisos: d.avisos.map((a) => (a.id === avisoId ? { ...a, resuelto: true } : a)),
-    clienteActivo: cliente.id,
   }));
 }

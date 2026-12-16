@@ -3,16 +3,16 @@ import type { Estado, Lavado, LocalId } from "./tipos";
 
 /**
  * Los lugares de cada local (S13): cuántos autos se lavan a la vez. No hay
- * turnos ni reservas. Ocupa lugar solo el que se está lavando; el que «ya se
- * termina» sigue en Lavando pero lo dejó libre. Con todos ocupados, el auto que
- * llega queda esperando y entra solo, por orden de llegada, cuando se libera uno.
+ * turnos ni reservas. Ocupa lugar el que se está lavando, hasta que se toca
+ * «Listo» (S16). Con todos ocupados, el auto que llega queda esperando y entra
+ * solo, por orden de llegada, cuando se libera uno.
  */
-export type EstadoLavado = "esperando" | "lavando" | "terminando" | "listo" | "cobrado";
+export type EstadoLavado = "esperando" | "lavando" | "listo" | "cobrado";
 
 export function estadoDe(l: Lavado): EstadoLavado {
   if (l.listo !== null) return l.cobro ? "cobrado" : "listo";
   if (l.esperando) return "esperando";
-  return l.termina === undefined ? "lavando" : "terminando";
+  return "lavando";
 }
 
 /** Cuándo empezó a lavarse: al llegar, salvo que haya esperado. */
@@ -23,10 +23,10 @@ const deLocal = (e: Estado, local: LocalId) => e.lavados.filter((l) => l.local =
 export const lugaresOcupados = (e: Estado, local: LocalId) => deLocal(e, local).filter((l) => estadoDe(l) === "lavando").length;
 export const lugaresLibres = (e: Estado, local: LocalId) => Math.max(0, delLocal(e, local).lugares - lugaresOcupados(e, local));
 
-/** Lavando: los que ocupan lugar y los que ya se terminan, el que empezó antes primero. */
+/** Lavando: los que ocupan lugar, el que empezó antes primero. */
 export const lavandoEn = (e: Estado, local: LocalId) =>
   deLocal(e, local)
-    .filter((l) => ["lavando", "terminando"].includes(estadoDe(l)))
+    .filter((l) => estadoDe(l) === "lavando")
     .sort((a, b) => empezoA(a) - empezoA(b) || a.entro - b.entro);
 
 /** Esperando, el que llegó primero primero: es el próximo en entrar. */

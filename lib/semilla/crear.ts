@@ -103,5 +103,4 @@ const localInicial = (): DatosLocal => ({
   contactos: [],
   chats: {},
   avisos: [],
-  clienteActivo: null,
 });

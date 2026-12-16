@@ -1,5 +1,9 @@
 import type { Arqueo, Catalogo, Cliente, Gasto, Lavado, LocalId } from "./basicos";
 
+/**
+ * «bot»: lo que sale solo por el WhatsApp del local (aviso de listo, promos,
+ * recordatorios, el reporte de las 21). Nunca contesta a un cliente (S14).
+ */
 export type Mensaje = {
   id: string;
   de: "cliente" | "dueno" | "bot" | "encargado";
@@ -11,19 +15,19 @@ export type Aviso = {
   id: string;
   clienteId: string;
   /**
-   * "persona": el bot no supo contestar. "premium": se le venció la cera y
+   * "baja": el cliente pidió la baja de promos y el encargado la da (S14). "premium": se le venció la cera y
    * conviene ofrecerle otro. "recordatorio": se pasó de su ritmo y el dueño
    * aprueba el recordatorio. "recontactar": sigue sin venir después del recordatorio.
    */
-  tipo: "persona" | "premium" | "recordatorio" | "recontactar";
+  tipo: "baja" | "premium" | "recordatorio" | "recontactar";
   texto: string;
   hora: number;
   resuelto: boolean;
 };
 
 /**
- * Cuándo atiende un local (S13): no hay turnos ni reservas, el bot lo dice
- * cuando le preguntan si pueden ir. Horas enteras.
+ * Cuándo atiende un local (S13): no hay turnos ni reservas. Lo dice «Traé tu
+ * auto». Horas enteras.
  */
 export type Horario = {
   abre: number;
@@ -46,7 +50,7 @@ export type DatosLocal = {
   diasCera: number;
   /** Plazos y textos del seguimiento de los que no vuelven. Los cambia el dueño. */
   seguimiento: AjustesSeguimiento;
-  /** Cuándo atiende: lo dice el bot. */
+  /** Cuándo atiende: lo dice «Traé tu auto». */
   horario: Horario;
   /** Cuántos autos se lavan a la vez (S13). Con todos ocupados, el que llega espera. */
   lugares: number;
@@ -57,8 +61,6 @@ export type DatosLocal = {
   /** El chat de cada cliente con el WhatsApp de este local. */
   chats: Record<string, Mensaje[]>;
   avisos: Aviso[];
-  /** De quién es la conversación que se ve en pantalla. */
-  clienteActivo: string | null;
 };
 
 export type Estado = {

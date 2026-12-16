@@ -4,8 +4,10 @@ import { historial } from "@/lib/consultas";
 import { diaCorto, pesos } from "@/lib/formato";
 import { nombreLocal, nombreMedio, trabajoDe } from "@/lib/negocio";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
+import { enlaceChat } from "@/lib/telefono";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
+import { RecibePromos } from "./RecibePromos";
 
 const comoPago = (l: Lavado) => (l.cobro ? nombreMedio(l.cobro.medio) : l.listo === null ? "Lavando" : "Por cobrar");
 
@@ -22,13 +24,14 @@ export function FichaCliente(props: {
   hacer: Hacer;
   cliente: Cliente;
   volver: () => void;
-  verChat: (id: string) => void;
 }) {
-  const { estado, local, hacer, cliente, volver, verChat } = props;
+  const { estado, local, hacer, cliente, volver } = props;
   const [nombre, setNombre] = useState(cliente.nombre ?? "");
   const [auto, setAuto] = useState<string | undefined>(undefined);
   const visitas = historial(estado, local, cliente.id, auto);
   const cambioNombre = nombre.trim() !== (cliente.nombre ?? "");
+  // Sin chats en pantalla (S22): se le escribe desde el WhatsApp propio. Nunca a un teléfono de ejemplo.
+  const chat = enlaceChat(cliente.telefono);
 
   const guardarNombre = (evento: React.FormEvent) => {
     evento.preventDefault();
@@ -50,9 +53,11 @@ export function FichaCliente(props: {
           </p>
           {cliente.nota ? <p className="mt-1 font-medium">Nota: {cliente.nota}</p> : null}
         </div>
-        <button type="button" onClick={() => verChat(cliente.id)} className="boton boton-secundario">
-          Ver chat
-        </button>
+        {chat ? (
+          <a href={chat} target="_blank" rel="noopener noreferrer" className="boton boton-secundario">
+            Escribirle por WhatsApp
+          </a>
+        ) : null}
       </div>
 
       <form onSubmit={guardarNombre} className="mt-5 flex flex-wrap items-end gap-2">
@@ -75,6 +80,8 @@ export function FichaCliente(props: {
           Guardar nombre
         </button>
       </form>
+
+      <RecibePromos cliente={cliente} hacer={hacer} />
 
       <section aria-labelledby="historial" className="mt-8">
         <h3 id="historial" className="text-xl font-medium">

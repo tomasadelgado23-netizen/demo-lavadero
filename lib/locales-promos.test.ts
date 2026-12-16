@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { avisarPromo, cerrarDia, crearPromo, mandarMensajeLibre } from "./acciones";
-import { recibirDeCliente } from "./bot";
+import { darDeBaja, recibirDeCliente } from "./bot";
 import { chatDe, clientesDe, descuentoPara, resumenDelDia } from "./consultas";
 import { pesos } from "./formato";
 import type { Estado, LocalId } from "./tipos";
@@ -28,9 +28,10 @@ describe("promos de cada local (S32)", () => {
     expect(descuentoPara(avisado, 1, "ana", "ZZ999ZZ")).toBeNull();
   });
 
-  it("la baja pedida en el chat del Local 2 frena las promos del Local 1", () => {
+  it("la baja pedida en el chat del Local 2, dada por el encargado (S14), frena las promos del Local 1", () => {
     const e = conPromoEn1(conCliente(vacio(), "caro", { 1: [5], 2: [9] }));
-    const baja = recibirDeCliente(e, 2, "caro", "BAJA");
+    const pidio = recibirDeCliente(e, 2, "caro", "BAJA");
+    const baja = darDeBaja(pidio, 2, pidio.locales[2].avisos[0].id);
     const avisado = avisarPromo(baja, 1, baja.locales[1].promos[0].id);
     expect(chatDe(avisado, 1, "caro")).toEqual([]);
     const libre = mandarMensajeLibre(baja, 1, "{saludo} Abrimos el domingo.");

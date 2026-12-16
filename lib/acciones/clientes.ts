@@ -1,10 +1,24 @@
 import { cambiarCliente, cambiarLocal } from "../cambios";
 import { recortar } from "../formato";
-import type { Estado, LocalId } from "../tipos";
+import { LOCALES } from "../negocio";
+import type { Estado } from "../tipos";
 
 /** El nombre lo escribe quien conoce al cliente, cuando quiera. Vacío, se borra. */
 export const nombrarCliente = (e: Estado, clienteId: string, nombre: string): Estado =>
   cambiarCliente(e, clienteId, { nombre: recortar(nombre.trim().replace(/\s+/g, " "), 60) || null });
 
-export const verTelefonoDe = (e: Estado, local: LocalId, clienteId: string): Estado =>
-  cambiarLocal(e, local, { clienteActivo: clienteId });
+/**
+ * «Recibe promos», en la ficha o con «Dar de baja» (S14). Vale para los dos
+ * locales: la persona es una. Al apagarlo, sus pedidos de baja quedan atendidos.
+ */
+export function recibirPromos(e: Estado, clienteId: string, recibe: boolean): Estado {
+  const cambiado = cambiarCliente(e, clienteId, { sinPromos: !recibe });
+  if (recibe) return cambiado;
+  return LOCALES.reduce(
+    (x, local) =>
+      cambiarLocal(x, local, (d) => ({
+        avisos: d.avisos.map((a) => (a.clienteId === clienteId && a.tipo === "baja" && !a.resuelto ? { ...a, resuelto: true } : a)),
+      })),
+    cambiado,
+  );
+}

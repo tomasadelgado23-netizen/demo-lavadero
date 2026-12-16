@@ -20,7 +20,6 @@ export function Cobrados({ estado, local, hacer }: { estado: Estado; local: Loca
       <h2 id="cobrados-hoy" className="text-xl font-medium">
         Cobrados hoy <span className="text-tinta-suave">({cobrados.length})</span>
       </h2>
-      <p className="mt-1 text-tinta-suave">¿Tocaste el medio equivocado? Deshacé y volvé a cobrar.</p>
       <ul className="mt-3 divide-y divide-borde border-y border-borde">
         {visibles.map((l) => (
           <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">

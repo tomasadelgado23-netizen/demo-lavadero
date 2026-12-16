@@ -15,11 +15,10 @@ export {
   type DatosServicio,
   type ResultadoCatalogo,
 } from "./acciones/catalogo";
-export { nombrarCliente, verTelefonoDe } from "./acciones/clientes";
+export { nombrarCliente, recibirPromos } from "./acciones/clientes";
 export { anularGasto, cargarGasto, editarGasto, type DatosGasto, type ResultadoGasto } from "./acciones/gastos";
 export { arquear, type DatosArqueo, type ResultadoArqueo } from "./acciones/arqueo";
 export { adelantarDias, cerrarDia } from "./acciones/cierre";
 export { ofrecerPremium } from "./acciones/premium";
 export { avisarPromo, crearPromo, destinatariosDelLocal, mandarMensajeLibre, terminarPromo, type ResultadoPromo } from "./acciones/promos";
 export { editarHorario, type DatosHorario, type ErroresHorario, type ResultadoHorario } from "./acciones/horario";
-export { deshacerYaSeTermina, yaSeTermina } from "./acciones/lugares";

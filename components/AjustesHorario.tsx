@@ -27,7 +27,7 @@ export function AjustesHorario({ estado, local, aplicar }: { estado: Estado; loc
     <section aria-labelledby="ajustes-horario">
       <h2 id="ajustes-horario" className="text-xl font-medium">Horario y lugares</h2>
       <p className="mt-1 text-tinta-suave">
-        No hay turnos: el cliente viene cuando quiere. Si pregunta si puede ir, el horario o dónde quedan, el bot contesta con estos datos.
+        No hay turnos: el cliente viene cuando quiere. El horario va en la promo «Traé tu auto».
         Con todos los lugares ocupados, el auto que llega queda esperando y entra solo cuando se libera uno.
       </p>
 
@@ -39,7 +39,7 @@ export function AjustesHorario({ estado, local, aplicar }: { estado: Estado; loc
         <FilaAjuste
           key={`horario-${local}-${horario.abre}-${horario.cierra}`}
           titulo="Horario"
-          detalle="Lo que dice el bot cuando preguntan."
+          detalle="Lo dice la promo «Traé tu auto»."
           campos={[
             { id: "horario-abre", rotulo: "Abre a las", valor: actual.abre, ancho: "w-28", numerico: true, max: 2 },
             { id: "horario-cierra", rotulo: "Cierra a las", valor: actual.cierra, ancho: "w-28", numerico: true, max: 2 },

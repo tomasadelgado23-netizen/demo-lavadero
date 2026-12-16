@@ -1,28 +1,35 @@
-import { useState } from "react";
 import { ofrecerPremium } from "@/lib/acciones";
-import { resolverAviso, responderAviso } from "@/lib/bot";
+import { darDeBaja, resolverAviso } from "@/lib/bot";
+import { enlaceParaMandar } from "@/lib/consultas";
 import { aprobarRecordatorio, escribirle, mandarPromoRecontacto } from "@/lib/seguimiento";
+import { enlaceChat } from "@/lib/telefono";
 import type { Aviso, Estado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./Demo";
 
 const TITULOS: Record<Aviso["tipo"], string> = {
-  persona: "Necesita que le contestes",
+  baja: "Pidió la baja de promos",
   premium: "Le toca repetir el premium",
   recordatorio: "Se pasó de su ritmo",
   recontactar: "No vuelve",
 };
 
-export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId; hacer: Hacer; verConversacion: () => void }) {
-  const { aviso, estado, local, hacer, verConversacion } = props;
-  const [respuesta, setRespuesta] = useState("");
-  const patente = estado.clientes.find((c) => c.id === aviso.clienteId)?.autos[0] ?? "";
-
-  const responder = (evento: React.FormEvent) => {
-    evento.preventDefault();
-    if (respuesta.trim() === "") return;
-    hacer((e) => responderAviso(e, local, aviso.id, respuesta), { texto: "Respuesta en el chat del cliente.", persona: "cliente" });
-  };
+export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estado: Estado; local: LocalId; hacer: Hacer }) {
+  const cliente = estado.clientes.find((c) => c.id === aviso.clienteId);
+  const patente = cliente?.autos[0] ?? "";
+  const nombre = cliente?.nombre ?? patente;
+  /** Le sale un WhatsApp a este cliente: la confirmación ofrece abrirlo en el WhatsApp propio (S22). */
+  const alCliente = (accion: (e: Estado) => Estado, texto: string) =>
+    hacer(accion, { texto, persona: "cliente", enlace: enlaceParaMandar(accion(estado), local, aviso.clienteId) });
+  /** «Escribirle» abre su chat en el WhatsApp propio; queda anotado como recontactado. */
+  const chat = cliente ? enlaceChat(cliente.telefono) : null;
+  const escribir = () =>
+    hacer((e) => escribirle(e, local, aviso.id), {
+      texto: chat
+        ? `Anotado: le escribís a ${nombre} desde tu WhatsApp.`
+        : `Anotado: le escribís a ${nombre} desde tu WhatsApp (${cliente?.telefono ?? ""}). En la demo el teléfono es de ejemplo.`,
+      enlace: chat,
+    });
 
   return (
     // En la computadora, el aviso a la izquierda y lo que se puede hacer, a la derecha.
@@ -31,14 +38,14 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
         <Chapa patente={patente} />
         <p className="min-w-0 leading-snug wrap-anywhere whitespace-pre-line">
           <span className="block font-medium">{TITULOS[aviso.tipo]}</span>
-          {aviso.tipo === "persona" ? `«${aviso.texto}»` : aviso.texto}
+          {aviso.tipo === "baja" ? `${cliente?.nombre ?? patente}: «${aviso.texto}»` : aviso.texto}
         </p>
       </div>
       {aviso.tipo === "recordatorio" ? (
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => aprobarRecordatorio(e, local, aviso.id), { texto: "Recordatorio en el chat del cliente.", persona: "cliente" })}
+            onClick={() => alCliente((e) => aprobarRecordatorio(e, local, aviso.id), `Recordatorio para ${nombre}.`)}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Mandárselo
@@ -51,19 +58,12 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => mandarPromoRecontacto(e, local, aviso.id), { texto: "Promo en el chat del cliente.", persona: "cliente" })}
+            onClick={() => alCliente((e) => mandarPromoRecontacto(e, local, aviso.id), `Promo para ${nombre}.`)}
             className="boton boton-principal whitespace-nowrap"
           >
             Mandar promo
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              hacer((e) => escribirle(e, local, aviso.id));
-              verConversacion();
-            }}
-            className="boton boton-secundario"
-          >
+          <button type="button" onClick={escribir} className="boton boton-secundario">
             Escribirle
           </button>
           <button
@@ -78,7 +78,7 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => hacer((e) => ofrecerPremium(e, local, aviso.id), { texto: "Oferta en el chat del cliente.", persona: "cliente" })}
+            onClick={() => alCliente((e) => ofrecerPremium(e, local, aviso.id), `Oferta del premium para ${nombre}.`)}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Ofrecérselo
@@ -88,19 +88,19 @@ export function FilaAviso(props: { aviso: Aviso; estado: Estado; local: LocalId;
           </button>
         </div>
       ) : (
-        <form onSubmit={responder} className="flex gap-2">
-          <input
-            aria-label={`Respuesta para ${patente}`}
-            name="respuesta"
-            value={respuesta}
-            onChange={(e) => setRespuesta(e.target.value)}
-            placeholder="Escribí tu respuesta"
-            maxLength={500}
-            autoComplete="off"
-            className="campo min-w-0 flex-1"
-          />
-          <button type="submit" className="boton boton-secundario">Responder</button>
-        </form>
+        // La baja la da el encargado (S14): no se le escribe al cliente.
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => hacer((e) => darDeBaja(e, local, aviso.id), { texto: `${nombre} ya no recibe promos, en los dos locales. No se le escribió.` })}
+            className="boton boton-principal flex-1 whitespace-nowrap"
+          >
+            Dar de baja
+          </button>
+          <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso descartado." })} className="boton boton-secundario flex-1">
+            Descartar
+          </button>
+        </div>
       )}
     </li>
   );
