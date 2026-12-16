@@ -79,7 +79,7 @@ export function Demo() {
           {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
           <main key={`${izquierda}-${local}`} className="@container sin-barra relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
             {izquierda === "finanzas" ? (
-              <PantallaFinanzas estado={estado} local={local} />
+              <PantallaFinanzas estado={estado} local={local} verClientes={() => irA("clientes")} />
             ) : izquierda === "ajustes" ? (
               <PantallaAjustes estado={estado} local={local} hacer={hacer} />
             ) : izquierda === "clientes" ? (

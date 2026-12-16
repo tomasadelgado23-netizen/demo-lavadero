@@ -1,37 +1,9 @@
-import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
 import { finanzas, type Finanzas, type Periodo } from "@/lib/finanzas";
-import { reporte } from "@/lib/mensajes";
-import { paraRecontactarEnTotal } from "@/lib/seguimiento";
-import { enlaceParaElegir } from "@/lib/telefono";
 import { diaCorto, pesos } from "@/lib/formato";
 import { CATEGORIAS, LOCALES, nombreLocal, nombreMedio } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
-import { Burbuja } from "./Burbuja";
 
 export const TARJETA = "rounded-2xl bg-superficie px-5 py-4 ring-1 ring-borde ring-inset sm:px-6 sm:py-5 bajita:py-4";
-
-/**
- * El resumen que le llega al dueño a las 21, con los números de ahora. Sale de
- * la misma caja del día, así que da peso por peso lo mismo que Caja. Sin
- * piloto no hay WhatsApp conectado: se manda desde el WhatsApp propio.
- */
-export function ResumenDeLas21({ estado }: { estado: Estado }) {
-  const texto = reporte(resumenDelDia(estado), estado.ahora, paraRecontactarEnTotal(estado), cierreDelDia(estado));
-  return (
-    <section aria-labelledby="resumen-21" className="pb-16 lg:pb-4">
-      <h3 id="resumen-21" className="font-medium">Resumen de las 21</h3>
-      <p className="mt-1 text-tinta-suave">Lo que te llega por WhatsApp al cerrar el día. Hasta ahora va así:</p>
-      <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,26rem)_auto]">
-        <div className="rounded-lg bg-chat p-3">
-          <Burbuja texto={texto} />
-        </div>
-        <a href={enlaceParaElegir(texto)} target="_blank" rel="noopener noreferrer" className="boton boton-secundario whitespace-nowrap">
-          Mandármelo por WhatsApp
-        </a>
-      </div>
-    </section>
-  );
-}
 
 /**
  * El apartado de los gastos de los dos locales (S33): no se reparten, no salen de

@@ -158,6 +158,10 @@ Tomás, con captura de Finanzas → «Resumen de las 21» (burbuja de chat a la 
 
 Tomás: «sacar conversaciones» y, con captura de una barra de desplazamiento con flechas (▲ ● ▼): «sacar eso de la imagen». Se va la pestaña Conversaciones y todo lo que lleva a ella («Ver conversación», «Ver chat», «Contestar», respuestas simuladas). Notificaciones queda con los avisos (incluido «Pidió la baja de promos»). Las zonas que se desplazan por dentro siguen desplazándose, pero sin barra visible.
 
+### S23 — Rediseño de Caja
+
+Tomás, con captura de Caja (pestañas Por cobrar · Resumen · Gastos · Contar la caja; lista Por cobrar y «Cobrados hoy» con «Deshacer»): «estamos pensando un rediseño de caja, no nos convence mucho dame 3 opciones de artifcat». Opciones en `design/caja/`.
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia | Qué |
@@ -182,8 +186,9 @@ Tomás: «sacar conversaciones» y, con captura de una barra de desplazamiento c
 | T18 | S18 | inline | [x] | Sacado de `FinanzasSecciones.tsx`; build sin los textos | Sacar «Clientes que no vuelven» de Finanzas |
 | T19 | S19 | inline | [x] | 429 tests, lint y build ok | Caja sin la comparación con la semana pasada |
 | T20 | S20 | inline | [x] | 429 tests, lint y build ok | «Mostrador» → «Inicio» en el menú |
-| T21 | S21 | worker | [ ] | | Opciones para mostrar el resumen de las 21 en Finanzas; implementar la elegida |
+| T21 | S21 | worker | [x] | RED → GREEN 10/10; 435 tests; las dos vistas y el mensaje salen de `numerosDelResumen` | Opciones para mostrar el resumen de las 21 en Finanzas; implementar la elegida |
 | T22 | S22 | worker | [x] | RED 9/9 → GREEN; 425 tests; sin «Conversaciones» en ninguna pantalla; barras ocultas y los carriles siguen desplazándose | Sacar Conversaciones y ocultar las barras de desplazamiento internas |
+| T23 | S23 | worker | [ ] | | Rediseño de Caja: 3 opciones y, elegida una, implementarla |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -220,3 +225,5 @@ Tomás: «sacar conversaciones» y, con captura de una barra de desplazamiento c
 - **L30 (2026-12-15)** — Diseño `design/resumen-21/`: `01-vista-previa-whatsapp.html` (tarjeta tipo chat y columna con botones), `02-resumen-en-tarjeta.html` (números ordenados con interruptor «Números / Mensaje»), `03-barra-arriba.html` (barra fina arriba de Finanzas que se despliega). Las tres suman «Copiar texto». Falta que Tomás elija.
 - **L31 (2026-12-15)** — T22 hecho. Tomás pidió pasar la tabla de las 3 formas de conectar WhatsApp para armar el presupuesto con Claude: `interno/opciones-whatsapp.md` (alcance sin bot, 3 opciones, costos recalculados con el volumen real de la planilla: Meta USD 37 a 53 por mes, supuestos marcados). Guion: corregidos «Mostrador» → «Inicio» y la mención a «Clientes que no vuelven» en Finanzas.
 - **L32 (2026-12-15)** — Tomás: «La 2 y si commitea y pushea». Elegida `design/resumen-21/02-resumen-en-tarjeta.html` para T21. T14 a T22 (salvo T21) van en un solo commit: comparten archivos del Mostrador, Notificaciones y Lateral.
+- **L33 (2026-12-15)** — PR #19 (T14-T22) mergeado a `main` (1c86255), verificado en producción (menú con «Inicio»). Tomás: «estamos pensando un rediseño de caja, no nos convence mucho dame 3 opciones de artifcat». S23 y T23.
+- **L34 (2026-12-15)** — Tomás, sobre la tarjeta del resumen: «sacalo tambien» (la comparación con la semana pasada) y «si abre la lista de clientes» («Ver en Clientes» queda como está). Sacada de la vista «Números» (total y tabla por local). La vista «Mensaje» muestra el WhatsApp tal cual, que todavía trae «+N% vs el martes pasado».
