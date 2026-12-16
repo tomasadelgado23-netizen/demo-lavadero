@@ -122,6 +122,10 @@ Tomás, con captura del Mostrador (formulario «Entra un auto», Lavando, Para r
 
 Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo botoncito de ya se termina para que se libere cupos». Decidido: el bot «No reserva: dice el horario y que venga»; con el local lleno, el auto «Queda en «Esperando»» y pasa a Lavando cuando se libera un lugar; «Ya se termina» «Libera el lugar, sigue en Lavando» (después se toca «Listo» como siempre); Mostrador: «2 · Tablero del día» (`design/mostrador/02-tablero-del-dia.html`). Se van la sección Agenda, «Agenda de hoy», los turnos de 1 hora, las reservas (del bot y a mano) y «No vino a su reserva». Queda el horario de cada local (el bot lo usa) y el cupo pasa a ser autos lavándose a la vez por local. Esto deja sin efecto S2 (cupos por turno) y S11 (agenda).
 
+### S14 — WhatsApp solo para promos: el bot no contesta
+
+Tomás: «sisis, pero solo PROMOS nomas, enfocate en la demo para eso, no con lo del asistente se entiende?? no va  aresponder el bot». Decidido: el aviso de auto listo «Sí, queda»; si un cliente contesta, «Se ve la respuesta, nadie contesta» (queda en Conversaciones marcada para el encargado); BAJA: «Lo da de baja el encargado»; recordatorios de los que no vuelven y resumen de las 21 al dueño: «Quedan los dos». El asistente que contesta (consultas, saludo, gracias, pase a persona) queda como agregado a futuro, fuera de la demo.
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia | Qué |
@@ -139,6 +143,7 @@ Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo
 | T11 | S12 | worker | [x] | 3 opciones en `design/mostrador/`; elegida la 2 | Rediseño del Mostrador: opciones y, elegida una, implementarla |
 | T12 | S13 | worker | [x] | 495 tests; navegador: 4.º auto a Esperando, «Ya se termina» lo hace entrar, el bot contesta horario sin reservar | Sacar agenda, turnos y reservas; cupo = autos lavándose a la vez; «Esperando»; «Ya se termina»; el bot no reserva |
 | T13 | S12, S13 | worker | [x] | 495 tests; navegador a 1366×650, 360×740 y 360×640: hoja con «Seguir con…», Esperando → Lavando → Para retirar, Cobrar con Deshacer | Mostrador «Tablero del día» (opción 2) sobre el modelo nuevo |
+| T14 | S14 | worker | [ ] | | El bot no contesta: respuestas visibles para el encargado; BAJA la marca el encargado |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -163,3 +168,4 @@ Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo
 - **L18 (2026-12-15)** — Tomás: «Sacar agenda porq no hacen por turno, solo mantener los cupos. ejemplo botoncito de ya se termina para que se libere cupos». Respuestas: bot «No reserva: dice el horario y que venga»; lleno → «Queda en «Esperando»»; «Ya se termina» → «Libera el lugar, sigue en Lavando»; Mostrador «2 · Tablero del día». Nuevo S13, T12 y T13. La agenda publicada en PR #17 se retira.
 - **L19 (2026-12-15)** — T12 y T13 revisados con Tomás en :3001: «si esta bien». Confirmado: sin «Pasar a lavando» (el que espera entra solo), «Cobrar» gris en el Mostrador, sin tarjetas de reservas ni tira de turnos. Un solo commit: T12 y T13 comparten archivos del Mostrador. Risk: none (demo; se retira la agenda publicada en PR #17 a pedido de Tomás).
 - **L20 (2026-12-15)** — PR #18 (T12, T13) mergeado a `main` (f287109) con Vercel en verde. Verificado en https://demo-lavadero.vercel.app con sesión limpia en Local 1: «Hoy en Local 1 · 2 de 3 lugares ocupados», carriles Esperando / Lavando / Para retirar con «Ya se termina», «Listo» y «Cobrar»; el menú ya no tiene «Agenda».
+- **L21 (2026-12-15)** — Tomás, sobre el asistente: «te consulto el asistente que tal?? porq eso es un agregado extra a futuruo». Después: «sisis, pero solo PROMOS nomas, enfocate en la demo para eso, no con lo del asistente se entiende?? no va  aresponder el bot». Respuestas: aviso de listo «Sí, queda»; respuestas «Se ve la respuesta, nadie contesta»; BAJA «Lo da de baja el encargado»; recordatorios y resumen «Quedan los dos». Nuevo S14 y T14. Antes, a pedido de Tomás: push de `tomas/registro-mostrador` (3907811) antes de migrar de Mac.
