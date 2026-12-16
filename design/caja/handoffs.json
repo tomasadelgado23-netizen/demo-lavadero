@@ -3,12 +3,14 @@
   "chosen": "05-panel-caja-abajo.html",
   "handoffs": {
     "05-panel-caja-abajo.html": {
-      "status": "sent",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-16T02:20:06.638Z",
-      "startedAt": null,
-      "implementedAt": null,
-      "feature": "odd/tasks/ajustes-revision-1412.md"
+      "startedAt": "2026-12-16T02:20:28.399Z",
+      "implementedAt": "2026-12-16T02:37:50.644Z",
+      "feature": "odd/tasks/ajustes-revision-1412.md",
+      "note": "Caja implementada (455 tests); aprobada por Tomás",
+      "previewUrl": "http://localhost:3001/"
     }
   }
 }

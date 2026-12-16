@@ -28,7 +28,7 @@ export function AutoEsperando({ lavado, estado, puesto }: { lavado: Lavado; esta
   );
 }
 
-/** Un auto listo y avisado, hasta que se cobra: «Cobrar» abre los cuatro medios (nuevo en el Mostrador; Caja sigue con su «Por cobrar»). */
+/** Un auto listo y avisado, hasta que se cobra: «Cobrar» abre los cuatro medios (igual que «Falta cobrar» en Caja). */
 export function AutoParaRetirar(props: {
   lavado: Lavado;
   estado: Estado;
