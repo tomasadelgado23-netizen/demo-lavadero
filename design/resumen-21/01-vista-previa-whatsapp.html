@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Vista previa de WhatsApp — Resumen de las 21 en Finanzas</title>
+<style>
+:root{color-scheme:dark;--fondo:#141415;--lateral:#0f0f10;--superficie:#19191b;--hundido:#232325;--hundido-hover:#2c2c2f;--borde:rgb(237 237 237/.08);--borde-fuerte:rgb(237 237 237/.16);--tinta:#ededed;--tinta-hover:#ffffff;--tinta-suave:#a1a1a6;--tinta-tenue:#8e8e94;--serie-2:#6e6e74;--ambar:#f2b200;--ambar-hover:#ffc21a;--ambar-texto:#f2b200;--sobre-ambar:#141415;--error:#f0806f;--listo:#4cc38a;--chat:#0b141a;--chat-barra:#1f2c33;--burbuja:#1f2c33;--chat-tinta:#e9edef;--ease-salida:cubic-bezier(0.23, 1, 0.32, 1);
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--fondo);color:var(--tinta);font:15px/1.45 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em;margin:0}p{margin:0}ul{list-style:none;margin:0;padding:0}dl,dd{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation;text-align:inherit}
+:focus-visible{outline:2px solid var(--tinta);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.sub{color:var(--tinta-suave)}.tenue{color:var(--tinta-tenue)}
+.ic{width:18px;height:18px;flex:none}
+#app{height:100%}
+/* marco */
+.app{display:grid;grid-template-columns:13.5rem minmax(0,1fr);height:100%}
+.lat{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:auto;background:var(--lateral);border-right:1px solid var(--borde);padding:16px 12px}
+.marca{display:flex;align-items:center;gap:10px;padding:0 8px 12px;font-size:19px;line-height:1.2}
+.logo{width:22px;height:22px;border-radius:6px;background:var(--tinta);display:grid;place-items:center;flex:none}.logo span{width:10px;height:4px;border-radius:9px;background:var(--ambar)}
+.local{display:grid;gap:8px;padding:8px 12px;margin-bottom:12px;background:var(--superficie);border-radius:12px;box-shadow:inset 0 0 0 1px var(--borde)}
+.local p{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}.local-n{display:flex;align-items:center;gap:8px;font-weight:500}.wa{font-size:13px}
+.punto{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}.l1{background:var(--ambar)}.l2{background:var(--serie-2)}
+.cambiar{min-height:32px;border-radius:7px;background:var(--hundido);color:var(--tinta-suave);box-shadow:inset 0 0 0 1px var(--borde-fuerte);font-size:14px;padding:0 10px;text-align:center;transition:background-color 140ms ease}
+.cambiar:hover{background:var(--hundido-hover);color:var(--tinta)}
+.item{min-height:36px;width:100%;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:8px;color:var(--tinta-suave);transition:background-color 140ms ease}
+.item:hover{background:var(--superficie);color:var(--tinta)}
+.item[aria-current=page]{background:var(--hundido);color:var(--tinta);font-weight:500;box-shadow:inset 0 1px 0 rgb(255 255 255/.08)}
+.item .cuenta{margin-left:auto;font-size:12px;color:var(--ambar-texto)}
+.vista-ctl{margin-top:auto;border:1px dashed var(--borde-fuerte);border-radius:10px;padding:8px;display:grid;gap:6px}
+.vista-ctl p{font-size:12px;color:var(--tinta-tenue)}.vista-ctl .seg{display:flex}.vista-ctl .seg button{flex:1;font-size:13px;min-height:30px;padding:0 6px;text-align:center}
+.vista-ctl .demo{min-height:30px;font-size:12px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--borde-fuerte);color:var(--tinta-suave);padding:0 8px;text-align:center}
+.vista-ctl .demo:hover{color:var(--tinta);background:var(--superficie)}
+.ajustes{margin-top:8px}
+.prin{min-width:0;min-height:0;overflow:auto;padding:24px 32px 32px;scroll-behavior:smooth}
+/* botones */
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:10px;font-weight:500;text-align:center;white-space:nowrap;transition:transform 140ms var(--ease-salida),background-color 140ms ease}
+.boton:active{transform:scale(.97)}
+.boton[data-copiar]{min-width:9.75rem}
+.boton.chico{min-height:40px;padding:0 14px;font-size:14px}
+.fuerte{background:var(--tinta);color:var(--lateral)}
+.secundario{background:var(--hundido);box-shadow:inset 0 0 0 1px var(--borde-fuerte)}
+.principal{background:var(--ambar);color:var(--sobre-ambar)}
+.quieto{color:var(--tinta-suave);box-shadow:inset 0 0 0 1px var(--borde)}
+@media (hover:hover){.fuerte:hover{background:var(--tinta-hover)}.secundario:hover{background:var(--hundido-hover)}.principal:hover{background:var(--ambar-hover)}.quieto:hover{color:var(--tinta);background:var(--hundido)}}
+.seg{display:inline-flex;padding:4px;border-radius:10px;background:var(--lateral);box-shadow:inset 0 0 0 1px var(--borde)}
+.seg button{min-height:36px;padding:0 12px;border-radius:6px;color:var(--tinta-suave);font-weight:500;white-space:nowrap;text-align:center}
+.seg button[aria-pressed=true]{background:var(--hundido);color:var(--tinta);box-shadow:inset 0 1px 0 rgb(255 255 255/.08)}
+.link{color:var(--tinta-suave);text-decoration:underline;text-decoration-color:var(--borde-fuerte);text-underline-offset:3px;min-height:24px;font-size:14px}
+.link:hover{color:var(--tinta)}
+.nuevo-tag{display:inline-block;border:1px dashed var(--borde-fuerte);border-radius:999px;color:var(--tinta-tenue);padding:0 6px;font:400 11px/16px var(--sans);vertical-align:1px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;color:var(--tinta-suave);padding:0 9px;font-size:12px;line-height:22px;white-space:nowrap;font-weight:500;box-shadow:inset 0 0 0 1px var(--borde-fuerte)}
+/* finanzas */
+.fin{max-width:64rem;margin:0 auto;display:grid;gap:24px}
+.fin-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.fin-cab h2{font-size:28px;line-height:1.2;font-weight:400}
+.fin-cab .sub{margin-top:4px}
+.filtros{display:flex;flex-wrap:wrap;gap:12px}
+.tarjetas{display:flex;flex-wrap:wrap;gap:12px}
+.tarjeta{border-radius:16px;background:var(--superficie);box-shadow:inset 0 0 0 1px var(--borde);padding:16px 24px}
+.tarjetas .tarjeta{flex:1 1 10rem;min-width:0}.tarjetas .tarjeta.ganancia{flex:1.4 1 16rem}
+.t-rot{font-size:14px;color:var(--tinta-suave)}
+.cifra{font:500 32px/44px var(--mono);font-variant-numeric:tabular-nums}
+.t-pie{font-size:12px;color:var(--tinta-tenue)}
+.dos-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.sec h3{font-size:15px;font-weight:500;letter-spacing:0}
+.lista{margin-top:8px;border-top:1px solid var(--borde);border-bottom:1px solid var(--borde)}
+.lista>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--borde)}
+.lista>div:first-child{border-top:0}
+.lista dt{color:var(--tinta-suave);min-width:0}.lista dd{font-family:var(--mono);font-variant-numeric:tabular-nums;flex:none}
+.lista .tot dt{color:var(--tinta);font-weight:500}.lista .tot dd{font-weight:500}
+.lista .det{display:block;font-size:13px;color:var(--tinta-suave)}
+.sec .exp{margin-top:4px;font-size:14px;color:var(--tinta-suave)}
+.tabla{margin-top:8px;width:100%;border-collapse:collapse;border-top:1px solid var(--borde);border-bottom:1px solid var(--borde)}
+.tabla th,.tabla td{padding:10px 0 10px 8px;text-align:right;font-weight:400}
+.tabla th:first-child{text-align:left;padding-left:0}
+.tabla thead th{font-size:14px;color:var(--tinta-suave);padding-top:8px;padding-bottom:8px}
+.tabla tbody tr{border-top:1px solid var(--borde)}
+.tabla td{font-family:var(--mono);font-variant-numeric:tabular-nums}.tabla td.fuerte-n{font-weight:500}
+.tabla tbody th .punto{margin-right:8px;vertical-align:1px}
+/* burbuja de WhatsApp */
+.chat{background:var(--chat);border-radius:12px;padding:12px}
+.burbuja{width:fit-content;max-width:100%;border-radius:12px;border-top-left-radius:4px;background:var(--burbuja);color:var(--chat-tinta);padding:6px 12px 6px;line-height:1.4}
+.burbuja .msg{white-space:pre-line;overflow-wrap:anywhere}.burbuja strong{font-weight:600}
+.burbuja .hr{display:block;text-align:right;font:11px var(--mono);color:var(--tinta-suave);margin-top:2px}
+/* toast */
+.toast{position:fixed;left:calc(13.5rem + (100vw - 13.5rem)/2);bottom:12px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:4px 16px;min-height:44px;border-radius:12px;background:var(--hundido);box-shadow:inset 0 0 0 1px var(--borde-fuerte);z-index:50;width:max-content;max-width:min(640px,calc(100% - 24px));font-size:14px}
+.toast[hidden]{display:none}
+.toast.llega{animation:llega 260ms var(--ease-salida) both}
+@keyframes llega{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.97)}}
+body.en-movil .toast{left:50%;bottom:76px;max-width:340px}
+/* celular */
+.marco-wrap{height:100%;display:grid;grid-template-columns:1fr 360px 1fr;gap:40px;background:var(--lateral)}
+.marco-nota{align-self:center;justify-self:end;max-width:300px;display:grid;gap:12px}.eyebrow{font-weight:600;font-size:18px}.marco-nota .vista-ctl{margin-top:0}
+.marco-nota ul{display:grid;gap:6px;font-size:14px;color:var(--tinta-suave)}.marco-nota li{padding-left:14px;position:relative}.marco-nota li::before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:var(--tinta-tenue)}
+.marco{height:100%;position:relative;overflow:hidden;box-shadow:0 0 0 1px var(--borde-fuerte)}
+.m-raiz{position:relative;height:100%;background:var(--fondo);overflow:hidden}
+.mbase{display:flex;flex-direction:column;height:100%}
+.mcab{display:flex;align-items:center;gap:10px;padding:0 4px 0 16px;background:var(--lateral);border-bottom:1px solid var(--borde);min-height:48px}
+.mmarca{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}.mlocal{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.mcambiar{min-height:44px;padding:0 4px;font-size:14px;color:var(--tinta-suave);text-decoration:underline;text-decoration-color:var(--borde-fuerte);text-underline-offset:4px}
+.majustes{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--tinta-suave)}
+.mcuerpo{flex:1;min-height:0;overflow:auto;padding:16px;scroll-behavior:smooth}
+.mbarra{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--lateral);border-top:1px solid var(--borde)}
+.mbarra button{position:relative;min-height:56px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;color:var(--tinta-suave);border-top:2px solid transparent}
+.mbarra button[aria-current=page]{border-top-color:var(--tinta);color:var(--tinta)}
+.mcuenta{position:absolute;top:5px;right:calc(50% - 22px);border-radius:999px;background:var(--ambar);color:var(--lateral);padding:0 5px;font-size:11px;line-height:16px}
+.m-raiz .fin{gap:20px}
+.m-raiz .fin-cab h2{font-size:28px}
+.m-raiz .tarjetas .tarjeta{flex-basis:100%;padding:16px 20px}
+.m-raiz .cifra{font-size:24px;line-height:36px}
+.m-raiz .dos-col{grid-template-columns:1fr}
+.m-raiz .tabla{font-size:14px}
+.m-raiz .chat{padding:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation-duration:1ms!important;scroll-behavior:auto!important}.boton:active{transform:none!important}@keyframes llega{from{opacity:0}}}
+
+/* 01 · Vista previa de WhatsApp */
+.r21{display:grid;gap:12px;padding-top:8px;scroll-margin-top:16px}
+.r21-cab{display:flex;align-items:center;gap:10px;padding-top:16px}
+.r21-cab h3{font-size:20px;line-height:1.2}
+.r21-cuerpo{display:grid;grid-template-columns:22rem minmax(0,1fr);gap:40px;align-items:center}
+.tel{margin:0;border-radius:20px;overflow:hidden;background:var(--chat);box-shadow:0 0 0 1px var(--borde-fuerte)}
+.tel-barra{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;background:var(--chat-barra)}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--hundido);display:grid;place-items:center;flex:none}
+.tel-quien{display:grid;line-height:1.25;color:var(--chat-tinta)}.tel-quien b{font-weight:500}.tel-quien span{font-size:12px;color:var(--tinta-suave)}
+.tel-chat{display:grid;gap:10px;padding:12px 14px 16px}
+.dia{justify-self:center;font-size:12px;line-height:22px;padding:0 10px;border-radius:7px;background:var(--chat-barra);color:var(--tinta-suave)}
+.tel .burbuja{max-width:92%;font-size:14.5px}
+.r21-lado{display:grid;gap:20px;justify-items:start;max-width:30rem}
+.cuando{display:flex;gap:12px;align-items:flex-start}.cuando>.ic{margin-top:2px;color:var(--tinta-suave)}
+.cuando-t{font-size:17px;font-weight:500}.cuando .sub{margin-top:2px}
+.acciones{display:flex;flex-wrap:wrap;gap:12px}
+.ayuda{font-size:13px;color:var(--tinta-tenue);line-height:1.5}
+/* celular */
+.r21.m .r21-cuerpo{grid-template-columns:1fr;gap:16px}
+.r21.m .tel{border-radius:14px}
+.r21.m .r21-lado{max-width:none;gap:16px;justify-items:stretch}
+.r21.m .acciones{display:grid;gap:8px}.r21.m .acciones .boton{width:100%}
+.r21.m .cuando-t{font-size:16px}
+.r21.m .r21-cab{flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+"use strict";
+/* ===== datos de la demo: martes 15/12, los dos locales, hoy ===== */
+const MSG="Así cerró el martes 15/12: *$1.055.000 · 22 autos* (+4% vs el martes pasado)\nCobrado $975.000 · falta cobrar $80.000\nLocal 1: $619.000 · 13 autos (+4%)\nLocal 2: $436.000 · 9 autos (+5%)\n\n*Caja*, efectivo sin el fondo:\nLocal 1: $151.500 en caja\nLocal 2: $163.000 en caja\nHoy hay 4 clientes para recontactar.\nDetalle en Finanzas.";
+const R={total:"$1.055.000",autos:22,vs:"+4%",contra:"el martes pasado",cobrado:"$975.000",falta:"$80.000",recontactar:4,
+locales:[{n:"Local 1",c:"l1",total:"$619.000",autos:13,vs:"+4%",caja:"$151.500"},{n:"Local 2",c:"l2",total:"$436.000",autos:9,vs:"+5%",caja:"$163.000"}]};
+const UI={vista:location.hash==="#movil"?"movil":"escritorio",reloj:"antes"};
+const ART={};
+/* ===== formato ===== */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const conNegritas=t=>esc(t).replace(/\*([^*\n]+)\*/g,"<strong>$1</strong>");
+const horaAhora=()=>UI.reloj==="antes"?"17:30":"21:10";
+const yaSalio=()=>UI.reloj!=="antes";
+function burbuja(hr){return`<div class="burbuja"><p class="msg">${conNegritas(MSG)}</p>${hr?`<span class="hr"><span class="sr">Llega a las </span>${hr}</span>`:""}</div>`}
+/* ===== iconos ===== */
+const sv=p=>`<svg class="ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICON={
+auto:sv('<path d="M3 12.5 4.6 8a2 2 0 0 1 1.9-1.3h7a2 2 0 0 1 1.9 1.3l1.6 4.5v3H3z"/><path d="M5.5 15.5V17M14.5 15.5V17M6 12.5h.01M14 12.5h.01"/>'),
+avisos:sv('<path d="M5 13.5V9a5 5 0 0 1 10 0v4.5l1.5 1.5h-13z"/><path d="M8.5 17.5h3"/>'),
+clientes:sv('<circle cx="10" cy="7" r="3"/><path d="M4 17a6 6 0 0 1 12 0"/>'),
+caja:sv('<rect x="3" y="6" width="14" height="10" rx="2"/><path d="M3 9.5h14M12.5 13H14"/>'),
+finanzas:sv('<path d="M3 16.5h14M5.5 13v-3M10 13V6M14.5 13V9"/>'),
+ajustes:sv('<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'),
+der:sv('<path d="M7.5 4.5 13 10l-5.5 5.5"/>'),abajo:sv('<path d="M4.5 7.5 10 13l5.5-5.5"/>'),
+check:sv('<path d="M4.5 10.5l3.5 3.5 7.5-8"/>'),
+copiar:sv('<rect x="7" y="7" width="9.5" height="9.5" rx="2"/><path d="M13 7V5a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 4 5v6a1.5 1.5 0 0 0 1.5 1.5H7"/>'),
+reloj:sv('<circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/>'),
+chat:sv('<path d="M4 15.5 5 12.6A6.3 6.3 0 1 1 7.4 15z"/>')};
+/* ===== el resto de Finanzas, igual que hoy («Los dos» · «Hoy») ===== */
+const segm=(rot,ops,val)=>`<div class="seg" role="group" aria-label="${rot}">${ops.map(o=>`<button type="button" aria-pressed="${o===val}" data-filtro>${o}</button>`).join("")}</div>`;
+function cabFinanzas(){return`<div class="fin-cab"><div><h2>Finanzas</h2><p class="sub">Hoy hasta las <span class="mono">${horaAhora()}</span>, los dos locales</p></div><div class="filtros">${segm("Local",["Los dos","Local 1","Local 2"],"Los dos")}${segm("Período",["Hoy","Semana","Mes"],"Hoy")}</div></div>`}
+function tarjetas(){return`<div class="tarjetas"><div class="tarjeta ganancia"><p class="t-rot">Ganancia</p><p class="cifra">$878.500</p><p class="t-pie">Después de los gastos cargados. No incluye sueldos ni alquiler.</p></div><div class="tarjeta"><p class="t-rot">Ingresos</p><p class="cifra">$975.000</p><p class="t-pie mono">21 autos cobrados. Falta cobrar $80.000</p></div><div class="tarjeta"><p class="t-rot">Gastos</p><p class="cifra">$96.500</p><p class="t-pie">En efectivo y por otros medios. Con $14.500 de gastos conjuntos</p></div></div>`}
+const lista=(f,tot)=>`<dl class="lista">${f.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}<div class="tot"><dt>Total</dt><dd>${tot}</dd></div></dl>`;
+function columnas(){return`<div class="dos-col"><section class="sec" aria-labelledby="h-medio"><h3 id="h-medio">Ingresos por medio</h3>${lista([["Efectivo","$345.000"],["Transferencia","$430.000"],["Crédito","$60.000"],["Débito","$140.000"]],"$975.000")}</section><section class="sec" aria-labelledby="h-tipo"><h3 id="h-tipo">Gastos por tipo</h3>${lista([["Insumos","$58.000"],["Personal","$24.000"],["Gastos conjuntos","$14.500"]],"$96.500")}</section></div>`}
+function conjuntos(){return`<section class="tarjeta sec" aria-labelledby="h-conj"><h3 id="h-conj">Gastos conjuntos</h3><p class="exp">De los dos locales: no se reparten ni salen de la caja de ninguno. Ya están sumados en los gastos de arriba.</p><dl class="lista"><div><dt><span>Publicidad en Instagram</span><span class="det mono">15/12 · Publicidad · Transferencia</span></dt><dd>$14.500</dd></div><div class="tot"><dt>Total</dt><dd>$14.500</dd></div></dl></section>`}
+function porLocal(){return`<section class="sec" aria-labelledby="h-porlocal"><h3 id="h-porlocal">Por local</h3><table class="tabla"><thead><tr><th scope="col">Local</th><th scope="col">Ingresos</th><th scope="col">Gastos</th><th scope="col">Ganancia</th></tr></thead><tbody><tr><th scope="row"><span class="punto l1" aria-hidden="true"></span>Local 1</th><td>$539.000</td><td>$49.000</td><td class="fuerte-n">$490.000</td></tr><tr><th scope="row"><span class="punto l2" aria-hidden="true"></span>Local 2</th><td>$436.000</td><td>$33.000</td><td class="fuerte-n">$403.000</td></tr></tbody></table></section>`}
+/* ART.arriba(m) va entre el encabezado y las tarjetas; ART.abajo(m) al final de la página */
+function finanzas(m){return`<div class="fin">${cabFinanzas()}${ART.arriba?ART.arriba(m):""}${tarjetas()}${columnas()}${conjuntos()}${porLocal()}${ART.abajo?ART.abajo(m):""}</div>`}
+/* ===== copiar, con aviso ===== */
+let copiaT;
+async function copiar(b){let ok=false;
+try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(MSG);ok=true}}catch(_){ok=false}
+if(!ok){try{const ta=document.createElement("textarea");ta.value=MSG;ta.setAttribute("readonly","");ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy");ta.remove()}catch(_){ok=false}}
+const est=document.getElementById("estado-copia");
+if(ok){b.dataset.copiado="1";b.innerHTML=ICON.check+"Copiado";if(est)est.textContent="Texto copiado. Pegalo en el chat que quieras.";clearTimeout(copiaT);copiaT=setTimeout(()=>{if(b.isConnected){delete b.dataset.copiado;b.innerHTML=ICON.copiar+"Copiar texto"}if(est)est.textContent=""},2500)}
+else{if(est)est.textContent="No se pudo copiar. Seleccioná el texto del mensaje y copialo a mano."}}
+const bCopiar=(cls="secundario")=>`<button type="button" class="boton ${cls}" data-copiar>${ICON.copiar}Copiar texto</button>`;
+const estadoCopia=()=>`<p id="estado-copia" class="sr" role="status" aria-live="polite"></p>`;
+const bMandar=(cls="",txt="Mandármelo por WhatsApp")=>`<button type="button" class="boton principal ${cls}" data-mandar>${txt}</button>`;
+/* ===== toast ===== */
+let toastT;
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.hidden=false;el.classList.remove("llega");void el.offsetWidth;el.classList.add("llega");clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
+let focoPend=null;const foco=s=>{focoPend=s};
+function aplicarFoco(){if(!focoPend)return;const x=document.querySelector(focoPend);focoPend=null;if(x)x.focus({preventScroll:true})}
+/* ===== marco: barra lateral, celular ===== */
+const SECC=[["Inicio","auto","Inicio"],["Caja","caja","Caja"],["Clientes","clientes","Clientes"],["Notificaciones","avisos","Avisos"],["Finanzas","finanzas","Finanzas"]];
+const vistaCtl=v=>`<div class="vista-ctl"><p>Artboard · ver en</p><div class="seg" role="group" aria-label="Ver el artboard en"><button type="button" data-vista="escritorio" aria-pressed="${v!=="movil"}">Notebook</button><button type="button" data-vista="movil" aria-pressed="${v==="movil"}">Celular 360</button></div><p>Reloj de la demo</p><div class="seg" role="group" aria-label="Hora de la demo"><button type="button" data-reloj="antes" aria-pressed="${UI.reloj==="antes"}">17:30</button><button type="button" data-reloj="despues" aria-pressed="${UI.reloj!=="antes"}">21:10</button></div>${ART.ctlExtra?ART.ctlExtra():""}</div>`;
+function lateral(v){return`<nav class="lat" aria-label="Secciones"><h1 class="marca"><span class="logo" aria-hidden="true"><span></span></span>Lavadero</h1><div class="local"><p><span class="local-n"><span class="punto l1" aria-hidden="true"></span>Local 1</span><span class="mono tenue wa"><span class="sr">WhatsApp </span>351 555-0101</span></p><button type="button" class="cambiar" data-seccion="Cambiar de local">Cambiar de local</button></div>${SECC.map(([n,i])=>`<button type="button" class="item" ${n==="Finanzas"?'aria-current="page"':`data-seccion="${n}"`}>${ICON[i]}${n}${n==="Notificaciones"?'<span class="cuenta mono">3<span class="sr"> pendientes</span></span>':""}</button>`).join("")}${vistaCtl(v)}<button type="button" class="item ajustes" data-seccion="Ajustes">${ICON.ajustes}Ajustes</button></nav>`}
+function movil(){return`<div class="mbase"><header class="mcab"><p class="mmarca"><span class="logo" aria-hidden="true"><span></span></span>Lavadero</p><p class="mlocal"><span class="punto l1" aria-hidden="true"></span>Local 1</p><button type="button" class="mcambiar" data-seccion="Cambiar de local">Cambiar<span class="sr"> de local</span></button><button type="button" class="majustes" data-seccion="Ajustes" aria-label="Ajustes">${ICON.ajustes}</button></header><main class="mcuerpo" id="mcuerpo" data-scroll="m">${finanzas(true)}</main><nav class="mbarra" aria-label="Principal">${SECC.map(([n,i,c])=>`<button type="button" ${n==="Finanzas"?'aria-current="page"':`data-seccion="${n}"`}>${ICON[i]}<span>${c}</span>${n==="Notificaciones"?'<span class="mcuenta mono">3<span class="sr"> pendientes</span></span>':""}</button>`).join("")}</nav></div>`}
+const movilReal=()=>matchMedia("(max-width: 640px)").matches;
+const enMovil=()=>UI.vista==="movil"||movilReal();
+function pagina(){document.body.classList.toggle("en-movil",enMovil());
+if(movilReal())return`<div class="m-raiz real">${movil()}</div>`;
+if(UI.vista==="movil")return`<div class="marco-wrap"><div class="marco-nota"><p class="eyebrow">Celular · 360 px</p>${ART.notaMovil}${vistaCtl("movil")}</div><div class="marco"><div class="m-raiz">${movil()}</div></div><div></div></div>`;
+return`<div class="app">${lateral("escritorio")}<main class="prin" id="prin" data-scroll="d">${finanzas(false)}</main></div>`}
+const app=document.getElementById("app");
+let saltar=null;
+function render(){const sc={};document.querySelectorAll("[data-scroll]").forEach(x=>{sc[x.dataset.scroll]=x.scrollTop});app.innerHTML=pagina();
+document.querySelectorAll("[data-scroll]").forEach(x=>{if(sc[x.dataset.scroll])x.scrollTop=sc[x.dataset.scroll]});
+if(saltar){irA(saltar,true);saltar=null}aplicarFoco();if(ART.despues)ART.despues()}
+/* lleva la vista al bloque pedido; deja ver un poco de lo que está arriba */
+function irA(sel,inst){const c=document.querySelector("[data-scroll]");const t=document.querySelector(sel);if(!c||!t)return;
+const y=t.getBoundingClientRect().top-c.getBoundingClientRect().top+c.scrollTop-(enMovil()?16:120);
+if(inst){const sb=c.style.scrollBehavior;c.style.scrollBehavior="auto";c.scrollTop=y;c.style.scrollBehavior=sb}else c.scrollTo({top:y})}
+/* ===== eventos ===== */
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const ds=b.dataset;
+if(ART.click&&ART.click(b,e))return;
+if(ds.copiar!==undefined){copiar(b);return}
+if(ds.mandar!==undefined){toast("En la app se abre WhatsApp con este texto, para mandártelo ahora sin esperar a las 21.");return}
+if(ds.vista){UI.vista=ds.vista;foco(`[data-vista="${ds.vista}"]`);if(ART.alCambiarVista)ART.alCambiarVista();if(ART.inicio)saltar=ART.inicio;render();return}
+if(ds.reloj){UI.reloj=ds.reloj;foco(`[data-reloj="${ds.reloj}"]`);render();return}
+if(ds.filtro!==undefined){toast("En el artboard Finanzas queda en «Los dos · Hoy». El resumen de las 21 es siempre de hoy y de los dos locales.");return}
+if(ds.seccion){toast(`Este artboard muestra solo Finanzas; «${ds.seccion}» queda como está.`);return}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ART.escape)ART.escape()});
+matchMedia("(max-width: 640px)").addEventListener("change",()=>render());
+
+/* ===== 01 · Vista previa de WhatsApp ===== */
+Object.assign(ART,{inicio:"#r21",
+notaMovil:`<p class="sub">La vista previa ocupa el ancho, con la barra del chat arriba. Abajo, cuándo llega y los dos botones a lo ancho.</p><ul><li>«Copiar texto» es <b>nuevo</b>.</li><li>Sigue al final de Finanzas: hay que bajar.</li></ul>`,
+ctlExtra:()=>`<button type="button" class="demo" data-ir="#r21">Ir al resumen</button>`,
+click(b){if(b.dataset.ir){irA(b.dataset.ir);return true}return false},
+abajo(m){const cuando=yaSalio()?`<p class="cuando-t">Hoy ya te llegó a las <span class="mono">21:00</span></p><p class="sub">Con estos números. Mañana llega de nuevo a las 21:00.</p>`:`<p class="cuando-t">Te llega todos los días a las <span class="mono">21:00</span></p><p class="sub">Así va a las <span class="mono">17:30</span>. A las 21:00 sale con los números del cierre.</p>`;
+return`<section class="r21${m?" m":""}" id="r21" aria-labelledby="h-r21" tabindex="-1"><div class="r21-cab"><h3 id="h-r21">Resumen de las 21</h3><span class="pill">Hoy · los dos locales</span></div>
+<div class="r21-cuerpo"><figure class="tel" aria-label="Vista previa del mensaje en WhatsApp"><div class="tel-barra"><span class="avatar" aria-hidden="true"><span class="logo"><span></span></span></span><span class="tel-quien"><b>Lavadero · resumen</b><span>mensaje automático</span></span></div><div class="tel-chat"><span class="dia">Hoy</span>${burbuja("21:00")}</div></figure>
+<div class="r21-lado"><div class="cuando">${ICON.reloj}<div>${cuando}</div></div><div class="acciones">${bMandar()}${bCopiar()}</div><p class="ayuda">«Mandármelo» abre WhatsApp con este texto, para tenerlo ahora o reenviarlo. <span class="nuevo-tag">«Copiar texto» es nuevo</span></p>${estadoCopia()}</div></div></section>`}});
+
+saltar=ART.inicio;render();
+</script>
+</body>
+</html>

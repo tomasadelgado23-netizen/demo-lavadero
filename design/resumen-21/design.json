@@ -1,0 +1,10 @@
+{
+  "title": "Resumen de las 21 en Finanzas",
+  "brief": "Otra forma de mostrar en Finanzas el «Resumen de las 21» (el texto del mensaje no cambia, sale de lib/mensajes/reporte.ts). Hoy: título, subtítulo, burbuja de chat a la izquierda y un botón «Mandármelo por WhatsApp» enorme a la derecha, al final de la página. Tres direcciones distintas en estructura, cada una dentro de Finanzas («Los dos» · «Hoy»), con «Copiar texto» con aviso y el reloj de la demo en 17:30 o 21:10. Notebook 1366×650 y celular 360 (botón dentro de cada artboard).",
+  "feature": "odd/tasks/ajustes-revision-1412.md",
+  "artboards": [
+    { "file": "01-vista-previa-whatsapp.html", "title": "01 · Vista previa de WhatsApp", "tradeoff": "Se ve exactamente como llega (barra del chat «Lavadero · resumen», hora 21:00) y los botones vuelven a tamaño normal, con cuándo llega al lado; sigue al final de Finanzas, hay que bajar, y los números se leen como texto corrido, no alineados", "width": 1366, "height": 650 },
+    { "file": "02-resumen-en-tarjeta.html", "title": "02 · Resumen en tarjeta", "tradeoff": "Los números del cierre alineados como el resto de Finanzas (total, cobrado y falta, una fila por local con su caja) y el envío en el encabezado de la tarjeta; el mensaje real queda detrás de «Mensaje», repite cifras que ya están arriba y, al implementarlo, cada línea nueva del mensaje (caja con diferencias, gastos conjuntos) también tiene que tener su lugar en la tarjeta", "width": 1366, "height": 650 },
+    { "file": "03-barra-arriba.html", "title": "03 · Barra arriba de Finanzas", "tradeoff": "Se ve al entrar, sin bajar: una línea con el total de hoy, cuándo sale y «Mandármelo», y el mensaje se abre en el lugar; ocupa la parte de arriba en cada visita, empuja las tarjetas al abrirse y es siempre de hoy y de los dos locales aunque la página esté filtrada por local o por semana", "width": 1366, "height": 650 }
+  ]
+}
