@@ -14,8 +14,8 @@ import { Pestanas } from "./Pestanas";
 type Filtro = "todos" | "seguimiento" | "promos";
 
 /** Los clientes del local: los que lavaron ahí o le escribieron a su WhatsApp. El que fue a los dos está en los dos. */
-export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer: Hacer; verChat: (clienteId: string) => void }) {
-  const { estado, local, hacer, verChat } = props;
+export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer: Hacer }) {
+  const { estado, local, hacer } = props;
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [buscar, setBuscar] = useState("");
   const [fichaId, setFichaId] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
   if (ficha) {
     return (
       <div className="mx-auto max-w-4xl">
-        <FichaCliente key={ficha.id} estado={estado} local={local} hacer={hacer} cliente={ficha} volver={() => setFichaId(null)} verChat={verChat} />
+        <FichaCliente key={ficha.id} estado={estado} local={local} hacer={hacer} cliente={ficha} volver={() => setFichaId(null)} />
       </div>
     );
   }

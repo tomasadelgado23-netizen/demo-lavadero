@@ -1,5 +1,5 @@
 import { cierreDelDia, resumenDelDia } from "@/lib/consultas";
-import { DIA, diaSemana, fechaLarga, hora, pesos } from "@/lib/formato";
+import { fechaLarga, hora, pesos } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 
@@ -10,7 +10,6 @@ const CIFRA = "font-mono text-[1.5rem] leading-9 font-medium tabular-nums sm:tex
 export function CierreDelDia({ estado, local }: { estado: Estado; local: LocalId }) {
   const resumen = delLocal(resumenDelDia(estado).locales, local);
   const cierre = delLocal(cierreDelDia(estado).locales, local);
-  const contra = `el ${diaSemana(estado.ahora - 7 * DIA)} pasado`;
   const fecha = fechaLarga(estado.ahora);
   const [dia, ...resto] = fecha.split(" de ");
 
@@ -21,7 +20,7 @@ export function CierreDelDia({ estado, local }: { estado: Estado; local: LocalId
           {dia} <span className="text-serie-2">de {resto.join(" de ")}</span>
         </h2>
         <p className="mt-1 text-tinta-suave">
-          {nombreLocal(local)}, hasta las <span className="font-mono tabular-nums">{hora(estado.ahora)}</span>, contra {contra} a la misma hora
+          {nombreLocal(local)}, hasta las <span className="font-mono tabular-nums">{hora(estado.ahora)}</span>
         </p>
       </div>
 
@@ -36,7 +35,6 @@ export function CierreDelDia({ estado, local }: { estado: Estado; local: LocalId
         <div className={`${TARJETA} flex-[1_1_9rem]`}>
           <p className="text-sm text-tinta-suave">Facturado</p>
           <p className={CIFRA}>{pesos(resumen.total)}</p>
-          <Cambio diferencia={porcentaje(resumen.total, resumen.totalAntes)} contra={contra} />
           {/* Lo lavado: lo cobrado (los ingresos de Finanzas) más lo que falta cobrar. */}
           <p className="font-mono text-xs text-tinta-tenue tabular-nums">
             {pesos(cierre.cobrado)} cobrado{cierre.porCobrar > 0 ? ` + ${pesos(cierre.porCobrar)} por cobrar` : ""}
@@ -45,7 +43,6 @@ export function CierreDelDia({ estado, local }: { estado: Estado; local: LocalId
         <div className={`${TARJETA} flex-[1_1_7rem]`}>
           <p className="text-sm text-tinta-suave">Autos lavados</p>
           <p className={CIFRA}>{resumen.autos}</p>
-          <Cambio diferencia={resumen.autos - resumen.autosAntes} contra={contra} autos />
         </div>
       </div>
     </>
@@ -53,25 +50,6 @@ export function CierreDelDia({ estado, local }: { estado: Estado; local: LocalId
 }
 
 const delLocal = <T extends { local: LocalId }>(lista: T[], local: LocalId): T => lista.find((x) => x.local === local) ?? lista[0];
-
-const porcentaje = (hoy: number, antes: number) => (antes === 0 ? null : Math.round(((hoy - antes) / antes) * 100));
-
-function Cambio({ diferencia, contra, autos = false }: { diferencia: number | null; contra: string; autos?: boolean }) {
-  if (diferencia === null) return <p className="font-mono text-xs text-tinta-tenue">Sin datos de {contra}</p>;
-  const texto =
-    diferencia === 0
-      ? `Igual que ${contra}`
-      : autos
-        ? `${Math.abs(diferencia)} ${diferencia > 0 ? "más" : "menos"}`
-        : `${diferencia > 0 ? "+" : "−"}${Math.abs(diferencia)}%`;
-  const color = diferencia > 0 ? "text-listo" : diferencia < 0 ? "text-error" : "text-tinta-tenue";
-  return (
-    <p className="font-mono text-xs tabular-nums">
-      <span className={color}>{texto}</span>
-      {diferencia === 0 ? null : <span className="text-tinta-tenue"> {autos ? "que" : "vs"} {contra}</span>}
-    </p>
-  );
-}
 
 /** Lo cobrado hoy en el local por medio, el más grande primero, y el total: lo que falta cobrar no es plata que entró (S6). */
 export function CobradoPorMedio({ estado, local }: { estado: Estado; local: LocalId }) {

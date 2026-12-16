@@ -7,7 +7,7 @@ export function Pestanas<T extends string>(props: {
 }) {
   const { rotulo, pestanas, activa, alElegir } = props;
   return (
-    <nav aria-label={rotulo} className="-mx-1 mb-6 flex gap-1 overflow-x-auto border-b border-borde px-1 max-sm:gap-0 bajita:mb-4">
+    <nav aria-label={rotulo} className="sin-barra -mx-1 mb-6 flex gap-1 overflow-x-auto border-b border-borde px-1 max-sm:gap-0 bajita:mb-4">
       {pestanas.map((p) => (
         <button
           key={p.id}

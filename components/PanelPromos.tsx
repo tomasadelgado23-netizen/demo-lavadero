@@ -58,11 +58,11 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
       if (!r.ok) return setError(r.errores.mensaje ?? "Revisá el mensaje.");
       setError(null);
       setLibre("{saludo} ");
-      hacer(() => r.estado, { texto: `Mensaje en el chat de ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer(() => r.estado, { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
       return;
     }
     if (!nueva) {
-      hacer((e) => avisarPromo(e, local, "traeTuAuto"), { texto: `Mensaje en el chat de ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer((e) => avisarPromo(e, local, "traeTuAuto"), { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
       return;
     }
     const r = crearPromo(estado, local, nueva);

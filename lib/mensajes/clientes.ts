@@ -37,9 +37,3 @@ export const ofertaPremium = (c: Cliente, patente: string) =>
   `${hola(c)} Ya pasaron dos meses del premium del ${patente} y la cera se va gastando. ` +
   "Si querés otro, traelo cuando quieras: no hace falta turno.\n\n" +
   BAJA;
-
-export const sumadoAPersona = "Se lo sumé al encargado. Te escribe por acá.";
-export const paseAPersona = "Eso prefiero que te lo conteste alguien del lavadero. Ya le avisé, te escribe por acá.";
-export const deNada = "¡Gracias a vos! Cualquier cosa, escribime por acá.";
-export const otraVez = "Ningún problema. Cuando quieras volver, escribime por acá.";
-export const bajaConfirmada = "Listo, no te mando más promos. Cuando traigas el auto te aviso igual que está listo.";

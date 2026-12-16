@@ -1,4 +1,4 @@
-import { cambiarLocal, delLocal, pasarUnMinuto } from "../cambios";
+import { delLocal, pasarUnMinuto } from "../cambios";
 import { descuentoPara } from "../consultas";
 import { lugaresLibres } from "../lugares";
 import { adicionalDe, nombreLocal, precioCon, servicioDe } from "../negocio";
@@ -81,7 +81,6 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
     ],
   };
   // Volvió: los avisos del seguimiento de este cliente desaparecen en los dos locales (S36).
-  const activo = cambiarLocal(estado, local, { clienteActivo: id });
-  const nombrado = nombre ? nombrarCliente(activo, id, nombre) : activo;
+  const nombrado = nombre ? nombrarCliente(estado, id, nombre) : estado;
   return { ok: true, estado: cortarEnLosDos(nombrado, id), esperando };
 }

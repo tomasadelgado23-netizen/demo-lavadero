@@ -1,6 +1,4 @@
-import { contestarConsulta } from "../consultar";
 import { DIA, MINUTO, diaSemana, inicioDelDia } from "../formato";
-import { interpretarCliente } from "../interprete";
 import * as mensajes from "../mensajes";
 import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, HORARIO_INICIAL, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL } from "../negocio";
 import type { Aviso, Cliente, Contacto, Lavado, LocalId, Mensaje } from "../tipos";
@@ -8,11 +6,9 @@ import type { Aviso, Cliente, Contacto, Lavado, LocalId, Mensaje } from "../tipo
 /**
  * Los chats de la semilla salen de su propia historia (S9): el aviso de listo
  * de cada lavado, los recordatorios del seguimiento, una promo y lo que
- * contestó cada uno, con la respuesta del bot al minuto. En el Local 1 quedan
- * los tres flujos para mostrar: Paula (c8) puede preguntar si puede ir (el bot
- * no reserva: dice el horario, S13), Vanina (c14)
- * preguntó dos cosas (una la contestó el bot, la otra espera al encargado), y
- * Lucía (c10) puede pedir la BAJA.
+ * contestó cada uno. Nadie contesta solo (S14): lo que se respondió lo escribió
+ * el encargado. Quedan esperando Vanina (c14, pregunta un precio) y Lucía (c10,
+ * pidió la BAJA, con su aviso) en el Local 1, y Sergio (c11) en el Local 2.
  */
 export type Recordado = { cliente: Cliente; local: LocalId; hora: number; dias: number };
 export type Actividad = { chats: Record<string, Mensaje[]>; contactos: Contacto[]; avisos: Aviso[] };
@@ -23,11 +19,16 @@ export const horaDelRecordatorio = (i: number) => (9 * 60 + 20 + ((i * 47) % 290
 /** Los últimos avisos de listo de cada chat: los de antes ya no se leen. */
 const LISTOS_POR_CHAT = 3;
 const GRACIAS = ["Gracias", "Genial, gracias", "Perfecto, gracias", "Mil gracias"];
-/** Vanina: el bot sabe contestar la primera con el catálogo; la segunda no está y va al encargado (T9). */
-const PREGUNTA = "¿Hacen limpieza de tapizado?";
-const SIN_RESPUESTA = "¿Y arreglan rayones?";
+/** Lo que contestó el encargado, a mano, a los que preguntaron si podían ir. */
+const PUEDE_VENIR = `¡Sí! Vení cuando quieras: abrimos de ${HORARIO_INICIAL.abre} a ${HORARIO_INICIAL.cierra}, sin turno.`;
 /** Los perdidos a los que el local les mandó «Traé tu auto». */
 const CON_PROMO = ["c10", "c11"];
+/** Hoy, sin contestar todavía: quién, en qué local, a qué hora (minutos) y qué escribió. */
+const ESPERAN: { id: string; local: LocalId; minutos: number; texto: string }[] = [
+  { id: "c10", local: 1, minutos: 11 * 60 + 2, texto: "BAJA" },
+  { id: "c11", local: 2, minutos: 12 * 60 + 37, texto: "¿Hasta qué hora están hoy?" },
+  { id: "c14", local: 1, minutos: 16 * 60 + 48, texto: "¿Cuánto sale el premium?" },
+];
 
 type Borrador = Omit<Mensaje, "id"> & { local: LocalId; clienteId: string };
 
@@ -43,11 +44,6 @@ export function crearActividad(
   const avisos: Record<LocalId, Aviso[]> = { 1: [], 2: [] };
   const decir = (local: LocalId, clienteId: string, de: Mensaje["de"], texto: string, hora: number) =>
     dichos.push({ local, clienteId, de, texto, hora });
-  /** El cliente escribe y el bot le contesta al minuto. */
-  const charla = (local: LocalId, clienteId: string, pide: string, contesta: string, hora: number) => {
-    decir(local, clienteId, "cliente", pide, hora);
-    decir(local, clienteId, "bot", contesta, hora + MINUTO);
-  };
   const n = (c: Cliente) => Number(c.id.slice(1));
 
   for (const local of LOCALES) {
@@ -57,9 +53,9 @@ export function crearActividad(
         .sort((x, y) => (x.listo ?? 0) - (y.listo ?? 0))
         .slice(-LISTOS_POR_CHAT);
       for (const l of listos) decir(local, c.id, "bot", mensajes.autoListo(c, l, AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, NEGOCIO), l.listo ?? 0);
-      // Uno de cada tres agradece el último aviso, unos minutos después.
-      const gracias = (listos.at(-1)?.listo ?? ahora) + (4 + (n(c) % 9)) * MINUTO;
-      if (n(c) % 3 === 1 && gracias + MINUTO <= ahora) charla(local, c.id, GRACIAS[n(c) % 4], mensajes.deNada, gracias);
+      // Uno de cada tres agradeció un aviso anterior, unos minutos después. Un «gracias» no necesita respuesta.
+      const anterior = listos.at(-2)?.listo;
+      if (n(c) % 3 === 1 && anterior) decir(local, c.id, "cliente", GRACIAS[n(c) % 4], anterior + (4 + (n(c) % 9)) * MINUTO);
     }
   }
 
@@ -67,14 +63,14 @@ export function crearActividad(
     const texto = mensajes.recordatorio(r.cliente, SEGUIMIENTO_INICIAL.textoRecordatorio, r.dias, r.cliente.autos[0], NEGOCIO);
     decir(r.local, r.cliente.id, "bot", texto, r.hora);
     contactos[r.local].push({ clienteId: r.cliente.id, tipo: "recordatorio", hora: r.hora });
-    // Los que volvieron contestaron el recordatorio preguntando si podían ir el día que vinieron.
+    // Los que volvieron contestaron el recordatorio preguntando si podían ir el día que vinieron, y les contestó el encargado.
     const vino = lavados.filter((l) => l.clienteId === r.cliente.id && l.local === r.local && l.entro > r.hora).sort((x, y) => x.entro - y.entro)[0];
     const contesta = r.hora + (25 + ((n(r.cliente) * 7) % 40)) * MINUTO;
     const dia = vino ? inicioDelDia(vino.entro) : 0;
     const faltan = (dia - inicioDelDia(contesta)) / DIA;
     if (!vino || faltan < 1 || faltan > 6) continue;
-    const pide = `¿Puedo ir ${faltan === 1 ? "mañana" : `el ${diaSemana(dia)}`}?`;
-    charla(r.local, r.cliente.id, pide, mensajes.puedeVenir(r.local, HORARIO_INICIAL, dia, null), contesta);
+    decir(r.local, r.cliente.id, "cliente", `¿Puedo ir ${faltan === 1 ? "mañana" : `el ${diaSemana(dia)}`}?`, contesta);
+    decir(r.local, r.cliente.id, "encargado", PUEDE_VENIR, contesta + (12 + (n(r.cliente) % 15)) * MINUTO);
   }
 
   CON_PROMO.forEach((id, k) => {
@@ -86,16 +82,12 @@ export function crearActividad(
     contactos[local].push({ clienteId: id, tipo: "promo", hora });
   });
 
-  // Vanina preguntó algo que el bot contesta con el catálogo, y después algo que no sabe: lo atiende el encargado.
-  const pregunta = hoy + (16 * 60 + 48) * MINUTO;
-  const otra = pregunta + 4 * MINUTO;
-  if (otra + MINUTO <= ahora) {
-    const consulta = interpretarCliente(PREGUNTA, pregunta);
-    const datos = { catalogo: CATALOGO_INICIAL, horario: HORARIO_INICIAL };
-    const contesta = consulta.tipo === "consulta" ? contestarConsulta(datos, 1, consulta) : null;
-    charla(1, "c14", PREGUNTA, contesta ?? mensajes.paseAPersona, pregunta);
-    charla(1, "c14", SIN_RESPUESTA, mensajes.paseAPersona, otra);
-    avisos[1].push({ id: "ap-c14", clienteId: "c14", tipo: "persona", texto: SIN_RESPUESTA, hora: otra, resuelto: false });
+  for (const { id, local, minutos, texto } of ESPERAN) {
+    const hora = hoy + minutos * MINUTO;
+    if (hora > ahora) continue;
+    decir(local, id, "cliente", texto, hora);
+    // La BAJA no se da sola: espera al encargado en Notificaciones.
+    if (texto === "BAJA") avisos[local].push({ id: `ab-${id}`, clienteId: id, tipo: "baja", texto, hora, resuelto: false });
   }
 
   return armar(dichos, contactos, avisos);

@@ -34,7 +34,7 @@ export function PromosActivas(props: { promos: Promo[]; local: LocalId; hacer: H
               <button
                 type="button"
                 className="boton boton-secundario whitespace-nowrap"
-                onClick={() => hacer((e) => avisarPromo(e, local, p.id), { texto: `Promo en el chat de ${clientes(destinatarios.length)}.`, persona: "cliente" })}
+                onClick={() => hacer((e) => avisarPromo(e, local, p.id), { texto: `Promo para ${clientes(destinatarios.length)}.`, persona: "cliente" })}
               >
                 Avisar a {clientes(destinatarios.length)}
               </button>

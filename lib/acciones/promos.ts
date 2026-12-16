@@ -43,7 +43,7 @@ export function avisarPromo(e: Estado, local: LocalId, id: string | "traeTuAuto"
     (x, c) => anotarContacto(escribir(x, local, c.id, { de: "bot", texto: texto(c) }), local, c.id, "promo"),
     pasarUnMinuto(e),
   );
-  return cambiarLocal(enviada, local, { clienteActivo: lista[0].id });
+  return enviada;
 }
 
 /** El dueño escribe lo que quiera y les llega a los clientes del local que no pidieron la baja. */
@@ -59,5 +59,5 @@ export function mandarMensajeLibre(
     (x, c) => anotarContacto(escribir(x, local, c.id, { de: "bot", texto: mensajes.libre(c, texto) }), local, c.id, "promo"),
     pasarUnMinuto(e),
   );
-  return { ok: true, estado: cambiarLocal(enviada, local, (d) => ({ clienteActivo: lista[0]?.id ?? d.clienteActivo })) };
+  return { ok: true, estado: enviada };
 }

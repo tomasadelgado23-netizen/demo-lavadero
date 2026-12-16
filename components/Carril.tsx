@@ -47,7 +47,7 @@ export function Carril(props: {
         <span className="ml-auto truncate text-xs text-tinta-tenue tabular-nums">{detalle}</span>
         {sigue ? <Flecha /> : null}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2.5">{lista}</div>
+      <div className="sin-barra min-h-0 flex-1 overflow-y-auto p-2.5">{lista}</div>
     </section>
   );
 }

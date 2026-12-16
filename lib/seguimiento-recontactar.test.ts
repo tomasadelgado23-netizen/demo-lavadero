@@ -38,11 +38,10 @@ describe("sigue sin venir: aviso para recontactar", () => {
     expect(de(x, "juan").abiertos).toHaveLength(0);
   });
 
-  it("«Escribirle» abre su conversación y cuenta como recontactado", () => {
+  it("«Escribirle» cuenta como recontactado", () => {
     const e = recordado();
     const [aviso] = de(e, "juan").abiertos;
     const x = escribirle(e, 1, aviso.id);
-    expect(delLocal(x, 1).clienteActivo).toBe("juan");
     expect(delLocal(x, 1).contactos.at(-1)).toMatchObject({ clienteId: "juan", tipo: "recontacto" });
     expect(de(x, "juan").abiertos).toHaveLength(0);
   });

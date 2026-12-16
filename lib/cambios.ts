@@ -1,7 +1,7 @@
 import { MINUTO } from "./formato";
 import type { Aviso, Cliente, DatosLocal, Estado, LocalId, Mensaje } from "./tipos";
 
-/** Cambios chicos que comparten las acciones y el bot. Siempre devuelven otro estado. */
+/** Cambios chicos que comparten las acciones. Siempre devuelven otro estado. */
 
 export const pasarUnMinuto = (e: Estado): Estado => ({ ...e, ahora: e.ahora + MINUTO });
 

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, cerrarDia, marcarListo } from "./acciones";
-import { recibirDeCliente, recibirDeDueno, responderAviso } from "./bot";
+import { adelantarDias, cargarAuto, marcarListo } from "./acciones";
+import { darDeBaja, recibirDeCliente } from "./bot";
 import { delLocal } from "./cambios";
-import { chatDe, clientesDormidos, resumenDelDia } from "./consultas";
-import { pesos } from "./formato";
+import { chatDe } from "./consultas";
+import { seguimientoDe } from "./seguimiento";
 import { crearSemilla } from "./semilla";
 import type { Estado } from "./tipos";
 
@@ -24,73 +24,25 @@ beforeEach(() => {
 
 /** Le escribe al WhatsApp del Local 2, donde lavó. */
 const escribe = (x: Estado, texto: string) => recibirDeCliente(x, 2, id, texto);
-const ultimo = (x: Estado) => chatDe(x, 2, id).at(-1);
 /** Los avisos de este cliente en el Local 2: la semilla trae otros (cera vencida). */
 const deEl = (x: Estado) => delLocal(x, 2).avisos.filter((a) => a.clienteId === id);
 
-describe("el cliente contesta", () => {
-  it("con el día no reserva: le dice el horario del local del número y no le avisa al encargado (S13)", () => {
+describe("el cliente contesta el recordatorio (S14)", () => {
+  it("su respuesta queda en el chat del Local 2 y nadie le contesta", () => {
+    expect(chatDe(e, 2, id).at(-1)?.texto).toContain("Hace 15 días");
     const r = escribe(e, "Sábado a la mañana");
-    expect(ultimo(r)?.texto).toMatch(/^¡Dale! En Local 2 atendemos de lunes a sábado, de 9 a 19\./);
-    expect(ultimo(r)?.texto).not.toContain("%");
+    expect(chatDe(r, 2, id).slice(-2).map((m) => m.de)).toEqual(["bot", "cliente"]);
+    expect(chatDe(r, 2, id)).toHaveLength(chatDe(e, 2, id).length + 1);
     expect(deEl(r)).toEqual(deEl(e));
+    // No hay reservas (S13): el seguimiento se corta cuando vuelve, no cuando contesta.
+    expect(seguimientoDe(r, 2, id)).not.toBeNull();
   });
 
-  it("a una hora con el local cerrado lo dice, y tampoco avisa a nadie", () => {
-    expect(deEl(escribe(e, "hoy a la mañana"))).toHaveLength(0);
-    const cerrado = escribe(e, "sábado a las 22");
-    expect(deEl(cerrado)).toHaveLength(0);
-    expect(ultimo(cerrado)?.texto).toMatch(/^A esa hora estamos cerrados\. En Local 2 atendemos de lunes a sábado, de 9 a 19\./);
-  });
-
-  it("si no entiende, avisa al encargado en vez de inventar (criterio 8)", () => {
-    const r = escribe(e, "¿Arreglan rayones?");
-    expect(deEl(r)[0]).toMatchObject({ tipo: "persona", texto: "¿Arreglan rayones?" });
-    const largo = chatDe(r, 2, id).length;
-    const insiste = escribe(r, "es en la puerta, un rayón largo");
-    // Lista de Ezequiel: «After handing off to a person, a client who keeps writing gets nothing.»
-    expect(chatDe(insiste, 2, id)).toHaveLength(largo + 2);
-    expect(ultimo(insiste)).toMatchObject({ de: "bot", texto: "Se lo sumé al encargado. Te escribe por acá." });
-    expect(deEl(insiste)).toHaveLength(1);
-    expect(deEl(insiste)[0].texto).toContain("puerta");
-  });
-
-  it("el encargado contesta y el aviso queda resuelto", () => {
-    const r = escribe(e, "¿Arreglan rayones?");
-    const contestado = responderAviso(r, 2, deEl(r)[0].id, "Sí, pasá y lo vemos");
-    expect(ultimo(contestado)).toMatchObject({ de: "encargado", texto: "Sí, pasá y lo vemos" });
-    expect(deEl(contestado)[0].resuelto).toBe(true);
-  });
-
-  it("la baja saca las promos", () => {
+  it("«BAJA» le deja el aviso al Local 2; con «Dar de baja» deja de recibir promos", () => {
     const r = escribe(e, "BAJA");
-    expect(r.clientes.find((c) => c.id === id)?.sinPromos).toBe(true);
-  });
-
-  it("un mensaje vacío no hace nada", () => {
-    expect(escribe(e, "   ")).toBe(e);
-  });
-});
-
-describe("el dueño pregunta (criterio 7)", () => {
-  const respuesta = (x: Estado, t: string) => recibirDeDueno(x, t).chatDueno.at(-1)?.texto ?? "";
-
-  it("cuánto facturó hoy cada local", () => {
-    const { locales } = resumenDelDia(e);
-    const texto = respuesta(e, "¿Cuánto facturé hoy en cada local?");
-    expect(texto).toContain(pesos(locales[0].total));
-    expect(texto).toContain(pesos(locales[1].total));
-  });
-
-  it("quién no vuelve hace un mes", () => {
-    const x = cerrarDia(crearSemilla(HOY));
-    const texto = respuesta(x, "¿Quién no vuelve hace un mes?");
-    expect(texto).toContain("12");
-    expect(texto).toContain(clientesDormidos(x)[0].cliente.autos[0]);
-  });
-
-  it("a otra cosa dice que no sabe y no tira ningún número", () => {
-    const texto = respuesta(e, "¿Cuánto facturé ayer?");
-    expect(texto).not.toMatch(/\$/);
+    const [aviso] = deEl(r).filter((a) => a.tipo === "baja");
+    expect(aviso).toMatchObject({ texto: "BAJA", resuelto: false });
+    expect(r.clientes.find((c) => c.id === id)?.sinPromos).toBe(false);
+    expect(darDeBaja(r, 2, aviso.id).clientes.find((c) => c.id === id)?.sinPromos).toBe(true);
   });
 });

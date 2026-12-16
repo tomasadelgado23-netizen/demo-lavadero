@@ -27,7 +27,6 @@
   --listo-hover: #62cf9a;
   --sobre-listo: #141415;
   --chat: #0b141a;
-  --chat-barra: #1f2c33;
   --burbuja: #1f2c33;
   --burbuja-propia: #144d37;
   --chat-tinta: #e9edef;
@@ -65,7 +64,6 @@
   --color-listo-hover: var(--listo-hover);
   --color-sobre-listo: var(--sobre-listo);
   --color-chat: var(--chat);
-  --color-chat-barra: var(--chat-barra);
   --color-burbuja: var(--burbuja);
   --color-burbuja-propia: var(--burbuja-propia);
   --color-chat-tinta: var(--chat-tinta);

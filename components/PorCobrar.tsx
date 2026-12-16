@@ -23,10 +23,7 @@ export function PorCobrar({ estado, local, hacer }: { estado: Estado; local: Loc
             ({autos}){autos > 0 ? ` · ${pesos(total)}` : ""}
           </span>
         </h2>
-        <p className="mt-1 text-tinta-suave max-sm:mt-0 max-sm:text-sm">El más viejo arriba. Tocá «Cobrar» y cómo pagó.</p>
-        {lista.length === 0 ? (
-          <p className="mt-4 border-t-2 border-tinta pt-4 text-tinta-suave">Todo lo terminado hoy ya está cobrado.</p>
-        ) : (
+        {lista.length === 0 ? null : (
           <ul className="mt-4 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
             {lista.map((l) => (
               <FilaPorCobrar

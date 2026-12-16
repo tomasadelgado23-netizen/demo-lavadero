@@ -1,4 +1,4 @@
-import { buscarCliente, cambiarLocal, delLocal, escribir, pasarUnMinuto } from "../cambios";
+import { buscarCliente, delLocal, escribir, pasarUnMinuto } from "../cambios";
 import { hacerLugar } from "../lugares";
 import * as mensajes from "../mensajes";
 import type { Estado } from "../tipos";
@@ -16,13 +16,11 @@ export function terminar(e: Estado, lavadoId: string, momento = e.ahora): Estado
 }
 
 /**
- * El encargado toca Listo: sale el aviso y la conversación en pantalla pasa a
- * ser la de ese cliente. Si ocupaba lugar, entra el que espera (S13). Al que
+ * El encargado toca Listo: sale el aviso. Si ocupaba lugar, entra el que espera (S13). Al que
  * espera no se le toca Listo: todavía no se lavó.
  */
 export function marcarListo(e: Estado, lavadoId: string): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   if (!lavado || lavado.listo !== null || lavado.esperando) return e;
-  const listo = cambiarLocal(terminar(pasarUnMinuto(e), lavadoId), lavado.local, { clienteActivo: lavado.clienteId });
-  return hacerLugar(listo, lavado.local);
+  return hacerLugar(terminar(pasarUnMinuto(e), lavadoId), lavado.local);
 }

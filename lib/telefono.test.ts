@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enlaceWhatsApp, normalizarTelefono } from "./telefono";
+import { enlaceParaElegir, enlaceWhatsApp, normalizarTelefono } from "./telefono";
 
 describe("normalizarTelefono", () => {
   it.each([
@@ -26,5 +26,11 @@ describe("enlaceWhatsApp", () => {
 
   it("nunca arma un enlace a un teléfono de ejemplo", () => {
     expect(enlaceWhatsApp("3541555001", "Hola")).toBeNull();
+  });
+});
+
+describe("enlace para elegir a quién (S28)", () => {
+  it("abre WhatsApp con el texto y sin número", () => {
+    expect(enlaceParaElegir("Caja: $1.000 & listo")).toBe("https://api.whatsapp.com/send?text=Caja%3A%20%241.000%20%26%20listo");
   });
 });

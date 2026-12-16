@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cargarGasto, cerrarDia, cobrar } from "./acciones";
-import { recibirDeDueno } from "./bot";
 import { cierreDelDia, resumenDelDia } from "./consultas";
 import { pesos } from "./formato";
-import { interpretarDueno } from "./interprete";
 import { nuevo, listoSinCobrar, sumarAMano } from "./pruebas/caja";
 
 describe("cierre del día (S8)", () => {
@@ -66,12 +64,9 @@ describe("gastos por medio y categoría (S13)", () => {
     expect(nuevo().gastos.some((g) => g.medio === "transferencia")).toBe(true);
   });
 
-  it("el dueño ve los gastos por categoría en la caja; el reporte de las 21, los gastos del local que no contó (S7)", () => {
+  it("el reporte de las 21 trae los gastos del local que no contó (S7)", () => {
     const e = nuevo();
-    const cierre = cierreDelDia(e);
-    const texto = recibirDeDueno(e, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
     const reporte = cerrarDia(e).chatDueno[0].texto;
-    expect(texto).toContain(`Insumos ${pesos(cierre.locales[0].porCategoria.insumos)}`);
     const [uno, dos] = cierreDelDia(cerrarDia(e)).locales;
     expect([uno.faltaContar, dos.faltaContar]).toEqual([true, true]);
     // En los datos de ejemplo, el Local 1 pagó todo en efectivo y el Local 2, nada.
@@ -82,24 +77,6 @@ describe("gastos por medio y categoría (S13)", () => {
 });
 
 describe("el dueño y la caja (S8)", () => {
-  it.each([
-    ["¿Cómo cerró la caja hoy?", "caja"],
-    ["cuanto entro en efectivo", "caja"],
-    ["¿Cuánto hay en transferencias?", "caja"],
-    ["¿Cómo cerró la caja ayer?", "duda"],
-  ])("%s → %s", (texto, esperado) => {
-    expect(interpretarDueno(texto)).toBe(esperado);
-  });
-
-  it("le contesta la caja de cada local con los números del cierre", () => {
-    const e = nuevo();
-    const texto = recibirDeDueno(e, "¿Cómo cerró la caja?").chatDueno.at(-1)?.texto ?? "";
-    for (const c of cierreDelDia(e).locales) {
-      expect(texto).toContain(pesos(c.porMedio.efectivo));
-      expect(texto).toContain(pesos(c.enCaja));
-    }
-  });
-
   it("el reporte de las 21 trae la caja de cada local", () => {
     const e = cerrarDia(nuevo());
     for (const c of cierreDelDia(e).locales) expect(e.chatDueno[0].texto).toContain(`Local ${c.local}: ${pesos(c.enCaja)} en caja`);

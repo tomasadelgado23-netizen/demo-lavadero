@@ -1,4 +1,4 @@
-import { cambiarCliente, cambiarLocal, delLocal, escribir, pasarUnMinuto } from "../cambios";
+import { cambiarCliente, delLocal, escribir, pasarUnMinuto } from "../cambios";
 import * as mensajes from "../mensajes";
 import { DESCUENTO_RECONTACTO } from "../negocio";
 import type { Aviso, Cliente, Contacto, Estado, LocalId } from "../tipos";
@@ -12,14 +12,13 @@ function delAviso(e: Estado, local: LocalId, avisoId: string, tipo: Aviso["tipo"
   return aviso && s ? { aviso, s } : null;
 }
 
-const cerrar = (e: Estado, local: LocalId, avisoId: string, clienteId: string): Estado =>
-  cambiarLocal(resolver(e, local, (a) => a.id === avisoId), local, { clienteActivo: clienteId });
+const cerrar = (e: Estado, local: LocalId, avisoId: string): Estado => resolver(e, local, (a) => a.id === avisoId);
 
 /** El dueño aprobó el recordatorio: sale ahora, aunque haya otro mensaje reciente (lo decidió él). */
 export function aprobarRecordatorio(e: Estado, local: LocalId, avisoId: string): Estado {
   const hallado = delAviso(e, local, avisoId, "recordatorio");
   if (!hallado) return e;
-  return cerrar(mandarRecordatorio(pasarUnMinuto(e), local, hallado.s), local, avisoId, hallado.s.cliente.id);
+  return cerrar(mandarRecordatorio(pasarUnMinuto(e), local, hallado.s), local, avisoId);
 }
 
 /** Le manda la promo con descuento. Lo que se promete se cumple: queda guardado para su próximo lavado. */
@@ -33,20 +32,19 @@ function mandarPromo(e: Estado, local: LocalId, cliente: Cliente, tipo: Contacto
 export function mandarPromoRecontacto(e: Estado, local: LocalId, avisoId: string): Estado {
   const hallado = delAviso(e, local, avisoId, "recontactar");
   if (!hallado) return e;
-  return cerrar(mandarPromo(pasarUnMinuto(e), local, hallado.s.cliente, "recontacto"), local, avisoId, hallado.s.cliente.id);
+  return cerrar(mandarPromo(pasarUnMinuto(e), local, hallado.s.cliente, "recontacto"), local, avisoId);
 }
 
-/** Le escribe una persona del lavadero desde su WhatsApp: abre la conversación y cuenta como recontactado. */
+/** Le escribe una persona del lavadero desde su WhatsApp (S22: se abre su chat en WhatsApp): cuenta como recontactado. */
 export function escribirle(e: Estado, local: LocalId, avisoId: string): Estado {
   const hallado = delAviso(e, local, avisoId, "recontactar");
   if (!hallado) return e;
-  return cerrar(anotarContacto(e, local, hallado.s.cliente.id, "recontacto"), local, avisoId, hallado.s.cliente.id);
+  return cerrar(anotarContacto(e, local, hallado.s.cliente.id, "recontacto"), local, avisoId);
 }
 
 /** Una campaña puntual a la lista de perdidos del local. Saltea al que recibió otro mensaje de venta hace poco. */
 export function mandarAPerdidos(e: Estado, local: LocalId): Estado {
   const lista = perdidos(e, local).filter((s) => puedeContactar(e, local, s.cliente.id));
   if (lista.length === 0) return e;
-  const enviada = lista.reduce((x, s) => mandarPromo(x, local, s.cliente, "promo"), pasarUnMinuto(e));
-  return cambiarLocal(enviada, local, { clienteActivo: lista[0].cliente.id });
+  return lista.reduce((x, s) => mandarPromo(x, local, s.cliente, "promo"), pasarUnMinuto(e));
 }

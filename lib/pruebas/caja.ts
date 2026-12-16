@@ -1,6 +1,9 @@
 import { cargarAuto, marcarListo } from "../acciones";
+import { cierreDelDia, resumenDelDia } from "../consultas";
 import { DIA } from "../formato";
+import { reporte } from "../mensajes";
 import { MEDIOS } from "../negocio";
+import { paraRecontactarEnTotal } from "../seguimiento";
 import { crearSemilla } from "../semilla";
 import type { Estado, Lavado, LocalId } from "../tipos";
 
@@ -14,6 +17,9 @@ export function listoSinCobrar(e: Estado = nuevo()) {
   const lavado = r.estado.lavados.at(-1) as Lavado;
   return { e: marcarListo(r.estado, lavado.id), lavado };
 }
+
+/** El resumen de las 21 con los números de ahora, como lo muestra Finanzas. */
+export const resumenDeAhora = (e: Estado) => reporte(resumenDelDia(e), e.ahora, paraRecontactarEnTotal(e), cierreDelDia(e));
 
 export const deHoy = (e: Estado, hora: number) => hora >= HOY && hora < HOY + DIA;
 

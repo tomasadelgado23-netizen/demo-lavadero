@@ -1,7 +1,7 @@
 import { delLocal, escribirDueno } from "../cambios";
 import { cierreDelDia, resumenDelDia } from "../consultas";
 import { DIA, MINUTO, inicioDelDia } from "../formato";
-import { empezoA, estadoDe } from "../lugares";
+import { empezoA } from "../lugares";
 import * as mensajes from "../mensajes";
 import { HORA_REPORTE, LOCALES, minutosDeLavado } from "../negocio";
 import { HORA_INICIO, crearJornada } from "../semilla";
@@ -15,9 +15,9 @@ type Fin = { id: string; empezo: number; listo: number };
 /**
  * A qué hora queda listo cada auto que sigue adentro al cerrar (S31, S13): lo
  * que tarda su servicio desde que empezó a lavarse, nunca después de las 21 de
- * ese día (o de ahora, si ya pasaron). El que ya se termina, nunca antes de que
- * lo dijeran. El que espera empieza cuando se libera el primer lugar de su
- * local, por orden de llegada y nunca antes de ahora. No la hora del clic.
+ * ese día (o de ahora, si ya pasaron). El que espera empieza cuando se libera
+ * el primer lugar de su local, por orden de llegada y nunca antes de ahora. No
+ * la hora del clic.
  */
 function finesDelLocal(e: Estado, local: LocalId): Fin[] {
   const adentro = e.lavados.filter((l) => l.local === local && l.listo === null);
@@ -25,9 +25,9 @@ function finesDelLocal(e: Estado, local: LocalId): Fin[] {
   const fin = (l: Lavado, desde: number) => Math.max(desde, Math.min(desde + minutosDeLavado(l.servicio) * MINUTO, tope(l)));
   const fines: Fin[] = adentro
     .filter((l) => !l.esperando)
-    .map((l) => ({ id: l.id, empezo: empezoA(l), listo: Math.max(l.termina ?? 0, fin(l, empezoA(l))) }));
+    .map((l) => ({ id: l.id, empezo: empezoA(l), listo: fin(l, empezoA(l)) }));
   // Cuándo se libera cada lugar. Si hay más lavándose que lugares, el primero que termina no libera ninguno.
-  const ocupan = fines.filter((f) => estadoDe(adentro.find((l) => l.id === f.id)!) === "lavando").map((f) => f.listo);
+  const ocupan = fines.map((f) => f.listo);
   const lugares = delLocal(e, local).lugares;
   const libres = [...ocupan.sort((a, b) => a - b).slice(Math.max(0, ocupan.length - lugares)), ...Array<number>(Math.max(0, lugares - ocupan.length)).fill(0)];
   for (const l of adentro.filter((x) => x.esperando).sort((a, b) => a.entro - b.entro)) {

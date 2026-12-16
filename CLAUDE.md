@@ -45,12 +45,18 @@ uno de los dos en el mismo movimiento.
   (cobro por medio, gastos y cierre) sí entra a la demo: es lo que más le importa
   al dueño (decisión de Tomás, 2026-12-10).
 - Colas en tiempo real, membresías con cobro y la agenda de turnos: no hacen por
-  turno. Vuelve a no construirse: sin turnos ni reservas (del bot o a mano); el bot
-  dice el horario y que venga. Queda el cupo como autos lavándose a la vez por local,
-  con «Esperando» y «Ya se termina» (decisión de Tomás, 2026-12-15, S13 en
+  turno. Vuelve a no construirse: sin turnos ni reservas (del bot o a mano). Queda el cupo como autos lavándose a la vez por local,
+  con «Esperando»; el lugar se libera con «Listo» (decisión de Tomás, 2026-12-15, S13 y S16 en
   `odd/tasks/ajustes-revision-1412.md`; deja sin efecto la de `odd/tasks/cupos.md`).
 - Facturación de ARCA propia: si hace falta, se conecta un servicio existente.
 - Gestión del taller: es otro negocio. Para eso existe Meca.
+- El asistente que contesta solo (consultas, saludo, gracias, pase a persona):
+  agregado a futuro. En la demo el WhatsApp es para avisos y promos; lo que el
+  cliente contesta lo lee y lo contesta el encargado desde su WhatsApp (decisión de Tomás,
+  2026-12-15, S14: «solo PROMOS nomas […] no va a responder el bot»).
+- Conversaciones en pantalla (chat con cada cliente, respuestas simuladas,
+  contestar desde la demo): se sacaron (S22, «sacar conversaciones»). Lo que sale
+  se abre en el WhatsApp propio con **Abrir en WhatsApp**.
 - Leer un cuaderno viejo desde una foto: fase 2.
 
 ## Tres usuarios
@@ -58,23 +64,24 @@ uno de los dos en el mismo movimiento.
 | Quién | Qué hace | Qué necesita |
 |---|---|---|
 | Encargado | Carga patente, teléfono y servicio; toca **Listo** | Menos de 30 segundos. Lo usa sobre todo en la computadora del local; el celular es secundario |
-| Cliente | Recibe el aviso, el recordatorio y la promo; contesta para reservar | Que no suene a robot y que pueda hablar con una persona |
-| Dueño | Recibe el reporte y pregunta por WhatsApp; es quien decide la compra | Ver los locales juntos sin abrir un sistema |
+| Cliente | Recibe el aviso, el recordatorio y la promo; si contesta, lo lee el encargado | Que no suene a robot: le contesta una persona |
+| Dueño | Recibe el reporte de las 21; es quien decide la compra | Ver los locales juntos sin abrir un sistema |
 
 ## Reglas duras de esta demo
 
 - **Solo datos ficticios.** El negocio es "Lavadero", con Local 1 y Local 2.
   Nada del cliente real en el código, los tests ni las capturas.
-- **El bot no inventa.** Si no entiende, le avisa al encargado. Ante la duda, pasa
-  a una persona: una reserva mal interpretada es peor que una demora.
+- **Nadie le contesta solo al cliente** (S14). Lo que escribe queda guardado en
+  su chat (no se muestra, S22) y lo contesta el encargado desde su WhatsApp. La
+  BAJA tampoco se da sola: avisa al encargado, que toca «Dar de baja».
 - **Los números se calculan, nunca se escriben.** Todo importe, conteo o
   comparación que se muestra sale de los lavados cargados, incluido el que se
   agrega en la reunión.
 - **Solo factura lo terminado.** Un auto que se está lavando no suma.
 - **Lo que se promete se cumple.** Si la promo dice 15%, el próximo lavado de ese
   cliente sale con 15% menos.
-- **El que pide la baja no recibe más promos.** El aviso de auto listo sí: es del
-  servicio que pagó.
+- **El que pide la baja no recibe más promos** una vez que el encargado la da. El
+  aviso de auto listo sí: es del servicio que pagó.
 - **La simulación se dice.** La pantalla rotula que el WhatsApp es simulado. No se
   le da a entender al dueño que ya está conectado.
 - **Ningún precio de COCONUT en la pantalla.**
@@ -87,8 +94,9 @@ sin claves**, a propósito: no hay datos reales que cuidar.
 - `lib/` decide y `components/` muestra. `lib/` es puro: recibe un `Estado` y
   devuelve otro. Todo lo que tenga una regla de negocio va ahí, con test.
 - `lib/acciones.ts`: lo que pasa en el lavadero (cargar, listo, promo, reloj).
-- `lib/bot.ts` y `lib/interprete.ts`: qué entiende y qué contesta. Es por reglas,
-  sin LLM: en una reunión tiene que responder siempre igual.
+- `lib/bot.ts` y `lib/interprete.ts`: lo que llega del cliente. Se guarda en su
+  chat (no hay chats en pantalla, S22) y, si pide la BAJA, le deja el aviso al
+  encargado. No contesta (S14).
 - `lib/mensajes.ts`: todos los textos de WhatsApp, en un solo lugar.
 - `lib/semilla.ts`: los datos de ejemplo, relativos a la fecha de hoy.
 - `lib/almacen.ts`: guarda el estado en `sessionStorage`, para que recargar la
@@ -108,8 +116,9 @@ interfaz. El simulador de WhatsApp y el adaptador de Kapso de referencia están 
 ### Si hay piloto
 
 WhatsApp por Kapso con la API oficial y un solo número; base de datos con
-`tenant_id` y RLS; LLM para interpretar (los textos y los números siguen saliendo
-de `lib/`). Si el lavadero ya usa un sistema, se lee de ahí en vez de cargar dos veces.
+`tenant_id` y RLS. El asistente que contesta es un agregado a futuro, aparte del
+piloto de promos (S14): si se suma, LLM para interpretar (los textos y los
+números siguen saliendo de `lib/`). Si el lavadero ya usa un sistema, se lee de ahí en vez de cargar dos veces.
 
 ## Skills de este proyecto
 

@@ -6,9 +6,9 @@ export const LOCALES: readonly LocalId[] = [1, 2];
 export const nombreLocal = (local: LocalId) => `Local ${local}`;
 /** Cada local tiene su WhatsApp (S32): el mensaje llega al número de un local. Inventados. */
 export const TELEFONOS_LOCAL: Record<LocalId, string> = { 1: "351 555-0101", 2: "351 555-0202" };
-/** Dónde queda cada local. Inventadas: el bot las da si le preguntan. */
+/** Dónde queda cada local. Inventadas: se ven en Ajustes → Horario y lugares. */
 export const DIRECCIONES: Record<LocalId, string> = { 1: "Av. Colón 1234, Córdoba", 2: "Bv. San Juan 850, Córdoba" };
-/** Cuánto se tarda en cada servicio de la demo; los que crea el dueño, 45. Lo usan el cierre y el bot. */
+/** Cuánto se tarda en cada servicio de la demo; los que crea el dueño, 45. Lo usa el cierre. */
 const MINUTOS_DE_LAVADO: Record<string, number> = { tradicional: 30, intermedio: 40, premium: 50, superPremium: 60 };
 export const minutosDeLavado = (servicio: ServicioId) => MINUTOS_DE_LAVADO[servicio] ?? 45;
 
@@ -96,7 +96,7 @@ export const DIAS_DORMIDO = 30;
 /** Con lo que arranca cada local (S13): de 9 a 19, el domingo cerrado, y 3 autos lavándose a la vez. */
 export const HORARIO_INICIAL: Horario = { abre: 9, cierra: 19, cerrados: [0] };
 export const LUGARES_INICIAL = 3;
-/** Horario de arranque, en minutos desde las 0 hs: el gráfico de horas. El bot mira el horario de cada local. */
+/** Horario de arranque, en minutos desde las 0 hs: el gráfico de horas. Cada local guarda el suyo. */
 export const ABRE = 9 * 60;
 export const CIERRA = 19 * 60;
 /** A esta hora le llega el reporte al dueño. */
