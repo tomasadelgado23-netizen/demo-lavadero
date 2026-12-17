@@ -5,11 +5,18 @@ import {
   clavesDe,
   editarClaves,
   entrar,
+  escribirRol,
+  leerRol,
   localesDe,
   localQueVe,
+  novedadParaRol,
   pistaDeClaves,
+  puedeCambiarLocal,
   puedeVer,
   rolGuardado,
+  seccionesDelMenu,
+  vistaQueVe,
+  type Almacen,
   type Seccion,
 } from "./acceso";
 import { nuevo } from "./pruebas/abm-servicios";
@@ -135,5 +142,104 @@ describe("S10: la pista de claves no regala las claves del dueño", () => {
     if (!r.ok) throw new Error("debería aceptar las claves");
     expect(pistaDeClaves(r.estado)).toBeNull();
     expect(entrar(r.estado, "1234")).toEqual({ ok: false, error: "Clave incorrecta." });
+  });
+});
+
+// Lo que Demo, Lateral y BarrasMovil muestran sale de estas funciones: no deciden nada por su cuenta.
+describe("S10: lo que la pantalla muestra a cada rol", () => {
+  it("el encargado que queda en Finanzas o Ajustes vuelve a Inicio; el dueño se queda", () => {
+    for (const rol of [1, 2] as const) {
+      expect(vistaQueVe(rol, "finanzas")).toBe("mostrador");
+      expect(vistaQueVe(rol, "ajustes")).toBe("mostrador");
+      for (const s of ["mostrador", "detailing", "avisos", "clientes", "caja"] as const) expect(vistaQueVe(rol, s)).toBe(s);
+    }
+    for (const s of TODAS) expect(vistaQueVe("dueno", s)).toBe(s);
+  });
+
+  it("el menú del encargado no tiene Finanzas, Ajustes ni Cambiar de local", () => {
+    for (const rol of [1, 2] as const) {
+      expect(seccionesDelMenu(rol)).toEqual(["mostrador", "detailing", "avisos", "clientes", "caja"]);
+      expect(puedeCambiarLocal(rol)).toBe(false);
+    }
+  });
+
+  it("el menú del dueño tiene todo y puede cambiar de local", () => {
+    expect(seccionesDelMenu("dueno")).toEqual(TODAS);
+    expect(puedeCambiarLocal("dueno")).toBe(true);
+  });
+
+  it("al encargado, el resumen del dueño le llega como aviso común, sin «Ver en Finanzas»", () => {
+    const deshacer = (e: ReturnType<typeof nuevo>) => e;
+    const delDueno = { texto: "Resumen enviado", persona: "dueno" as const, enlace: "https://wa.me/1", deshacer };
+    for (const rol of [1, 2] as const) {
+      expect(novedadParaRol(rol, delDueno)).toEqual({ ...delDueno, persona: "cliente" });
+    }
+    expect(delDueno.persona).toBe("dueno");
+  });
+
+  it("el dueño recibe la novedad tal cual; las demás no cambian para nadie", () => {
+    const delDueno = { texto: "Resumen enviado", persona: "dueno" as const };
+    expect(novedadParaRol("dueno", delDueno)).toBe(delDueno);
+    const alCliente = { texto: "Aviso enviado", persona: "cliente" as const };
+    const sinPersona: { texto: string; persona?: "cliente" | "dueno" } = { texto: "Listo, se deshizo." };
+    for (const rol of ["dueno", 1, 2] as const) {
+      expect(novedadParaRol(rol, alCliente)).toBe(alCliente);
+      expect(novedadParaRol(rol, sinPersona)).toBe(sinPersona);
+      expect(novedadParaRol(rol, null)).toBeNull();
+    }
+  });
+});
+
+const pestana = (inicial: Record<string, string> = {}) => {
+  const datos = new Map(Object.entries(inicial));
+  const almacen: Almacen = {
+    getItem: (k) => datos.get(k) ?? null,
+    setItem: (k, v) => void datos.set(k, v),
+    removeItem: (k) => void datos.delete(k),
+  };
+  return { almacen, datos };
+};
+const rota: Almacen = {
+  getItem: () => {
+    throw new Error("sin permiso");
+  },
+  setItem: () => {
+    throw new Error("sin permiso");
+  },
+  removeItem: () => {
+    throw new Error("sin permiso");
+  },
+};
+
+describe("S10: guardar y leer el rol en la pestaña", () => {
+  it("sin nada guardado, hay que entrar", () => {
+    expect(leerRol(pestana().almacen)).toBeNull();
+  });
+
+  it("con algo raro guardado, hay que entrar", () => {
+    for (const raro of ["x", "3", "", "Dueno", " 1"]) expect(leerRol(pestana({ [CLAVE_ACCESO]: raro }).almacen)).toBeNull();
+  });
+
+  it("cada rol guardado se vuelve a leer igual", () => {
+    for (const rol of ["dueno", 1, 2] as const) {
+      const { almacen, datos } = pestana();
+      escribirRol(almacen, rol);
+      expect(datos.get(CLAVE_ACCESO)).toBe(String(rol));
+      expect(leerRol(almacen)).toBe(rol);
+    }
+  });
+
+  it("salir (null) borra el rol guardado y vuelve a Entrar", () => {
+    const { almacen, datos } = pestana({ [CLAVE_ACCESO]: "dueno", otra: "queda" });
+    escribirRol(almacen, null);
+    expect(datos.has(CLAVE_ACCESO)).toBe(false);
+    expect(datos.get("otra")).toBe("queda");
+    expect(leerRol(almacen)).toBeNull();
+  });
+
+  it("si la pestaña no deja leer ni escribir, hay que entrar y no se rompe", () => {
+    expect(leerRol(rota)).toBeNull();
+    expect(() => escribirRol(rota, "dueno")).not.toThrow();
+    expect(() => escribirRol(rota, null)).not.toThrow();
   });
 });

@@ -1,4 +1,4 @@
-import { localesDe, puedeVer } from "@/lib/acceso";
+import { puedeCambiarLocal, seccionesDelMenu } from "@/lib/acceso";
 import { nombreLocal } from "@/lib/negocio";
 import type { LocalId, Rol } from "@/lib/tipos";
 import { IconoAjustes, IconoSalir } from "./Iconos";
@@ -31,7 +31,7 @@ export function CabeceraMovil(props: {
         <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
         {nombreLocal(local)}
       </p>
-      {localesDe(rol).length > 1 ? (
+      {puedeCambiarLocal(rol) ? (
         <button
           type="button"
           onClick={cambiarLocal}
@@ -42,7 +42,7 @@ export function CabeceraMovil(props: {
       ) : null}
       {/* Ajustes es del dueño: va arriba, con ícono, y el nombre lo dice el lector de pantalla. */}
       <span className="ml-auto flex shrink-0">
-        {puedeVer(rol, "ajustes") ? (
+        {seccionesDelMenu(rol).includes("ajustes") ? (
           <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={ARRIBA}>
             <IconoAjustes />
           </button>
@@ -57,7 +57,8 @@ export function CabeceraMovil(props: {
 
 /** Abajo, en el celular: las secciones que ve cada uno, con los pendientes de Notificaciones. */
 export function NavegacionMovil({ vista, irA, pendientes, rol }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number; rol: Rol }) {
-  const secciones = SECCIONES.filter((v) => puedeVer(rol, v.id));
+  const menu = seccionesDelMenu(rol);
+  const secciones = SECCIONES.filter((v) => menu.includes(v.id));
   return (
     <nav aria-label="Principal" className={`grid border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden ${secciones.length === 6 ? "grid-cols-6" : "grid-cols-5"}`}>
       {secciones.map((v) => (

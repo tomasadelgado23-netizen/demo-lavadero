@@ -8,6 +8,7 @@ import type { Claves, Estado, LocalId, Rol } from "./tipos";
  */
 
 export type Seccion = "mostrador" | "detailing" | "avisos" | "clientes" | "caja" | "finanzas" | "ajustes";
+const SECCIONES: readonly Seccion[] = ["mostrador", "detailing", "avisos", "clientes", "caja", "finanzas", "ajustes"];
 
 export const CLAVES_DEMO: Claves = { dueno: "1234", 1: "1111", 2: "2222" };
 /** El orden en que se muestran y se validan las claves. */
@@ -42,6 +43,19 @@ export const puedeVer = (rol: Rol, seccion: Seccion) => rol === "dueno" || (secc
 /** El dueño ve los dos locales; el encargado, solo el suyo. */
 export const localesDe = (rol: Rol): readonly LocalId[] => (rol === "dueno" ? LOCALES : [rol]);
 
+/** La sección que se muestra: lo que el rol no ve (Finanzas y Ajustes para el encargado) vuelve a Inicio. */
+export const vistaQueVe = (rol: Rol, vista: Seccion): Seccion => (puedeVer(rol, vista) ? vista : "mostrador");
+
+/** Las secciones que van en el menú de cada rol (la barra lateral y las del celular). */
+export const seccionesDelMenu = (rol: Rol): Seccion[] => SECCIONES.filter((s) => puedeVer(rol, s));
+
+/** «Cambiar de local» solo aparece si hay más de un local para ver: el encargado queda en el suyo. */
+export const puedeCambiarLocal = (rol: Rol) => localesDe(rol).length > 1;
+
+/** El encargado no ve el resumen del dueño: sin «Ver en Finanzas», queda solo el aviso de simulado. */
+export const novedadParaRol = <N extends { persona?: "cliente" | "dueno" }>(rol: Rol, novedad: N | null): N | null =>
+  novedad?.persona === "dueno" && !puedeVer(rol, "finanzas") ? { ...novedad, persona: "cliente" } : novedad;
+
 /** El local que se muestra: el encargado siempre el suyo; el dueño, el que eligió (`null`: todavía no eligió). */
 export const localQueVe = (rol: Rol, elegido: LocalId | null): LocalId | null => (rol === "dueno" ? elegido : rol);
 
@@ -63,3 +77,25 @@ export const CLAVE_ACCESO = "demo-lavadero:acceso";
 
 /** Lo guardado, si es un rol; si no, `null`: hay que volver a entrar. */
 export const rolGuardado = (texto: string | null): Rol | null => ROLES.find((r) => String(r) === texto) ?? null;
+
+/** Lo mínimo de `sessionStorage` que hace falta. */
+export type Almacen = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** El rol guardado; si no hay, si es raro o si no se puede leer, `null`: hay que volver a entrar. */
+export function leerRol(almacen: Almacen): Rol | null {
+  try {
+    return rolGuardado(almacen.getItem(CLAVE_ACCESO));
+  } catch {
+    return null;
+  }
+}
+
+/** Guarda el rol, o lo borra con `null` (salir). */
+export function escribirRol(almacen: Almacen, rol: Rol | null) {
+  try {
+    if (rol === null) almacen.removeItem(CLAVE_ACCESO);
+    else almacen.setItem(CLAVE_ACCESO, String(rol));
+  } catch {
+    // Sin permiso: se acuerda mientras la página esté abierta.
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cambiar, useEstado } from "@/lib/almacen";
-import { localQueVe, puedeVer } from "@/lib/acceso";
+import { localQueVe, novedadParaRol, vistaQueVe } from "@/lib/acceso";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
@@ -93,7 +93,7 @@ export function Demo() {
 
   const pendientes = avisosAbiertos(estado, local).length;
   // Lo que el rol no ve (Finanzas y Ajustes para el encargado) vuelve a Inicio.
-  const izquierda = puedeVer(rol, vista) ? vista : "mostrador";
+  const izquierda = vistaQueVe(rol, vista);
 
   return (
     <div className="flex h-dvh flex-col">
@@ -125,7 +125,7 @@ export function Demo() {
 
       <BarraNovedad
         // El encargado no ve el resumen del dueño (S10): sin «Ver en Finanzas», queda solo el aviso de simulado.
-        novedad={novedad?.persona === "dueno" && !puedeVer(rol, "finanzas") ? { ...novedad, persona: "cliente" } : novedad}
+        novedad={novedadParaRol(rol, novedad)}
         verFinanzas={() => irA("finanzas")}
         deshacer={() => novedad?.deshacer && hacer(novedad.deshacer, { texto: "Listo, se deshizo." })}
       />
