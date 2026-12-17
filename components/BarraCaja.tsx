@@ -6,9 +6,9 @@ import { ContarCaja } from "./ContarCaja";
 import type { Hacer } from "./Demo";
 
 const COLUMNA = "grid min-w-0 content-start gap-2 px-5 pt-3.5 pb-3 max-lg:px-3.5 max-lg:py-3 bajita:pt-2.5 bajita:pb-2";
-const Linea = ({ texto, monto, fuerte = false }: { texto: string; monto: string; fuerte?: boolean }) => (
-  <div className={`flex justify-between gap-3 ${fuerte ? "mt-1 border-t border-borde pt-1.5 font-medium" : ""}`}>
-    <dt className={fuerte ? "" : "text-tinta-suave"}>{texto}</dt>
+const Linea = ({ texto, monto, fuerte = false, sub = false }: { texto: string; monto: string; fuerte?: boolean; sub?: boolean }) => (
+  <div className={`flex justify-between gap-3 ${fuerte ? "mt-1 border-t border-borde pt-1.5 font-medium" : ""} ${sub ? "pl-3 text-[0.8125rem]" : ""}`}>
+    <dt className={fuerte ? "" : sub ? "text-tinta-tenue" : "text-tinta-suave"}>{texto}</dt>
     <dd className="font-mono tabular-nums">{monto}</dd>
   </div>
 );
@@ -79,7 +79,13 @@ export function BarraCaja(props: { estado: Estado; local: LocalId; hacer: Hacer;
           <div className={COLUMNA}>
             <p className="text-sm font-medium text-tinta-suave">Sin efectivo · no pasa por la caja</p>
             <dl className="grid gap-0.5 text-sm">
-              {otros.map((m) => <Linea key={m.id} texto={m.nombre} monto={pesos(c.porMedio[m.id])} />)}
+              {otros.map((m) => (
+                <div key={m.id} className="contents">
+                  <Linea texto={m.nombre} monto={pesos(c.porMedio[m.id])} />
+                  {/* Por cuenta, para controlar cada una con el banco (S7). */}
+                  {m.id === "transferencia" ? c.porCuenta.map((x) => <Linea key={x.cuenta} texto={x.cuenta} monto={pesos(x.monto)} sub />) : null}
+                </div>
+              ))}
               {c.sinEfectivo ? <Linea texto="Gastos sin efectivo" monto={`−${pesos(c.sinEfectivo)}`} /> : null}
               {conjuntos ? <Linea texto="Gastos de los dos locales" monto={`−${pesos(conjuntos)}`} /> : null}
             </dl>

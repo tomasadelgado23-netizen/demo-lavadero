@@ -1,5 +1,6 @@
 import { cargarAuto } from "@/lib/acciones";
 import { descuentoDeLaCarga } from "@/lib/consultas";
+import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
 import { haceCuanto } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
@@ -9,7 +10,7 @@ import type { Hacer } from "./Demo";
 import { CampoNombre } from "./CampoNombre";
 import { CampoPatente } from "./CampoPatente";
 import { CampoTelefono } from "./CampoTelefono";
-import { DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
+import { CamposModeloYSalida, DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
 import { ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
 import type { BorradorAuto } from "./usarBorradorAuto";
 
@@ -22,24 +23,28 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const { estado, hacer, local, borrador: b, alCargar } = props;
   // Los precios y las promos son los del local donde se carga.
   const { catalogo } = estado.locales[local];
-  // Con todos los lugares ocupados se carga igual, pero queda esperando (S13).
-  const sinLugar = avisoSinLugar(estado, local);
+  // Con todos los lugares ocupados se carga igual, pero queda esperando (S13). El detailing mira su cupo (S3).
+  const detailing = b.servicio === SERVICIO_DETAILING;
+  const sinLugar = detailing ? avisoDetailingLleno(estado, local) : avisoSinLugar(estado, local);
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const { patente, telefono, servicio, extras, nota, nombre } = b;
-    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre });
+    const { patente, telefono, servicio, extras, nota, nombre, modelo, salida } = b;
+    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida });
     if (!resultado.ok) {
       b.setErrores(resultado.errores);
-      const primero = (["patente", "telefono", "nombre", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
+      const primero = (["patente", "telefono", "nombre", "modelo", "salida", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
       if (primero === "servicio") document.querySelector<HTMLInputElement>('input[name="servicio"]')?.focus();
       else if (primero === "extras") document.querySelector<HTMLInputElement>('input[name="adicionales"]')?.focus();
       else document.getElementById(`campo-${primero}`)?.focus();
       return;
     }
-    hacer(() => resultado.estado, { texto: `${normalizarPatente(patente)} cargado en ${nombreLocal(local)}.${resultado.esperando ? ` ${NO_HAY_LUGAR}` : ""}` });
+    const donde = detailing ? `Detailing de ${nombreLocal(local)}` : nombreLocal(local);
+    const espera = detailing ? " Detailing lleno: queda esperando en Detailing." : ` ${NO_HAY_LUGAR}`;
+    hacer(() => resultado.estado, { texto: `${normalizarPatente(patente)} cargado en ${donde}.${resultado.esperando ? espera : ""}` });
     b.vaciar();
-    alCargar(resultado.esperando);
+    // El detailing que espera lo hace en su pestaña, no en «Esperando» del Mostrador.
+    alCargar(resultado.esperando && !detailing);
   };
 
   return (
@@ -65,7 +70,21 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           </div>
         </div>
 
+        <CamposModeloYSalida
+          modelo={b.modelo}
+          setModelo={b.setModelo}
+          salida={b.salida}
+          setSalida={b.setSalida}
+          errorModelo={b.errores.modelo}
+          errorSalida={b.errores.salida}
+        />
+
         <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />
+        {detailing ? (
+          <p className="mt-2 rounded-lg bg-hundido px-3 py-2 text-sm text-tinta-suave">
+            Va a la pestaña Detailing: tiene su propio cupo y puede quedarse varios días.
+          </p>
+        ) : null}
 
         <DatosOpcionalesAuto
           catalogo={catalogo}

@@ -4,7 +4,7 @@ import { PREFIJO_EJEMPLO } from "../telefono";
 import { seguimientoDe, textoDelAviso } from "../seguimiento";
 import type { Aviso, Cliente, DatosLocal, Estado, Lavado, LocalId } from "../tipos";
 import { crearActividad, horaDelRecordatorio } from "./chats";
-import { CON_DOS_AUTOS, NO_HABITUALES, NOMBRES, NOTAS, PARA_RECONTACTAR, PREMIUM_POR_VENCER, localDe } from "./datos";
+import { CON_DOS_AUTOS, EN_DETAILING, NO_HABITUALES, NOMBRES, NOTAS, PARA_RECONTACTAR, PREMIUM_POR_VENCER, cuentaDe, localDe, modeloDe } from "./datos";
 import { crearAzar, elegirMedio, elegirServicio } from "./azar";
 import { HORA_INICIO, crearJornada } from "./jornada";
 import { crearHistoria, gastosDe, gastosDeHistoria } from "./historia";
@@ -38,6 +38,7 @@ export function crearSemilla(hoy: number): Estado {
       const conCera = elegido === "premium" || elegido === "superPremium";
       const servicio = k === 0 && PREMIUM_POR_VENCER.includes(i) ? "premium" : conCera ? "intermedio" : elegido;
       const entro = a(dias, 10 * 60 + i * 15);
+      const medio = elegirMedio(azar());
       return {
         id: `v${i}-${k}`,
         clienteId: clientes[i].id,
@@ -47,8 +48,9 @@ export function crearSemilla(hoy: number): Estado {
         extras: [],
         importe: precioCon(CATALOGO_INICIAL, servicio, [], null),
         entro,
+        modelo: modeloDe(clientes[i].autos[0]),
         listo: entro + 60 * MINUTO,
-        cobro: { medio: elegirMedio(azar()), hora: entro + 60 * MINUTO },
+        cobro: medio === "transferencia" ? { medio, hora: entro + 60 * MINUTO, cuenta: cuentaDe(i + k) } : { medio, hora: entro + 60 * MINUTO },
       } satisfies Lavado;
     }),
   );
@@ -60,9 +62,11 @@ export function crearSemilla(hoy: number): Estado {
     return [{ cliente: clientes[i], local: localDe(i), hora: hoy - recordado * DIA + horaDelRecordatorio(i), dias: anterior - recordado }];
   });
   const ahora = hoy + HORA_INICIO * MINUTO;
-  const lavados = [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes)];
+  const detailing = autoEnDetailing(hoy, clientes);
+  const lavados = [...viejos, ...crearHistoria(hoy, clientes), ...crearJornada(hoy, clientes), detailing];
+  const conDetailing = clientes.map((c) => (c.id === detailing.clienteId ? { ...c, autos: [...c.autos, detailing.patente] } : c));
   // Cada mensaje salió por el WhatsApp del local al que va ese cliente, a su hora (S9).
-  const actividad = crearActividad(hoy, ahora, clientes, lavados, recordados);
+  const actividad = crearActividad(hoy, ahora, conDetailing, lavados, recordados);
   const locales = Object.fromEntries(
     LOCALES.map((local) => [local, { ...localInicial(), chats: actividad[local].chats, contactos: actividad[local].contactos }]),
   ) as Record<LocalId, DatosLocal>;
@@ -71,7 +75,7 @@ export function crearSemilla(hoy: number): Estado {
     negocio: NEGOCIO,
     ahora,
     secuencia: 0,
-    clientes,
+    clientes: conDetailing,
     lavados,
     gastos: [...gastosDeHistoria(hoy), ...gastosDe(hoy)],
     arqueos: [],
@@ -88,6 +92,25 @@ export function crearSemilla(hoy: number): Estado {
   return {
     ...estado,
     locales: { 1: { ...locales[1], avisos: avisos(1) }, 2: { ...locales[2], avisos: avisos(2) } },
+  };
+}
+
+/** El auto que está en detailing: entró hace dos días a las 10 y sigue adentro (S3). */
+function autoEnDetailing(hoy: number, clientes: Cliente[]): Lavado {
+  const { cliente, patente, dias } = EN_DETAILING;
+  return {
+    id: "det-0",
+    clienteId: clientes[cliente].id,
+    patente,
+    local: 1,
+    servicio: "detailing",
+    extras: [],
+    importe: precioCon(CATALOGO_INICIAL, "detailing", [], null),
+    entro: hoy - dias * DIA + 10 * 60 * MINUTO,
+    modelo: modeloDe(patente),
+    detailing: true,
+    listo: null,
+    cobro: null,
   };
 }
 

@@ -33,20 +33,23 @@ export function clientesConTelefono(e: Estado, entrada: string): Cliente[] {
 const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 /**
- * Lo primero que le pregunten al cliente trae su ficha: patente, teléfono o
- * nombre, enteros o un pedazo. Busca entre los clientes del local; sin texto, los trae a todos.
+ * Lo primero que le pregunten al cliente trae su ficha: patente, teléfono,
+ * nombre o modelo, enteros o un pedazo. Busca entre los clientes del local; sin texto, los trae a todos.
  */
 export function buscarClientes(e: Estado, local: LocalId, texto: string): Cliente[] {
   const delLocal = clientesDe(e, local);
-  return texto.trim() === "" ? delLocal : delLocal.filter(coincide(texto));
+  return texto.trim() === "" ? delLocal : delLocal.filter(coincide(e, texto));
 }
 
-function coincide(texto: string) {
+function coincide(e: Estado, texto: string) {
   const patente = normalizarPatente(texto);
   const telefono = normalizarTelefono(texto);
   const digitos = texto.replace(/\D/g, "");
   const nombre = sinAcentos(texto);
+  // También por el modelo de cualquiera de sus autos, como lo reconoce el equipo (reunión 16/12, S6).
+  const porModelo = new Set(e.lavados.filter((l) => l.modelo !== undefined && sinAcentos(l.modelo).includes(nombre)).map((l) => l.clienteId));
   return (c: Cliente) =>
+    porModelo.has(c.id) ||
     (patente !== "" && c.autos.some((a) => a.includes(patente))) ||
     (telefono !== null && c.telefono === telefono) ||
     (digitos.length >= 3 && c.telefono.includes(digitos)) ||

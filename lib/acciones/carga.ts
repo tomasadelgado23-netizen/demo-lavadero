@@ -1,7 +1,9 @@
 import { delLocal, pasarUnMinuto } from "../cambios";
 import { descuentoPara } from "../consultas";
+import { SERVICIO_DETAILING, detailingLibre } from "../detailing";
 import { lugaresLibres } from "../lugares";
 import { adicionalDe, nombreLocal, precioCon, servicioDe } from "../negocio";
+import { ERROR_MODELO, ERROR_SALIDA, leerModelo, leerSalida } from "../salida";
 import { cortarEnLosDos } from "../seguimiento";
 import type { Cliente, Estado, ExtraId, LocalId, ServicioId } from "../tipos";
 import { nombrarCliente } from "./clientes";
@@ -20,8 +22,14 @@ export type DatosAuto = {
    * vacío lo deja como está y otro nombre lo corrige en su ficha (S1).
    */
   nombre?: string;
+  /** Opcional: como lo reconoce el equipo, «Mobi», «Gol» (reunión 16/12, S6). */
+  modelo?: string;
+  /** Opcional: a qué hora de hoy lo retira, «18:30». Ordena la fila de espera (S5). */
+  salida?: string;
+  /** Va a la pestaña Detailing, con su cupo (reunión 16/12, S3). Elegir el servicio «Detailing» también lo marca. */
+  detailing?: boolean;
 };
-export type ErroresAuto = Partial<Record<"patente" | "telefono" | "nombre" | "servicio" | "extras", string>>;
+export type ErroresAuto = Partial<Record<"patente" | "telefono" | "nombre" | "servicio" | "extras" | "modelo" | "salida", string>>;
 /** `esperando`: no había lugar en ese local y quedó esperando (S13). */
 export type ResultadoCarga = { ok: true; estado: Estado; esperando: boolean } | { ok: false; errores: ErroresAuto };
 
@@ -38,6 +46,10 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   const { catalogo } = delLocal(e, local);
   if (servicio && !servicioDe(catalogo, servicio)?.activo) errores.servicio = `Ese servicio no se ofrece en ${nombreLocal(local)}.`;
   if (extras.some((x) => !adicionalDe(catalogo, x)?.activo)) errores.extras = `Ese adicional no se ofrece en ${nombreLocal(local)}.`;
+  const modelo = leerModelo(datos.modelo ?? "");
+  const salida = leerSalida(datos.salida ?? "", e.ahora);
+  if (modelo === undefined) errores.modelo = ERROR_MODELO;
+  if (Number.isNaN(salida)) errores.salida = ERROR_SALIDA;
   if (Object.keys(errores).length > 0 || !telefono || !servicio) return { ok: false, errores };
 
   const id = conocido?.id ?? `n${e.secuencia}`;
@@ -47,8 +59,9 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
   };
   const base = pasarUnMinuto(e);
   const descuento = descuentoPara(e, local, conocido?.id ?? null, patente);
-  // Con todos los lugares ocupados, llega igual pero espera (S13).
-  const esperando = lugaresLibres(e, local) === 0;
+  // Con todos los lugares ocupados, llega igual pero espera (S13). El detailing espera por su cupo (S3).
+  const detailing = datos.detailing === true || servicio === SERVICIO_DETAILING;
+  const esperando = detailing ? detailingLibre(e, local) === 0 : lugaresLibres(e, local) === 0;
   const usoPersonal = descuento !== null && descuento.porcentaje === conocido?.descuento && descuento.motivo === "promo para que vuelva";
   const estado: Estado = {
     ...base,
@@ -74,6 +87,9 @@ export function cargarAuto(e: Estado, datos: DatosAuto): ResultadoCarga {
         // Los precios del local donde se carga.
         importe: precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null),
         entro: base.ahora,
+        ...(modelo ? { modelo } : {}),
+        ...(salida !== null ? { salida } : {}),
+        ...(detailing ? { detailing: true as const } : {}),
         ...(esperando ? { esperando: true as const } : {}),
         listo: null,
         cobro: null,

@@ -43,6 +43,16 @@ describe("buscarClientes (S16)", () => {
     expect(ids(e, sinAcentos)).toContain(c.id);
   });
 
+  it("encuentra por el modelo de cualquiera de sus lavados, sin importar mayúsculas ni acentos (S6)", () => {
+    const base = { ...nuevo(), clientes: [], lavados: [] };
+    const r = cargarAuto(base, { patente: "AB 321 CD", telefono: "3515554321", servicio: "tradicional", local: 1, nombre: "Rita Benítez", modelo: "Citroën C3" });
+    if (!r.ok) throw new Error("no cargó");
+    const rita = r.estado.lavados[0].clienteId;
+    expect(ids(r.estado, "CITROEN")).toEqual([rita]);
+    expect(ids(r.estado, "c3")).toEqual([rita]);
+    expect(ids(r.estado, "corolla")).toEqual([]);
+  });
+
   it("lo que no coincide con nada no trae a nadie", () => {
     expect(buscarClientes(nuevo(), 1, "zzzz")).toEqual([]);
   });

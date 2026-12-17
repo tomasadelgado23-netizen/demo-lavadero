@@ -23,6 +23,8 @@ export const CATALOGO_INICIAL: Catalogo = {
     { id: "intermedio", nombre: "Intermedio", descripcion: "Lavado y butacas, o lavado y descontaminado de plásticos.", precio: 36000, activo: true },
     { id: "premium", nombre: "Premium", descripcion: "Butacas, cera en la chapa y descontaminado de plásticos.", precio: 58000, activo: true },
     { id: "superPremium", nombre: "Super premium", descripcion: "Todo el premium, más cielo raso y piso.", precio: 75000, activo: true },
+    // Va a la pestaña Detailing: puede quedarse de 1 a 3 días (reunión 16/12, S3).
+    { id: "detailing", nombre: "Detailing", descripcion: "Trabajo a fondo de 1 a 3 días: pulido, interior y protección.", precio: 180000, activo: true },
   ],
   extras: [
     { id: "motor", nombre: "Motor", precio: 20000, activo: true },

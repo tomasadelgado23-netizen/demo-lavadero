@@ -3,9 +3,9 @@ import { LOCALES, TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { COLOR_LOCAL } from "./Lateral";
 
-/** Al entrar (S32, la B): el encargado dice en qué local está y todo lo que ve es de ese local. */
-export function ElegirLocal(props: { estado: Estado; elegir: (l: LocalId) => void }) {
-  const { estado, elegir } = props;
+/** Al entrar el dueño (S32, S10): dice en qué local está y todo lo que ve es de ese local. El encargado no elige: entra al suyo. */
+export function ElegirLocal(props: { estado: Estado; elegir: (l: LocalId) => void; salir: () => void }) {
+  const { estado, elegir, salir } = props;
 
   return (
     <main className="sin-barra flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-8 sm:justify-center sm:py-10">
@@ -49,7 +49,10 @@ export function ElegirLocal(props: { estado: Estado; elegir: (l: LocalId) => voi
           })}
         </ul>
         <p className="text-center text-sm text-tinta-tenue">
-          Se acuerda del último elegido: el encargado de cada local lo elige una sola vez.
+          Se acuerda del último elegido.{" "}
+          <button type="button" onClick={salir} className="underline decoration-borde-fuerte underline-offset-4 hover:text-tinta">
+            Salir
+          </button>
         </p>
       </section>
     </main>

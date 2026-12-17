@@ -7,6 +7,8 @@ import { Opciones } from "./Opciones";
 import { GastosConjuntos, PorLocal, TARJETA } from "./FinanzasSecciones";
 import { ResumenDeLas21 } from "./ResumenDeLas21";
 
+/** `sub`: va adentro de la fila de arriba (una cuenta de la transferencia). */
+type Fila = [nombre: string, monto: number, sub?: boolean];
 const CIFRA = "font-mono text-[1.5rem] leading-9 font-medium tabular-nums sm:text-[2rem] sm:leading-11";
 
 const LOCALES_Y_AMBOS: { valor: LocalOAmbos; texto: string }[] = [
@@ -28,10 +30,15 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId; verCli
   const f = finanzas(estado, local, periodo);
   const desde = periodo === "hoy" ? "Hoy" : `Desde el ${diaCorto(f.desde)}`;
   const categorias = CATEGORIAS_EN_ORDEN.filter((c) => f.porCategoria[c] > 0);
-  const filasGastos: [string, number][] = [
-    ...categorias.map((c): [string, number] => [CATEGORIAS[c].nombre, f.porCategoria[c]]),
-    ...(f.conjuntos.total > 0 ? [["Gastos conjuntos", f.conjuntos.total] as [string, number]] : []),
+  const filasGastos: Fila[] = [
+    ...categorias.map((c): Fila => [CATEGORIAS[c].nombre, f.porCategoria[c]]),
+    ...(f.conjuntos.total > 0 ? [["Gastos conjuntos", f.conjuntos.total] as Fila] : []),
   ];
+  // La transferencia, desglosada por cuenta (S7).
+  const filasMedios = f.porMedio
+    .filter((m) => m.monto > 0)
+    .flatMap((m): Fila[] => [[m.nombre, m.monto], ...(m.id === "transferencia" ? f.porCuenta.map((c): Fila => [c.cuenta, c.monto, true]) : [])]);
+  const filasTipo: Fila[] = f.gastos > 0 ? [["Gastos del día", f.porTipo.diario], ["Costos fijos", f.porTipo.fijo]] : [];
 
   return (
     <div className="arranque max-w-5xl space-y-6">
@@ -72,8 +79,11 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId; verCli
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Columna titulo="Ingresos por medio" total={f.ingresos} filas={f.porMedio.filter((m) => m.monto > 0).map((m) => [m.nombre, m.monto])} />
-        <Columna titulo="Gastos por tipo" total={f.gastos} filas={filasGastos} />
+        <Columna titulo="Ingresos por medio" total={f.ingresos} filas={filasMedios} />
+        <div className="grid content-start gap-6">
+          <Columna titulo="Gastos por tipo" total={f.gastos} filas={filasGastos} />
+          <Columna titulo="Del día y costos fijos" total={f.gastos} filas={filasTipo} />
+        </div>
       </div>
 
       {local === "ambos" ? <GastosConjuntos f={f} /> : null}
@@ -83,15 +93,15 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId; verCli
   );
 }
 
-function Columna({ titulo, total, filas }: { titulo: string; total: number; filas: [string, number][] }) {
+function Columna({ titulo, total, filas }: { titulo: string; total: number; filas: Fila[] }) {
   return (
     <section aria-label={titulo}>
       <h3 className="font-medium">{titulo}</h3>
       <dl className="mt-2 divide-y divide-borde border-y border-borde">
         {filas.length === 0 ? <p className="py-2.5 text-tinta-suave">Nada en este período.</p> : null}
-        {filas.map(([nombre, monto]) => (
-          <div key={nombre} className="flex justify-between gap-3 py-2.5">
-            <dt className="text-tinta-suave">{nombre}</dt>
+        {filas.map(([nombre, monto, sub]) => (
+          <div key={`${sub ? "sub-" : ""}${nombre}`} className={`flex justify-between gap-3 ${sub ? "py-1.5 pl-4 text-sm" : "py-2.5"}`}>
+            <dt className={sub ? "text-tinta-tenue" : "text-tinta-suave"}>{nombre}</dt>
             <dd className="font-mono tabular-nums">{pesos(monto)}</dd>
           </div>
         ))}

@@ -5,7 +5,7 @@ import { nombreMedio } from "@/lib/negocio";
 import type { Lavado, MedioId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
 import { IconoBillete } from "./Iconos";
-import { MediosDePago } from "./MediosDePago";
+import { MediosDePago, type AlCobrar } from "./MediosDePago";
 
 /**
  * Una fila de «Movimientos de hoy» (S23). En la computadora, columnas: hora,
@@ -19,13 +19,14 @@ export const LUGAR = { patente: "max-lg:col-start-1 max-lg:row-start-1", monto: 
 export const DETALLE = `min-w-0 truncate text-sm max-lg:whitespace-normal max-lg:text-[0.8125rem] max-lg:text-tinta-suave ${LUGAR.detalle}`;
 export const ACCION = "min-h-11 rounded-lg px-2.5 text-sm font-medium underline decoration-borde-fuerte underline-offset-3 hover:bg-hundido hover:decoration-tinta-suave lg:min-h-9";
 
-/** Efectivo, con su billete: lo que pasa por la caja se ve de un vistazo. */
-export const Medio = ({ medio, tenue = false }: { medio: MedioId; tenue?: boolean }) => (
-  <span className={`flex items-center gap-1.5 text-[0.8125rem] whitespace-nowrap max-lg:hidden ${tenue ? "text-tinta-tenue" : "text-tinta-suave"}`}>
+/** Efectivo, con su billete: lo que pasa por la caja se ve de un vistazo. Una transferencia, con su cuenta (S7). */
+export const Medio = ({ medio, cuenta, tenue = false }: { medio: MedioId; cuenta?: string; tenue?: boolean }) => (
+  <span className={`flex items-center gap-1.5 text-[0.8125rem] whitespace-nowrap max-lg:hidden ${tenue ? "text-tinta-tenue" : "text-tinta-suave"}`} title={cuenta}>
     {medio === "efectivo" ? <IconoBillete /> : null}
-    {nombreMedio(medio)}
+    <span className="truncate">{cuenta ? `Transf. ${cuenta}` : nombreMedio(medio)}</span>
   </span>
 );
+const conCuenta = (medio: MedioId, cuenta?: string) => (cuenta ? `${nombreMedio(medio)} a ${cuenta}` : nombreMedio(medio));
 
 /** Un auto que falta cobrar: «Cobrar» abre los cuatro medios en el lugar (S5, dos toques). */
 export function FilaPendiente(props: {
@@ -34,9 +35,10 @@ export function FilaPendiente(props: {
   abierta: boolean;
   alAbrir: (ev: MouseEvent) => void;
   alCerrar: () => void;
-  alCobrar: (ev: MouseEvent, medio: MedioId) => void;
+  alCobrar: AlCobrar;
+  cuentas: string[];
 }) {
-  const { lavado: l, trabajo, abierta, alAbrir, alCerrar, alCobrar } = props;
+  const { lavado: l, trabajo, abierta, alAbrir, alCerrar, alCobrar, cuentas } = props;
   const grupo = `medios-${l.id}`;
   const listo = hora(l.listo ?? 0);
   return (
@@ -69,7 +71,7 @@ export function FilaPendiente(props: {
             ¿Cómo pagó el <span className="font-cartel text-base tracking-wide text-tinta">{l.patente}</span>?{" "}
             <span className="font-mono text-tinta tabular-nums">{pesos(l.importe)}</span>
           </p>
-          <MediosDePago id={grupo} patente={l.patente} alCobrar={alCobrar} />
+          <MediosDePago id={grupo} patente={l.patente} alCobrar={alCobrar} cuentas={cuentas} />
         </div>
       ) : null}
     </li>
@@ -80,15 +82,16 @@ export function FilaPendiente(props: {
 export function FilaCobro({ mov, trabajo, deshacer }: { mov: Extract<Movimiento, { tipo: "cobro" }>; trabajo: string; deshacer: () => void }) {
   const { lavado: l } = mov;
   const medio = l.cobro?.medio ?? "efectivo";
+  const cuenta = l.cobro?.cuenta;
   return (
     <li className={FILA}>
       <span className={HORA}>{hora(mov.hora)}</span>
       <span className={LUGAR.patente}><Chapa patente={l.patente} mini /></span>
       <span className={DETALLE} title={trabajo}>
-        <span className="lg:hidden">{hora(mov.hora)} · {nombreMedio(medio)} · </span>
+        <span className="lg:hidden">{hora(mov.hora)} · {conCuenta(medio, cuenta)} · </span>
         {trabajo}
       </span>
-      <Medio medio={medio} />
+      <Medio medio={medio} cuenta={cuenta} />
       <span className={`text-right font-mono font-medium tabular-nums max-lg:text-left ${LUGAR.monto}`}>{pesos(mov.monto)}</span>
       <span className={`flex justify-end ${LUGAR.accion}`}>
         <button type="button" onClick={deshacer} className={ACCION} aria-label={`Deshacer el cobro del ${l.patente}`}>

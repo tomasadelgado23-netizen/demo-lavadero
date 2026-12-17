@@ -47,7 +47,8 @@ describe("«Ir a las 21 hs»: listos a una hora razonable (S31, sospecha del «l
 
   it("con los datos de ejemplo, ninguno queda listo a la hora del clic: cada uno, de 30 a 60 minutos después de entrar", () => {
     const e = nuevo();
-    const adentro = e.lavados.filter((l) => l.listo === null);
+    // Sin el detailing: se queda días y el cierre no lo termina (reunión 16/12, S3).
+    const adentro = e.lavados.filter((l) => l.listo === null && !l.detailing);
     expect(adentro.length).toBeGreaterThan(1);
     const cerrado = cerrarDia(e);
     for (const l of adentro) {

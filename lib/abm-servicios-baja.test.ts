@@ -22,11 +22,12 @@ describe("baja: deja de ofrecerse (S37)", () => {
     expect(trabajoDe(baja, visita)).toBe("Intermedio");
 
     const vuelve = bien(ofrecerServicio(baja, 1, "intermedio", true));
-    expect(ofrecidos(vuelve, 1)).toEqual(["Tradicional", "Intermedio", "Premium", "Super premium"]);
+    expect(ofrecidos(vuelve, 1)).toEqual(["Tradicional", "Intermedio", "Premium", "Super premium", "Detailing"]);
   });
 
   it("no se puede dejar sin servicios a un local", () => {
-    const tresMenos = ["tradicional", "intermedio", "premium"].reduce((x, id) => bien(ofrecerServicio(x, 1, id, false)), nuevo());
+    // El catálogo de arranque trae cinco servicios (reunión 16/12, S3: «Detailing»).
+    const tresMenos = ["tradicional", "intermedio", "premium", "detailing"].reduce((x, id) => bien(ofrecerServicio(x, 1, id, false)), nuevo());
     expect(ofrecerServicio(tresMenos, 1, "superPremium", false)).toEqual({
       ok: false,
       errores: { oferta: "Tiene que quedar al menos un servicio para ofrecer en Local 1." },

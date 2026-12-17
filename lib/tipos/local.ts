@@ -54,6 +54,8 @@ export type DatosLocal = {
   horario: Horario;
   /** Cuántos autos se lavan a la vez (S13). Con todos ocupados, el que llega espera. */
   lugares: number;
+  /** Cupos de secado y de detailing. Sin dato: 4 y 1. Lavando usa `lugares`. */
+  cupos?: { secado: number; detailing: number };
   /** Las promos que arma el dueño. Una por tipo. */
   promos: Promo[];
   /** Cada mensaje de venta que salió de este local: para no mandarle de todo y para medir si vuelve. */
@@ -62,6 +64,11 @@ export type DatosLocal = {
   chats: Record<string, Mensaje[]>;
   avisos: Aviso[];
 };
+
+/** Quién entra: el dueño, o el encargado de un local (su número). */
+export type Rol = "dueno" | LocalId;
+/** Una clave numérica por rol: la del dueño y la del encargado de cada local. */
+export type Claves = Record<Rol, string>;
 
 export type Estado = {
   /** El nombre del negocio, uno para los dos locales: arriba en la app y en los mensajes ({negocio}). */
@@ -75,6 +82,10 @@ export type Estado = {
   gastos: Gasto[];
   /** Uno por local y por día: volver a contar pisa el anterior. */
   arqueos: Arqueo[];
+  /** Las cuentas donde entran las transferencias, para controlar cada una. */
+  cuentas?: string[];
+  /** Las claves para entrar (reunión 16/12, S10). Sin dato: las de la demo. Protección de demo, no seguridad. */
+  claves?: Claves;
   /** Uno solo, con los dos locales: el dueño es uno. */
   chatDueno: Mensaje[];
   locales: Record<LocalId, DatosLocal>;

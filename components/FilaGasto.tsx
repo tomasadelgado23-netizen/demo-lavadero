@@ -1,4 +1,5 @@
 import type { Movimiento } from "@/lib/consultas";
+import { tipoDeGasto } from "@/lib/consultas/caja";
 import { hora, pesos } from "@/lib/formato";
 import { CATEGORIAS, nombreMedio } from "@/lib/negocio";
 import { ACCION, DETALLE, FILA, HORA, LUGAR, Medio } from "./FilasCaja";
@@ -18,7 +19,7 @@ type Props = {
  */
 export function FilaGasto({ mov, confirmando, editar, preguntar, anular, noAnular }: Props) {
   const { gasto: g, conjunto } = mov;
-  const detalle = `${CATEGORIAS[g.categoria].nombre}${conjunto ? " · los dos locales, no sale de la caja" : ""}`;
+  const detalle = `${CATEGORIAS[g.categoria].nombre}${tipoDeGasto(g) === "fijo" ? " · costo fijo" : ""}${conjunto ? " · los dos locales, no sale de la caja" : ""}`;
   return (
     <li className={FILA}>
       <span className={HORA}>{hora(g.hora)}</span>

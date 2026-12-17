@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent } from "react";
-import { cobrar, deshacerCobro } from "@/lib/acciones";
+import { cobrar, deshacerCobro } from "@/lib/acciones/cobro";
 import { pesos } from "@/lib/formato";
 import { nombreMedio } from "@/lib/negocio";
 import type { Lavado, MedioId } from "@/lib/tipos";
@@ -31,12 +31,13 @@ export function useCobro(hacer: Hacer, conDeshacer = false) {
     ultimoAbrir.current = ev.timeStamp;
     setAbierta(abierta === id ? null : id);
   };
-  const cobrarUno = (ev: MouseEvent, l: Lavado, medio: MedioId) => {
+  /** `cuenta`: a qué cuenta entró una transferencia (S7). */
+  const cobrarUno = (ev: MouseEvent, l: Lavado, medio: MedioId, cuenta?: string) => {
     if (enPausa(ev)) return;
     ultimoCobro.current = ev.timeStamp;
     setAbierta(null);
-    hacer((e) => cobrar(e, l.id, medio), {
-      texto: `${l.patente}: ${pesos(l.importe)} cobrados, ${nombreMedio(medio)}.`,
+    hacer((e) => cobrar(e, l.id, medio, cuenta), {
+      texto: `${l.patente}: ${pesos(l.importe)} cobrados, ${nombreMedio(medio)}${cuenta ? ` a ${cuenta}` : ""}.`,
       ...(conDeshacer ? { deshacer: (e) => deshacerCobro(e, l.id) } : {}),
     });
   };

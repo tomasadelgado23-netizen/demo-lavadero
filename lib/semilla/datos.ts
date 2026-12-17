@@ -32,6 +32,12 @@ export const localDe = (i: number): LocalId => (i % 2 === 0 ? 1 : 2);
 export const PARA_RECONTACTAR = [0, 1, 2, 3];
 /** Con dos autos ("el de la mujer y el de él"): uno que no viene y dos habituales. */
 export const CON_DOS_AUTOS = [2, 20, 30];
+/**
+ * Un habitual con su segundo auto en detailing desde hace dos días (reunión
+ * 16/12, S3). El auto se le suma después de armar la historia: así la historia
+ * no cambia.
+ */
+export const EN_DETAILING = { cliente: 25, patente: "AH125DT", dias: 2 } as const;
 /** Su última visita fue un premium, hace 48 a 56 días: al pasar 15 días se les vence la cera. */
 export const PREMIUM_POR_VENCER = [4, 5, 6];
 
@@ -47,3 +53,18 @@ export const NOMBRES = [
 
 /** Notas de ejemplo, del tipo de las que anota un lavadero. */
 export const NOTAS = ["Sin siliconas", "No tocar el baúl", "Dejar la llave en el cajón", "Sin perfume adentro"];
+
+/** Modelos de ejemplo, de los que más se ven en Córdoba: el equipo reconoce los autos así (reunión 16/12, S6). */
+export const MODELOS = [
+  "Gol Trend", "Mobi", "Corolla", "Onix", "Cronos", "208", "Etios", "Hilux", "Ranger", "Sandero",
+  "Clio", "Fiesta", "Ka", "Focus", "Suran", "Amarok", "Kangoo", "Partner", "Cruze", "Tracker",
+  "EcoSport", "Palio", "Argo", "Corsa", "Polo", "Vento", "Yaris", "Duster", "Logan", "Citroën C3",
+];
+/**
+ * Cada patente es siempre el mismo modelo. Tolera una patente que falte: una
+ * semilla armada con un «hoy» que no es medianoche elige autos que no existen.
+ */
+export const modeloDe = (patente: string | undefined) =>
+  MODELOS[[...(patente ?? "")].reduce((t, c) => t + c.charCodeAt(0), 0) % MODELOS.length];
+/** Las transferencias de ejemplo entran una a cada cuenta, alternadas (S7). */
+export const cuentaDe = (n: number) => (n % 2 === 0 ? "Santander" : "Mercado Pago");

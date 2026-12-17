@@ -1,13 +1,22 @@
+import { puedeCambiarLocal, puedeVer, seccionesDelMenu } from "@/lib/acceso";
 import { nombreLocal } from "@/lib/negocio";
-import type { LocalId } from "@/lib/tipos";
-import { IconoAjustes } from "./Iconos";
+import type { LocalId, Rol } from "@/lib/tipos";
+import { IconoAjustes, IconoSalir } from "./Iconos";
 import { COLOR_LOCAL, SECCIONES, type Seccion } from "./Lateral";
 
 const ARRIBA = "flex size-11 shrink-0 items-center justify-center rounded-lg text-tinta-suave aria-[current=page]:bg-hundido aria-[current=page]:text-tinta";
 
-/** Arriba, en el celular: el negocio, el local y Ajustes. */
-export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion: Seccion; irA: (v: Seccion) => void; cambiarLocal: () => void }) {
-  const { negocio, local, seccion: izquierda, irA, cambiarLocal } = props;
+/** Arriba, en el celular: el negocio, el local, Ajustes (solo el dueño) y Salir. */
+export function CabeceraMovil(props: {
+  negocio: string;
+  local: LocalId;
+  seccion: Seccion;
+  irA: (v: Seccion) => void;
+  cambiarLocal: () => void;
+  rol: Rol;
+  salir: () => void;
+}) {
+  const { negocio, local, seccion: izquierda, irA, cambiarLocal, rol, salir } = props;
   return (
     <header className="flex items-center gap-x-2.5 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
       <h1 className="flex min-w-0 shrink items-center gap-2.5 text-[1.0625rem]">
@@ -17,37 +26,48 @@ export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion:
         </span>
         <span className="line-clamp-2 min-w-0 leading-tight wrap-break-word">{negocio}</span>
       </h1>
-      {/* El local, en corto: «Local N · Cambiar». */}
+      {/* El local, en corto: «Local N · Cambiar». El encargado no lo cambia (S10). */}
       <p className="flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap">
         <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
         {nombreLocal(local)}
       </p>
-      <button
-        type="button"
-        onClick={cambiarLocal}
-        className="flex min-h-11 items-center px-1 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
-      >
-        Cambiar<span className="sr-only"> de local</span>
-      </button>
+      {puedeCambiarLocal(rol) ? (
+        <button
+          type="button"
+          onClick={cambiarLocal}
+          className="flex min-h-11 items-center px-1 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
+        >
+          Cambiar<span className="sr-only"> de local</span>
+        </button>
+      ) : null}
       {/* Ajustes es del dueño: va arriba, con ícono, y el nombre lo dice el lector de pantalla. */}
-      <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={`ml-auto ${ARRIBA}`}>
-        <IconoAjustes />
-      </button>
+      <span className="ml-auto flex shrink-0">
+        {puedeVer(rol, "ajustes") ? (
+          <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={ARRIBA}>
+            <IconoAjustes />
+          </button>
+        ) : null}
+        <button type="button" onClick={salir} aria-label="Salir" title="Salir" className={ARRIBA}>
+          <IconoSalir />
+        </button>
+      </span>
     </header>
   );
 }
 
-/** Abajo, en el celular: las cinco secciones, con los pendientes de Notificaciones. */
-export function NavegacionMovil({ vista, irA, pendientes }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number }) {
+/** Abajo, en el celular: las secciones que ve cada uno, con los pendientes de Notificaciones. */
+export function NavegacionMovil({ vista, irA, pendientes, rol }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number; rol: Rol }) {
+  const menu = seccionesDelMenu(rol);
+  const secciones = SECCIONES.filter((v) => menu.includes(v.id));
   return (
-    <nav aria-label="Principal" className="grid grid-cols-5 border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden">
-      {SECCIONES.map((v) => (
+    <nav aria-label="Principal" className={`grid border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden ${secciones.length === 6 ? "grid-cols-6" : "grid-cols-5"}`}>
+      {secciones.map((v) => (
         <button
           key={v.id}
           type="button"
           aria-current={vista === v.id ? "page" : undefined}
           onClick={() => irA(v.id)}
-          className={`relative grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 border-t-2 text-xs ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
+          className={`relative grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 border-t-2 text-xs max-[400px]:text-[0.6875rem] ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
         >
           <v.Icono />
           {v.corto}

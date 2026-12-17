@@ -1,3 +1,4 @@
+import { MAX_MODELO } from "@/lib/salida";
 import type { Catalogo, ExtraId } from "@/lib/tipos";
 import { ElegirAdicionales } from "./ElegirTrabajo";
 import { Error } from "./ErrorDeCampo";
@@ -44,5 +45,51 @@ export function DatosOpcionalesAuto(props: {
         />
       </Renglon>
     </details>
+  );
+}
+
+/**
+ * El modelo («Mobi», «Gol») y la hora a la que lo retira, los dos opcionales
+ * (reunión 16/12, S5 y S6). Con hora, entra antes si tiene que esperar.
+ */
+export function CamposModeloYSalida(props: {
+  modelo: string;
+  setModelo: (valor: string) => void;
+  salida: string;
+  setSalida: (valor: string) => void;
+  errorModelo?: string;
+  errorSalida?: string;
+}) {
+  const { modelo, setModelo, salida, setSalida, errorModelo, errorSalida } = props;
+  return (
+    <div className="grid @sm:grid-cols-2 @sm:gap-x-4">
+      <Renglon rotulo="Modelo" detalle="Opcional" para="campo-modelo">
+        <input
+          id="campo-modelo"
+          value={modelo}
+          onChange={(e) => setModelo(e.target.value)}
+          placeholder="Ej.: Mobi, Gol, Corolla"
+          maxLength={MAX_MODELO}
+          autoComplete="off"
+          aria-invalid={Boolean(errorModelo)}
+          aria-describedby="error-modelo"
+          className="campo"
+        />
+        <Error id="error-modelo" texto={errorModelo} />
+      </Renglon>
+      <Renglon rotulo="Lo retira a las" detalle="Opcional" para="campo-salida">
+        <input
+          id="campo-salida"
+          type="time"
+          value={salida}
+          onChange={(e) => setSalida(e.target.value)}
+          aria-invalid={Boolean(errorSalida)}
+          aria-describedby="ayuda-salida error-salida"
+          className="campo font-mono tabular-nums"
+        />
+        <p id="ayuda-salida" className="mt-1.5 text-sm text-tinta-suave">Si espera, entra antes el que se retira antes.</p>
+        <Error id="error-salida" texto={errorSalida} />
+      </Renglon>
+    </div>
   );
 }

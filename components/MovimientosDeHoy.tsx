@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { anularGasto, deshacerCobro } from "@/lib/acciones";
 import { cuentasPorFiltro, filtrarMovimientos, movimientosDeHoy, porCobrarDe, sinCobrar, type FiltroMovimientos } from "@/lib/consultas";
+import { cuentasDe } from "@/lib/cuentas";
 import { pesos } from "@/lib/formato";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Gasto, LocalId } from "@/lib/tipos";
@@ -80,7 +81,7 @@ export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; hacer:
             <ul aria-label="Falta cobrar" className="[&>li:first-child>div]:border-t-0">
               {pendientes.map((l) => (
                 <FilaPendiente key={l.id} lavado={l} trabajo={trabajoDe(estado, l)} abierta={cobro.abierta === l.id}
-                  alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m) => cobro.cobrarUno(ev, l, m)} />
+                  alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c) => cobro.cobrarUno(ev, l, m, c)} cuentas={cuentasDe(estado)} />
               ))}
             </ul>
           </>
