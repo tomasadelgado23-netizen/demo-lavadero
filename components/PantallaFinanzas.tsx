@@ -34,11 +34,11 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId; verCli
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="arranque max-w-5xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-[1.75rem] leading-tight font-normal">Finanzas</h2>
-          <p className="mt-1 text-tinta-suave">
+          <h2 className="titulo-pantalla">Finanzas</h2>
+          <p className="text-sm text-tinta-suave">
             {desde} hasta las <span className="font-mono tabular-nums">{hora(estado.ahora)}</span>
             {local === "ambos" ? ", los dos locales" : `, ${nombreLocal(local)}`}
           </p>
@@ -58,7 +58,7 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId; verCli
         <div className={`${TARJETA} flex-[1_1_10rem]`}>
           <p className="text-sm text-tinta-suave">Ingresos</p>
           <p className={CIFRA}>{pesos(f.ingresos)}</p>
-          <p className="font-mono text-xs text-tinta-tenue tabular-nums">
+          <p className="text-xs text-tinta-tenue tabular-nums">
             {f.autos} autos cobrados{f.porCobrar > 0 ? `. Falta cobrar ${pesos(f.porCobrar)}` : ""}
           </p>
         </div>

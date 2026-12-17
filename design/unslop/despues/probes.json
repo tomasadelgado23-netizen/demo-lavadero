@@ -1,0 +1,762 @@
+{
+ "local-1280": {
+  "viewport": [
+   1280,
+   800
+  ],
+  "controls": 5,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "14": 10,
+   "16": 12,
+   "17": 1,
+   "24": 2,
+   "32": 1
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 0,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "inicio-1280": {
+  "viewport": [
+   1280,
+   800
+  ],
+  "controls": 15,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 4,
+   "13": 2,
+   "14": 31,
+   "15": 9,
+   "16": 5,
+   "17": 3,
+   "18": 2,
+   "19": 1,
+   "22": 3,
+   "24": 2
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 3,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "caja-1280": {
+  "viewport": [
+   1280,
+   800
+  ],
+  "controls": 33,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 18,
+   "13": 40,
+   "14": 52,
+   "15": 19,
+   "16": 20,
+   "17": 1,
+   "19": 1,
+   "20": 1,
+   "24": 6
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 13,
+  "copy": [
+   "Todo en efectivo",
+   "Todo"
+  ],
+  "questionsInCopy": []
+ },
+ "finanzas-1280": {
+  "viewport": [
+   1280,
+   800
+  ],
+  "controls": 20,
+  "noName": [],
+  "small": [
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1"
+  ],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 7,
+   "13": 3,
+   "14": 34,
+   "15": 6,
+   "16": 40,
+   "19": 1,
+   "20": 3,
+   "24": 1,
+   "32": 4
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 0,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "clientes-1280": {
+  "viewport": [
+   1280,
+   800
+  ],
+  "controls": 37,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 2,
+   "13": 2,
+   "14": 65,
+   "15": 6,
+   "16": 103,
+   "19": 1,
+   "22": 26
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 26,
+  "copy": [
+   "Tomás Aguirre"
+  ],
+  "questionsInCopy": []
+ },
+ "notificaciones-1280": {
+  "viewport": [
+   1280,
+   800
+  ],
+  "controls": 18,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [
+   "BUTTON:Mandar promo x2",
+   "BUTTON:Escribirle x2",
+   "BUTTON:Ya vino / descartar x2"
+  ],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 2,
+   "13": 2,
+   "14": 11,
+   "15": 6,
+   "16": 15,
+   "19": 1,
+   "22": 3,
+   "24": 4
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 3,
+  "copy": [],
+  "questionsInCopy": [
+   "Marta (KAB979) no vuelve hace 35 días, venía cada 15. ¿Lo recontactás?",
+   "Silvia (AD519FN) no vuelve hace 48 días, venía cada 25. ¿Lo recontactás?"
+  ]
+ },
+ "local-1366": {
+  "viewport": [
+   1366,
+   650
+  ],
+  "controls": 5,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "14": 10,
+   "16": 12,
+   "17": 1,
+   "24": 2,
+   "32": 1
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 0,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "inicio-1366": {
+  "viewport": [
+   1366,
+   650
+  ],
+  "controls": 15,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 4,
+   "13": 2,
+   "14": 31,
+   "15": 9,
+   "16": 5,
+   "17": 3,
+   "18": 2,
+   "19": 1,
+   "22": 3,
+   "24": 2
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 3,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "caja-1366": {
+  "viewport": [
+   1366,
+   650
+  ],
+  "controls": 33,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 18,
+   "13": 40,
+   "14": 52,
+   "15": 19,
+   "16": 20,
+   "17": 1,
+   "19": 1,
+   "20": 1,
+   "24": 6
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 13,
+  "copy": [
+   "Todo en efectivo",
+   "Todo"
+  ],
+  "questionsInCopy": []
+ },
+ "finanzas-1366": {
+  "viewport": [
+   1366,
+   650
+  ],
+  "controls": 20,
+  "noName": [],
+  "small": [
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1"
+  ],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 7,
+   "13": 3,
+   "14": 34,
+   "15": 6,
+   "16": 40,
+   "19": 1,
+   "20": 3,
+   "24": 1,
+   "32": 4
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 0,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "clientes-1366": {
+  "viewport": [
+   1366,
+   650
+  ],
+  "controls": 37,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 2,
+   "13": 2,
+   "14": 65,
+   "15": 6,
+   "16": 103,
+   "19": 1,
+   "22": 26
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 26,
+  "copy": [
+   "Tomás Aguirre"
+  ],
+  "questionsInCopy": []
+ },
+ "notificaciones-1366": {
+  "viewport": [
+   1366,
+   650
+  ],
+  "controls": 18,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [
+   "BUTTON:Mandar promo x2",
+   "BUTTON:Escribirle x2",
+   "BUTTON:Ya vino / descartar x2"
+  ],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "12": 2,
+   "13": 2,
+   "14": 11,
+   "15": 6,
+   "16": 15,
+   "19": 1,
+   "22": 3,
+   "24": 4
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 3,
+  "copy": [],
+  "questionsInCopy": [
+   "Marta (KAB979) no vuelve hace 35 días, venía cada 15. ¿Lo recontactás?",
+   "Silvia (AD519FN) no vuelve hace 48 días, venía cada 25. ¿Lo recontactás?"
+  ]
+ },
+ "local-375": {
+  "viewport": [
+   375,
+   812
+  ],
+  "controls": 5,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "14": 10,
+   "16": 12,
+   "17": 1,
+   "24": 2,
+   "28": 1
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 0,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "inicio-375": {
+  "viewport": [
+   375,
+   812
+  ],
+  "controls": 16,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "11": 2,
+   "12": 5,
+   "14": 35,
+   "16": 1,
+   "17": 1,
+   "18": 3,
+   "22": 4
+  },
+  "smallText": 2,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 2,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "caja-375": {
+  "viewport": [
+   375,
+   812
+  ],
+  "controls": 33,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "11": 2,
+   "12": 21,
+   "13": 85,
+   "14": 37,
+   "15": 13,
+   "16": 18,
+   "17": 3,
+   "20": 4,
+   "22": 2
+  },
+  "smallText": 2,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 13,
+  "copy": [
+   "Todo en efectivo",
+   "Todo"
+  ],
+  "questionsInCopy": []
+ },
+ "finanzas-375": {
+  "viewport": [
+   375,
+   812
+  ],
+  "controls": 20,
+  "noName": [],
+  "small": [
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1",
+   "on 1x1"
+  ],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "11": 2,
+   "12": 11,
+   "13": 6,
+   "14": 32,
+   "16": 34,
+   "17": 3,
+   "20": 1,
+   "22": 1,
+   "24": 3,
+   "26": 1
+  },
+  "smallText": 2,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 0,
+  "copy": [],
+  "questionsInCopy": []
+ },
+ "clientes-375": {
+  "viewport": [
+   375,
+   812
+  ],
+  "controls": 37,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "11": 2,
+   "12": 5,
+   "14": 70,
+   "16": 99,
+   "17": 1,
+   "22": 26
+  },
+  "smallText": 2,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 26,
+  "copy": [
+   "Tomás Aguirre"
+  ],
+  "questionsInCopy": []
+ },
+ "notificaciones-375": {
+  "viewport": [
+   375,
+   812
+  ],
+  "controls": 18,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [
+   "BUTTON:Mandar promo x2",
+   "BUTTON:Escribirle x2",
+   "BUTTON:Ya vino / descartar x2"
+  ],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+   "total": 0,
+   "onControl": 0,
+   "insideControl": 0
+  },
+  "sizes": {
+   "11": 2,
+   "12": 5,
+   "14": 13,
+   "16": 14,
+   "17": 1,
+   "22": 7
+  },
+  "smallText": 2,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 3,
+  "copy": [],
+  "questionsInCopy": [
+   "Marta (KAB979) no vuelve hace 35 días, venía cada 15. ¿Lo recontactás?",
+   "Silvia (AD519FN) no vuelve hace 48 días, venía cada 25. ¿Lo recontactás?"
+  ]
+ }
+}
