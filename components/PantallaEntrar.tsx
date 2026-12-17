@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { entrar, nombreRol, pistaDeClaves, ROLES } from "@/lib/acceso";
 import type { Estado, Rol } from "@/lib/tipos";
 
@@ -58,11 +58,14 @@ export function PantallaEntrar({ estado, alEntrar }: { estado: Estado; alEntrar:
         {claves ? (
         <p className="text-center text-sm text-tinta-tenue">
           Claves de la demo:{" "}
+          {/* El separador va afuera del renglón sin cortes: así en el celular baja de a un rol. */}
           {ROLES.map((r, i) => (
-            <span key={r} className="whitespace-nowrap">
+            <Fragment key={r}>
               {i > 0 ? " · " : null}
-              {nombreRol(r)} <span className="font-mono tabular-nums">{claves[r]}</span>
-            </span>
+              <span className="whitespace-nowrap">
+                {nombreRol(r)} <span className="font-mono tabular-nums">{claves[r]}</span>
+              </span>
+            </Fragment>
           ))}
         </p>
         ) : null}

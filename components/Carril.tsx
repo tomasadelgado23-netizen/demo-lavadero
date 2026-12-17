@@ -3,7 +3,7 @@ import { estaAtrasado, textoSalida } from "@/lib/salida";
 import type { Lavado } from "@/lib/tipos";
 
 /** Una tarjeta de auto en un carril del Mostrador: una lectura y su acción. */
-export const TARJETA = "grid gap-2 rounded-xl bg-superficie p-3 shadow-[0_0_0_1px_var(--borde)]";
+export const TARJETA = "grid min-w-0 grid-cols-1 gap-2 rounded-xl bg-superficie p-3 shadow-[0_0_0_1px_var(--borde)]";
 
 /** «sale 18:30», en ámbar si ya pasó la hora (reunión 16/12, S5). Nada si no dijo a qué hora lo retira. */
 export function Salida({ lavado, ahora }: { lavado: Lavado; ahora: number }) {
@@ -56,12 +56,13 @@ export function Carril(props: {
   }
   return (
     <section aria-labelledby={id} className="flex min-h-0 flex-col rounded-2xl bg-lateral shadow-[0_0_0_1px_var(--borde)]">
-      <header className="flex min-h-12 items-center gap-2 border-b border-borde px-3.5 py-2">
-        <h3 id={id} className="flex items-baseline gap-2 font-titulo text-[1.0625rem] font-semibold">
+      <header className="@container flex min-h-12 items-center gap-2 border-b border-borde px-3.5 py-2">
+        <h3 id={id} className="flex shrink-0 items-baseline gap-2 font-titulo text-[1.0625rem] font-semibold">
           {titulo}
-          <span className="font-sans text-[0.9375rem] font-normal text-tinta-tenue tabular-nums">{cupo === undefined ? cuenta : textoCupo(cuenta, cupo)}</span>
+          <span className="font-sans text-[0.9375rem] font-normal whitespace-nowrap text-tinta-tenue tabular-nums">{cupo === undefined ? cuenta : textoCupo(cuenta, cupo)}</span>
         </h3>
-        <span className="ml-auto truncate text-xs text-tinta-tenue tabular-nums">{detalle}</span>
+        {/* Se corta con «…»; si la columna es tan angosta que quedaría una letra, no se ve (la flecha sigue a la derecha). */}
+        <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue tabular-nums @max-[14rem]:invisible">{detalle}</span>
         {sigue ? <Flecha /> : null}
       </header>
       <div className="sin-barra min-h-0 flex-1 overflow-y-auto p-2.5">{lista}</div>

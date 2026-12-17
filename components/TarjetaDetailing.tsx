@@ -29,19 +29,18 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
 
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <ChapaYModelo patente={lavado.patente} modelo={lavado.modelo} />
-        <span className="flex-1" />
         {esperando ? (
-          <span className="text-sm font-medium whitespace-nowrap text-tinta-suave">
+          <span className="ml-auto text-sm font-medium whitespace-nowrap text-tinta-suave">
             {puesto === 0 ? "Entra en el próximo lugar" : `${puesto + 1}.º en la fila`}
           </span>
         ) : abierto ? (
-          <button type="button" onClick={() => setAbierto(false)} className="boton min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
+          <button type="button" onClick={() => setAbierto(false)} className="boton ml-auto min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
             Todavía no
           </button>
         ) : (
-          <button type="button" onClick={() => setAbierto(true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo min-h-11 min-w-21 text-lg">
+          <button type="button" onClick={() => setAbierto(true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo ml-auto min-h-11 min-w-21 text-lg">
             Listo
           </button>
         )}
@@ -58,7 +57,13 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
         <span className="block text-tinta-suave tabular-nums empty:hidden"><Salida lavado={lavado} ahora={estado.ahora} /></span>
       </p>
       {abierto ? (
-        <div role="group" aria-label="Avisar al cliente" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-hundido px-3 py-2.5">
+        // Abajo de un carril largo o en el celular, la pregunta quedaría tapada: se acerca sola (como «Cobrar»).
+        <div
+          ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+          role="group"
+          aria-label="Avisar al cliente"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-hundido px-3 py-2.5 max-lg:scroll-mb-20"
+        >
           <p className="flex-[1_1_100%] text-sm font-medium">
             ¿Le avisamos por WhatsApp al cliente del <span className="font-cartel text-base tracking-wide">{lavado.patente}</span>?
           </p>

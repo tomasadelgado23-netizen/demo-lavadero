@@ -42,33 +42,35 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
 
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>
-      <div className="flex items-center gap-2">
+      {/* En una columna angosta, los botones bajan a su propia fila en vez de cortarse. */}
+      <div className="flex flex-wrap items-center gap-2">
         <ChapaYModelo patente={lavado.patente} modelo={lavado.modelo} />
-        <span className="flex-1" />
-        {abierto ? (
-          <button key="todavia" type="button" onClick={() => setAbierto(false)} className="boton min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
-            Todavía no
-          </button>
-        ) : (
-          <>
-            {enSecado ? null : (
-              <button
-                key="secado"
-                type="button"
-                onClick={aSecado}
-                disabled={secadoLleno !== null}
-                title={secadoLleno ?? undefined}
-                aria-label={secadoLleno ? `${secadoLleno} ${lavado.patente}` : `A secado, ${lavado.patente}`}
-                className="boton boton-secundario min-h-11 px-3 whitespace-nowrap disabled:opacity-60"
-              >
-                {secadoLleno ? SIN_LUGAR_SECADO : "A secado"}
-              </button>
-            )}
-            <button key="listo" type="button" onClick={() => setAbierto(true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo min-h-11 min-w-21 text-lg">
-              Listo
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          {abierto ? (
+            <button key="todavia" type="button" onClick={() => setAbierto(false)} className="boton min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
+              Todavía no
             </button>
-          </>
-        )}
+          ) : (
+            <>
+              {enSecado ? null : (
+                <button
+                  key="secado"
+                  type="button"
+                  onClick={aSecado}
+                  disabled={secadoLleno !== null}
+                  title={secadoLleno ?? undefined}
+                  aria-label={secadoLleno ? `${secadoLleno} ${lavado.patente}` : `A secado, ${lavado.patente}`}
+                  className="boton boton-secundario min-h-11 px-3 whitespace-nowrap disabled:opacity-60"
+                >
+                  {secadoLleno ? SIN_LUGAR_SECADO : "A secado"}
+                </button>
+              )}
+              <button key="listo" type="button" onClick={() => setAbierto(true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo min-h-11 min-w-21 text-lg">
+                Listo
+              </button>
+            </>
+          )}
+        </div>
       </div>
       <p className="min-w-0 text-sm leading-snug">
         <span className="block font-medium">{trabajoDe(estado, lavado)}</span>
@@ -89,7 +91,13 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
         ) : null}
       </p>
       {abierto ? (
-        <div role="group" aria-label="Avisar al cliente" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-hundido px-3 py-2.5">
+        // Abajo de un carril largo o en el celular, la pregunta quedaría tapada: se acerca sola (como «Cobrar»).
+        <div
+          ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+          role="group"
+          aria-label="Avisar al cliente"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-hundido px-3 py-2.5 max-lg:scroll-mb-20"
+        >
           <p className="flex-[1_1_100%] text-sm font-medium">
             ¿Le avisamos por WhatsApp al cliente del <span className="font-cartel text-base tracking-wide">{lavado.patente}</span>?
           </p>

@@ -14,7 +14,7 @@ import { MediosDePago, type AlCobrar } from "./MediosDePago";
 export function AutoEsperando({ lavado, estado, puesto }: { lavado: Lavado; estado: Estado; puesto: number }) {
   return (
     <li className={TARJETA}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <ChapaYModelo patente={lavado.patente} modelo={lavado.modelo} />
         <span className="ml-auto text-sm font-medium whitespace-nowrap text-tinta-suave">
           {puesto === 0 ? "Entra en el próximo lugar" : `${puesto + 1}.º en la fila`}
@@ -44,7 +44,7 @@ export function AutoParaRetirar(props: {
   const grupo = `medios-${l.id}`;
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && abierta && alCerrar()}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <ChapaYModelo patente={l.patente} modelo={l.modelo} />
         <button
           type="button"
