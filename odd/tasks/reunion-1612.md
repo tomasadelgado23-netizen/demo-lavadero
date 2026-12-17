@@ -52,10 +52,10 @@ L1 — Pedido de Tomás (16/12/2026): «claudito, tuvimos reunion con el lavader
 
 L2 — Respuestas de Tomás: alcance «con todo, revisalo bien y aprobalo y arranca con todo»; detailing «Pantalla/pestaña aparte»; hora de salida «Opcional»; secado lleno «Sigue ocupando lavando».
 
+L3 — Fuera de alcance según el spec: cobro integrado, envío masivo de promos, cambios adicionales. Temas comerciales (§5) no son desarrollo.
+
 L4 — T1+T2: `npm run verificar` exit 0 (58 archivos, 508 tests). Assess de 8513afb..7d26247: riesgo medio, revisión no debida. Pendientes heredados a T3: `buscarClientes` no busca por modelo; `lib/acciones/cierre.ts` cuenta secado como lugar de lavado y ordena la espera solo por llegada.
 
 L5 — T4: verify independiente encontró que Entrar mostraba la clave editada del dueño (un encargado podía entrar como dueño). Arreglado con `pistaDeClaves` (RED→GREEN). Revisión nativa bloqueada: falta modelo para `review-risk`/`review-reliability` en el ruteo de agentes.
 
 L6 — T5: recorrida en navegador (escritorio y 360 px) de S1–S10; arreglados botones cortados, «N de M» partido, desborde por modelo largo, botones de cuenta cortados, panel de aviso oculto en el celular y claves desbordadas en Entrar. `npm run verificar`: 61 archivos, 546 tests. Abierto para Tomás: adicional «Detailing» duplicado con el servicio; «Reiniciar» disponible al encargado.
-
-L3 — Fuera de alcance según el spec: cobro integrado, envío masivo de promos, cambios adicionales. Temas comerciales (§5) no son desarrollo.

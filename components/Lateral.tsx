@@ -1,4 +1,4 @@
-import { nombreRol, puedeCambiarLocal, seccionesDelMenu, type Seccion } from "@/lib/acceso";
+import { nombreRol, puedeCambiarLocal, puedeVer, seccionesDelMenu, type Seccion } from "@/lib/acceso";
 import { avisosAbiertos } from "@/lib/consultas";
 import { TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
@@ -37,6 +37,7 @@ export function Lateral(props: {
   // Los pendientes del local en el que se está trabajando.
   const avisos = avisosAbiertos(estado, local).length;
   const menu = seccionesDelMenu(rol);
+  const veAjustes = puedeVer(rol, "ajustes");
 
   return (
     <nav aria-label="Secciones" className="sin-barra hidden min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-borde bg-lateral px-3 py-6 lg:flex 2xl:px-4 bajita:py-4">
@@ -90,7 +91,7 @@ export function Lateral(props: {
       ))}
 
       {/* Lo que arma el dueño, abajo de todo: el encargado no lo ve (S10). */}
-      {menu.includes("ajustes") ? (
+      {veAjustes ? (
         <button
           type="button"
           aria-current={seccion === "ajustes" ? "page" : undefined}
@@ -101,7 +102,7 @@ export function Lateral(props: {
           Ajustes
         </button>
       ) : null}
-      <button type="button" onClick={salir} className={`${FILA} ${menu.includes("ajustes") ? "" : "mt-auto"} ${QUIETA}`}>
+      <button type="button" onClick={salir} className={`${FILA} ${veAjustes ? "" : "mt-auto"} ${QUIETA}`}>
         <IconoSalir />
         Salir
         <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue">{nombreRol(rol)}</span>

@@ -1,4 +1,4 @@
-import { puedeCambiarLocal, seccionesDelMenu } from "@/lib/acceso";
+import { puedeCambiarLocal, puedeVer, seccionesDelMenu } from "@/lib/acceso";
 import { nombreLocal } from "@/lib/negocio";
 import type { LocalId, Rol } from "@/lib/tipos";
 import { IconoAjustes, IconoSalir } from "./Iconos";
@@ -42,7 +42,7 @@ export function CabeceraMovil(props: {
       ) : null}
       {/* Ajustes es del dueño: va arriba, con ícono, y el nombre lo dice el lector de pantalla. */}
       <span className="ml-auto flex shrink-0">
-        {seccionesDelMenu(rol).includes("ajustes") ? (
+        {puedeVer(rol, "ajustes") ? (
           <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={ARRIBA}>
             <IconoAjustes />
           </button>

@@ -7,8 +7,8 @@ import type { Claves, Estado, LocalId, Rol } from "./tipos";
  * puede leerlos; para producción hace falta un servidor con login.
  */
 
-export type Seccion = "mostrador" | "detailing" | "avisos" | "clientes" | "caja" | "finanzas" | "ajustes";
-const SECCIONES: readonly Seccion[] = ["mostrador", "detailing", "avisos", "clientes", "caja", "finanzas", "ajustes"];
+const SECCIONES = ["mostrador", "detailing", "avisos", "clientes", "caja", "finanzas", "ajustes"] as const;
+export type Seccion = (typeof SECCIONES)[number];
 
 export const CLAVES_DEMO: Claves = { dueno: "1234", 1: "1111", 2: "2222" };
 /** El orden en que se muestran y se validan las claves. */
