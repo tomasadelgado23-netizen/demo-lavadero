@@ -31,7 +31,8 @@ describe("reporte (criterio 6)", () => {
     expect(e.chatDueno).toHaveLength(1);
     expect(e.chatDueno[0].texto).toContain("Local 1");
     expect(e.chatDueno[0].texto).toContain("Local 2");
-    expect(e.lavados.every((l) => l.listo !== null)).toBe(true);
+    // El detailing se queda días: el cierre no lo termina (reunión 16/12, S3).
+    expect(e.lavados.every((l) => l.listo !== null || l.detailing)).toBe(true);
     expect(cerrarDia(e)).toBe(e);
   });
 });

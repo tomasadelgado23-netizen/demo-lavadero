@@ -7,12 +7,13 @@ import type { Estado, ExtraId, ServicioId } from "@/lib/tipos";
 /**
  * Lo que el encargado va escribiendo del auto que entra. Vive en el Mostrador y
  * no en la hoja: cerrar «Entra un auto» no borra lo escrito («Seguir con …»), y
- * la patente rápida de arriba lo puede empezar.
+ * la patente rápida de arriba lo puede empezar. `servicioInicial`: el que viene
+ * elegido (en Detailing, «Detailing»), también después de vaciar.
  */
-export function useBorradorAuto(estado: Estado) {
+export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | null = null) {
   const [patente, setPatente] = useState("");
   const [telefono, setTelefono] = useState("");
-  const [servicio, setServicio] = useState<ServicioId | null>(null);
+  const [servicio, setServicio] = useState<ServicioId | null>(servicioInicial);
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
   const [nombre, setNombre] = useState("");
@@ -77,7 +78,7 @@ export function useBorradorAuto(estado: Estado) {
   const vaciar = () => {
     setPatente("");
     setTelefono("");
-    setServicio(null);
+    setServicio(servicioInicial);
     setExtras([]);
     setNota("");
     setNombre("");
@@ -92,7 +93,7 @@ export function useBorradorAuto(estado: Estado) {
   const p = analizarPatente(patente);
   const aMedias = p.error === null
     ? (p.normalizada.match(/[A-Z]+|\d+/g) ?? []).join(" ")
-    : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || servicio ? "la carga" : "");
+    : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || servicio !== servicioInicial ? "la carga" : "");
   // Al abrir, el cursor va a lo que falta: la patente, el teléfono o, si ya vino, el servicio.
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 

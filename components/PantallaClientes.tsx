@@ -66,7 +66,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
             type="search"
             value={buscar}
             onChange={(e) => setBuscar(e.target.value)}
-            placeholder="Buscar por patente, teléfono o nombre"
+            placeholder="Buscar por patente, modelo, teléfono o nombre"
             autoComplete="off"
             spellCheck={false}
             className="campo"

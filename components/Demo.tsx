@@ -15,6 +15,7 @@ import { PantallaAjustes } from "./PantallaAjustes";
 import { PantallaCaja } from "./PantallaCaja";
 import { PantallaFinanzas } from "./PantallaFinanzas";
 import { PantallaClientes } from "./PantallaClientes";
+import { PantallaDetailing } from "./PantallaDetailing";
 import { PantallaMostrador } from "./PantallaMostrador";
 
 /** A quién le salió un WhatsApp: al cliente o al dueño (el resumen, en Finanzas). */
@@ -86,6 +87,8 @@ export function Demo() {
               <PantallaClientes estado={estado} local={local} hacer={hacer} />
             ) : izquierda === "caja" ? (
               <PantallaCaja estado={estado} local={local} hacer={hacer} />
+            ) : izquierda === "detailing" ? (
+              <PantallaDetailing estado={estado} hacer={hacer} local={local} />
             ) : izquierda === "avisos" ? (
               <PantallaAvisos estado={estado} local={local} hacer={hacer} />
             ) : (

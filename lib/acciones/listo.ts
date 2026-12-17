@@ -1,4 +1,5 @@
 import { buscarCliente, delLocal, escribir, pasarUnMinuto } from "../cambios";
+import { hacerLugarDetailing } from "../detailing";
 import { hacerLugar } from "../lugares";
 import * as mensajes from "../mensajes";
 import type { Estado } from "../tipos";
@@ -27,5 +28,7 @@ export function terminar(e: Estado, lavadoId: string, momento = e.ahora, avisar 
 export function marcarListo(e: Estado, lavadoId: string, avisar = true): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   if (!lavado || lavado.listo !== null || lavado.esperando) return e;
-  return hacerLugar(terminar(pasarUnMinuto(e), lavadoId, undefined, avisar), lavado.local);
+  // El de detailing libera su cupo: entra el que espera en detailing (S3).
+  const liberar = lavado.detailing ? hacerLugarDetailing : hacerLugar;
+  return liberar(terminar(pasarUnMinuto(e), lavadoId, undefined, avisar), lavado.local);
 }

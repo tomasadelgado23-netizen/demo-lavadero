@@ -12,7 +12,7 @@ import { nuevo, bien, AUTO, cargar, ofrecidos, motos, idDe } from "./pruebas/abm
 describe("alta de un servicio, en el local donde estás (S37)", () => {
   it("se ofrece en el Local 2 a su precio y el Local 1 no lo tiene", () => {
     const e = motos(nuevo());
-    expect(ofrecidos(e, 2)).toEqual(["Tradicional", "Intermedio", "Premium", "Super premium", "Lavado de motos"]);
+    expect(ofrecidos(e, 2)).toEqual(["Tradicional", "Intermedio", "Premium", "Super premium", "Detailing", "Lavado de motos"]);
     expect(ofrecidos(e, 1)).not.toContain("Lavado de motos");
     expect(delLocal(e, 1).catalogo).toEqual(delLocal(nuevo(), 1).catalogo);
 

@@ -1,13 +1,14 @@
 import { avisosAbiertos } from "@/lib/consultas";
 import { TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
-import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoFinanzas } from "./Iconos";
+import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoDetailing, IconoFinanzas } from "./Iconos";
 
-export type Seccion = "mostrador" | "avisos" | "clientes" | "caja" | "finanzas" | "ajustes";
+export type Seccion = "mostrador" | "detailing" | "avisos" | "clientes" | "caja" | "finanzas" | "ajustes";
 
-/** `texto` va en la barra lateral; `corto`, en la barra de abajo del celular (cinco en 360 px). */
+/** `texto` va en la barra lateral; `corto`, en la barra de abajo del celular (seis en 360 px). Detailing: reunión 16/12, S3. */
 export const SECCIONES: { id: Exclude<Seccion, "ajustes">; texto: string; corto: string; Icono: () => React.ReactNode }[] = [
   { id: "mostrador", texto: "Inicio", corto: "Inicio", Icono: IconoAuto },
+  { id: "detailing", texto: "Detailing", corto: "Detailing", Icono: IconoDetailing },
   { id: "caja", texto: "Caja", corto: "Caja", Icono: IconoCaja },
   { id: "clientes", texto: "Clientes", corto: "Clientes", Icono: IconoClientes },
   { id: "avisos", texto: "Notificaciones", corto: "Avisos", Icono: IconoAvisos },

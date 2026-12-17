@@ -37,17 +37,17 @@ export function CabeceraMovil(props: { negocio: string; local: LocalId; seccion:
   );
 }
 
-/** Abajo, en el celular: las cinco secciones, con los pendientes de Notificaciones. */
+/** Abajo, en el celular: las seis secciones, con los pendientes de Notificaciones. */
 export function NavegacionMovil({ vista, irA, pendientes }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number }) {
   return (
-    <nav aria-label="Principal" className="grid grid-cols-5 border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Principal" className="grid grid-cols-6 border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden">
       {SECCIONES.map((v) => (
         <button
           key={v.id}
           type="button"
           aria-current={vista === v.id ? "page" : undefined}
           onClick={() => irA(v.id)}
-          className={`relative grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 border-t-2 text-xs ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
+          className={`relative grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 border-t-2 text-xs max-[400px]:text-[0.6875rem] ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
         >
           <v.Icono />
           {v.corto}

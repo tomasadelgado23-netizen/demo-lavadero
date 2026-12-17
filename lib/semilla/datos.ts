@@ -32,6 +32,12 @@ export const localDe = (i: number): LocalId => (i % 2 === 0 ? 1 : 2);
 export const PARA_RECONTACTAR = [0, 1, 2, 3];
 /** Con dos autos ("el de la mujer y el de él"): uno que no viene y dos habituales. */
 export const CON_DOS_AUTOS = [2, 20, 30];
+/**
+ * Un habitual con su segundo auto en detailing desde hace dos días (reunión
+ * 16/12, S3). El auto se le suma después de armar la historia: así la historia
+ * no cambia.
+ */
+export const EN_DETAILING = { cliente: 25, patente: "AH125DT", dias: 2 } as const;
 /** Su última visita fue un premium, hace 48 a 56 días: al pasar 15 días se les vence la cera. */
 export const PREMIUM_POR_VENCER = [4, 5, 6];
 
