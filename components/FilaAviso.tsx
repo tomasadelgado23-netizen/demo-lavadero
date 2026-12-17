@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { ofrecerPremium } from "@/lib/acciones";
 import { darDeBaja, resolverAviso } from "@/lib/bot";
 import { enlaceParaMandar } from "@/lib/consultas";
@@ -18,6 +19,8 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
   const cliente = estado.clientes.find((c) => c.id === aviso.clienteId);
   const patente = cliente?.autos[0] ?? "";
   const nombre = cliente?.nombre ?? patente;
+  // Los botones se repiten en cada fila: el lector de pantalla los describe con el aviso de su fila.
+  const idAviso = useId();
   /** Le sale un WhatsApp a este cliente: la confirmación ofrece abrirlo en el WhatsApp propio (S22). */
   const alCliente = (accion: (e: Estado) => Estado, texto: string) =>
     hacer(accion, { texto, persona: "cliente", enlace: enlaceParaMandar(accion(estado), local, aviso.clienteId) });
@@ -36,7 +39,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
     <li className="llega grid grid-cols-[minmax(0,1fr)] items-center gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6 bajita:py-3">
       <div className="flex min-w-0 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:items-center">
         <Chapa patente={patente} />
-        <p className="min-w-0 leading-snug wrap-anywhere whitespace-pre-line">
+        <p id={idAviso} className="min-w-0 leading-snug wrap-anywhere whitespace-pre-line">
           <span className="block font-medium">{TITULOS[aviso.tipo]}</span>
           {aviso.tipo === "baja" ? `${cliente?.nombre ?? patente}: «${aviso.texto}»` : aviso.texto}
         </p>
@@ -45,12 +48,13 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
         <div className="flex gap-2">
           <button
             type="button"
+            aria-describedby={idAviso}
             onClick={() => alCliente((e) => aprobarRecordatorio(e, local, aviso.id), `Recordatorio para ${nombre}.`)}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Mandárselo
           </button>
-          <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario flex-1">
+          <button type="button" aria-describedby={idAviso} onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario flex-1">
             No mandar
           </button>
         </div>
@@ -58,16 +62,18 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
+            aria-describedby={idAviso}
             onClick={() => alCliente((e) => mandarPromoRecontacto(e, local, aviso.id), `Promo para ${nombre}.`)}
             className="boton boton-principal whitespace-nowrap"
           >
             Mandar promo
           </button>
-          <button type="button" onClick={escribir} className="boton boton-secundario">
+          <button type="button" aria-describedby={idAviso} onClick={escribir} className="boton boton-secundario">
             Escribirle
           </button>
           <button
             type="button"
+            aria-describedby={idAviso}
             onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso descartado." })}
             className="boton col-span-2 text-tinta-suave hover:text-tinta"
           >
@@ -78,26 +84,28 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
         <div className="flex gap-2">
           <button
             type="button"
+            aria-describedby={idAviso}
             onClick={() => alCliente((e) => ofrecerPremium(e, local, aviso.id), `Oferta del premium para ${nombre}.`)}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Ofrecérselo
           </button>
-          <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario flex-1">
+          <button type="button" aria-describedby={idAviso} onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario flex-1">
             Ahora no
           </button>
         </div>
       ) : (
-        // La baja la da el encargado (S14): no se le escribe al cliente.
+        // La baja la da el encargado (S14): no se le escribe al cliente, así que no va en ámbar.
         <div className="flex gap-2">
           <button
             type="button"
+            aria-describedby={idAviso}
             onClick={() => hacer((e) => darDeBaja(e, local, aviso.id), { texto: `${nombre} ya no recibe promos, en los dos locales. No se le escribió.` })}
-            className="boton boton-principal flex-1 whitespace-nowrap"
+            className="boton boton-fuerte flex-1 whitespace-nowrap"
           >
             Dar de baja
           </button>
-          <button type="button" onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso descartado." })} className="boton boton-secundario flex-1">
+          <button type="button" aria-describedby={idAviso} onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso descartado." })} className="boton boton-secundario flex-1">
             Descartar
           </button>
         </div>

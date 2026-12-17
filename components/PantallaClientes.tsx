@@ -29,7 +29,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
 
   if (ficha) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="arranque max-w-4xl">
         <FichaCliente key={ficha.id} estado={estado} local={local} hacer={hacer} cliente={ficha} volver={() => setFichaId(null)} />
       </div>
     );
@@ -37,7 +37,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
 
   // Tres pestañas: la base entera, el seguimiento de los que no vuelven y las promos.
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="arranque max-w-4xl">
       <Pestanas
         rotulo="Clientes"
         activa={filtro}
@@ -52,10 +52,11 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
       {filtro === "seguimiento" ? <PanelSeguimiento estado={estado} local={local} hacer={hacer} verFicha={setFichaId} /> : null}
       {filtro !== "todos" ? null : (
       <section aria-labelledby="clientes">
-        <h2 id="clientes" className="text-xl font-medium">
-          Tus clientes <span className="text-tinta-suave">({lista.length})</span>
+        {/* La pestaña activa ya dice «Tus clientes» y cuántos: el título queda para el lector de pantalla. */}
+        <h2 id="clientes" className="sr-only">
+          Tus clientes ({lista.length})
         </h2>
-        <p className="mt-1 text-tinta-suave">Los de {nombreLocal(local)}. Se arma sola con cada auto que cargás.</p>
+        <p className="text-tinta-suave">Los de {nombreLocal(local)}. Se arma sola con cada auto que cargás.</p>
         <div className="mt-4 md:max-w-md">
           <label htmlFor="buscar-cliente" className="sr-only">
             Buscar cliente

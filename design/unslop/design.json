@@ -1,0 +1,13 @@
+{
+  "title": "unslop-anything: antes y después",
+  "brief": "Prueba de la skill unslop-anything (comando treat) sobre Inicio, Caja, Finanzas, Clientes, Notificaciones y «¿En qué local estás?»: capturas antes y después a 1366 y 375, puntajes, detector y veredicto. Experimento sin commit.",
+  "artboards": [
+    {
+      "file": "comparacion.html",
+      "title": "unslop-anything: antes y después",
+      "tradeoff": "Comparación, no una dirección: muestra cuánto cambió (poco) y por qué",
+      "width": 1366,
+      "height": 900
+    }
+  ]
+}

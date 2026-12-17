@@ -162,6 +162,10 @@ Tomás: «sacar conversaciones» y, con captura de una barra de desplazamiento c
 
 Tomás, con captura de Caja (pestañas Por cobrar · Resumen · Gastos · Contar la caja; lista Por cobrar y «Cobrados hoy» con «Deshacer»): «estamos pensando un rediseño de caja, no nos convence mucho dame 3 opciones de artifcat». Opciones en `design/caja/`.
 
+### S24 — Retoques de la skill unslop-anything
+
+Tomás pidió probar la skill `erkamyaman/unslop-anything` en una copia («descarga esta skill y utilizala en la demo y dame en artifact sin pushear ni commitear nada quiero ver si realmente cambia algo»). Resultado: caso liviano, 20 → 22 de 24, comparación en `design/unslop/`. Con el cliente adentro: «el cliente entro!!! asique fijate de hacer eso que me habias dicho que te dio la skill». Se pasan a la demo los cuatro retoques (títulos en el mismo lugar y con un solo estilo, «Dar de baja» sin ámbar, botones de Notificaciones asociados a su aviso para lector de pantalla) y Ajustes alineado como el resto.
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Evidencia | Qué |
@@ -189,6 +193,7 @@ Tomás, con captura de Caja (pestañas Por cobrar · Resumen · Gastos · Contar
 | T21 | S21 | worker | [x] | RED → GREEN 10/10; 435 tests; las dos vistas y el mensaje salen de `numerosDelResumen` | Opciones para mostrar el resumen de las 21 en Finanzas; implementar la elegida |
 | T22 | S22 | worker | [x] | RED 9/9 → GREEN; 425 tests; sin «Conversaciones» en ninguna pantalla; barras ocultas y los carriles siguen desplazándose | Sacar Conversaciones y ocultar las barras de desplazamiento internas |
 | T23 | S23 | worker | [x] | RED 20/20 → GREEN; 455 tests; navegador: cobrar, gasto, gasto conjunto, contar con diferencia, «Volvé a contar» | Rediseño de Caja: 3 opciones y, elegida una, implementarla |
+| T24 | S24 | inline | [x] | 455 tests, tsc, lint y build ok | Pasar los retoques de unslop a la demo y alinear Ajustes |
 | T7 | S10 | worker | [x] | 10 tests en `lib/revision-eze.test.ts`, los tres puntos pasan | Verificar con tests lo de Eze (ya arreglado en PR #3) |
 
 ## Log
@@ -233,3 +238,5 @@ Tomás, con captura de Caja (pestañas Por cobrar · Resumen · Gastos · Contar
 - **L38 (2026-12-15)** — Artboard `05-panel-caja-abajo.html` (la 01 con el efectivo en una barra abajo que se despliega al contar; 89 → 61 datos a la vista). Tomás: «sii me sirve asi OK implementalo». Confirmado: al abrir «Contar la caja» la lista se achica; el desglose del efectivo solo se ve abierto.
 - **L39 (2026-12-15)** — T23 revisado con Tomás en :3001: «si commitea y pushea». Queda como está: deshacer un cobro en efectivo después de contar no pide volver a contar.
 - **L40 (2026-12-15)** — PR #21 (T23) mergeado a `main` (3c2bf18) con Vercel en verde. Verificado en https://demo-lavadero.vercel.app: Caja muestra «Movimientos de hoy» y el botón «Contar la caja» en la barra de abajo.
+- **L41 (2026-12-16)** — Prueba de unslop-anything en `/tmp/lavadero-unslop` (sin commit): veredicto «cambia poco». Tomás: «todavia no, ezequiel la va a mostrar en un rato». Después: «el cliente entro!!! asique fijate de hacer eso que me habias dicho que te dio la skill». S24 y T24: parche de la copia aplicado a `tomas/unslop` y Ajustes con `arranque`.
+- **L42 (2026-12-16)** — T24 revisado con Tomás en :3001: «si commmitea y pushea».

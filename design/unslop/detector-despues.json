@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "filesScanned": 130,
+  "unreadable": [],
+  "skipped": [],
+  "findings": [
+    {
+      "rule": "placeholder-label",
+      "family": "accessibility",
+      "severity": "noticeable",
+      "file": "components/CampoNombre.tsx",
+      "line": 18,
+      "snippet": "<input",
+      "message": "Input uses a placeholder as its only label.",
+      "fix": "Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels."
+    },
+    {
+      "rule": "placeholder-label",
+      "family": "accessibility",
+      "severity": "noticeable",
+      "file": "components/CampoPatente.tsx",
+      "line": 9,
+      "snippet": "<input",
+      "message": "Input uses a placeholder as its only label.",
+      "fix": "Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels."
+    },
+    {
+      "rule": "placeholder-label",
+      "family": "accessibility",
+      "severity": "noticeable",
+      "file": "components/CampoTelefono.tsx",
+      "line": 18,
+      "snippet": "<input",
+      "message": "Input uses a placeholder as its only label.",
+      "fix": "Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels."
+    },
+    {
+      "rule": "placeholder-label",
+      "family": "accessibility",
+      "severity": "noticeable",
+      "file": "components/DatosOpcionalesAuto.tsx",
+      "line": 36,
+      "snippet": "<input",
+      "message": "Input uses a placeholder as its only label.",
+      "fix": "Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/BarrasMovil.tsx",
+      "line": 16,
+      "snippet": "<span className=\"h-1 w-2.5 rounded-full bg-ambar\" />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/BarrasMovil.tsx",
+      "line": 22,
+      "snippet": "<span aria-hidden className=\"size-2 shrink-0 rounded-full\" style={{ background: COLOR_LOCAL[local] }} />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/ElegirLocal.tsx",
+      "line": 15,
+      "snippet": "<span className=\"h-1 w-2.5 rounded-full bg-ambar\" />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/ElegirLocal.tsx",
+      "line": 34,
+      "snippet": "<span aria-hidden className=\"size-3 rounded-full\" style={{ background: COLOR_LOCAL[l] }} />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/Lateral.tsx",
+      "line": 40,
+      "snippet": "<span className=\"h-1 w-2.5 rounded-full bg-ambar\" />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/Lateral.tsx",
+      "line": 48,
+      "snippet": "<span aria-hidden className=\"size-2 rounded-full\" style={{ background: COLOR_LOCAL[local] }} />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/MovimientosDeHoy.tsx",
+      "line": 24,
+      "snippet": "const GRUPO = \"flex flex-wrap items-baseline gap-x-2 px-4 pt-3.5 pb-1.5 text-xs font-semibold tracking-[0.04em] text-tin",
+      "message": "Small label in tracked capitals, the eyebrow above every section.",
+      "fix": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+    },
+    {
+      "rule": "template-punctuation",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/MovimientosDeHoy.tsx",
+      "line": 77,
+      "snippet": "{autos(pendientes.length)} · {pesos(total)} · por hora de listo",
+      "message": "Meta joined with middle dots, or an arrow glued to the end of a link or button label.",
+      "fix": "Put each piece of meta on its own line, in its own column, or after a label. Let the label say where it goes, without the arrow."
+    },
+    {
+      "rule": "welcome-back",
+      "family": "copy",
+      "severity": "minor",
+      "file": "components/PanelPromos.tsx",
+      "line": 99,
+      "snippet": "<Renglon rotulo=\"Qué decir\" detalle=\"{saludo} pone «¡Hola, Juan!»\" para=\"mensaje-libre\">",
+      "message": "A greeting spending prime screen space.",
+      "fix": "Use that space for what a returning user came to do."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "components/ResumenNumeros.tsx",
+      "line": 10,
+      "snippet": "<span aria-hidden className=\"mr-2 inline-block size-2 rounded-full align-[1px]\" style={{ background: COLOR_LOCAL[l.local",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "welcome-back",
+      "family": "copy",
+      "severity": "minor",
+      "file": "lib/mensajes/clientes.ts",
+      "line": 4,
+      "snippet": "import { BAJA, completar, hola, quien } from \"./comun\";",
+      "message": "A greeting spending prime screen space.",
+      "fix": "Use that space for what a returning user came to do."
+    },
+    {
+      "rule": "welcome-back",
+      "family": "copy",
+      "severity": "minor",
+      "file": "lib/mensajes/comun.ts",
+      "line": 3,
+      "snippet": "export const hola = (c: Cliente) => (c.nombre ? `¡Hola, ${c.nombre.split(\" \")[0]}!` : \"¡Hola!\");",
+      "message": "A greeting spending prime screen space.",
+      "fix": "Use that space for what a returning user came to do."
+    },
+    {
+      "rule": "emoji-icon",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "lib/negocio.ts",
+      "line": 77,
+      "snippet": "\"{saludo} 🚗 Tu auto {patente} ya está listo.\\nPasalo a buscar por el {local} de {negocio}.\\n\\n{trabajo}: {precio}\";",
+      "message": "Emoji in interface text, often standing in for an icon.",
+      "fix": "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it."
+    }
+  ]
+}

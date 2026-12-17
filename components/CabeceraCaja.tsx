@@ -20,7 +20,7 @@ export function CabeceraCaja({ estado, local, abrir }: { estado: Estado; local: 
   return (
     <header className="flex shrink-0 items-center gap-4">
       <div className="min-w-0">
-        <h2 className="text-2xl leading-tight max-lg:text-[1.375rem]">Caja de {nombreLocal(local)}</h2>
+        <h2 className="titulo-pantalla">Caja de {nombreLocal(local)}</h2>
         <p className="text-sm text-tinta-suave tabular-nums">
           {mayuscula(diaCorto(estado.ahora))} · hasta las {hora(estado.ahora)}
         </p>

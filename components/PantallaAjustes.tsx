@@ -24,7 +24,7 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="arranque max-w-4xl">
       <Pestanas
         rotulo="Ajustes"
         activa={pestana}
