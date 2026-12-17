@@ -65,6 +65,11 @@ export type DatosLocal = {
   avisos: Aviso[];
 };
 
+/** Quién entra: el dueño, o el encargado de un local (su número). */
+export type Rol = "dueno" | LocalId;
+/** Una clave numérica por rol: la del dueño y la del encargado de cada local. */
+export type Claves = Record<Rol, string>;
+
 export type Estado = {
   /** El nombre del negocio, uno para los dos locales: arriba en la app y en los mensajes ({negocio}). */
   negocio: string;
@@ -79,6 +84,8 @@ export type Estado = {
   arqueos: Arqueo[];
   /** Las cuentas donde entran las transferencias, para controlar cada una. */
   cuentas?: string[];
+  /** Las claves para entrar (reunión 16/12, S10). Sin dato: las de la demo. Protección de demo, no seguridad. */
+  claves?: Claves;
   /** Uno solo, con los dos locales: el dueño es uno. */
   chatDueno: Mensaje[];
   locales: Record<LocalId, DatosLocal>;

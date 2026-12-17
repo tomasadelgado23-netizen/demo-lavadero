@@ -1,9 +1,10 @@
+import { localesDe, nombreRol, puedeVer, type Seccion } from "@/lib/acceso";
 import { avisosAbiertos } from "@/lib/consultas";
 import { TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
-import type { Estado, LocalId } from "@/lib/tipos";
-import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoDetailing, IconoFinanzas } from "./Iconos";
+import type { Estado, LocalId, Rol } from "@/lib/tipos";
+import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoDetailing, IconoFinanzas, IconoSalir } from "./Iconos";
 
-export type Seccion = "mostrador" | "detailing" | "avisos" | "clientes" | "caja" | "finanzas" | "ajustes";
+export type { Seccion };
 
 /** `texto` va en la barra lateral; `corto`, en la barra de abajo del celular (seis en 360 px). Detailing: reunión 16/12, S3. */
 export const SECCIONES: { id: Exclude<Seccion, "ajustes">; texto: string; corto: string; Icono: () => React.ReactNode }[] = [
@@ -29,8 +30,10 @@ export function Lateral(props: {
   seccion: Seccion;
   irA: (s: Seccion) => void;
   cambiarLocal: () => void;
+  rol: Rol;
+  salir: () => void;
 }) {
-  const { estado, local, seccion, irA, cambiarLocal } = props;
+  const { estado, local, seccion, irA, cambiarLocal, rol, salir } = props;
   // Los pendientes del local en el que se está trabajando.
   const avisos = avisosAbiertos(estado, local).length;
 
@@ -54,16 +57,19 @@ export function Lateral(props: {
             {TELEFONOS_LOCAL[local]}
           </span>
         </p>
-        <button
-          type="button"
-          onClick={cambiarLocal}
-          className="min-h-8 rounded-[7px] bg-hundido px-2.5 text-sm text-tinta-suave ring-1 ring-borde-fuerte ring-inset transition-colors hover:bg-hundido-hover hover:text-tinta"
-        >
-          Cambiar de local
-        </button>
+        {/* El encargado queda en su local (S10): no puede cambiarlo. */}
+        {localesDe(rol).length > 1 ? (
+          <button
+            type="button"
+            onClick={cambiarLocal}
+            className="min-h-8 rounded-[7px] bg-hundido px-2.5 text-sm text-tinta-suave ring-1 ring-borde-fuerte ring-inset transition-colors hover:bg-hundido-hover hover:text-tinta"
+          >
+            Cambiar de local
+          </button>
+        ) : null}
       </div>
 
-      {SECCIONES.map(({ id, texto, Icono }) => (
+      {SECCIONES.filter(({ id }) => puedeVer(rol, id)).map(({ id, texto, Icono }) => (
         <button
           key={id}
           type="button"
@@ -82,15 +88,22 @@ export function Lateral(props: {
         </button>
       ))}
 
-      {/* Lo que arma el dueño, abajo de todo: no es del día a día del encargado. */}
-      <button
-        type="button"
-        aria-current={seccion === "ajustes" ? "page" : undefined}
-        onClick={() => irA("ajustes")}
-        className={`${FILA} mt-auto ${seccion === "ajustes" ? ACTIVA : QUIETA}`}
-      >
-        <IconoAjustes />
-        Ajustes
+      {/* Lo que arma el dueño, abajo de todo: el encargado no lo ve (S10). */}
+      {puedeVer(rol, "ajustes") ? (
+        <button
+          type="button"
+          aria-current={seccion === "ajustes" ? "page" : undefined}
+          onClick={() => irA("ajustes")}
+          className={`${FILA} mt-auto ${seccion === "ajustes" ? ACTIVA : QUIETA}`}
+        >
+          <IconoAjustes />
+          Ajustes
+        </button>
+      ) : null}
+      <button type="button" onClick={salir} className={`${FILA} ${puedeVer(rol, "ajustes") ? "" : "mt-auto"} ${QUIETA}`}>
+        <IconoSalir />
+        Salir
+        <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue">{nombreRol(rol)}</span>
       </button>
     </nav>
   );
