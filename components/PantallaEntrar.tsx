@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { clavesDe, entrar, nombreRol, ROLES } from "@/lib/acceso";
+import { entrar, nombreRol, pistaDeClaves, ROLES } from "@/lib/acceso";
 import type { Estado, Rol } from "@/lib/tipos";
 
 /**
  * Al abrir la app (S10): la clave dice si entra el dueño o el encargado de un
- * local. Es protección de demo, no seguridad: por eso las claves se muestran
- * abajo, para que la demo nunca se trabe.
+ * local. Es protección de demo, no seguridad: las claves de la demo se
+ * muestran abajo para que no se trabe, hasta que el dueño las cambia.
  */
 export function PantallaEntrar({ estado, alEntrar }: { estado: Estado; alEntrar: (rol: Rol) => void }) {
   const [clave, setClave] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const claves = clavesDe(estado);
+  const claves = pistaDeClaves(estado);
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
@@ -55,6 +55,7 @@ export function PantallaEntrar({ estado, alEntrar }: { estado: Estado; alEntrar:
           </div>
           <button type="submit" className="boton boton-principal">Entrar</button>
         </form>
+        {claves ? (
         <p className="text-center text-sm text-tinta-tenue">
           Claves de la demo:{" "}
           {ROLES.map((r, i) => (
@@ -64,6 +65,7 @@ export function PantallaEntrar({ estado, alEntrar }: { estado: Estado; alEntrar:
             </span>
           ))}
         </p>
+        ) : null}
       </section>
     </main>
   );

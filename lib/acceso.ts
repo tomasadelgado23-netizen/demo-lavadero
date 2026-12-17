@@ -20,6 +20,13 @@ export const CLAVE_REPETIDA = "Tiene que ser distinta de las otras dos.";
 
 export const clavesDe = (e: Estado): Claves => e.claves ?? CLAVES_DEMO;
 
+/**
+ * Lo que muestra la pantalla de entrar para que la demo no se trabe: las claves
+ * de la demo mientras nadie las cambió. Cuando el dueño las cambia, no se
+ * muestran más: si no, un encargado leería la del dueño.
+ */
+export const pistaDeClaves = (e: Estado): Claves | null => (e.claves ? null : CLAVES_DEMO);
+
 export type ResultadoEntrar = { ok: true; rol: Rol } | { ok: false; error: string };
 
 /** La clave dice quién entra. */

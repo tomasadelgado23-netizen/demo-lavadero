@@ -7,6 +7,7 @@ import {
   entrar,
   localesDe,
   localQueVe,
+  pistaDeClaves,
   puedeVer,
   rolGuardado,
   type Seccion,
@@ -122,5 +123,17 @@ describe("el rol queda en la pestaña", () => {
 
   it("tiene su propia clave", () => {
     expect(CLAVE_ACCESO).toBe("demo-lavadero:acceso");
+  });
+});
+
+describe("S10: la pista de claves no regala las claves del dueño", () => {
+  it("con las claves de la demo, la pista las muestra", () => {
+    expect(pistaDeClaves(nuevo())).toEqual(CLAVES_DEMO);
+  });
+  it("después de que el dueño cambia las claves, la pista desaparece", () => {
+    const r = editarClaves(nuevo(), { dueno: "9876", 1: "1111", 2: "2222" });
+    if (!r.ok) throw new Error("debería aceptar las claves");
+    expect(pistaDeClaves(r.estado)).toBeNull();
+    expect(entrar(r.estado, "1234")).toEqual({ ok: false, error: "Clave incorrecta." });
   });
 });
