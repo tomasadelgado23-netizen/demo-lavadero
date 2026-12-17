@@ -12,9 +12,11 @@
 // ningún local y en «Los dos» van una vez, en su propio apartado, sumados al
 // total de gastos.
 
+import { gastosPorTipo } from "./consultas/caja";
+import { transferenciasPorCuenta, type MontoCuenta } from "./cuentas";
 import { DIA, inicioDelDia } from "./formato";
 import { CATEGORIAS_EN_ORDEN, MEDIOS, nombreMedio } from "./negocio";
-import type { CategoriaId, Estado, Gasto, LocalId } from "./tipos";
+import type { CategoriaId, Estado, Gasto, LocalId, TipoGasto } from "./tipos";
 
 export type Periodo = "hoy" | "semana" | "mes";
 export type LocalOAmbos = LocalId | "ambos";
@@ -39,8 +41,12 @@ export type Finanzas = {
   /** Terminados en el período que todavía no se cobraron: no son ingreso hasta que se cobran. */
   porCobrar: number;
   porMedio: { id: string; nombre: string; monto: number }[];
+  /** Las transferencias por cuenta (S7). */
+  porCuenta: MontoCuenta[];
   /** Los gastos de los locales por tipo, sin los conjuntos (van aparte). */
   porCategoria: Record<CategoriaId, number>;
+  /** Gastos del día y costos fijos (S8), con los conjuntos: suman `gastos`. */
+  porTipo: Record<TipoGasto, number>;
   /** Gastos conjuntos: solo en «Los dos». Ya están sumados en `gastos`. */
   conjuntos: { total: number; gastos: Gasto[] };
 };
@@ -72,9 +78,11 @@ export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finan
       nombre: nombreMedio(id),
       monto: cobrados.filter((l) => l.cobro?.medio === id).reduce((t, l) => t + l.importe, 0),
     })),
+    porCuenta: transferenciasPorCuenta(e, cobrados),
     porCategoria: Object.fromEntries(
       CATEGORIAS_EN_ORDEN.map((c) => [c, sumar(gastos.filter((g) => g.categoria === c))]),
     ) as Record<CategoriaId, number>,
+    porTipo: gastosPorTipo([...gastos, ...conjuntos]),
     conjuntos: { total: sumar(conjuntos), gastos: conjuntos.toReversed() },
   };
 }

@@ -54,6 +54,8 @@ export type DatosLocal = {
   horario: Horario;
   /** Cuántos autos se lavan a la vez (S13). Con todos ocupados, el que llega espera. */
   lugares: number;
+  /** Cupos de secado y de detailing. Sin dato: 4 y 1. Lavando usa `lugares`. */
+  cupos?: { secado: number; detailing: number };
   /** Las promos que arma el dueño. Una por tipo. */
   promos: Promo[];
   /** Cada mensaje de venta que salió de este local: para no mandarle de todo y para medir si vuelve. */
@@ -75,6 +77,8 @@ export type Estado = {
   gastos: Gasto[];
   /** Uno por local y por día: volver a contar pisa el anterior. */
   arqueos: Arqueo[];
+  /** Las cuentas donde entran las transferencias, para controlar cada una. */
+  cuentas?: string[];
   /** Uno solo, con los dos locales: el dueño es uno. */
   chatDueno: Mensaje[];
   locales: Record<LocalId, DatosLocal>;

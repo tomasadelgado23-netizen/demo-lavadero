@@ -1,7 +1,9 @@
+import { tipoDeGasto } from "../consultas/caja";
 import { leerPesos } from "../pesos";
-import type { CategoriaId, Estado, LocalDelGasto, MedioId } from "../tipos";
+import type { CategoriaId, Estado, LocalDelGasto, MedioId, TipoGasto } from "../tipos";
 
-export type DatosGasto = { local: LocalDelGasto; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId };
+/** `tipo`: del día o costo fijo (S8). Al cargar, sin tipo es del día; al corregir, sin tipo queda el que tenía. */
+export type DatosGasto = { local: LocalDelGasto; concepto: string; monto: string; medio: MedioId; categoria: CategoriaId; tipo?: TipoGasto };
 type ErroresGasto = Partial<Record<"concepto" | "monto", string>>;
 export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores: ErroresGasto };
 
@@ -21,8 +23,8 @@ function leerGasto(datos: DatosGasto): { ok: true; concepto: string; monto: numb
 export function cargarGasto(e: Estado, datos: DatosGasto): ResultadoGasto {
   const leido = leerGasto(datos);
   if (!leido.ok) return leido;
-  const { local, medio, categoria } = datos;
-  const gasto = { id: `g${e.secuencia}`, local, concepto: leido.concepto, monto: leido.monto, medio, categoria, hora: e.ahora };
+  const { local, medio, categoria, tipo = "diario" } = datos;
+  const gasto = { id: `g${e.secuencia}`, local, concepto: leido.concepto, monto: leido.monto, medio, categoria, tipo, hora: e.ahora };
   return { ok: true, estado: { ...e, secuencia: e.secuencia + 1, gastos: [...e.gastos, gasto] } };
 }
 
@@ -32,7 +34,7 @@ export function editarGasto(e: Estado, gastoId: string, datos: DatosGasto): Resu
   if (!leido.ok) return leido;
   const { local, medio, categoria } = datos;
   const gastos = e.gastos.map((g) =>
-    g.id === gastoId ? { ...g, local, concepto: leido.concepto, monto: leido.monto, medio, categoria } : g,
+    g.id === gastoId ? { ...g, local, concepto: leido.concepto, monto: leido.monto, medio, categoria, tipo: datos.tipo ?? tipoDeGasto(g) } : g,
   );
   return { ok: true, estado: { ...e, gastos } };
 }

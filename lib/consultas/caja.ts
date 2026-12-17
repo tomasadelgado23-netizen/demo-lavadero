@@ -1,6 +1,7 @@
 import { DIA, MINUTO, inicioDelDia } from "../formato";
 import { CATEGORIAS_EN_ORDEN, HORA_REPORTE, LOCALES, MEDIOS, nombreMedio } from "../negocio";
-import type { CategoriaId, Estado, Gasto, Lavado, LocalId, MedioId } from "../tipos";
+import { transferenciasPorCuenta, type MontoCuenta } from "../cuentas";
+import type { CategoriaId, Estado, Gasto, Lavado, LocalId, MedioId, TipoGasto } from "../tipos";
 
 const esDeHoy = (e: Estado, hora: number) => hora >= inicioDelDia(e.ahora) && hora < inicioDelDia(e.ahora) + DIA;
 
@@ -32,6 +33,15 @@ export const gastosDeHoy = (e: Estado, local?: LocalId) =>
   e.gastos.filter(enLocal(local)).filter((g) => esDeHoy(e, g.hora)).toReversed();
 
 /** Los gastos conjuntos de hoy, el último arriba: de los dos locales, no salen de ninguna caja (S33). */
+/** Un gasto cargado antes de S8 no tiene tipo: es del día. */
+export const tipoDeGasto = (g: Gasto): TipoGasto => g.tipo ?? "diario";
+
+/** Lo gastado del día y en costos fijos (S8). */
+export const gastosPorTipo = (gastos: Gasto[]): Record<TipoGasto, number> => ({
+  diario: gastos.filter((g) => tipoDeGasto(g) === "diario").reduce((t, g) => t + g.monto, 0),
+  fijo: gastos.filter((g) => tipoDeGasto(g) === "fijo").reduce((t, g) => t + g.monto, 0),
+});
+
 export const gastosConjuntosDeHoy = (e: Estado) => gastosDeHoy(e).filter((g) => g.local === "ambos");
 
 export type CierreLocal = {
@@ -39,6 +49,8 @@ export type CierreLocal = {
   /** Los cuatro medios con su nombre, en el orden en que se muestran. */
   medios: { id: MedioId; nombre: string }[];
   porMedio: Record<MedioId, number>;
+  /** Las transferencias por cuenta (S7): suman `porMedio.transferencia`. */
+  porCuenta: MontoCuenta[];
   cobrado: number;
   gastos: number;
   /** Los gastos pagados con la plata de la caja. */
@@ -46,6 +58,8 @@ export type CierreLocal = {
   /** «Pagado sin efectivo»: transferencia o tarjeta. Es gasto, pero no sale de la caja. */
   sinEfectivo: number;
   porCategoria: Record<CategoriaId, number>;
+  /** Gastos del día y costos fijos (S8): suman `gastos`. */
+  porTipo: Record<TipoGasto, number>;
   /** Efectivo cobrado menos los gastos en efectivo. */
   enCaja: number;
   /** Terminados hoy que todavía no se pagaron: pendiente, no está en la caja. */
@@ -110,11 +124,13 @@ export function cierreDelDia(e: Estado): Cierre {
       local,
       medios: listaMedios,
       porMedio,
+      porCuenta: transferenciasPorCuenta(e, cobrados),
       cobrado: sumar(cobrados),
       gastos: gastar(gastosLocal),
       gastosEfectivo,
       sinEfectivo: gastar(gastosLocal) - gastosEfectivo,
       porCategoria,
+      porTipo: gastosPorTipo(gastosLocal),
       enCaja,
       porCobrar: sumar(sinCobrar(e, local)),
       arqueo,
@@ -127,6 +143,7 @@ export function cierreDelDia(e: Estado): Cierre {
     locales,
     medios: listaMedios,
     porMedio: Object.fromEntries(MEDIOS.map((m) => [m, total((c) => c.porMedio[m])])) as Record<MedioId, number>,
+    porCuenta: transferenciasPorCuenta(e, e.lavados.filter((l) => l.cobro && hoy(l.cobro.hora))),
     cobrado: total((c) => c.cobrado),
     gastos: total((c) => c.gastos),
     gastosEfectivo: total((c) => c.gastosEfectivo),
@@ -134,6 +151,7 @@ export function cierreDelDia(e: Estado): Cierre {
     porCategoria: Object.fromEntries(
       CATEGORIAS_EN_ORDEN.map((k) => [k, total((c) => c.porCategoria[k])]),
     ) as Record<CategoriaId, number>,
+    porTipo: { diario: total((c) => c.porTipo.diario), fijo: total((c) => c.porTipo.fijo) },
     enCaja: total((c) => c.enCaja),
     porCobrar: total((c) => c.porCobrar),
     conjuntos: gastosConjuntosDeHoy(e).reduce((t, g) => t + g.monto, 0),

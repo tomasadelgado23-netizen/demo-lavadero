@@ -5,6 +5,7 @@ import { BotonGasto, CabeceraCaja, CifrasCaja } from "./CabeceraCaja";
 import type { Hacer } from "./Demo";
 import { FormularioGasto } from "./FormularioGasto";
 import { HojaCarga } from "./HojaCarga";
+import { HojaImpresion } from "./HojaImpresion";
 import { MovimientosDeHoy } from "./MovimientosDeHoy";
 import { useEsEscritorio } from "./usarEscritorio";
 
@@ -48,6 +49,7 @@ export function PantallaCaja({ estado, local, hacer }: { estado: Estado; local: 
           </div>
         </>
       )}
+      <HojaImpresion estado={estado} local={local} />
       <HojaCarga
         abierta={hoja.abierta}
         cerrar={cerrar}

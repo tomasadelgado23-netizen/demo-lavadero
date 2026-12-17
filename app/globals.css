@@ -3,3 +3,29 @@
 /* Los colores, las letras y la variante «bajita», en estilos/tema.css; lo de base y las utilidades propias, en estilos/utilidades.css. */
 @import "./estilos/tema.css";
 @import "./estilos/utilidades.css";
+
+/* La hoja de Caja para imprimir (S9): en la pantalla no se ve; al imprimir, es lo único. */
+.hoja-impresion {
+  display: none;
+}
+@media print {
+  body > :not(.hoja-impresion) {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .hoja-impresion {
+    display: block;
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+    color: #000;
+    background: #fff;
+    font-size: 12pt;
+  }
+}

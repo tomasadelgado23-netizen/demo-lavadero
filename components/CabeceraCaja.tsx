@@ -1,8 +1,16 @@
 import { cifrasDeCaja } from "@/lib/consultas";
+import { cajaDelLocal } from "@/lib/consultas/movimientos";
 import { diaCorto, hora, pesos } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { IconoCargar } from "./Iconos";
+
+/** «Imprimir»: la hoja diaria de la caja para archivar (S9). Abre la impresión del navegador. */
+export const BotonImprimir = () => (
+  <button type="button" onClick={() => window.print()} className="boton boton-secundario whitespace-nowrap">
+    Imprimir
+  </button>
+);
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
@@ -15,7 +23,7 @@ export const BotonGasto = ({ abrir, ancho = false }: { abrir: () => void; ancho?
   </button>
 );
 
-/** Arriba de Caja: el local, el día y hasta qué hora; en la computadora, «Cargar gasto». */
+/** Arriba de Caja: el local, el día y hasta qué hora; «Imprimir» y, en la computadora, «Cargar gasto». */
 export function CabeceraCaja({ estado, local, abrir }: { estado: Estado; local: LocalId; abrir?: () => void }) {
   return (
     <header className="flex shrink-0 items-center gap-4">
@@ -25,7 +33,10 @@ export function CabeceraCaja({ estado, local, abrir }: { estado: Estado; local: 
           {mayuscula(diaCorto(estado.ahora))} · hasta las {hora(estado.ahora)}
         </p>
       </div>
-      {abrir ? <BotonGasto abrir={abrir} /> : null}
+      <div className="ml-auto flex shrink-0 gap-2">
+        <BotonImprimir />
+        {abrir ? <BotonGasto abrir={abrir} /> : null}
+      </div>
     </header>
   );
 }
@@ -45,11 +56,14 @@ export function CifrasCaja({ estado, local }: { estado: Estado; local: LocalId }
     : c.conjuntos
       ? "Solo de los dos locales"
       : "Ninguno hoy";
-  const cifras = [
+  // Del día y costos fijos (S8), solo si hay gastos del local.
+  const { porTipo: t } = cajaDelLocal(estado, local);
+  const porTipo = c.gastos ? `Del día ${pesos(t.diario)} · fijos ${pesos(t.fijo)}` : undefined;
+  const cifras: { texto: string; monto: number; detalle: string; extra?: string }[] = [
     { texto: "Facturado", monto: c.facturado, detalle: `${autos(c.autos)} · cobrado + falta cobrar` },
     { texto: "Cobrado", monto: c.cobrado, detalle: c.cobrado ? `${pesos(c.efectivo)} en efectivo` : "Todavía nada" },
     { texto: "Falta cobrar", monto: c.porCobrar, detalle: c.autosSinCobrar ? `${autos(c.autosSinCobrar)} sin pagar` : "Nada pendiente" },
-    { texto: "Gastos", monto: c.gastos, detalle: gastos },
+    { texto: "Gastos", monto: c.gastos, detalle: gastos, extra: porTipo },
   ];
   return (
     <dl aria-label="Cifras del día" className="grid shrink-0 grid-cols-2 rounded-2xl bg-superficie shadow-[0_0_0_1px_var(--borde)] lg:grid-cols-4">
@@ -63,6 +77,7 @@ export function CifrasCaja({ estado, local }: { estado: Estado; local: LocalId }
           <dt className="text-[0.8125rem] text-tinta-suave">{f.texto}</dt>
           <dd className="font-mono text-xl leading-tight font-medium tabular-nums lg:text-2xl">{pesos(f.monto)}</dd>
           <dd className="text-xs text-tinta-tenue lg:truncate">{f.detalle}</dd>
+          {f.extra ? <dd className="text-xs text-tinta-tenue tabular-nums lg:truncate">{f.extra}</dd> : null}
         </div>
       ))}
     </dl>

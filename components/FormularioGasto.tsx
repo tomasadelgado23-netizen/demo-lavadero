@@ -3,7 +3,8 @@ import { cargarGasto, editarGasto, type ResultadoGasto } from "@/lib/acciones";
 import { efectoDelGasto } from "@/lib/consultas";
 import { pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, MEDIOS, nombreLocal, nombreMedio } from "@/lib/negocio";
-import type { CategoriaId, Estado, Gasto, LocalDelGasto, LocalId, MedioId } from "@/lib/tipos";
+import { tipoDeGasto } from "@/lib/consultas/caja";
+import type { CategoriaId, Estado, Gasto, LocalDelGasto, LocalId, MedioId, TipoGasto } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 import { Error } from "./ErrorDeCampo";
 import { Fichas } from "./Fichas";
@@ -15,7 +16,7 @@ const ROTULO = "mb-1 block text-sm font-medium text-tinta-suave";
 
 /**
  * El gasto, en la hoja de Caja (S23): en qué, cuánto, con qué se pagó, de qué
- * tipo y si es de este local o de los dos (conjunto: no sale de ninguna caja,
+ * tipo, si es del día o un costo fijo (S8) y si es de este local o de los dos (conjunto: no sale de ninguna caja,
  * S33). Abajo, en una línea, si sale de la caja. Con `editando`, lo corrige.
  */
 export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: Hacer; editando: Gasto | null; alTerminar: () => void }) {
@@ -25,11 +26,12 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: 
   const [monto, setMonto] = useState(editando ? String(editando.monto) : "");
   const [medio, setMedio] = useState<MedioId>(editando?.medio ?? "efectivo");
   const [categoria, setCategoria] = useState<CategoriaId>(editando?.categoria ?? "insumos");
+  const [tipo, setTipo] = useState<TipoGasto>(editando ? tipoDeGasto(editando) : "diario");
   const [errores, setErrores] = useState<Errores>({});
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const datos = { local, concepto, monto, medio, categoria };
+    const datos = { local, concepto, monto, medio, categoria, tipo };
     const r = editando ? editarGasto(estado, editando.id, datos) : cargarGasto(estado, datos);
     if (!r.ok) {
       setErrores(r.errores);
@@ -86,6 +88,17 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: 
           <legend className={ROTULO}>Tipo</legend>
           <Fichas nombre="tipo-gasto" valor={categoria} alCambiar={setCategoria} opciones={CATEGORIAS_EN_ORDEN} texto={(c) => CATEGORIAS[c].nombre} />
         </fieldset>
+        <div>
+          <p className={ROTULO} aria-hidden>Del día o fijo</p>
+          <Opciones
+            nombre="tipo-gasto-fijo"
+            rotulo="Si es un gasto del día o un costo fijo"
+            opciones={[{ valor: "diario", texto: "Del día" }, { valor: "fijo", texto: "Costo fijo" }]}
+            valor={tipo}
+            alCambiar={setTipo}
+          />
+          <p className="mt-1 text-xs text-tinta-tenue">Del día: agua, gaseosas. Fijo: luz, adelantos de sueldo.</p>
+        </div>
         <div>
           <p className={ROTULO} aria-hidden>De qué local</p>
           <Opciones

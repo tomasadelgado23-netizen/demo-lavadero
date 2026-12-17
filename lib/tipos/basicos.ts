@@ -62,10 +62,20 @@ export type Lavado = {
    */
   esperando?: true;
   empezo?: number;
+  /** Modelo del auto en texto libre («Mobi», «Gol»): el equipo los reconoce así. */
+  modelo?: string;
+  /** Hora a la que el cliente lo quiere retirar. Opcional: sin hora va al final. */
+  salida?: number;
+  /** Cuándo pasó a secado: ahí libera su lugar de lavado y ocupa uno de secado. */
+  secado?: number;
+  /** Trabajo de detailing: va en su pestaña, puede quedarse días y tiene su propio cupo. */
+  detailing?: true;
+  /** Al tocar «Listo»: si se mandó el WhatsApp (false: el cliente esperaba en el local). */
+  avisado?: boolean;
   /** `null` mientras está adentro. Solo lo listo factura. */
   listo: number | null;
-  /** `null` mientras no lo pagó: está "por cobrar". */
-  cobro: { medio: MedioId; hora: number } | null;
+  /** `null` mientras no lo pagó: está "por cobrar". `cuenta`: a qué cuenta entró una transferencia. */
+  cobro: { medio: MedioId; hora: number; cuenta?: string } | null;
 };
 
 /** De qué local es un gasto. «ambos»: un gasto conjunto, no se reparte ni sale de la caja de ninguno (S33). */
@@ -80,8 +90,12 @@ export type Gasto = {
   /** Solo los de efectivo de un local salen de la caja de ese local. */
   medio: MedioId;
   categoria: CategoriaId;
+  /** Gasto del día (agua, gaseosas) o costo fijo (luz, adelantos de sueldo). Sin dato: diario. */
+  tipo?: TipoGasto;
   hora: number;
 };
+
+export type TipoGasto = "diario" | "fijo";
 
 /** Lo que el encargado contó en la caja. El esperado y la diferencia se calculan. */
 export type Arqueo = {
