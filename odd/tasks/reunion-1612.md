@@ -40,16 +40,22 @@ S10 — Clave y separación por local (3.10). «Vista para distinguir Local 1 y 
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S2, S4, S5, S6 | worker A (Mostrador) | |
-| T2 | S7, S8, S9 | worker B (Caja/Finanzas) | |
-| T3 | S3 | después de T1 | |
-| T4 | S10 | después de T3 | |
-| T5 | todas | verificación final + `npm run verificar` | |
+| T1 | S1, S2, S4, S5, S6 | worker A (Mostrador) + pestaña Cupos montada inline | 7d26247 |
+| T2 | S7, S8, S9 | worker B (Caja/Finanzas) | 526375e |
+| T3 | S3 + resto de S6 (modelo en búsqueda de Clientes) + cierre del día con secado/salida | worker | fc7b4d0 |
+| T4 | S10 | worker + verify independiente + fix inline | 84dbf8f, 1667f3f |
+| T5 | todas | recorrida en navegador + arreglos visuales | 7e118b4 |
 
 ## Log
 
 L1 — Pedido de Tomás (16/12/2026): «claudito, tuvimos reunion con el lavadero y entro! asique te paso el SPEC de cambios a hacer» + el spec completo «Spec — Cambios pedidos por el lavadero en la reunión con Ezequiel (16/12/2026)» (secciones 1 a 7, citadas en S1–S10).
 
 L2 — Respuestas de Tomás: alcance «con todo, revisalo bien y aprobalo y arranca con todo»; detailing «Pantalla/pestaña aparte»; hora de salida «Opcional»; secado lleno «Sigue ocupando lavando».
+
+L4 — T1+T2: `npm run verificar` exit 0 (58 archivos, 508 tests). Assess de 8513afb..7d26247: riesgo medio, revisión no debida. Pendientes heredados a T3: `buscarClientes` no busca por modelo; `lib/acciones/cierre.ts` cuenta secado como lugar de lavado y ordena la espera solo por llegada.
+
+L5 — T4: verify independiente encontró que Entrar mostraba la clave editada del dueño (un encargado podía entrar como dueño). Arreglado con `pistaDeClaves` (RED→GREEN). Revisión nativa bloqueada: falta modelo para `review-risk`/`review-reliability` en el ruteo de agentes.
+
+L6 — T5: recorrida en navegador (escritorio y 360 px) de S1–S10; arreglados botones cortados, «N de M» partido, desborde por modelo largo, botones de cuenta cortados, panel de aviso oculto en el celular y claves desbordadas en Entrar. `npm run verificar`: 61 archivos, 546 tests. Abierto para Tomás: adicional «Detailing» duplicado con el servicio; «Reiniciar» disponible al encargado.
 
 L3 — Fuera de alcance según el spec: cobro integrado, envío masivo de promos, cambios adicionales. Temas comerciales (§5) no son desarrollo.
