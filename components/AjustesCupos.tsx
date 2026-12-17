@@ -1,0 +1,57 @@
+import { editarCupos, editarHorario } from "@/lib/acciones";
+import { cuposDe } from "@/lib/etapas";
+import { nombreLocal } from "@/lib/negocio";
+import type { Estado, LocalId } from "@/lib/tipos";
+import { FilaAjuste } from "./FilaAjuste";
+
+type Aplicar = (r: { ok: true; estado: Estado } | { ok: false; errores: Record<string, string | undefined> }, texto: string) => string | null;
+
+/**
+ * Cuántos autos entran en cada etapa de ese local (reunión 16/12, S4). Lavando
+ * son los lugares del local (los mismos de «Horario y lugares»); con secado
+ * lleno, el auto sigue en Lavando. Bajar un cupo no saca a nadie.
+ */
+export function AjustesCupos({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: Aplicar }) {
+  const cupos = cuposDe(estado, local);
+  const { horario } = estado.locales[local];
+  const lavando = (n: string) =>
+    aplicar(
+      editarHorario(estado, local, { abre: String(horario.abre), cierra: String(horario.cierra), cerrados: horario.cerrados, lugares: n }),
+      `${nombreLocal(local)}: ${n.trim()} autos lavándose a la vez.`,
+    );
+  const otro = (cambio: { secado?: string; detailing?: string }, texto: string) =>
+    aplicar(editarCupos(estado, local, { secado: String(cupos.secado), detailing: String(cupos.detailing), ...cambio }), texto);
+
+  return (
+    <section aria-labelledby="ajustes-cupos">
+      <h2 id="ajustes-cupos" className="text-xl font-medium">Cupos por etapa</h2>
+      <p className="mt-1 text-tinta-suave">
+        Cuántos autos entran a la vez en cada etapa de {nombreLocal(local)}. Con Lavando lleno, el que llega espera; con
+        Secado lleno, el auto sigue ocupando su lugar en Lavando.
+      </p>
+      <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
+        <FilaAjuste
+          key={`cupo-lavando-${local}-${cupos.lavando}`}
+          titulo="Lavando"
+          detalle="Los lugares del local. Bajarlo no saca a nadie."
+          campos={[{ id: "cupo-lavando", rotulo: "Autos a la vez", valor: String(cupos.lavando), ancho: "w-28", numerico: true, max: 2 }]}
+          guardar={([n]) => lavando(n)}
+        />
+        <FilaAjuste
+          key={`cupo-secado-${local}-${cupos.secado}`}
+          titulo="Secado"
+          detalle="Pasar a secado libera el lugar de lavado."
+          campos={[{ id: "cupo-secado", rotulo: "Autos a la vez", valor: String(cupos.secado), ancho: "w-28", numerico: true, max: 2 }]}
+          guardar={([n]) => otro({ secado: n }, `${nombreLocal(local)}: ${n.trim()} autos en secado.`)}
+        />
+        <FilaAjuste
+          key={`cupo-detailing-${local}-${cupos.detailing}`}
+          titulo="Detailing"
+          detalle="Pueden quedarse de 1 a 3 días."
+          campos={[{ id: "cupo-detailing", rotulo: "Autos a la vez", valor: String(cupos.detailing), ancho: "w-28", numerico: true, max: 2 }]}
+          guardar={([n]) => otro({ detailing: n }, `${nombreLocal(local)}: ${n.trim()} autos en detailing.`)}
+        />
+      </ul>
+    </section>
+  );
+}

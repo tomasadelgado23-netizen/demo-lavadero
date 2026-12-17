@@ -2,13 +2,16 @@ import { DIA, MINUTO } from "../formato";
 import type { Cliente, Gasto, Lavado, LocalDelGasto, MedioId } from "../tipos";
 import { crearDia } from "./jornada";
 
-/** Gastos de ejemplo de hoy, del tipo de los de un lavadero. */
+/** Gastos de ejemplo de hoy, del tipo de los de un lavadero. Todos del día (S8). */
 export const gastosDe = (dia: number): Gasto[] => [
-  { id: "gs0", local: 1, concepto: "Shampoo y cera", monto: 18500, medio: "efectivo", categoria: "insumos", hora: dia + 9 * 60 * MINUTO },
-  { id: "gs1", local: 1, concepto: "Viandas del personal", monto: 12000, medio: "efectivo", categoria: "personal", hora: dia + 13 * 60 * MINUTO },
+  { id: "gs0", local: 1, concepto: "Shampoo y cera", monto: 18500, medio: "efectivo", categoria: "insumos", tipo: "diario", hora: dia + 9 * 60 * MINUTO },
+  { id: "gs1", local: 1, concepto: "Viandas del personal", monto: 12000, medio: "efectivo", categoria: "personal", tipo: "diario", hora: dia + 13 * 60 * MINUTO },
   // Pagado por transferencia: en la reunión se ve que no sale de la caja.
-  { id: "gs2", local: 2, concepto: "Paños de microfibra", monto: 9500, medio: "transferencia", categoria: "insumos", hora: dia + 11 * 60 * MINUTO },
+  { id: "gs2", local: 2, concepto: "Paños de microfibra", monto: 9500, medio: "transferencia", categoria: "insumos", tipo: "diario", hora: dia + 11 * 60 * MINUTO },
 ];
+
+/** Los conceptos que son costo fijo: se pagan una vez en el mes. */
+const FIJOS = ["Luz", "Agua", "Honorarios del contador"];
 
 /** Días cerrados antes de hoy, para que Finanzas tenga semana y mes. Los domingos no abre. */
 const DIAS_DE_HISTORIA = 30;
@@ -26,13 +29,14 @@ export const crearHistoria = (hoy: number, clientes: Cliente[]): Lavado[] =>
  * insumos y viandas a diario, la compra grande de productos los lunes y los
  * servicios una vez en el mes. Sin sueldos ni alquiler, como dice Finanzas.
  * Dos son conjuntos, de los dos locales (S33): el contador y la publicidad.
+ * Las facturas del mes (luz, agua, contador) son costos fijos; lo demás, del día (S8).
  */
 export const gastosDeHistoria = (hoy: number): Gasto[] =>
   diasDeHistoria(hoy).flatMap((d, i) => {
     const n = d / DIA;
     const a = (hora: number) => d + hora * 60 * MINUTO;
     const gasto = (k: number, local: LocalDelGasto, concepto: string, monto: number, medio: MedioId, categoria: Gasto["categoria"], hora: number): Gasto => ({
-      id: `gh${n}-${k}`, local, concepto, monto, medio, categoria, hora: a(hora),
+      id: `gh${n}-${k}`, local, concepto, monto, medio, categoria, tipo: FIJOS.includes(concepto) ? "fijo" : "diario", hora: a(hora),
     });
     const lunes = new Date(d).getUTCDay() === 1;
     return [

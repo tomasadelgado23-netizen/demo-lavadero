@@ -43,7 +43,8 @@ describe("solo «Listo» libera un lugar (S16)", () => {
 
   it("la demo arranca sin ningún auto «terminando»", () => {
     const e = crearSemilla(HOY);
-    expect(e.lavados.every((l) => ["esperando", "lavando", "listo", "cobrado"].includes(estadoDe(l)))).toBe(true);
+    // Reunión 16/12 (S1): la semilla trae algunos autos en secado, que es una etapa, no «terminando».
+    expect(e.lavados.every((l) => ["esperando", "lavando", "secado", "listo", "cobrado"].includes(estadoDe(l)))).toBe(true);
     expect(e.lavados.some((l) => "termina" in l)).toBe(false);
   });
 });

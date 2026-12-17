@@ -2,15 +2,25 @@ import { DIA, MINUTO } from "../formato";
 import { CATALOGO_INICIAL, HORARIO_INICIAL, LUGARES_INICIAL, precioCon } from "../negocio";
 import type { Cliente, Lavado, LocalId } from "../tipos";
 import { crearAzar, elegirExtras, elegirMedio, elegirServicio } from "./azar";
+import { cuentaDe, modeloDe } from "./datos";
 
 /** La demo arranca a las 17:30: hay autos hechos y autos adentro. */
 export const HORA_INICIO = 17 * 60 + 30;
 const AUTOS_HOY = 25;
 const AUTOS_SEMANA_PASADA = 21;
 
-/** Se paga al retirar; los terminados en los últimos 45 minutos siguen por cobrar. */
-const cobroDe = (listo: number | null, hasta: number, azar: number): Lavado["cobro"] =>
-  listo !== null && listo <= hasta - 45 * MINUTO ? { medio: elegirMedio(azar), hora: listo } : null;
+/** Se paga al retirar; los terminados en los últimos 45 minutos siguen por cobrar. Las transferencias dicen a qué cuenta entraron. */
+function cobroDe(listo: number | null, hasta: number, azar: number, n: number): Lavado["cobro"] {
+  if (listo === null || listo > hasta - 45 * MINUTO) return null;
+  const medio = elegirMedio(azar);
+  return medio === "transferencia" ? { medio, hora: listo, cuenta: cuentaDe(n) } : { medio, hora: listo };
+}
+
+const CUARTO = 15 * MINUTO;
+/** Cuántos de los que siguen adentro ya pasaron a secado, por local: menos que su cupo. */
+const EN_SECADO = 2;
+/** Un auto pasa a secado a la media hora de empezar a lavarse. */
+const A_SECADO = 30 * MINUTO;
 
 /**
  * Cada habitual va siempre a su local, tres de cada cinco al 1: el seguimiento
@@ -31,6 +41,19 @@ const deArranque: Capacidad = () => ({ ...HORARIO_INICIAL, lugares: LUGARES_INIC
  */
 export function crearDia(dia: number, cantidad: number, clientes: Cliente[], hasta: number, capacidad = deArranque): Lavado[] {
   const azar = crearAzar(dia / DIA);
+  const secando: Record<LocalId, number> = { 1: 0, 2: 0 };
+  /**
+   * Los que siguen adentro: dos por local ya pasaron a secado, y casi todos
+   * dijeron a qué hora lo retiran (redondeado al cuarto de hora). Uno de cada
+   * cuatro pidió una hora que ya pasó: está atrasado. Uno de cada cuatro no dijo.
+   */
+  const enProceso = (local: LocalId, entro: number, demora: number, i: number): Partial<Lavado> => {
+    const secado = entro + A_SECADO <= hasta && secando[local] < EN_SECADO ? { secado: entro + A_SECADO } : {};
+    if (secado.secado) secando[local]++;
+    if (i % 4 === 3) return secado;
+    const salida = i % 4 === 0 ? Math.floor(hasta / CUARTO) * CUARTO - CUARTO : Math.ceil((entro + demora) / CUARTO) * CUARTO + (i % 4) * CUARTO;
+    return { ...secado, salida };
+  };
   /** Cuándo deja su lugar cada auto que entró, por local. */
   const salen: Record<LocalId, number[]> = { 1: [], 2: [] };
   /** El momento en que entra al local, o `null` si ese día no hay lugar. */
@@ -57,17 +80,20 @@ export function crearDia(dia: number, cantidad: number, clientes: Cliente[], has
       const entro = ubicar(local, Math.round(9 * 60 + i * 20.5), demora);
       if (entro === null) return [];
       const terminado = entro + demora <= hasta ? entro + demora : null;
+      const patente = c.autos[(dia / DIA + i) % c.autos.length];
       return [{
         id: `d${dia / DIA}-${i}`,
         clienteId: c.id,
-        patente: c.autos[(dia / DIA + i) % c.autos.length],
+        patente,
         local,
         servicio,
         extras,
         importe: precioCon(CATALOGO_INICIAL, servicio, extras, null),
         entro,
+        modelo: modeloDe(patente),
+        ...(terminado === null ? enProceso(local, entro, demora, i) : {}),
         listo: terminado,
-        cobro: cobroDe(terminado, hasta, alCobrar),
+        cobro: cobroDe(terminado, hasta, alCobrar, i),
       }];
     });
 }

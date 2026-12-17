@@ -9,7 +9,7 @@ import type { Hacer } from "./Demo";
 import { CampoNombre } from "./CampoNombre";
 import { CampoPatente } from "./CampoPatente";
 import { CampoTelefono } from "./CampoTelefono";
-import { DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
+import { CamposModeloYSalida, DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
 import { ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
 import type { BorradorAuto } from "./usarBorradorAuto";
 
@@ -27,11 +27,11 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const { patente, telefono, servicio, extras, nota, nombre } = b;
-    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre });
+    const { patente, telefono, servicio, extras, nota, nombre, modelo, salida } = b;
+    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida });
     if (!resultado.ok) {
       b.setErrores(resultado.errores);
-      const primero = (["patente", "telefono", "nombre", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
+      const primero = (["patente", "telefono", "nombre", "modelo", "salida", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
       if (primero === "servicio") document.querySelector<HTMLInputElement>('input[name="servicio"]')?.focus();
       else if (primero === "extras") document.querySelector<HTMLInputElement>('input[name="adicionales"]')?.focus();
       else document.getElementById(`campo-${primero}`)?.focus();
@@ -64,6 +64,15 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
             <CampoNombre nombre={b.nombre} setNombre={b.escribirNombre} guardado={b.guardado} error={b.errores.nombre} />
           </div>
         </div>
+
+        <CamposModeloYSalida
+          modelo={b.modelo}
+          setModelo={b.setModelo}
+          salida={b.salida}
+          setSalida={b.setSalida}
+          errorModelo={b.errores.modelo}
+          errorSalida={b.errores.salida}
+        />
 
         <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />
 

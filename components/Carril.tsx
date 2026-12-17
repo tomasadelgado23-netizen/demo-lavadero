@@ -1,5 +1,20 @@
+import { textoCupo } from "@/lib/etapas";
+import { estaAtrasado, textoSalida } from "@/lib/salida";
+import type { Lavado } from "@/lib/tipos";
+
 /** Una tarjeta de auto en un carril del Mostrador: una lectura y su acción. */
 export const TARJETA = "grid gap-2 rounded-xl bg-superficie p-3 shadow-[0_0_0_1px_var(--borde)]";
+
+/** «sale 18:30», en ámbar si ya pasó la hora (reunión 16/12, S5). Nada si no dijo a qué hora lo retira. */
+export function Salida({ lavado, ahora }: { lavado: Lavado; ahora: number }) {
+  const texto = textoSalida(lavado, ahora);
+  if (!texto) return null;
+  return estaAtrasado(lavado, ahora) ? (
+    <span className="rounded-md bg-ambar-suave px-1.5 py-0.5 font-medium text-ambar-texto">{texto}</span>
+  ) : (
+    <span className="font-medium">{texto}</span>
+  );
+}
 
 const Flecha = () => (
   <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-tinta-tenue">
@@ -9,20 +24,22 @@ const Flecha = () => (
 
 /**
  * Los autos de un paso, el más viejo arriba. En la computadora es una columna
- * (Esperando → Lavando → Para retirar) que se desplaza sola si son muchos; en el
- * celular, la lista de la pestaña elegida (`marco` en falso).
+ * (Esperando → Lavando → Secado → Para retirar) que se desplaza sola si son muchos; en el
+ * celular, la lista de la pestaña elegida (`marco` en falso). Con `cupo`, dice
+ * cuántos hay de cuántos entran: «2 de 4» (S4).
  */
 export function Carril(props: {
   id: string;
   titulo: string;
   cuenta: number;
+  cupo?: number;
   detalle?: string;
   vacio: string;
   sigue?: boolean;
   marco?: boolean;
   children: React.ReactNode;
 }) {
-  const { id, titulo, cuenta, detalle, vacio, sigue = false, marco = true, children } = props;
+  const { id, titulo, cuenta, cupo, detalle, vacio, sigue = false, marco = true, children } = props;
   const lista =
     cuenta === 0 ? (
       <p className="px-1 py-1.5 text-tinta-suave">{vacio}</p>
@@ -42,7 +59,7 @@ export function Carril(props: {
       <header className="flex min-h-12 items-center gap-2 border-b border-borde px-3.5 py-2">
         <h3 id={id} className="flex items-baseline gap-2 font-titulo text-[1.0625rem] font-semibold">
           {titulo}
-          <span className="font-sans text-[0.9375rem] font-normal text-tinta-tenue tabular-nums">{cuenta}</span>
+          <span className="font-sans text-[0.9375rem] font-normal text-tinta-tenue tabular-nums">{cupo === undefined ? cuenta : textoCupo(cuenta, cupo)}</span>
         </h3>
         <span className="ml-auto truncate text-xs text-tinta-tenue tabular-nums">{detalle}</span>
         {sigue ? <Flecha /> : null}

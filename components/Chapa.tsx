@@ -18,3 +18,13 @@ export function Chapa(props: { patente: string; grande?: boolean; chica?: boolea
     </span>
   );
 }
+
+/** La patente y, al lado, el modelo («Mobi»): el equipo reconoce los autos así (reunión 16/12, S6). */
+export function ChapaYModelo({ patente, modelo }: { patente: string; modelo?: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <Chapa patente={patente} />
+      {modelo ? <span className="truncate font-medium">{modelo}</span> : null}
+    </span>
+  );
+}

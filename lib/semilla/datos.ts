@@ -47,3 +47,18 @@ export const NOMBRES = [
 
 /** Notas de ejemplo, del tipo de las que anota un lavadero. */
 export const NOTAS = ["Sin siliconas", "No tocar el baúl", "Dejar la llave en el cajón", "Sin perfume adentro"];
+
+/** Modelos de ejemplo, de los que más se ven en Córdoba: el equipo reconoce los autos así (reunión 16/12, S6). */
+export const MODELOS = [
+  "Gol Trend", "Mobi", "Corolla", "Onix", "Cronos", "208", "Etios", "Hilux", "Ranger", "Sandero",
+  "Clio", "Fiesta", "Ka", "Focus", "Suran", "Amarok", "Kangoo", "Partner", "Cruze", "Tracker",
+  "EcoSport", "Palio", "Argo", "Corsa", "Polo", "Vento", "Yaris", "Duster", "Logan", "Citroën C3",
+];
+/**
+ * Cada patente es siempre el mismo modelo. Tolera una patente que falte: una
+ * semilla armada con un «hoy» que no es medianoche elige autos que no existen.
+ */
+export const modeloDe = (patente: string | undefined) =>
+  MODELOS[[...(patente ?? "")].reduce((t, c) => t + c.charCodeAt(0), 0) % MODELOS.length];
+/** Las transferencias de ejemplo entran una a cada cuenta, alternadas (S7). */
+export const cuentaDe = (n: number) => (n % 2 === 0 ? "Santander" : "Mercado Pago");

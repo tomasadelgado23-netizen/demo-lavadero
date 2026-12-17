@@ -21,8 +21,8 @@ export const ultimoLavado = (e: Estado, clienteId: string) => ultimosLavados(e).
  */
 export const paraRetirar = (e: Estado, local: LocalId) => sinCobrar(e, local);
 
-/** El renglón de «Para retirar»: al tocar Listo el aviso ya salió. */
-export const renglonParaRetirar = (l: Lavado) => `listo ${hora(l.listo ?? l.entro)} · avisado`;
+/** El renglón de «Para retirar»: si al tocar Listo salió el aviso o no (reunión 16/12, S2). Sin dato, avisado. */
+export const renglonParaRetirar = (l: Lavado) => `listo ${hora(l.listo ?? l.entro)} · ${l.avisado === false ? "sin avisar" : "avisado"}`;
 
 /** Todo lo que se le hizo al cliente (o a uno de sus autos) en ese local, lo último primero. */
 export const historial = (e: Estado, local: LocalId, clienteId: string, patente?: string): Lavado[] =>

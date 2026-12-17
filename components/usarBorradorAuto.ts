@@ -16,6 +16,9 @@ export function useBorradorAuto(estado: Estado) {
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
   const [nombre, setNombre] = useState("");
+  // Opcionales (reunión 16/12): el modelo, como lo reconoce el equipo, y a qué hora lo retira («18:30»).
+  const [modelo, setModelo] = useState("");
+  const [salida, setSalida] = useState("");
   // El último nombre que precargamos: si el encargado no lo tocó, se puede reemplazar.
   const [precargado, setPrecargado] = useState("");
   // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
@@ -43,8 +46,15 @@ export function useBorradorAuto(estado: Estado) {
     if (errores.nombre) setErrores((previos) => ({ ...previos, nombre: undefined }));
   };
 
+  /** El modelo con que vino la última vez ese auto, si se anotó. */
+  const modeloAnterior = (p: string) => estado.lavados.findLast((l) => l.patente === normalizarPatente(p) && l.modelo)?.modelo ?? "";
+
   const escribirPatente = (valor: string) => {
     const nueva = valor.toUpperCase();
+    // Si el auto ya vino con su modelo, viene escrito; si la patente cambia, el modelo de la otra se va.
+    const previo = modeloAnterior(nueva);
+    if (previo) setModelo(previo);
+    else if (modelo === modeloAnterior(patente)) setModelo("");
     const cliente = estado.clientes.find((c) => c.autos.includes(normalizarPatente(nueva)));
     setPatente(nueva);
     // El error era de la patente anterior: si se corrige, no puede quedar pegado.
@@ -71,6 +81,8 @@ export function useBorradorAuto(estado: Estado) {
     setExtras([]);
     setNota("");
     setNombre("");
+    setModelo("");
+    setSalida("");
     setPrecargado("");
     setErrores({});
     setMasAbierto(false);
@@ -80,14 +92,14 @@ export function useBorradorAuto(estado: Estado) {
   const p = analizarPatente(patente);
   const aMedias = p.error === null
     ? (p.normalizada.match(/[A-Z]+|\d+/g) ?? []).join(" ")
-    : patente.trim() || (telefono.trim() || nombre.trim() || servicio ? "la carga" : "");
+    : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || servicio ? "la carga" : "");
   // Al abrir, el cursor va a lo que falta: la patente, el teléfono o, si ya vino, el servicio.
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 
   return {
-    patente, telefono, servicio, extras, nota, nombre, masAbierto, errores,
+    patente, telefono, servicio, extras, nota, nombre, modelo, salida, masAbierto, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar,
   };
 }
 

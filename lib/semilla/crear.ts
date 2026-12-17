@@ -4,7 +4,7 @@ import { PREFIJO_EJEMPLO } from "../telefono";
 import { seguimientoDe, textoDelAviso } from "../seguimiento";
 import type { Aviso, Cliente, DatosLocal, Estado, Lavado, LocalId } from "../tipos";
 import { crearActividad, horaDelRecordatorio } from "./chats";
-import { CON_DOS_AUTOS, NO_HABITUALES, NOMBRES, NOTAS, PARA_RECONTACTAR, PREMIUM_POR_VENCER, localDe } from "./datos";
+import { CON_DOS_AUTOS, NO_HABITUALES, NOMBRES, NOTAS, PARA_RECONTACTAR, PREMIUM_POR_VENCER, cuentaDe, localDe, modeloDe } from "./datos";
 import { crearAzar, elegirMedio, elegirServicio } from "./azar";
 import { HORA_INICIO, crearJornada } from "./jornada";
 import { crearHistoria, gastosDe, gastosDeHistoria } from "./historia";
@@ -38,6 +38,7 @@ export function crearSemilla(hoy: number): Estado {
       const conCera = elegido === "premium" || elegido === "superPremium";
       const servicio = k === 0 && PREMIUM_POR_VENCER.includes(i) ? "premium" : conCera ? "intermedio" : elegido;
       const entro = a(dias, 10 * 60 + i * 15);
+      const medio = elegirMedio(azar());
       return {
         id: `v${i}-${k}`,
         clienteId: clientes[i].id,
@@ -47,8 +48,9 @@ export function crearSemilla(hoy: number): Estado {
         extras: [],
         importe: precioCon(CATALOGO_INICIAL, servicio, [], null),
         entro,
+        modelo: modeloDe(clientes[i].autos[0]),
         listo: entro + 60 * MINUTO,
-        cobro: { medio: elegirMedio(azar()), hora: entro + 60 * MINUTO },
+        cobro: medio === "transferencia" ? { medio, hora: entro + 60 * MINUTO, cuenta: cuentaDe(i + k) } : { medio, hora: entro + 60 * MINUTO },
       } satisfies Lavado;
     }),
   );
