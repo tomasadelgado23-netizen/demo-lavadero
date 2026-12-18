@@ -1,5 +1,4 @@
 import { adelantarDias, cerrarDia } from "@/lib/acciones";
-import { reiniciar } from "@/lib/almacen";
 import { diaCorto, hora, minutosDelDia } from "@/lib/formato";
 import { DIAS_SALTO, HORA_REPORTE } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
@@ -9,8 +8,8 @@ const BOTON =
   "min-h-11 lg:min-h-8 rounded-lg px-3 whitespace-nowrap text-tinta-suave ring-1 ring-borde ring-inset transition-colors hover:bg-hundido hover:text-tinta disabled:opacity-40 disabled:hover:bg-transparent";
 
 /** El reloj de la demo. Va aparte y oscuro: no es parte del producto. */
-export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: () => void }) {
-  const { estado, hacer, alReiniciar } = props;
+export function BarraDemo(props: { estado: Estado; hacer: Hacer }) {
+  const { estado, hacer } = props;
   const cerrado = minutosDelDia(estado.ahora) >= HORA_REPORTE;
 
   return (
@@ -44,17 +43,6 @@ export function BarraDemo(props: { estado: Estado; hacer: Hacer; alReiniciar: ()
           onClick={() => hacer(cerrarDia, { texto: "Son las 21: el reporte del dueño está listo.", persona: "dueno" })}
         >
           Ir a las 21 hs
-        </button>
-        <button
-          type="button"
-          className={BOTON}
-          onClick={() => {
-            if (!window.confirm("¿Empezar la demo de cero? Se borra lo que cargaste.")) return;
-            reiniciar();
-            alReiniciar();
-          }}
-        >
-          Reiniciar
         </button>
       </div>
     </section>

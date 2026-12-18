@@ -72,7 +72,7 @@ export function Demo() {
   if (rol === null) {
     return (
       <div className="flex h-dvh flex-col">
-        <BarraDemo estado={estado} hacer={hacer} alReiniciar={() => irA("mostrador")} />
+        <BarraDemo estado={estado} hacer={hacer} />
         <PantallaEntrar estado={estado} alEntrar={entrarComo} />
       </div>
     );
@@ -83,7 +83,7 @@ export function Demo() {
   if (local === null) {
     return (
       <div className="flex h-dvh flex-col">
-        <BarraDemo estado={estado} hacer={hacer} alReiniciar={() => irA("mostrador")} />
+        <BarraDemo estado={estado} hacer={hacer} />
         <ElegirLocal estado={estado} elegir={entrarA} salir={salir} />
       </div>
     );
@@ -97,7 +97,7 @@ export function Demo() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <BarraDemo estado={estado} hacer={hacer} alReiniciar={() => irA("mostrador")} />
+      <BarraDemo estado={estado} hacer={hacer} />
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
         <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} />
         <div className="flex min-h-0 flex-1 flex-col">

@@ -9,7 +9,7 @@ con su WhatsApp, sus clientes, sus precios y sus avisos), y se acuerda: el encar
 una sola vez. Se cambia con **Cambiar de local**, arriba en la barra de la izquierda (en el
 celular, **Cambiar** en la cabecera). Los dos juntos, en Finanzas. Cada vez que sale un WhatsApp, abajo dice «En la demo es simulado.» y,
 si el cliente tiene un celular real, ofrece **Abrir en WhatsApp** (o **Ver en Finanzas**, si es el
-resumen del dueño). No hay chats en pantalla: lo que contesta el cliente lo lee el local en su WhatsApp. Antes de empezar, tocá **Reiniciar** (rehace los datos, pero no olvida el
+resumen del dueño). No hay chats en pantalla: lo que contesta el cliente lo lee el local en su WhatsApp. Antes de empezar, abrí la demo en una pestaña nueva: cada pestaña arranca con los datos de cero (no olvida el
 local elegido). Poné el
 navegador en pantalla completa, con el zoom en 100%.
 
@@ -56,5 +56,5 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 - En el celular, la barra de abajo es Inicio, Caja, Clientes, Avisos y Finanzas; **Ajustes**
   está arriba, en el ícono al lado de **Cambiar**. El Inicio muestra un paso por vez
   (pestañas Esperando, Lavando y Retirar) y **Entra un auto** queda fijo abajo.
-- Si carga su número real, tocá **Reiniciar** al terminar. Se guarda solo en esa
+- Si carga su número real, cerrá la pestaña al terminar: se guarda solo en esa
   pestaña, y se borra al cerrarla.
