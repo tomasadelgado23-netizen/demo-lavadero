@@ -45,13 +45,14 @@ describe("servicios como los arma el dueño (S19)", () => {
     }
   });
 
-  it("Óptica y Detailing son adicionales con precio, y se suman al servicio", () => {
+  it("Óptica es un adicional con precio y se suma al servicio; Detailing es un servicio, no un adicional", () => {
     const e = nuevo();
     const c = delLocal(e, 1).catalogo;
-    expect(c.extras.map((x) => x.id)).toEqual(expect.arrayContaining(["optica", "detailing"]));
-    const { lavado } = cargar(e, { ...DATOS, extras: ["optica", "detailing"] });
-    const precio = (id: string) => adicionalDe(c, id)?.precio ?? NaN;
-    expect(lavado.importe).toBe((servicioDe(c, "premium")?.precio ?? NaN) + precio("optica") + precio("detailing"));
+    expect(c.extras.map((x) => x.id)).toContain("optica");
+    expect(c.extras.map((x) => x.id)).not.toContain("detailing");
+    expect(servicioDe(c, "detailing")?.nombre).toBe("Detailing");
+    const { lavado } = cargar(e, { ...DATOS, extras: ["optica"] });
+    expect(lavado.importe).toBe((servicioDe(c, "premium")?.precio ?? NaN) + (adicionalDe(c, "optica")?.precio ?? NaN));
   });
 
   it("el precio de un adicional también se edita, y el descuento va sobre el total", () => {
