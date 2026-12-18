@@ -30,8 +30,8 @@ Q1 — Resuelta (L5): la patente sigue obligatoria al cargar un auto. Para S6, l
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S2, S3 (base) | worker: Drizzle + Neon + Better Auth + tablas + PGlite | |
-| T2 | S1, S4 (base) | worker: comandos serializables en lugar de `hacer(fn)` | |
+| T1 | S2, S3 (base) | worker: Drizzle + Neon + Better Auth + tablas + PGlite | 8723cc0 |
+| T2 | S1, S4 (base) | worker: comandos serializables en lugar de `hacer(fn)` | 8d6948b |
 | T3 | S1, S3, S4 | servidor de comandos + cola sin internet + sincronización | |
 | T4 | S3 | login real en lugar de la clave de demo | |
 | T5 | S5 | sacar la demo + cierre automático | |
@@ -46,3 +46,4 @@ L2 — Respuestas: WhatsApp «Arrancar con wa.me y después automático»; inter
 L3 — Tomás: «Hacelo en neon a la base de datos, y lo de la api usamos KAPSO, me extraña que no veas todos mis proyectos, y no creo que tarde tantas semanas, vos trabajas rapido y con la metolodiga gentle».
 L4 — Tomás: «creala en mi cuenta, tenes la api de NEON ya. en otro proyecto creo fijate. y de kapso tambien (recorda que esto todavia no) la planilla de clientes esta en esta folder». Proyecto Neon creado con `neonctl` ya autenticado; rama `dev` creada. Escribir `.env.local` lo bloquea la política de seguridad (D4). La planilla está en el Escritorio (`interno/reunion-2026-12-10.md`).
 L5 — Q1 patente: Tomás eligió «Patente obligatoria».
+L6 — T1+T2: revisión nativa rechazada por tamaño (`lens_context_budget_exceeded`, pesa el lockfile y el snapshot de Drizzle). Verificador independiente: sin defectos bloqueantes; `aplicar` ignora `comando.local` (un encargado de L1 puede tocar L2 si el servidor no deriva el local de `datos` y de las entidades referenciadas) → requisito de T3, pasado al worker. Para T4: desactivar el registro público (`disableSignUp`) y crear usuarios desde el servidor; `baseURL`/`trustedOrigins` y `BETTER_AUTH_URL`/`BETTER_AUTH_SECRET` en Vercel.
