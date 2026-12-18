@@ -1,8 +1,6 @@
 import { useId } from "react";
-import { ofrecerPremium } from "@/lib/acciones";
-import { darDeBaja, resolverAviso } from "@/lib/bot";
+import { probar, type Pedido } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
-import { aprobarRecordatorio, escribirle, mandarPromoRecontacto } from "@/lib/seguimiento";
 import { enlaceChat } from "@/lib/telefono";
 import type { Aviso, Estado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
@@ -21,13 +19,20 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
   const nombre = cliente?.nombre ?? patente;
   // Los botones se repiten en cada fila: el lector de pantalla los describe con el aviso de su fila.
   const idAviso = useId();
+  /** Lo que llevan los pedidos sobre este aviso. */
+  const delAviso = { local, avisoId: aviso.id };
   /** Le sale un WhatsApp a este cliente: la confirmación ofrece abrirlo en el WhatsApp propio (S22). */
-  const alCliente = (accion: (e: Estado) => Estado, texto: string) =>
-    hacer(accion, { texto, persona: "cliente", enlace: enlaceParaMandar(accion(estado), local, aviso.clienteId) });
+  const alCliente = (tipo: "aprobarRecordatorio" | "mandarPromoRecontacto" | "ofrecerPremium", texto: string) => {
+    const pedido: Pedido = { tipo, datos: delAviso };
+    const r = probar(estado, pedido);
+    hacer(pedido, { texto, persona: "cliente", enlace: r.ok ? enlaceParaMandar(r.estado, local, aviso.clienteId) : null });
+  };
+  /** Lo que no le escribe al cliente: cerrar el aviso o darle la baja. */
+  const conAviso = (tipo: "resolverAviso" | "darDeBaja" | "escribirle"): Pedido => ({ tipo, datos: delAviso });
   /** «Escribirle» abre su chat en el WhatsApp propio; queda anotado como recontactado. */
   const chat = cliente ? enlaceChat(cliente.telefono) : null;
   const escribir = () =>
-    hacer((e) => escribirle(e, local, aviso.id), {
+    hacer(conAviso("escribirle"), {
       texto: chat
         ? `Anotado: le escribís a ${nombre} desde tu WhatsApp.`
         : `Anotado: le escribís a ${nombre} desde tu WhatsApp (${cliente?.telefono ?? ""}). En la demo el teléfono es de ejemplo.`,
@@ -49,12 +54,12 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
           <button
             type="button"
             aria-describedby={idAviso}
-            onClick={() => alCliente((e) => aprobarRecordatorio(e, local, aviso.id), `Recordatorio para ${nombre}.`)}
+            onClick={() => alCliente("aprobarRecordatorio", `Recordatorio para ${nombre}.`)}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Mandárselo
           </button>
-          <button type="button" aria-describedby={idAviso} onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario flex-1">
+          <button type="button" aria-describedby={idAviso} onClick={() => hacer(conAviso("resolverAviso"))} className="boton boton-secundario flex-1">
             No mandar
           </button>
         </div>
@@ -63,7 +68,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
           <button
             type="button"
             aria-describedby={idAviso}
-            onClick={() => alCliente((e) => mandarPromoRecontacto(e, local, aviso.id), `Promo para ${nombre}.`)}
+            onClick={() => alCliente("mandarPromoRecontacto", `Promo para ${nombre}.`)}
             className="boton boton-principal whitespace-nowrap"
           >
             Mandar promo
@@ -74,7 +79,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
           <button
             type="button"
             aria-describedby={idAviso}
-            onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso descartado." })}
+            onClick={() => hacer(conAviso("resolverAviso"), { texto: "Aviso descartado." })}
             className="boton col-span-2 text-tinta-suave hover:text-tinta"
           >
             Ya vino / descartar
@@ -85,12 +90,12 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
           <button
             type="button"
             aria-describedby={idAviso}
-            onClick={() => alCliente((e) => ofrecerPremium(e, local, aviso.id), `Oferta del premium para ${nombre}.`)}
+            onClick={() => alCliente("ofrecerPremium", `Oferta del premium para ${nombre}.`)}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Ofrecérselo
           </button>
-          <button type="button" aria-describedby={idAviso} onClick={() => hacer((e) => resolverAviso(e, local, aviso.id))} className="boton boton-secundario flex-1">
+          <button type="button" aria-describedby={idAviso} onClick={() => hacer(conAviso("resolverAviso"))} className="boton boton-secundario flex-1">
             Ahora no
           </button>
         </div>
@@ -100,12 +105,12 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
           <button
             type="button"
             aria-describedby={idAviso}
-            onClick={() => hacer((e) => darDeBaja(e, local, aviso.id), { texto: `${nombre} ya no recibe promos, en los dos locales. No se le escribió.` })}
+            onClick={() => hacer(conAviso("darDeBaja"), { texto: `${nombre} ya no recibe promos, en los dos locales. No se le escribió.` })}
             className="boton boton-fuerte flex-1 whitespace-nowrap"
           >
             Dar de baja
           </button>
-          <button type="button" aria-describedby={idAviso} onClick={() => hacer((e) => resolverAviso(e, local, aviso.id), { texto: "Aviso descartado." })} className="boton boton-secundario flex-1">
+          <button type="button" aria-describedby={idAviso} onClick={() => hacer(conAviso("resolverAviso"), { texto: "Aviso descartado." })} className="boton boton-secundario flex-1">
             Descartar
           </button>
         </div>

@@ -1,4 +1,3 @@
-import { avisarPromo, terminarPromo } from "@/lib/acciones";
 import { diaCorto } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import type { Cliente, LocalId, NuevaPromo, Promo } from "@/lib/tipos";
@@ -34,11 +33,11 @@ export function PromosActivas(props: { promos: Promo[]; local: LocalId; hacer: H
               <button
                 type="button"
                 className="boton boton-secundario whitespace-nowrap"
-                onClick={() => hacer((e) => avisarPromo(e, local, p.id), { texto: `Promo para ${clientes(destinatarios.length)}.`, persona: "cliente" })}
+                onClick={() => hacer({ tipo: "avisarPromo", datos: { local, promoId: p.id } }, { texto: `Promo para ${clientes(destinatarios.length)}.`, persona: "cliente" })}
               >
                 Avisar a {clientes(destinatarios.length)}
               </button>
-              <button type="button" className="boton text-tinta-suave hover:text-tinta" onClick={() => hacer((e) => terminarPromo(e, local, p.id), { texto: "Promo terminada." })}>
+              <button type="button" className="boton text-tinta-suave hover:text-tinta" onClick={() => hacer({ tipo: "terminarPromo", datos: { local, promoId: p.id } }, { texto: "Promo terminada." })}>
                 Terminar
               </button>
             </li>

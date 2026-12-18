@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { nombrarCliente } from "@/lib/acciones";
 import { historial } from "@/lib/consultas";
 import { diaCorto, pesos } from "@/lib/formato";
 import { nombreLocal, nombreMedio, trabajoDe } from "@/lib/negocio";
@@ -35,7 +34,7 @@ export function FichaCliente(props: {
 
   const guardarNombre = (evento: React.FormEvent) => {
     evento.preventDefault();
-    hacer((e) => nombrarCliente(e, cliente.id, nombre), { texto: nombre.trim() ? `Guardado: ${nombre.trim()}.` : "Nombre borrado." });
+    hacer({ tipo: "nombrarCliente", datos: { clienteId: cliente.id, nombre } }, { texto: nombre.trim() ? `Guardado: ${nombre.trim()}.` : "Nombre borrado." });
   };
 
   return (

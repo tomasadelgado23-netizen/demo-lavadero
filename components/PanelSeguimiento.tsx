@@ -1,6 +1,6 @@
 import { promoRecontacto } from "@/lib/mensajes";
 import { DESCUENTO_RECONTACTO } from "@/lib/negocio";
-import { mandarAPerdidos, pasadosDeRitmo, puedeContactar, seguimientos, type Seguimiento } from "@/lib/seguimiento";
+import { pasadosDeRitmo, puedeContactar, seguimientos, type Seguimiento } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { Chapa } from "./Chapa";
@@ -85,7 +85,7 @@ export function PanelSeguimiento(props: { estado: Estado; local: LocalId; hacer:
                   type="button"
                   className="boton boton-principal whitespace-nowrap"
                   onClick={() =>
-                    hacer((e) => mandarAPerdidos(e, local), { texto: `Promo para ${clientes(aMandar.length)}.`, persona: "cliente" })
+                    hacer({ tipo: "mandarAPerdidos", datos: { local } }, { texto: `Promo para ${clientes(aMandar.length)}.`, persona: "cliente" })
                   }
                 >
                   Mandarles la promo ({clientes(aMandar.length)})

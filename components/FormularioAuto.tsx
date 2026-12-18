@@ -1,4 +1,4 @@
-import { cargarAuto } from "@/lib/acciones";
+import { pedir, probar } from "@/lib/comandos";
 import { descuentoDeLaCarga } from "@/lib/consultas";
 import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
 import { haceCuanto } from "@/lib/formato";
@@ -30,7 +30,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
     const { patente, telefono, servicio, extras, nota, nombre, modelo, salida } = b;
-    const resultado = cargarAuto(estado, { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida });
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida });
+    const resultado = probar(estado, pedido);
     if (!resultado.ok) {
       b.setErrores(resultado.errores);
       const primero = (["patente", "telefono", "nombre", "modelo", "salida", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
@@ -41,7 +42,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     }
     const donde = detailing ? `Detailing de ${nombreLocal(local)}` : nombreLocal(local);
     const espera = detailing ? " Detailing lleno: queda esperando en Detailing." : ` ${NO_HAY_LUGAR}`;
-    hacer(() => resultado.estado, { texto: `${normalizarPatente(patente)} cargado en ${donde}.${resultado.esperando ? espera : ""}` });
+    hacer(pedido, { texto: `${normalizarPatente(patente)} cargado en ${donde}.${resultado.esperando ? espera : ""}` });
     b.vaciar();
     // El detailing que espera lo hace en su pestaña, no en «Esperando» del Mostrador.
     alCargar(resultado.esperando && !detailing);

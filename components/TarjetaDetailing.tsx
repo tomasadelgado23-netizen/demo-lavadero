@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { marcarListo } from "@/lib/acciones";
+import { pedir, probar } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
 import { diaDeDetailing, textoDias, textoIngreso } from "@/lib/detailing";
 import { pesos } from "@/lib/formato";
@@ -20,13 +20,15 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
   const esperando = puesto !== undefined;
   const dia = diaDeDetailing(lavado, estado.ahora);
 
-  const avisar = () =>
-    hacer((e) => marcarListo(e, lavado.id, true), {
+  const avisar = () => {
+    const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
+    hacer(pedido, {
       texto: `Aviso de listo para el ${lavado.patente}.`,
       persona: "cliente",
-      enlace: enlaceParaMandar(marcarListo(estado, lavado.id, true), lavado.local, lavado.clienteId),
+      enlace: enlaceParaMandar(probar(estado, pedido).estado, lavado.local, lavado.clienteId),
     });
-  const sinAvisar = () => hacer((e) => marcarListo(e, lavado.id, false), { texto: `${lavado.patente} listo, sin avisar al cliente.` });
+  };
+  const sinAvisar = () => hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
 
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>

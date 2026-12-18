@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { avisarPromo, crearPromo, destinatariosDelLocal, mandarMensajeLibre } from "@/lib/acciones";
+import { destinatariosDelLocal } from "@/lib/acciones";
+import { pedir, probar } from "@/lib/comandos";
 import { lavadosDe } from "@/lib/consultas";
 import { DIA, diaCorto, inicioDelDia } from "@/lib/formato";
 import * as mensajes from "@/lib/mensajes";
@@ -54,21 +55,23 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
 
   const activar = () => {
     if (tipo === "libre") {
-      const r = mandarMensajeLibre(estado, local, libre);
+      const pedido = pedir("mandarMensajeLibre", { local, texto: libre });
+      const r = probar(estado, pedido);
       if (!r.ok) return setError(r.errores.mensaje ?? "Revisá el mensaje.");
       setError(null);
       setLibre("{saludo} ");
-      hacer(() => r.estado, { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer(pedido, { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
       return;
     }
     if (!nueva) {
-      hacer((e) => avisarPromo(e, local, "traeTuAuto"), { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer({ tipo: "avisarPromo", datos: { local, promoId: "traeTuAuto" } }, { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
       return;
     }
-    const r = crearPromo(estado, local, nueva);
+    const pedido = pedir("crearPromo", { local, promo: nueva });
+    const r = probar(estado, pedido);
     if (!r.ok) return setError(r.errores.promo ?? "Revisá la promo.");
     setError(null);
-    hacer(() => r.estado, { texto: `Promo activa: ${describirPromo(nueva)}. Se aplica sola al cargar el auto.` });
+    hacer(pedido, { texto: `Promo activa: ${describirPromo(nueva)}. Se aplica sola al cargar el auto.` });
   };
 
   return (

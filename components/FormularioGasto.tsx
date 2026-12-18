@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { cargarGasto, editarGasto, type ResultadoGasto } from "@/lib/acciones";
+import type { ResultadoGasto } from "@/lib/acciones";
+import { probar, type Pedido } from "@/lib/comandos";
 import { efectoDelGasto } from "@/lib/consultas";
 import { pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, MEDIOS, nombreLocal, nombreMedio } from "@/lib/negocio";
@@ -32,7 +33,8 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
     const datos = { local, concepto, monto, medio, categoria, tipo };
-    const r = editando ? editarGasto(estado, editando.id, datos) : cargarGasto(estado, datos);
+    const pedido: Pedido = editando ? { tipo: "editarGasto", datos: { gastoId: editando.id, datos } } : { tipo: "cargarGasto", datos };
+    const r = probar(estado, pedido);
     if (!r.ok) {
       setErrores(r.errores);
       document.getElementById(r.errores.concepto ? "campo-concepto" : "campo-monto")?.focus();
@@ -40,7 +42,7 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: 
     }
     const gasto = editando ? r.estado.gastos.find((g) => g.id === editando.id) : r.estado.gastos.at(-1);
     const hecho = editando ? "Gasto corregido" : "Gasto cargado";
-    hacer(() => r.estado, { texto: `${hecho} en ${dondeVa(local)}: ${pesos(gasto?.monto ?? 0)}.` });
+    hacer(pedido, { texto: `${hecho} en ${dondeVa(local)}: ${pesos(gasto?.monto ?? 0)}.` });
     alTerminar();
   };
 

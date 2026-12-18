@@ -16,3 +16,6 @@ export function agregarCuenta(e: Estado, nombre: string): ResultadoCuenta {
 
 /** Deja de ofrecerse al cobrar. Lo ya cobrado en ella sigue a su nombre. */
 export const quitarCuenta = (e: Estado, nombre: string): Estado => ({ ...e, cuentas: cuentasDe(e).filter((c) => c !== nombre) });
+
+/** «Deshacer» después de quitar una: vuelven las cuentas como estaban. */
+export const restaurarCuentas = (e: Estado, cuentas: string[]): Estado => ({ ...e, cuentas });

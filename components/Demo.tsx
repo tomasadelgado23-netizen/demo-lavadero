@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { cambiar, useEstado } from "@/lib/almacen";
 import { localQueVe, novedadParaRol, vistaQueVe } from "@/lib/acceso";
+import { aplicar, type Comando, type Pedido } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
@@ -25,10 +26,13 @@ import { guardarRol, useRol } from "./usarAcceso";
 export type Persona = "cliente" | "dueno";
 /**
  * Con `persona`, salió un WhatsApp: la confirmación dice que en la demo es simulado.
- * Con `enlace`, ofrece abrirlo en el WhatsApp propio (S22). Con `deshacer`, volver atrás (por ejemplo, un cobro).
+ * Con `enlace`, ofrece abrirlo en el WhatsApp propio (S22). Con `deshacer`, el pedido que vuelve atrás (por ejemplo, un cobro).
  */
-export type Novedad = { texto: string; persona?: Persona; enlace?: string | null; deshacer?: (e: Estado) => Estado };
-export type Hacer = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
+export type Novedad = { texto: string; persona?: Persona; enlace?: string | null; deshacer?: Pedido };
+/** Lo que hace el usuario es un pedido: Demo lo vuelve un comando (con id, hora y local) y lo aplica. */
+export type Hacer = (pedido: Pedido, novedad?: Novedad) => void;
+/** Los botones de la barra de la demo (adelantar el reloj): no son comandos y se van con la demo (T5). */
+export type DeLaDemo = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
 
 export function Demo() {
   const estado = useEstado();
@@ -47,9 +51,15 @@ export function Demo() {
   // Hasta leer el estado y el local guardado no se muestra nada: así no aparece un rato la pantalla equivocada.
   if (!estado || elegido === undefined || rol === undefined) return <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
 
-  const hacer: Hacer = (accion, nueva) => {
+  // El encargado ve siempre su local; el dueño, el que eligió. `null`: todavía nadie entró o no eligió.
+  const local = rol === null ? null : localQueVe(rol, elegido);
+  const deLaDemo: DeLaDemo = (accion, nueva) => {
     cambiar(accion);
     setNovedad(nueva ?? null);
+  };
+  const hacer: Hacer = (pedido, nueva) => {
+    const comando: Comando = { ...pedido, id: crypto.randomUUID(), hora: estado.ahora, local };
+    deLaDemo((e) => aplicar(e, comando), nueva);
   };
   const irA = (v: Seccion) => {
     setVista(v);
@@ -72,18 +82,16 @@ export function Demo() {
   if (rol === null) {
     return (
       <div className="flex h-dvh flex-col">
-        <BarraDemo estado={estado} hacer={hacer} />
+        <BarraDemo estado={estado} hacer={deLaDemo} />
         <PantallaEntrar estado={estado} alEntrar={entrarComo} />
       </div>
     );
   }
 
-  // El encargado ve siempre su local; el dueño, el que eligió.
-  const local = localQueVe(rol, elegido);
   if (local === null) {
     return (
       <div className="flex h-dvh flex-col">
-        <BarraDemo estado={estado} hacer={hacer} />
+        <BarraDemo estado={estado} hacer={deLaDemo} />
         <ElegirLocal estado={estado} elegir={entrarA} salir={salir} />
       </div>
     );
@@ -97,7 +105,7 @@ export function Demo() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <BarraDemo estado={estado} hacer={hacer} />
+      <BarraDemo estado={estado} hacer={deLaDemo} />
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
         <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} />
         <div className="flex min-h-0 flex-1 flex-col">

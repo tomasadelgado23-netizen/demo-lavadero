@@ -1,0 +1,251 @@
+import { describe, expect, it } from "vitest";
+import { editarClaves } from "./acceso";
+import {
+  adelantarDias,
+  arquear,
+  avisarPromo,
+  cargarAuto,
+  cargarGasto,
+  cobrar,
+  crearAdicional,
+  crearPromo,
+  crearServicio,
+  deshacerCobro,
+  editarAdicional,
+  editarAvisoListo,
+  editarCupos,
+  editarDiasCera,
+  editarGasto,
+  editarHorario,
+  editarNegocio,
+  editarServicio,
+  anularGasto,
+  marcarListo,
+  mandarMensajeLibre,
+  nombrarCliente,
+  ofrecerAdicional,
+  ofrecerPremium,
+  ofrecerServicio,
+  pasarASecado,
+  recibirPromos,
+  terminarPromo,
+} from "./acciones";
+import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
+import { darDeBaja, resolverAviso } from "./bot";
+import { aplicar, probar, type Comando, type DatosDe, type Pedido, type TipoComando } from "./comandos";
+import { MINUTO } from "./formato";
+import { estadoDe } from "./lugares";
+import { DATOS, nuevo } from "./pruebas/acciones";
+import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
+import type { Aviso, Estado, LocalId } from "./tipos";
+
+/** Lo que devuelve una acción con validación: acá todas tienen que salir bien. */
+const bien = (r: { ok: true; estado: Estado } | { ok: false; errores: unknown }): Estado => {
+  if (!r.ok) throw new Error(JSON.stringify(r.errores));
+  return r.estado;
+};
+
+const datosSeguimiento = (e: Estado, local: LocalId, cambio: Partial<DatosSeguimiento> = {}): DatosSeguimiento => {
+  const s = e.locales[local].seguimiento;
+  return {
+    diasPrimeraVez: String(s.diasPrimeraVez),
+    diasRecontactar: String(s.diasRecontactar),
+    diasPerdido: String(s.diasPerdido),
+    diasEntreMensajes: String(s.diasEntreMensajes),
+    textoRecordatorio: s.textoRecordatorio,
+    textoPromo: s.textoPromo,
+    automatico: s.automatico,
+    ...cambio,
+  };
+};
+
+/**
+ * Un día con de todo: el Local 1 aprueba los recordatorios a mano (así queda
+ * uno para aprobar), pasaron 15 días (avisos de premium y de recontactar) y el
+ * Local 2 tiene una promo armada.
+ */
+function mundo(): Estado {
+  const semilla = nuevo();
+  const aMano = bien(editarSeguimiento(semilla, 1, datosSeguimiento(semilla, 1, { automatico: false })));
+  return bien(crearPromo(adelantarDias(aMano, 15), 2, { tipo: "segundoAuto", descuento: 20 }, "promo-base"));
+}
+
+const base = mundo();
+/** El comando lleva su hora: el reloj se pone ahí antes de aplicarlo. */
+const HORA = base.ahora + 5 * MINUTO;
+const enHora: Estado = { ...base, ahora: HORA };
+
+const lavando = base.lavados.find((l) => estadoDe(l) === "lavando" && !l.detailing)!;
+const listo = base.lavados.find((l) => estadoDe(l) === "listo")!;
+const cobrado = base.lavados.findLast((l) => estadoDe(l) === "cobrado")!;
+const gasto = base.gastos.at(-1)!;
+const clienteId = base.clientes[0].id;
+const aviso = (local: LocalId, tipo: Aviso["tipo"]) => base.locales[local].avisos.find((a) => a.tipo === tipo && !a.resuelto)!;
+const GASTO = { local: 1 as const, concepto: "Agua", monto: "1.500", medio: "efectivo" as const, categoria: "insumos" as const };
+
+let numero = 0;
+const comando = <T extends TipoComando>(tipo: T, datos: DatosDe<T>, local: LocalId | null = 1, hora = HORA): Comando =>
+  ({ id: `c${++numero}`, tipo, datos, hora, local }) as Comando;
+
+/**
+ * Un caso por tipo: los datos del comando y lo que da llamar la función de
+ * siempre, en la hora del comando y con el id del comando. El tipo obliga a
+ * que no falte ninguno.
+ */
+type Caso<T extends TipoComando> = { datos: DatosDe<T>; directo: (e: Estado, id: string) => Estado };
+const CASOS: { [T in TipoComando]: Caso<T> } = {
+  cargarAuto: { datos: DATOS, directo: (e, id) => bien(cargarAuto(e, DATOS, id)) },
+  pasarASecado: { datos: { lavadoId: lavando.id }, directo: (e) => pasarASecado(e, lavando.id) },
+  marcarListo: { datos: { lavadoId: lavando.id, avisar: true }, directo: (e, id) => marcarListo(e, lavando.id, true, id) },
+  cobrar: { datos: { lavadoId: listo.id, medio: "transferencia", cuenta: "Santander" }, directo: (e) => cobrar(e, listo.id, "transferencia", "Santander") },
+  deshacerCobro: { datos: { lavadoId: cobrado.id }, directo: (e) => deshacerCobro(e, cobrado.id) },
+  cargarGasto: { datos: GASTO, directo: (e, id) => bien(cargarGasto(e, GASTO, id)) },
+  editarGasto: { datos: { gastoId: gasto.id, datos: GASTO }, directo: (e) => bien(editarGasto(e, gasto.id, GASTO)) },
+  anularGasto: { datos: { gastoId: gasto.id }, directo: (e) => anularGasto(e, gasto.id) },
+  arquear: { datos: { local: 1, contado: "1", nota: "faltó cambio" }, directo: (e) => bien(arquear(e, { local: 1, contado: "1", nota: "faltó cambio" })) },
+  crearServicio: {
+    datos: { local: 1, datos: { nombre: "Motos", descripcion: "", precio: "9.000" } },
+    directo: (e, id) => bien(crearServicio(e, 1, { nombre: "Motos", descripcion: "", precio: "9.000" }, id)),
+  },
+  editarServicio: {
+    datos: { local: 1, servicio: "tradicional", datos: { nombre: "Tradicional", descripcion: "Por fuera", precio: "20.000" } },
+    directo: (e) => bien(editarServicio(e, 1, "tradicional", { nombre: "Tradicional", descripcion: "Por fuera", precio: "20.000" })),
+  },
+  ofrecerServicio: { datos: { local: 1, servicio: "premium", ofrecer: false }, directo: (e) => bien(ofrecerServicio(e, 1, "premium", false)) },
+  crearAdicional: { datos: { local: 1, datos: { nombre: "Cera", precio: "5.000" } }, directo: (e, id) => bien(crearAdicional(e, 1, { nombre: "Cera", precio: "5.000" }, id)) },
+  editarAdicional: { datos: { local: 1, extra: "motor", datos: { nombre: "Motor", precio: "7.000" } }, directo: (e) => bien(editarAdicional(e, 1, "motor", { nombre: "Motor", precio: "7.000" })) },
+  ofrecerAdicional: { datos: { local: 1, extra: "motor", ofrecer: false }, directo: (e) => bien(ofrecerAdicional(e, 1, "motor", false)) },
+  editarHorario: {
+    datos: { local: 1, datos: { abre: "8", cierra: "20", cerrados: [0], lugares: "3" } },
+    directo: (e) => bien(editarHorario(e, 1, { abre: "8", cierra: "20", cerrados: [0], lugares: "3" })),
+  },
+  editarCupos: { datos: { local: 1, datos: { secado: "5", detailing: "2" } }, directo: (e) => bien(editarCupos(e, 1, { secado: "5", detailing: "2" })) },
+  editarNegocio: { datos: { texto: "Lavadero Sierras" }, directo: (e) => bien(editarNegocio(e, "Lavadero Sierras")) },
+  editarAvisoListo: { datos: { local: 1, texto: "Tu auto {patente} está listo." }, directo: (e) => bien(editarAvisoListo(e, 1, "Tu auto {patente} está listo.")) },
+  editarDiasCera: { datos: { local: 1, texto: "45" }, directo: (e) => bien(editarDiasCera(e, 1, "45")) },
+  editarSeguimiento: {
+    datos: { local: 2, datos: datosSeguimiento(base, 2, { diasPerdido: "100" }) },
+    directo: (e) => bien(editarSeguimiento(e, 2, datosSeguimiento(base, 2, { diasPerdido: "100" }))),
+  },
+  editarClaves: { datos: { claves: { dueno: "9999", 1: "1112", 2: "2223" } }, directo: (e) => bien(editarClaves(e, { dueno: "9999", 1: "1112", 2: "2223" })) },
+  agregarCuenta: { datos: { nombre: "Galicia" }, directo: (e) => bien(agregarCuenta(e, "Galicia")) },
+  quitarCuenta: { datos: { nombre: "Santander" }, directo: (e) => quitarCuenta(e, "Santander") },
+  restaurarCuentas: { datos: { cuentas: ["Galicia"] }, directo: (e) => restaurarCuentas(e, ["Galicia"]) },
+  crearPromo: { datos: { local: 1, promo: { tipo: "cadaN", cada: 5, descuento: 30 } }, directo: (e, id) => bien(crearPromo(e, 1, { tipo: "cadaN", cada: 5, descuento: 30 }, id)) },
+  terminarPromo: { datos: { local: 2, promoId: "promo-base" }, directo: (e) => terminarPromo(e, 2, "promo-base") },
+  avisarPromo: { datos: { local: 2, promoId: "promo-base" }, directo: (e, id) => avisarPromo(e, 2, "promo-base", id) },
+  mandarMensajeLibre: { datos: { local: 1, texto: "{saludo} Abrimos el domingo." }, directo: (e, id) => bien(mandarMensajeLibre(e, 1, "{saludo} Abrimos el domingo.", id)) },
+  nombrarCliente: { datos: { clienteId, nombre: "Juana" }, directo: (e) => nombrarCliente(e, clienteId, "Juana") },
+  recibirPromos: { datos: { clienteId, recibe: false }, directo: (e) => recibirPromos(e, clienteId, false) },
+  resolverAviso: { datos: { local: 2, avisoId: aviso(2, "premium").id }, directo: (e) => resolverAviso(e, 2, aviso(2, "premium").id) },
+  darDeBaja: { datos: { local: 1, avisoId: aviso(1, "baja").id }, directo: (e) => darDeBaja(e, 1, aviso(1, "baja").id) },
+  ofrecerPremium: { datos: { local: 1, avisoId: aviso(1, "premium").id }, directo: (e, id) => ofrecerPremium(e, 1, aviso(1, "premium").id, id) },
+  aprobarRecordatorio: { datos: { local: 1, avisoId: aviso(1, "recordatorio").id }, directo: (e, id) => aprobarRecordatorio(e, 1, aviso(1, "recordatorio").id, id) },
+  mandarPromoRecontacto: { datos: { local: 2, avisoId: aviso(2, "recontactar").id }, directo: (e, id) => mandarPromoRecontacto(e, 2, aviso(2, "recontactar").id, id) },
+  escribirle: { datos: { local: 2, avisoId: aviso(2, "recontactar").id }, directo: (e) => escribirle(e, 2, aviso(2, "recontactar").id) },
+  mandarAPerdidos: { datos: { local: 1 }, directo: (e, id) => mandarAPerdidos(e, 1, id) },
+};
+const TIPOS = Object.keys(CASOS) as TipoComando[];
+
+/** Todos los ids de lo que se crea: lavados, clientes, gastos, catálogo, promos, avisos y mensajes. */
+const ids = (e: Estado) => [
+  ...e.lavados.map((l) => l.id),
+  ...e.clientes.map((c) => c.id),
+  ...e.gastos.map((g) => g.id),
+  ...([1, 2] as const).flatMap((l) => {
+    const d = e.locales[l];
+    return [
+      ...d.catalogo.servicios.map((s) => s.id),
+      ...d.catalogo.extras.map((x) => x.id),
+      ...d.promos.map((p) => p.id),
+      ...d.avisos.map((a) => a.id),
+      ...Object.values(d.chats).flat().map((m) => m.id),
+    ];
+  }),
+  ...e.chatDueno.map((m) => m.id),
+];
+const nuevos = (antes: Estado, despues: Estado) => {
+  const viejos = new Set(ids(antes));
+  return ids(despues).filter((id) => !viejos.has(id));
+};
+
+describe("comandos: cada acción del usuario es un dato que se aplica con la función de siempre", () => {
+  it.each(TIPOS)("%s: aplicar da lo mismo que la función, en la hora del comando", (tipo) => {
+    const caso = CASOS[tipo] as Caso<TipoComando>;
+    const c = comando(tipo, caso.datos);
+    const esperado = caso.directo(enHora, c.id);
+    // Cada caso cambia algo: si no, la comparación no prueba nada.
+    expect(esperado).not.toEqual(enHora);
+    expect(aplicar(base, c)).toEqual(esperado);
+  });
+
+  it.each(TIPOS)("%s: viaja como JSON y se aplica igual", (tipo) => {
+    const c = comando(tipo, (CASOS[tipo] as Caso<TipoComando>).datos);
+    const viajado = JSON.parse(JSON.stringify(c)) as Comando;
+    expect(aplicar(base, viajado)).toEqual(aplicar(base, c));
+  });
+
+  it.each(TIPOS)("%s: lo que crea lleva un id que sale del comando, no de la secuencia", (tipo) => {
+    const c = comando(tipo, (CASOS[tipo] as Caso<TipoComando>).datos);
+    for (const id of nuevos(base, aplicar(base, c))) expect(id === c.id || id.startsWith(`${c.id}:`)).toBe(true);
+  });
+
+  it("lo que se crea se puede nombrar en un comando que viene después: el lavado, el cliente y el gasto llevan el id del comando", () => {
+    const carga = comando("cargarAuto", DATOS);
+    const conAuto = aplicar(base, carga);
+    const lavado = conAuto.lavados.find((l) => l.id === carga.id);
+    expect(lavado?.clienteId).toBe(`${carga.id}:cliente`);
+    const listo = aplicar(conAuto, comando("marcarListo", { lavadoId: carga.id, avisar: true }));
+    expect(listo.lavados.find((l) => l.id === carga.id)?.listo).not.toBeNull();
+    const g = comando("cargarGasto", GASTO);
+    expect(aplicar(base, g).gastos.at(-1)?.id).toBe(g.id);
+  });
+
+  it("dos equipos que aplican los mismos comandos en otro orden (los independientes) terminan igual", () => {
+    const carga = comando("cargarAuto", DATOS, 2, HORA + MINUTO);
+    const gastoNuevo = comando("cargarGasto", GASTO, 1, HORA + 2 * MINUTO);
+    const promo = comando("crearPromo", { local: 1, promo: { tipo: "unDia", dia: base.ahora, descuento: 10 } }, 1, HORA + 3 * MINUTO);
+    const mensaje = comando("mandarMensajeLibre", { local: 1, texto: "{saludo} Hoy abrimos hasta las 21." }, 1, HORA + 4 * MINUTO);
+    // Estos dos nombran lo que creó la carga.
+    const listo = comando("marcarListo", { lavadoId: carga.id, avisar: true }, 2, HORA + 30 * MINUTO);
+    const cobro = comando("cobrar", { lavadoId: carga.id, medio: "efectivo" }, 2, HORA + 31 * MINUTO);
+
+    const repetir = (cs: Comando[]) => cs.reduce(aplicar, base);
+    const enEquipo = repetir([carga, gastoNuevo, promo, mensaje, listo, cobro]);
+    const enServidor = repetir([mensaje, promo, gastoNuevo, carga, listo, cobro]);
+    const enOtro = repetir([gastoNuevo, carga, mensaje, promo, listo, cobro]);
+
+    expect(enEquipo.lavados.find((l) => l.id === carga.id)?.cobro?.medio).toBe("efectivo");
+    expect(enServidor).toEqual(enEquipo);
+    expect(enOtro).toEqual(enEquipo);
+  });
+
+  it("un comando que no vale deja el estado como estaba, y `probar` dice por qué antes de mandarlo", () => {
+    const sinPatente: Pedido = { tipo: "cargarAuto", datos: { ...DATOS, patente: "" } };
+    expect(aplicar(base, { ...sinPatente, id: "malo", hora: HORA, local: 2 } as Comando)).toBe(base);
+    const r = probar(base, { tipo: "cargarAuto", datos: { ...DATOS, patente: "" } });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.patente).toBeTruthy();
+
+    const sinNombre = comando("editarNegocio", { texto: "  " });
+    expect(aplicar(base, sinNombre)).toBe(base);
+    const sinMonto = probar(base, { tipo: "cargarGasto", datos: { ...GASTO, monto: "" } });
+    expect(sinMonto.ok).toBe(false);
+  });
+
+  it("un comando que ya no corresponde (cobrar dos veces, un lavado que no existe) no cambia nada, ni el reloj", () => {
+    const cobro = comando("cobrar", { lavadoId: listo.id, medio: "efectivo" });
+    const cobrado = aplicar(base, cobro);
+    expect(aplicar(cobrado, comando("cobrar", { lavadoId: listo.id, medio: "debito" }, 1, HORA + MINUTO))).toBe(cobrado);
+    expect(aplicar(base, comando("pasarASecado", { lavadoId: "no-existe" }))).toBe(base);
+  });
+
+  it("`probar` da el estado que va a quedar: el formulario lo usa para avisar (por ejemplo, si el auto queda esperando)", () => {
+    const r = probar(base, { tipo: "cargarAuto", datos: DATOS });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(typeof r.esperando).toBe("boolean");
+      expect(r.estado.lavados.at(-1)?.patente).toBe("AB123CD");
+    }
+  });
+});

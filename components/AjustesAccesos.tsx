@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { clavesDe, editarClaves, nombreRol, ROLES } from "@/lib/acceso";
+import { clavesDe, nombreRol, ROLES } from "@/lib/acceso";
+import { pedir, probar } from "@/lib/comandos";
 import type { Claves, Estado, Rol } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 
@@ -13,7 +14,8 @@ export function AjustesAccesos({ estado, hacer }: { estado: Estado; hacer: Hacer
 
   const guardar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const r = editarClaves(estado, claves);
+    const pedido = pedir("editarClaves", { claves });
+    const r = probar(estado, pedido);
     if (!r.ok) {
       setErrores(r.errores);
       const primero = ROLES.find((rol) => r.errores[rol]);
@@ -21,7 +23,7 @@ export function AjustesAccesos({ estado, hacer }: { estado: Estado; hacer: Hacer
       return;
     }
     setErrores({});
-    hacer(() => r.estado, { texto: "Claves guardadas." });
+    hacer(pedido, { texto: "Claves guardadas." });
   };
 
   return (

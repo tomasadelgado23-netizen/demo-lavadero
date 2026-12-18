@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { clavesDe } from "@/lib/acceso";
+import { probar, type Pedido } from "@/lib/comandos";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
@@ -11,7 +12,7 @@ import { AjustesMensajes } from "./AjustesMensajes";
 import { AjustesNegocio } from "./AjustesNegocio";
 import { AjustesSeguimiento } from "./AjustesSeguimiento";
 import { Pestanas } from "./Pestanas";
-import { ListaCatalogo, type Resultado } from "./ListaCatalogo";
+import { ListaCatalogo } from "./ListaCatalogo";
 
 type Pestana = "servicios" | "adicionales" | "horario" | "cupos" | "cuentas" | "mensajes" | "seguimiento" | "accesos";
 
@@ -21,9 +22,10 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
   const { servicios, extras } = estado.locales[local].catalogo;
 
   // Valida contra el estado de ahora; si está bien, lo aplica y avisa. Si no, devuelve el error.
-  const aplicar = (r: Resultado, texto: string) => {
+  const aplicar = (pedido: Pedido, texto: string) => {
+    const r = probar(estado, pedido);
     if (!r.ok) return Object.values(r.errores).find(Boolean) ?? "Revisá los datos.";
-    hacer(() => r.estado, { texto });
+    hacer(pedido, { texto });
     return null;
   };
 

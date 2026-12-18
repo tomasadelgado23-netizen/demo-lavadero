@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { agregarCuenta, MAX_CUENTA, quitarCuenta } from "@/lib/acciones/cuentas";
+import { MAX_CUENTA } from "@/lib/acciones/cuentas";
+import { pedir, probar } from "@/lib/comandos";
 import { cuentasDe } from "@/lib/cuentas";
 import type { Estado } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
@@ -16,18 +17,22 @@ export function AjustesCuentas({ estado, hacer }: { estado: Estado; hacer: Hacer
 
   const agregar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const r = agregarCuenta(estado, nombre);
+    const pedido = pedir("agregarCuenta", { nombre });
+    const r = probar(estado, pedido);
     if (!r.ok) {
       setError(r.errores.cuenta ?? "Revisá el nombre.");
       document.getElementById("cuenta-nueva")?.focus();
       return;
     }
-    hacer(() => r.estado, { texto: `Cuenta agregada: ${nombre.trim()}.` });
+    hacer(pedido, { texto: `Cuenta agregada: ${nombre.trim()}.` });
     setNombre("");
     setError(null);
   };
   const quitar = (cuenta: string) =>
-    hacer((e) => quitarCuenta(e, cuenta), { texto: `Cuenta quitada: ${cuenta}.`, deshacer: (e) => ({ ...e, cuentas }) });
+    hacer(
+      { tipo: "quitarCuenta", datos: { nombre: cuenta } },
+      { texto: `Cuenta quitada: ${cuenta}.`, deshacer: { tipo: "restaurarCuentas", datos: { cuentas } } },
+    );
 
   return (
     <section aria-labelledby="ajustes-cuentas">

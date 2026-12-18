@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { promoRecontacto, recordatorio } from "@/lib/mensajes";
 import { DESCUENTO_RECONTACTO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
-import { editarSeguimiento, type DatosSeguimiento, type ErroresSeguimiento } from "@/lib/seguimiento";
+import { pedir, probar } from "@/lib/comandos";
+import type { DatosSeguimiento, ErroresSeguimiento } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import type { Hacer } from "./Demo";
@@ -17,7 +18,8 @@ export function AjustesSeguimiento({ estado, local, hacer }: { estado: Estado; l
   const cambio = JSON.stringify(datos) !== JSON.stringify(datosDe(seguimiento));
 
   const guardar = (nuevos: DatosSeguimiento, texto: string) => {
-    const r = editarSeguimiento(estado, local, nuevos);
+    const pedido = pedir("editarSeguimiento", { local, datos: nuevos });
+    const r = probar(estado, pedido);
     if (!r.ok) {
       setErrores(r.errores);
       document.getElementById(`seguimiento-${Object.keys(r.errores)[0]}`)?.focus();
@@ -25,7 +27,7 @@ export function AjustesSeguimiento({ estado, local, hacer }: { estado: Estado; l
     }
     setErrores({});
     setDatos(datosDe(r.estado.locales[local].seguimiento));
-    hacer(() => r.estado, { texto });
+    hacer(pedido, { texto });
   };
 
   const error = (campo: keyof DatosSeguimiento) =>

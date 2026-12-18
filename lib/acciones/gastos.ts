@@ -19,12 +19,12 @@ function leerGasto(datos: DatosGasto): { ok: true; concepto: string; monto: numb
   return { ok: true, concepto, monto: lectura.pesos };
 }
 
-/** Un gasto del día, como lo escriba el encargado: "$ 12.500". */
-export function cargarGasto(e: Estado, datos: DatosGasto): ResultadoGasto {
+/** Un gasto del día, como lo escriba el encargado: "$ 12.500". `origen`: el id del comando, que pasa a ser el del gasto. */
+export function cargarGasto(e: Estado, datos: DatosGasto, origen?: string): ResultadoGasto {
   const leido = leerGasto(datos);
   if (!leido.ok) return leido;
   const { local, medio, categoria, tipo = "diario" } = datos;
-  const gasto = { id: `g${e.secuencia}`, local, concepto: leido.concepto, monto: leido.monto, medio, categoria, tipo, hora: e.ahora };
+  const gasto = { id: origen ?? `g${e.secuencia}`, local, concepto: leido.concepto, monto: leido.monto, medio, categoria, tipo, hora: e.ahora };
   return { ok: true, estado: { ...e, secuencia: e.secuencia + 1, gastos: [...e.gastos, gasto] } };
 }
 

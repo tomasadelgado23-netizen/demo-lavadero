@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { marcarListo, pasarASecado } from "@/lib/acciones";
+import { pedir, probar } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
 import { SIN_LUGAR_SECADO, avisoSecadoLleno } from "@/lib/etapas";
 import { MINUTO, hora, pesos } from "@/lib/formato";
@@ -32,14 +32,16 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
   const desde = enSecado ? (lavado.secado ?? lavado.entro) : (lavado.empezo ?? lavado.entro);
 
   // El aviso «sale» por WhatsApp: la confirmación ofrece abrirlo en el WhatsApp propio (S22).
-  const avisar = () =>
-    hacer((e) => marcarListo(e, lavado.id, true), {
+  const avisar = () => {
+    const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
+    hacer(pedido, {
       texto: `Aviso de listo para el ${lavado.patente}.`,
       persona: "cliente",
-      enlace: enlaceParaMandar(marcarListo(estado, lavado.id, true), lavado.local, lavado.clienteId),
+      enlace: enlaceParaMandar(probar(estado, pedido).estado, lavado.local, lavado.clienteId),
     });
-  const sinAvisar = () => hacer((e) => marcarListo(e, lavado.id, false), { texto: `${lavado.patente} listo, sin avisar al cliente.` });
-  const aSecado = () => hacer((e) => pasarASecado(e, lavado.id), { texto: `${lavado.patente} pasó a secado.` });
+  };
+  const sinAvisar = () => hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
+  const aSecado = () => hacer({ tipo: "pasarASecado", datos: { lavadoId: lavado.id } }, { texto: `${lavado.patente} pasó a secado.` });
 
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>

@@ -2,13 +2,13 @@ import { adelantarDias, cerrarDia } from "@/lib/acciones";
 import { diaCorto, hora, minutosDelDia } from "@/lib/formato";
 import { DIAS_SALTO, HORA_REPORTE } from "@/lib/negocio";
 import type { Estado } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { DeLaDemo } from "./Demo";
 
 const BOTON =
   "min-h-11 lg:min-h-8 rounded-lg px-3 whitespace-nowrap text-tinta-suave ring-1 ring-borde ring-inset transition-colors hover:bg-hundido hover:text-tinta disabled:opacity-40 disabled:hover:bg-transparent";
 
 /** El reloj de la demo. Va aparte y oscuro: no es parte del producto. */
-export function BarraDemo(props: { estado: Estado; hacer: Hacer }) {
+export function BarraDemo(props: { estado: Estado; hacer: DeLaDemo }) {
   const { estado, hacer } = props;
   const cerrado = minutosDelDia(estado.ahora) >= HORA_REPORTE;
 

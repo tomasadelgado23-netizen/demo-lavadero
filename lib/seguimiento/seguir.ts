@@ -23,9 +23,9 @@ export const cortarEnLosDos = (e: Estado, clienteId: string): Estado =>
 export const textoDelAviso = (tipo: "recordatorio" | "recontactar", s: Seguimiento) =>
   (tipo === "recordatorio" ? mensajes.avisoRecordatorio : mensajes.avisoRecontactar)(s.cliente, s.ultimo.patente, s.dias, s.ritmo);
 
-export function mandarRecordatorio(e: Estado, local: LocalId, s: Seguimiento): Estado {
+export function mandarRecordatorio(e: Estado, local: LocalId, s: Seguimiento, idMensaje?: string): Estado {
   const texto = mensajes.recordatorio(s.cliente, delLocal(e, local).seguimiento.textoRecordatorio, s.dias, s.ultimo.patente, e.negocio);
-  return anotarContacto(escribir(e, local, s.cliente.id, { de: "bot", texto }), local, s.cliente.id, "recordatorio");
+  return anotarContacto(escribir(e, local, s.cliente.id, { de: "bot", texto }, idMensaje), local, s.cliente.id, "recordatorio");
 }
 
 /** Lo que pasa con cada cliente de ese local al adelantar el reloj. Un solo mensaje automático por etapa. */

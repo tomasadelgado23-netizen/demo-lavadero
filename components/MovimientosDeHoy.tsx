@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { anularGasto, deshacerCobro } from "@/lib/acciones";
 import { cuentasPorFiltro, filtrarMovimientos, movimientosDeHoy, porCobrarDe, sinCobrar, type FiltroMovimientos } from "@/lib/consultas";
 import { cuentasDe } from "@/lib/cuentas";
 import { pesos } from "@/lib/formato";
@@ -42,7 +41,7 @@ export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; hacer:
   const { total } = porCobrarDe(estado, local);
 
   const anular = (g: Gasto) => {
-    hacer((e) => anularGasto(e, g.id), { texto: `Gasto anulado: ${g.concepto}, ${pesos(g.monto)}.` });
+    hacer({ tipo: "anularGasto", datos: { gastoId: g.id } }, { texto: `Gasto anulado: ${g.concepto}, ${pesos(g.monto)}.` });
     setConfirmando(null);
   };
   const noAnular = (id: string) => {
@@ -93,7 +92,7 @@ export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; hacer:
               {movs.map((m) =>
                 m.tipo === "cobro" ? (
                   <FilaCobro key={m.id} mov={m} trabajo={trabajoDe(estado, m.lavado)}
-                    deshacer={() => hacer((e) => deshacerCobro(e, m.id), { texto: `${m.lavado.patente}: cobro deshecho, vuelve a Falta cobrar.` })} />
+                    deshacer={() => hacer({ tipo: "deshacerCobro", datos: { lavadoId: m.id } }, { texto: `${m.lavado.patente}: cobro deshecho, vuelve a Falta cobrar.` })} />
                 ) : (
                   <FilaGasto key={m.id} mov={m} confirmando={confirmando === m.id} editar={() => editar(m.gasto)}
                     preguntar={() => setConfirmando(m.id)} anular={() => anular(m.gasto)} noAnular={() => noAnular(m.id)} />
