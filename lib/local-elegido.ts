@@ -6,8 +6,8 @@ import type { LocalId } from "./tipos";
 
 /**
  * El local en el que trabaja el encargado (S32). Es de la computadora, no de la demo:
- * va en localStorage con su propia clave, así se elige una sola vez, y «Reiniciar»
- * (que rehace los datos de la demo) no lo olvida.
+ * va en localStorage con su propia clave, así se elige una sola vez, y una pestaña
+ * nueva (que arranca con los datos de la demo de cero) no lo olvida.
  */
 export const CLAVE_LOCAL = "demo-lavadero:local";
 

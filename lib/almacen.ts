@@ -43,7 +43,6 @@ function suscribir(avisar: () => void) {
 }
 
 export const cambiar = (accion: (e: Estado) => Estado) => guardar(accion(leer()));
-export const reiniciar = () => guardar(nuevo());
 
 /** `null` en el servidor: los datos dependen de la fecha de hoy. */
 export const useEstado = () => useSyncExternalStore<Estado | null>(suscribir, leer, () => null);
