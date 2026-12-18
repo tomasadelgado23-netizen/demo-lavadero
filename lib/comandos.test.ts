@@ -37,6 +37,8 @@ import { MINUTO } from "./formato";
 import { estadoDe } from "./lugares";
 import { DATOS, nuevo } from "./pruebas/acciones";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
+import { autorizar, localQueToca } from "./servidor/permisos";
+import { formaValida } from "./servidor/forma";
 import type { Aviso, Estado, LocalId } from "./tipos";
 
 /** Lo que devuelve una acción con validación: acá todas tienen que salir bien. */
@@ -147,6 +149,54 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
 };
 const TIPOS = Object.keys(CASOS) as TipoComando[];
 
+/**
+ * Quién puede mandar cada caso de arriba: "dueno" (ajustes generales y del
+ * catálogo), el local que toca (su encargado y el dueño) o "todos" (lo compartido).
+ */
+const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos"> = {
+  cargarAuto: DATOS.local,
+  pasarASecado: lavando.local,
+  marcarListo: lavando.local,
+  cobrar: listo.local,
+  deshacerCobro: cobrado.local,
+  cargarGasto: GASTO.local,
+  // El gasto de la semilla es del Local 2 y el caso lo pasa al 1: toca los dos, solo el dueño.
+  editarGasto: "dueno",
+  anularGasto: 2,
+  arquear: 1,
+  crearServicio: "dueno",
+  editarServicio: "dueno",
+  ofrecerServicio: "dueno",
+  crearAdicional: "dueno",
+  editarAdicional: "dueno",
+  ofrecerAdicional: "dueno",
+  editarHorario: "dueno",
+  editarCupos: "dueno",
+  editarNegocio: "dueno",
+  editarAvisoListo: "dueno",
+  editarDiasCera: "dueno",
+  editarSeguimiento: "dueno",
+  editarClaves: "dueno",
+  agregarCuenta: "dueno",
+  quitarCuenta: "dueno",
+  restaurarCuentas: "dueno",
+  crearPromo: 1,
+  terminarPromo: 2,
+  avisarPromo: 2,
+  mandarMensajeLibre: 1,
+  mandarAPerdidos: 1,
+  nombrarCliente: "todos",
+  recibirPromos: "todos",
+  resolverAviso: 2,
+  darDeBaja: 1,
+  ofrecerPremium: 1,
+  aprobarRecordatorio: 1,
+  mandarPromoRecontacto: 2,
+  escribirle: 2,
+};
+/** El local que se guarda cuando no sale de `datos.local`: el de antes del gasto que se edita. */
+const LOCAL_DE_DUENO: Partial<Record<TipoComando, LocalId | null>> = { editarGasto: 2 };
+
 /** Todos los ids de lo que se crea: lavados, clientes, gastos, catálogo, promos, avisos y mensajes. */
 const ids = (e: Estado) => [
   ...e.lavados.map((l) => l.id),
@@ -177,6 +227,36 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
     // Cada caso cambia algo: si no, la comparación no prueba nada.
     expect(esperado).not.toEqual(enHora);
     expect(aplicar(base, c)).toEqual(esperado);
+  });
+
+  it.each(TIPOS)("%s: el servidor acepta la forma de sus datos tal como viajan", (tipo) => {
+    const c = JSON.parse(JSON.stringify(comando(tipo, (CASOS[tipo] as Caso<TipoComando>).datos))) as Comando;
+    expect(formaValida(c.tipo, c.datos)).toBe(true);
+  });
+
+  it.each(TIPOS)("%s: el servidor sabe qué local toca y quién lo puede hacer", (tipo) => {
+    expect(gasto.local).toBe(2);
+    const c = comando(tipo, (CASOS[tipo] as Caso<TipoComando>).datos);
+    const quien = QUIEN[tipo];
+    const datos = c.datos as { local?: LocalId };
+    expect(localQueToca(base, c)).toBe(tipo in LOCAL_DE_DUENO ? LOCAL_DE_DUENO[tipo] : quien === "todos" ? null : quien === "dueno" ? (datos.local ?? null) : quien);
+    expect(autorizar("dueno", base, c)).toBeNull();
+    for (const rol of [1, 2] as const) {
+      const puede = quien === "todos" || quien === rol;
+      expect(autorizar(rol, base, c) === null).toBe(puede);
+    }
+  });
+
+  it("el servidor no se deja engañar por `c.local`: el local sale de los datos o de lo que nombran", () => {
+    const enOtro = { ...comando("cobrar", { lavadoId: listo.id, medio: "efectivo" }), local: listo.local === 1 ? 2 : 1 } as Comando;
+    expect(localQueToca(base, enOtro)).toBe(listo.local);
+    expect(autorizar(enOtro.local!, base, enOtro)).not.toBeNull();
+    // Editar un gasto toca su local de antes y el de después.
+    const delUno = { ...gasto, id: "gasto-del-uno", local: 1 as const };
+    const conGasto = { ...base, gastos: [...base.gastos, delUno] };
+    const mover = comando("editarGasto", { gastoId: delUno.id, datos: { ...GASTO, local: 2 } });
+    expect(autorizar(1, conGasto, mover)).not.toBeNull();
+    expect(autorizar(2, conGasto, mover)).not.toBeNull();
   });
 
   it.each(TIPOS)("%s: viaja como JSON y se aplica igual", (tipo) => {

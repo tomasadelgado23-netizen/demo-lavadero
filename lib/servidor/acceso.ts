@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, max, or } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 
 import type { LocalId } from "@/lib/tipos/basicos";
@@ -12,7 +12,7 @@ const { acciones, instantaneas, perfiles } = esquema;
  * `acceso.test.ts` lo prueban contra Postgres con dos encargados.
  */
 
-type Base = PgDatabase<PgQueryResultHKT, typeof esquema>;
+export type Base = PgDatabase<PgQueryResultHKT, typeof esquema>;
 
 /** El dueño ve todo; un encargado es el número de su local. */
 export type Rol = "dueno" | LocalId;
@@ -102,6 +102,37 @@ export function accesoA(db: Base) {
         throw new AccesoDenegado(`No puede escribir acciones del local ${existente.local}.`);
       }
       return existente;
+    },
+
+    /**
+     * La acción con ese id, si ya se guardó (para no aplicar dos veces un
+     * comando reenviado). Un id de otro local no se confirma ni se devuelve.
+     */
+    async accionPorId(ctx: Contexto, id: string) {
+      const [existente] = await db.select().from(acciones).where(eq(acciones.id, id));
+      if (existente && !puedeTocar(ctx, existente.local)) {
+        throw new AccesoDenegado(`No puede escribir acciones del local ${existente.local}.`);
+      }
+      return existente ?? null;
+    },
+
+    /**
+     * Las aceptadas después de `seq`, de los dos locales, para rearmar el
+     * `Estado` desde la última instantánea. Solo para el servidor, como
+     * `ultimaInstantanea`.
+     */
+    async aceptadasDesde(seq: number) {
+      return db
+        .select({ id: acciones.id, seq: acciones.seq, tipo: acciones.tipo, datos: acciones.datos, hora: acciones.hora, local: acciones.local })
+        .from(acciones)
+        .where(and(gt(acciones.seq, seq), eq(acciones.aceptada, true)))
+        .orderBy(asc(acciones.seq));
+    },
+
+    /** El seq de la última aceptada (0 si no hay): si no cambió, el equipo está al día. */
+    async ultimoSeqAceptado(): Promise<number> {
+      const [fila] = await db.select({ seq: max(acciones.seq) }).from(acciones).where(eq(acciones.aceptada, true));
+      return Number(fila?.seq ?? 0);
     },
 
     /** Lo posterior a `seq`, en orden. Un encargado nunca recibe el otro local. */

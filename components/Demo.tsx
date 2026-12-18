@@ -6,11 +6,14 @@ import { localQueVe, novedadParaRol, vistaQueVe } from "@/lib/acceso";
 import { aplicar, type Comando, type Pedido } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
+import { nuevoId } from "@/lib/sincronizacion/id";
+import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { BarraDemo } from "./BarraDemo";
 import { BarraNovedad } from "./BarraNovedad";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
 import { ElegirLocal } from "./ElegirLocal";
+import { EstadoConexion } from "./EstadoConexion";
 import { Lateral, type Seccion } from "./Lateral";
 import { PantallaAvisos } from "./Avisos";
 import { PantallaAjustes } from "./PantallaAjustes";
@@ -21,6 +24,7 @@ import { PantallaDetailing } from "./PantallaDetailing";
 import { PantallaEntrar } from "./PantallaEntrar";
 import { PantallaMostrador } from "./PantallaMostrador";
 import { guardarRol, useRol } from "./usarAcceso";
+import { useSincronizacion } from "./usarSincronizacion";
 
 /** A quién le salió un WhatsApp: al cliente o al dueño (el resumen, en Finanzas). */
 export type Persona = "cliente" | "dueno";
@@ -35,13 +39,20 @@ export type Hacer = (pedido: Pedido, novedad?: Novedad) => void;
 export type DeLaDemo = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
 
 export function Demo() {
-  const estado = useEstado();
+  const [novedad, setNovedad] = useState<Novedad | null>(null);
+  // Con sesión, el estado es el del servidor con lo pendiente encima (S1, S4); sin sesión, la demo en la pestaña.
+  const sync = useSincronizacion((rechazos) =>
+    setNovedad({ texto: rechazos.length === 1 ? `No se guardó: ${rechazos[0].motivo}` : `No se guardaron ${rechazos.length} cambios: ${rechazos[0].motivo}` }),
+  );
+  const enServidor = sync.foto.modo === "servidor";
+  const deLaPestana = useEstado();
+  const estado = enServidor ? sync.foto.estado : deLaPestana;
   const [vista, setVista] = useState<Seccion>("mostrador");
   // Todo lo que se ve es del local elegido al entrar (S32). `undefined` hasta leer lo guardado.
   const elegido = useLocalElegido();
-  // Quién entró con su clave (S10). Protección de demo, no seguridad: todo vive en el navegador.
-  const rol = useRol();
-  const [novedad, setNovedad] = useState<Novedad | null>(null);
+  // Con sesión, el rol es el de la cuenta. Sin sesión, quién entró con su clave de demo (S10).
+  const rolDemo = useRol();
+  const rol = enServidor ? sync.foto.rol : rolDemo;
   // La pestaña del navegador también lleva el nombre de Ajustes.
   const negocio = estado?.negocio;
   useEffect(() => {
@@ -49,7 +60,7 @@ export function Demo() {
   }, [negocio]);
 
   // Hasta leer el estado y el local guardado no se muestra nada: así no aparece un rato la pantalla equivocada.
-  if (!estado || elegido === undefined || rol === undefined) return <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
+  if (sync.foto.modo === "cargando" || !estado || elegido === undefined || rol === undefined) return <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
 
   // El encargado ve siempre su local; el dueño, el que eligió. `null`: todavía nadie entró o no eligió.
   const local = rol === null ? null : localQueVe(rol, elegido);
@@ -58,9 +69,17 @@ export function Demo() {
     setNovedad(nueva ?? null);
   };
   const hacer: Hacer = (pedido, nueva) => {
-    const comando: Comando = { ...pedido, id: crypto.randomUUID(), hora: estado.ahora, local };
+    if (enServidor) {
+      // La hora la pone el equipo: sin internet el comando espera en la cola con la hora en que se hizo.
+      sync.hacer({ ...pedido, id: nuevoId(), hora: horaDePared(new Date()), local } as Comando);
+      setNovedad(nueva ?? null);
+      return;
+    }
+    const comando: Comando = { ...pedido, id: nuevoId(), hora: estado.ahora, local };
     deLaDemo((e) => aplicar(e, comando), nueva);
   };
+  // Con sesión no hay reloj de demo (sus botones no son comandos y el servidor no los vería): va el estado de la conexión.
+  const barra = enServidor ? <EstadoConexion foto={sync.foto} /> : <BarraDemo estado={estado} hacer={deLaDemo} />;
   const irA = (v: Seccion) => {
     setVista(v);
     setNovedad(null);
@@ -82,7 +101,7 @@ export function Demo() {
   if (rol === null) {
     return (
       <div className="flex h-dvh flex-col">
-        <BarraDemo estado={estado} hacer={deLaDemo} />
+        {barra}
         <PantallaEntrar estado={estado} alEntrar={entrarComo} />
       </div>
     );
@@ -91,7 +110,7 @@ export function Demo() {
   if (local === null) {
     return (
       <div className="flex h-dvh flex-col">
-        <BarraDemo estado={estado} hacer={deLaDemo} />
+        {barra}
         <ElegirLocal estado={estado} elegir={entrarA} salir={salir} />
       </div>
     );
@@ -105,7 +124,7 @@ export function Demo() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <BarraDemo estado={estado} hacer={deLaDemo} />
+      {barra}
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
         <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} />
         <div className="flex min-h-0 flex-1 flex-col">

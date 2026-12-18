@@ -1,0 +1,363 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
+import { MINUTO } from "@/lib/formato";
+import type { Estado, LocalId } from "@/lib/tipos";
+import { accesoA, type Contexto } from "./acceso";
+import { CADA_INSTANTANEA, atenderComandos, atenderEstado } from "./comandos";
+import { acciones, instantaneas } from "./esquema";
+
+/**
+ * La ruta de comandos y la de estado, sin HTTP, contra Postgres (PGlite) con
+ * el dueño y dos encargados (S1, S3, S4, D1, D2).
+ */
+
+let base: BaseDePrueba;
+let dueno: Contexto;
+let enc1: Contexto;
+let enc2: Contexto;
+
+const HORA = Date.UTC(2026, 11, 10, 12);
+let numero = 0;
+const nuevoId = () => `00000000-0000-4000-8000-${String(++numero).padStart(12, "0")}`;
+type Crudo = { id: string; tipo: string; datos: unknown; hora: number; local: LocalId | null };
+const comando = (tipo: string, datos: unknown, local: LocalId | null = null): Crudo => ({ id: nuevoId(), tipo, datos, hora: HORA + numero * MINUTO, local });
+const auto = (local: LocalId, patente: string) =>
+  comando("cargarAuto", { patente, telefono: "0351 15 555 1234", servicio: "tradicional", local, nombre: "Rita Benítez" }, local);
+
+type Resultado = { id: string; aceptada: boolean; motivo: string | null; seq: number };
+async function mandar(ctx: Contexto | null, comandos: unknown): Promise<{ status: number; resultados: Resultado[] }> {
+  const r = await atenderComandos(base.db, ctx, { comandos });
+  return { status: r.status, resultados: r.status === 200 ? ((await r.json()) as { resultados: Resultado[] }).resultados : [] };
+}
+async function traer(ctx: Contexto | null, desde: string | null = null) {
+  const r = await atenderEstado(base.db, ctx, desde);
+  const cuerpo = r.status === 200 ? ((await r.json()) as { seq: number; rol: unknown; estado: Estado }) : null;
+  return { status: r.status, cuerpo };
+}
+const estadoDe = async (ctx: Contexto) => (await traer(ctx)).cuerpo!.estado;
+const filas = async () => (await base.db.select().from(acciones)).length;
+
+beforeAll(async () => {
+  base = await crearBaseDePrueba();
+  const acceso = accesoA(base.db);
+  const ids = {
+    dueno: await crearUsuarioDePrueba(base.db, "dueno@lavadero.test", { rol: "dueno", local: null }),
+    l1: await crearUsuarioDePrueba(base.db, "l1@lavadero.test", { rol: "encargado", local: 1 }),
+    l2: await crearUsuarioDePrueba(base.db, "l2@lavadero.test", { rol: "encargado", local: 2 }),
+  };
+  dueno = (await acceso.contextoDe({ user: { id: ids.dueno } }))!;
+  enc1 = (await acceso.contextoDe({ user: { id: ids.l1 } }))!;
+  enc2 = (await acceso.contextoDe({ user: { id: ids.l2 } }))!;
+});
+
+afterAll(async () => {
+  await base.cerrar();
+});
+
+beforeEach(async () => {
+  await base.cliente.exec("DELETE FROM acciones; DELETE FROM instantaneas;");
+});
+
+describe("POST /api/comandos", () => {
+  it("sin sesión (sin contexto) es 401 y no guarda nada", async () => {
+    expect((await mandar(null, [auto(1, "AB123CD")])).status).toBe(401);
+    expect(await filas()).toBe(0);
+  });
+
+  it("un lote que no es una lista de comandos con id, tipo y hora es 400 y no guarda nada", async () => {
+    for (const malo of ["x", [{ tipo: "cargarAuto", datos: {}, hora: HORA }], [{ ...auto(1, "AB123CD"), id: "no-es-uuid" }], [{ ...auto(1, "AB123CD"), hora: "ayer" }]]) {
+      expect((await mandar(enc1, malo)).status).toBe(400);
+    }
+    expect((await atenderComandos(base.db, enc1, null)).status).toBe(400);
+    expect(await filas()).toBe(0);
+  });
+
+  it("aplica en orden y contesta por comando: aceptada, motivo y seq", async () => {
+    const carga = auto(1, "AB123CD");
+    const listo = comando("marcarListo", { lavadoId: carga.id, avisar: false }, 1);
+    const { status, resultados } = await mandar(enc1, [carga, listo]);
+    expect(status).toBe(200);
+    expect(resultados.map((r) => [r.id, r.aceptada, r.motivo])).toEqual([
+      [carga.id, true, null],
+      [listo.id, true, null],
+    ]);
+    expect(resultados[1].seq).toBeGreaterThan(resultados[0].seq);
+    const lavado = (await estadoDe(dueno)).lavados.find((l) => l.id === carga.id);
+    expect(lavado?.listo).not.toBeNull();
+  });
+
+  it("el autor es el de la sesión y el local guardado sale de los datos, no de `c.local`", async () => {
+    await mandar(enc1, [{ ...auto(1, "AB123CD"), local: 2 }]);
+    const [fila] = await base.db.select().from(acciones);
+    expect(fila).toMatchObject({ usuarioId: "usr_l1@lavadero.test", local: 1, aceptada: true });
+  });
+
+  it("reenviar el mismo lote (volvió internet) da los mismos resultados y no guarda ni aplica nada nuevo", async () => {
+    const lote = [auto(1, "AB123CD"), comando("editarNegocio", { texto: "   " }), auto(1, "AC456DE")];
+    const primera = await mandar(enc1, lote);
+    const antes = await filas();
+    const estadoAntes = await estadoDe(dueno);
+    const segunda = await mandar(enc1, lote);
+    expect(segunda).toEqual(primera);
+    expect(await filas()).toBe(antes);
+    expect((await estadoDe(dueno)).lavados).toEqual(estadoAntes.lavados);
+  });
+
+  it("dos encargados mandando a la vez se ordenan: cada lote ve lo que guardó el otro, sin perder nada", async () => {
+    const c1 = auto(1, "AB123CD");
+    const c2 = auto(2, "AC456DE");
+    const lote1 = [c1, comando("marcarListo", { lavadoId: c1.id, avisar: false }, 1), comando("cobrar", { lavadoId: c1.id, medio: "efectivo" }, 1)];
+    const lote2 = [c2, comando("marcarListo", { lavadoId: c2.id, avisar: false }, 2), comando("cobrar", { lavadoId: c2.id, medio: "debito" }, 2)];
+    const [r1, r2] = await Promise.all([mandar(enc1, lote1), mandar(enc2, lote2)]);
+    expect([...r1.resultados, ...r2.resultados].every((r) => r.aceptada)).toBe(true);
+    const seqs = [...r1.resultados, ...r2.resultados].map((r) => r.seq).sort((a, b) => a - b);
+    expect(new Set(seqs).size).toBe(6);
+
+    const e = await estadoDe(dueno);
+    expect(e.lavados.find((l) => l.id === c1.id)?.cobro?.medio).toBe("efectivo");
+    expect(e.lavados.find((l) => l.id === c2.id)?.cobro?.medio).toBe("debito");
+    // El cliente es el mismo teléfono: los dos lotes lo comparten y no se duplica.
+    expect(e.clientes.filter((c) => c.telefono === e.clientes.find((x) => x.id === e.lavados[0].clienteId)?.telefono)).toHaveLength(1);
+  });
+
+  it("cobrar el mismo auto desde dos equipos a la vez: uno entra y el otro queda rechazado", async () => {
+    const carga = auto(1, "AB123CD");
+    await mandar(enc1, [carga, comando("marcarListo", { lavadoId: carga.id, avisar: false }, 1)]);
+    const [a, b] = await Promise.all([
+      mandar(enc1, [comando("cobrar", { lavadoId: carga.id, medio: "efectivo" }, 1)]),
+      mandar(dueno, [comando("cobrar", { lavadoId: carga.id, medio: "debito" }, 1)]),
+    ]);
+    const aceptadas = [...a.resultados, ...b.resultados].filter((r) => r.aceptada);
+    expect(aceptadas).toHaveLength(1);
+    expect([...a.resultados, ...b.resultados].find((r) => !r.aceptada)?.motivo).toBe("Ya no corresponde: el dato cambió en otro equipo.");
+  });
+
+  it("el encargado de L1 no puede cargar, cobrar ni cargar gastos en L2, ni tocar ajustes generales: quedan rechazados y el estado no cambia", async () => {
+    const enL2 = auto(2, "AB123CD");
+    await mandar(enc2, [enL2, comando("marcarListo", { lavadoId: enL2.id, avisar: false }, 2)]);
+    const antes = await estadoDe(dueno);
+    const gasto = { concepto: "Agua", monto: "1.500", medio: "efectivo", categoria: "insumos" };
+    const intentos = [
+      auto(2, "AC456DE"),
+      comando("cobrar", { lavadoId: enL2.id, medio: "efectivo" }, 1),
+      comando("cargarGasto", { local: 2, ...gasto }, 1),
+      comando("cargarGasto", { local: "ambos", ...gasto }, 1),
+      comando("arquear", { local: 2, contado: "0", nota: "" }, 1),
+      comando("editarNegocio", { texto: "Otro nombre" }, 1),
+      comando("editarClaves", { claves: { dueno: "9999", 1: "1112", 2: "2223" } }, 1),
+      comando("agregarCuenta", { nombre: "Galicia" }, 1),
+      comando("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio: "9.000" } }, 1),
+      comando("editarHorario", { local: 1, datos: { abre: "8", cierra: "20", cerrados: [0], lugares: "3" } }, 1),
+      comando("editarCupos", { local: 1, datos: { secado: "5", detailing: "2" } }, 1),
+      comando("editarAvisoListo", { local: 1, texto: "Listo {patente}." }, 1),
+    ];
+    const { status, resultados } = await mandar(enc1, intentos);
+    expect(status).toBe(200);
+    expect(resultados.map((r) => r.aceptada)).toEqual(intentos.map(() => false));
+    expect(resultados.every((r) => typeof r.motivo === "string" && r.motivo.length > 0)).toBe(true);
+    expect(await estadoDe(dueno)).toEqual(antes);
+    // Quedan guardadas como rechazadas: reenviarlas no las vuelve a probar.
+    const rechazadas = await base.db.select().from(acciones);
+    expect(rechazadas.filter((f) => !f.aceptada)).toHaveLength(intentos.length);
+    expect(rechazadas.filter((f) => !f.aceptada).every((f) => f.local === 1)).toBe(true);
+  });
+
+  it("el encargado sí puede lo de su local y lo compartido; el dueño, todo", async () => {
+    const gasto = { local: 1, concepto: "Agua", monto: "1.500", medio: "efectivo", categoria: "insumos" };
+    const carga = auto(1, "AB123CD");
+    const r1 = await mandar(enc1, [carga, comando("cargarGasto", gasto, 1), comando("recibirPromos", { clienteId: `${carga.id}:cliente`, recibe: false })]);
+    expect(r1.resultados.map((r) => r.aceptada)).toEqual([true, true, true]);
+    const r2 = await mandar(dueno, [auto(2, "AC456DE"), comando("editarNegocio", { texto: "Lavadero Sierras" }), comando("cargarGasto", { ...gasto, local: "ambos" })]);
+    expect(r2.resultados.map((r) => r.aceptada)).toEqual([true, true, true]);
+  });
+
+  it("una forma inválida (tipo desconocido, datos que no son de ese tipo) queda rechazada sin tocar el estado", async () => {
+    const malos = [
+      comando("borrarTodo", {}),
+      comando("cargarAuto", { patente: 123, telefono: "0351 15 555 1234", servicio: "tradicional", local: 1, nombre: "Rita" }, 1),
+      comando("cargarAuto", null, 1),
+      comando("cobrar", { lavadoId: "x", medio: "bitcoin" }, 1),
+      comando("cargarAuto", { patente: "AB123CD", telefono: "0351 15 555 1234", servicio: "tradicional", local: 3, nombre: "Rita" }, 1),
+      comando("cargarAuto", { patente: "AB123CD", telefono: "0351 15 555 1234", servicio: "tradicional", local: 1, nombre: "Rita", extra: true }, 1),
+    ];
+    const { resultados } = await mandar(dueno, malos);
+    expect(resultados.map((r) => [r.aceptada, r.motivo])).toEqual(malos.map(() => [false, "El pedido no tiene la forma esperada."]));
+    expect((await estadoDe(dueno)).lavados).toEqual([]);
+  });
+
+  it("un comando con errores de validación queda rechazado con el error como motivo", async () => {
+    const { resultados } = await mandar(enc1, [comando("cargarAuto", { patente: "", telefono: "0351 15 555 1234", servicio: "tradicional", local: 1, nombre: "Rita" }, 1)]);
+    expect(resultados[0].aceptada).toBe(false);
+    expect(resultados[0].motivo).toMatch(/patente/i);
+  });
+
+  it("un id que ya es de otro local es 403 y no se guarda nada", async () => {
+    const c = auto(2, "AB123CD");
+    await mandar(enc2, [c]);
+    expect((await mandar(enc1, [auto(1, "AC456DE"), { ...c, datos: { ...(c.datos as object), local: 1 } }])).status).toBe(403);
+    expect(await filas()).toBe(1);
+  });
+
+  it(`cada ${CADA_INSTANTANEA} aceptadas guarda una instantánea, y el estado sale igual desde ella`, async () => {
+    const lote = Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
+    await mandar(dueno, lote);
+    const fotos = await base.db.select().from(instantaneas);
+    expect(fotos).toHaveLength(1);
+    const despues = auto(1, "AB123CD");
+    await mandar(dueno, [despues]);
+    const e = await estadoDe(dueno);
+    expect(e.cuentas).toEqual(expect.arrayContaining([`Cuenta 0`, `Cuenta ${CADA_INSTANTANEA - 1}`]));
+    expect(e.lavados.map((l) => l.id)).toEqual([despues.id]);
+  });
+});
+
+describe("el local sale de los datos o de lo nombrado, nunca de `comando.local` (verificador T3)", () => {
+  /** La semilla de prueba como instantánea: tiene lavados, gastos, avisos y promos en los dos locales. */
+  let semilla: Estado;
+  beforeEach(async () => {
+    const { nuevo } = await import("@/lib/pruebas/acciones");
+    const { crearPromo } = await import("@/lib/acciones");
+    const r = crearPromo(nuevo(), 2, { tipo: "segundoAuto", descuento: 20 }, "promo-l2");
+    if (!r.ok) throw new Error("promo");
+    // Uno de cada cosa, con id conocido: adentro, listo sin cobrar, un gasto y un aviso abierto.
+    const e = r.estado;
+    const molde = e.lavados[0];
+    const lavado = (id: string, local: LocalId, listo: number | null) => ({ ...molde, id, local, listo, cobro: null, esperando: undefined, secado: undefined, detailing: undefined });
+    const aviso = { id: "aviso-l2", clienteId: molde.clienteId, tipo: "premium" as const, texto: "Venció la cera", hora: e.ahora, resuelto: false };
+    semilla = {
+      ...e,
+      lavados: [...e.lavados, lavado("l2-adentro", 2, null), lavado("l2-listo", 2, e.ahora), lavado("l1-adentro", 1, null)],
+      gastos: [...e.gastos, { ...e.gastos[0], id: "gasto-l2", local: 2 }],
+      locales: { ...e.locales, 2: { ...e.locales[2], avisos: [...e.locales[2].avisos, aviso] } },
+    };
+    await accesoA(base.db).guardarInstantanea(0, semilla);
+  });
+
+  const delL2 = () => {
+    const busca = <T extends { id: string }>(xs: T[], id: string) => xs.find((x) => x.id === id)!;
+    return {
+      lavando: busca(semilla.lavados, "l2-adentro"),
+      listo: busca(semilla.lavados, "l2-listo"),
+      gasto: busca(semilla.gastos, "gasto-l2"),
+      aviso: busca(semilla.locales[2].avisos, "aviso-l2"),
+    };
+  };
+
+  it("con `comando.local` = 1, el encargado de L1 no cambia nada de L2 ni lo general", async () => {
+    const { lavando, listo, gasto, aviso } = delL2();
+    const g = { concepto: "Agua", monto: "1.500", medio: "efectivo", categoria: "insumos" };
+    const intentos = [
+      auto(2, "AB123CD"),
+      comando("editarDiasCera", { local: 2, texto: "45" }, 1),
+      comando("pasarASecado", { lavadoId: lavando.id }, 1),
+      comando("marcarListo", { lavadoId: lavando.id, avisar: false }, 1),
+      comando("cobrar", { lavadoId: listo.id, medio: "efectivo" }, 1),
+      comando("anularGasto", { gastoId: gasto.id }, 1),
+      comando("editarGasto", { gastoId: gasto.id, datos: { local: 1, ...g } }, 1),
+      comando("resolverAviso", { local: 2, avisoId: aviso.id }, 1),
+      comando("terminarPromo", { local: 2, promoId: "promo-l2" }, 1),
+      comando("mandarAPerdidos", { local: 2 }, 1),
+      comando("editarNegocio", { texto: "Otro" }, 1),
+      comando("quitarCuenta", { nombre: "Santander" }, 1),
+    ];
+    const { resultados } = await mandar(enc1, intentos);
+    expect(resultados.map((r) => r.aceptada)).toEqual(intentos.map(() => false));
+    expect(await estadoDe(dueno)).toEqual(semilla);
+  });
+
+  it("un aviso o una promo de L2 nombrados con `local: 1` no se encuentran en L1: no cambia nada", async () => {
+    const { aviso } = delL2();
+    const intentos = [
+      comando("resolverAviso", { local: 1, avisoId: aviso.id }, 1),
+      comando("darDeBaja", { local: 1, avisoId: aviso.id }, 1),
+      comando("escribirle", { local: 1, avisoId: aviso.id }, 1),
+      comando("terminarPromo", { local: 1, promoId: "promo-l2" }, 1),
+    ];
+    const { resultados } = await mandar(enc1, intentos);
+    expect(resultados.map((r) => r.aceptada)).toEqual(intentos.map(() => false));
+    expect(await estadoDe(dueno)).toEqual(semilla);
+  });
+
+  it("lo de su local entra y se guarda con el local que sale de los datos, aunque `comando.local` diga otro", async () => {
+    const lavando = semilla.lavados.find((l) => l.id === "l1-adentro")!;
+    const c = { ...comando("pasarASecado", { lavadoId: lavando.id }), local: 2 as const };
+    const enc2Intenta = { ...comando("pasarASecado", { lavadoId: lavando.id }), local: 2 as const };
+    expect((await mandar(enc2, [enc2Intenta])).resultados[0].aceptada).toBe(false);
+    expect((await mandar(enc1, [c])).resultados[0].aceptada).toBe(true);
+    const fila = (await base.db.select().from(acciones)).find((f) => f.id === c.id);
+    expect(fila?.local).toBe(1);
+  });
+
+  it("tipos que no son de la lista (aunque existan en Object) y datos null quedan rechazados, sin tirar", async () => {
+    const malos = ["noExiste", "__proto__", "hasOwnProperty", "constructor", "toString"].map((t) => comando(t, {}));
+    malos.push(comando("cobrar", null, 1), comando("editarNegocio", undefined));
+    const { status, resultados } = await mandar(dueno, malos);
+    expect(status).toBe(200);
+    expect(resultados.map((r) => [r.aceptada, r.motivo])).toEqual(malos.map(() => [false, "El pedido no tiene la forma esperada."]));
+    expect(await estadoDe(dueno)).toEqual(semilla);
+  });
+
+  it("el veredicto, el autor y el seq los pone el servidor: lo que diga el pedido se ignora", async () => {
+    const trucho = { ...comando("editarNegocio", { texto: "Otro" }), aceptada: true, motivo: null, usuarioId: "usr_dueno@lavadero.test", seq: 1 };
+    const { resultados } = await mandar(enc1, [trucho]);
+    expect(resultados[0]).toMatchObject({ aceptada: false, motivo: "Eso lo cambia solo el dueño." });
+    const [fila] = await base.db.select().from(acciones);
+    expect(fila).toMatchObject({ usuarioId: "usr_l1@lavadero.test", aceptada: false });
+  });
+
+  it("la instantánea también se recorta por rol: el encargado no recibe nada de L2", async () => {
+    const e1 = await estadoDe(enc1);
+    expect(e1.lavados.every((l) => l.local === 1)).toBe(true);
+    expect(e1.locales[2].avisos).toEqual([]);
+    expect(e1.locales[2].promos).toEqual([]);
+    expect(e1.chatDueno).toEqual([]);
+  });
+});
+
+describe("GET /api/estado", () => {
+  it("sin sesión es 401", async () => {
+    expect((await traer(null)).status).toBe(401);
+  });
+
+  it("sin nada guardado, devuelve un estado vacío con seq 0", async () => {
+    const { status, cuerpo } = await traer(enc1);
+    expect(status).toBe(200);
+    expect(cuerpo?.seq).toBe(0);
+    expect(cuerpo?.rol).toBe(1);
+    expect(cuerpo?.estado.lavados).toEqual([]);
+  });
+
+  it("si no cambió nada desde ese seq es 204; si cambió, el estado nuevo con su seq", async () => {
+    const { resultados } = await mandar(enc1, [auto(1, "AB123CD")]);
+    const { cuerpo } = await traer(enc1);
+    expect(cuerpo?.seq).toBe(resultados[0].seq);
+    expect((await traer(enc1, String(cuerpo!.seq))).status).toBe(204);
+
+    // Uno rechazado no cambia el estado: sigue 204.
+    await mandar(enc1, [comando("editarNegocio", { texto: "Otro" })]);
+    expect((await traer(enc1, String(cuerpo!.seq))).status).toBe(204);
+
+    const otro = await mandar(enc2, [auto(2, "AC456DE")]);
+    const nuevo = await traer(enc1, String(cuerpo!.seq));
+    expect(nuevo.status).toBe(200);
+    expect(nuevo.cuerpo?.seq).toBe(otro.resultados[0].seq);
+  });
+
+  it("un `desde` que no es un número es 400", async () => {
+    expect((await traer(enc1, "abc")).status).toBe(400);
+  });
+
+  it("el encargado recibe su local, sin el otro, sin el chat del dueño y sin las claves", async () => {
+    await mandar(dueno, [auto(1, "AB123CD"), auto(2, "AC456DE"), comando("editarClaves", { claves: { dueno: "9999", 1: "1112", 2: "2223" } })]);
+    const e1 = (await traer(enc1)).cuerpo!;
+    expect(e1.rol).toBe(1);
+    expect(e1.estado.lavados.map((l) => l.local)).toEqual([1]);
+    expect(e1.estado.chatDueno).toEqual([]);
+    expect(e1.estado.claves).toBeUndefined();
+    const todo = (await traer(dueno)).cuerpo!;
+    expect(todo.rol).toBe("dueno");
+    expect(todo.estado.lavados.map((l) => l.local)).toEqual([1, 2]);
+    expect(todo.estado.claves).toEqual({ dueno: "9999", 1: "1112", 2: "2223" });
+  });
+});

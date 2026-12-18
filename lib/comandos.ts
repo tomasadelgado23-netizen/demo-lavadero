@@ -123,16 +123,32 @@ function correr<T extends TipoComando>(e: Estado, c: PedidoDe<T> & { id: string;
   return accion({ ...e, ahora: c.hora }, c.datos, c.id);
 }
 
+/** Si un texto es un tipo de comando conocido (lo que llega al servidor puede ser cualquier cosa). */
+export const esTipoComando = (tipo: string): tipo is TipoComando => Object.hasOwn(ACCIONES, tipo);
+
+export const NO_CORRESPONDE = "Ya no corresponde: el dato cambió en otro equipo.";
+const NO_VALE = "Los datos no son válidos.";
+
+/** Lo que da aplicar un comando: el estado nuevo, o por qué no se aplicó. */
+export type Intento = { ok: true; estado: Estado } | { ok: false; motivo: string };
+
 /**
  * Pone el reloj en la hora del comando y lo aplica. Si no vale (un error de
- * validación) o ya no corresponde (cobrar algo ya cobrado), devuelve el mismo
- * estado, sin mover el reloj.
+ * validación, el motivo es el primer error) o ya no corresponde (cobrar algo
+ * ya cobrado), dice por qué.
  */
-export function aplicar(e: Estado, c: Comando): Estado {
+export function intentar(e: Estado, c: Comando): Intento {
   const enHora = { ...e, ahora: c.hora };
   const accion = ACCIONES[c.tipo] as (e: Estado, datos: unknown, id: string) => Resultado;
   const r = accion(enHora, c.datos, c.id);
-  return r.ok && r.estado !== enHora ? r.estado : e;
+  if (!r.ok) return { ok: false, motivo: Object.values(r.errores).find(Boolean) ?? NO_VALE };
+  return r.estado === enHora ? { ok: false, motivo: NO_CORRESPONDE } : { ok: true, estado: r.estado };
+}
+
+/** Como `intentar`, pero si no se aplica devuelve el mismo estado, sin mover el reloj. */
+export function aplicar(e: Estado, c: Comando): Estado {
+  const r = intentar(e, c);
+  return r.ok ? r.estado : e;
 }
 
 /** El id con que se prueba un pedido antes de mandarlo: lo que crea no se guarda. */

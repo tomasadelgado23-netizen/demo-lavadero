@@ -1,0 +1,9 @@
+import { atenderEstado } from "@/lib/servidor/comandos";
+import { getDb } from "@/lib/servidor/db";
+import { contextoDelPedido } from "@/lib/servidor/sesion";
+
+/** El estado que ve cada rol, si cambió desde `?desde=<seq>` (204 si no). */
+export async function GET(request: Request) {
+  const ctx = await contextoDelPedido(request);
+  return atenderEstado(getDb(), ctx, new URL(request.url).searchParams.get("desde"));
+}
