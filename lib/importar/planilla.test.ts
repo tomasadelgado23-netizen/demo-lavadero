@@ -30,6 +30,16 @@ describe("leerAuto: patente solo si se reconoce, y el resto como modelo", () => 
     expect(leerAuto(texto)).toEqual(esperado);
   });
 
+  it.each([
+    // Modelo, los 3 números y la versión: no es una patente Mercosur aunque tenga su forma.
+    ["FORD KA 953 SE", { modelo: "FORD KA 953 SE" }],
+    ["FORD KA 953SE", { modelo: "FORD KA 953SE" }],
+    ["CHEVROLET ONIX LT 123 AT", { modelo: "CHEVROLET ONIX LT 123 AT" }],
+    ["RENAULT KWID KA953SE", { patente: "KA953SE", modelo: "RENAULT KWID" }],
+  ])("%s → la patente tiene que estar sola (pegada, o separada y empezando con A como las de auto)", (texto, esperado) => {
+    expect(leerAuto(texto)).toEqual(esperado);
+  });
+
   it.each([[""], ["   "], ["953"], ["-"], ["x".repeat(31)]])("%j → ni patente ni modelo", (texto) => {
     expect(leerAuto(texto)).toEqual({});
   });

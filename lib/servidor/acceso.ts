@@ -48,6 +48,10 @@ export type ComandoEntrante = {
 
 export type Veredicto = { aceptada: boolean; motivo: string | null };
 
+/** Hay sesión de Better Auth pero el usuario no tiene perfil (ni rol ni local): 403, no «Entrar». */
+export const SIN_PERFIL = "sin_perfil";
+export type SinPerfil = typeof SIN_PERFIL;
+
 export class AccesoDenegado extends Error {
   constructor(motivo: string) {
     super(motivo);

@@ -8,6 +8,7 @@ import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import { NEGOCIO } from "@/lib/negocio";
 import { avisoAlSalir } from "@/lib/sincronizacion/conexion";
 import { nuevoId } from "@/lib/sincronizacion/id";
+import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { LocalId } from "@/lib/tipos";
 import { BarraNovedad } from "./BarraNovedad";
@@ -21,6 +22,7 @@ import { PantallaCaja } from "./PantallaCaja";
 import { PantallaFinanzas } from "./PantallaFinanzas";
 import { PantallaClientes } from "./PantallaClientes";
 import { PantallaDetailing } from "./PantallaDetailing";
+import { PantallaEspera } from "./PantallaEspera";
 import { PantallaLogin } from "./PantallaLogin";
 import { PantallaMostrador } from "./PantallaMostrador";
 import { useAhora } from "./usarReloj";
@@ -65,6 +67,13 @@ export function Demo() {
       </div>
     );
   if (elegido === undefined) return cargando;
+  // Entró, pero su usuario no tiene local asignado: lo dice y deja salir.
+  if (sync.foto.modo === "sinLocal")
+    return (
+      <div className="flex h-dvh flex-col">
+        <PantallaEspera texto={SIN_LOCAL} salir={sync.salir} />
+      </div>
+    );
   if (sync.foto.modo === "entrar") {
     const entrar = async (email: string, clave: string) => {
       const motivo = await sync.entrar(email, clave);
@@ -76,13 +85,27 @@ export function Demo() {
     };
     return (
       <div className="flex h-dvh flex-col">
-        <PantallaLogin negocio={NEGOCIO} entrar={entrar} />
+        <PantallaLogin
+          negocio={NEGOCIO}
+          entrar={entrar}
+          aviso={sync.foto.sinBorrarEnEquipo ? "Saliste, pero no se pudo borrar de este equipo lo que había quedado. Se borra cuando entre otra cuenta." : null}
+        />
       </div>
     );
   }
   // Hasta leer el estado y el local guardado no se muestra nada: así no aparece un rato la pantalla equivocada.
   // Hasta que el servidor dice el rol tampoco.
-  if (!estado || rol === null) return cargando;
+  if (!estado || rol === null) {
+    // Entró pero no se pudo traer el estado: el motivo y «Salir» (vuelve a probar sola).
+    if (sync.foto.problema)
+      return (
+        <div className="flex h-dvh flex-col">
+          <EstadoConexion foto={sync.foto} />
+          <PantallaEspera texto={sync.foto.problema} salir={sync.salir} />
+        </div>
+      );
+    return cargando;
+  }
 
   // El encargado ve siempre su local; el dueño, el que eligió. `null`: todavía no eligió.
   const local = localQueVe(rol, elegido);

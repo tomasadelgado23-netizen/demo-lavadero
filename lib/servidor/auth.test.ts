@@ -3,6 +3,7 @@ import { getTableColumns, type Table } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { crearBaseDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
+import { sinEntornoDeAuth } from "@/test/entorno-de-auth";
 import { armarAuth, direccionesDeAuth, opcionesAuth } from "./auth";
 import { account, session, user, verification } from "./esquema/auth";
 
@@ -11,6 +12,8 @@ import { account, session, user, verification } from "./esquema/auth";
  * un usuario real. Este test compara nuestras tablas contra `getSchema` de la
  * versión instalada; si una actualización agrega una columna, falla acá (D3).
  */
+
+sinEntornoDeAuth();
 
 const NUESTRAS: Record<string, Table> = { user, session, account, verification };
 const esperado = getSchema(opcionesAuth);

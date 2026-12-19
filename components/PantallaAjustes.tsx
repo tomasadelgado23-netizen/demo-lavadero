@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { probar, type Pedido } from "@/lib/comandos";
 import { nombreLocal } from "@/lib/negocio";
+import { avisoDeFallidas } from "@/lib/sincronizacion/conexion";
 import type { Estado, LocalId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
 import { AjustesCuentas } from "./AjustesCuentas";
@@ -27,8 +28,16 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
     return null;
   };
 
+  // Cambios que el servidor aceptó y ya no pudo volver a aplicar: siguen guardados, pero el dueño tiene que saberlo.
+  const fallidas = avisoDeFallidas(estado);
+
   return (
     <div className="arranque max-w-4xl">
+      {fallidas ? (
+        <p role="alert" className="mb-4 rounded-md border border-borde bg-lateral px-4 py-2 text-sm font-medium text-error">
+          {fallidas}
+        </p>
+      ) : null}
       <Pestanas
         rotulo="Ajustes"
         activa={pestana}

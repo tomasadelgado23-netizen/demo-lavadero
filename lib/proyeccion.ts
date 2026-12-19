@@ -30,6 +30,8 @@ export function proyeccion(e: Estado, rol: Rol): Estado {
   const locales = { 1: localVacio(), 2: localVacio(), [rol]: e.locales[rol] } as Record<LocalId, DatosLocal>;
   return {
     ...e,
+    // Las acciones que el servidor no pudo volver a aplicar son cosa del dueño (en JSON, la clave ni viaja).
+    fallidas: undefined,
     lavados: e.lavados.filter((l) => suyo(l.local)),
     gastos: e.gastos.filter((g) => suyo(g.local)),
     arqueos: e.arqueos.filter((a) => suyo(a.local)),

@@ -6,8 +6,8 @@ import { DATOS, nuevo } from "@/lib/pruebas/acciones";
 import { proyeccion } from "@/lib/proyeccion";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { MAX_LOTE, fusionar, type Base, type Cola, type Resultado } from "./cola";
-import { LoteRechazado, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
-import { avisoAlSalir, textoDeConexion } from "./conexion";
+import { DEMASIADOS_INTENTOS, DemasiadosIntentos, LoteRechazado, SIN_LOCAL, SinPerfil, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
+import { avisoAlSalir, avisoDeFallidas, textoDeConexion } from "./conexion";
 
 /**
  * La cola del equipo (S4) contra un servidor de mentira que hace lo mismo que
@@ -40,12 +40,19 @@ class Servidor implements Red {
   proyectar = false;
   /** `quien` contesta 401 (Better Auth con la cookie vencida) en vez de `null`. */
   quien401 = false;
+  /** La sesión es de un usuario sin perfil: `/api/*` contesta 403 `sin_perfil`. */
+  sinPerfil = false;
+  /** Better Auth contesta 429 (el límite de intentos). */
+  limitado = false;
+  /** Cuántas veces se preguntó quién tiene la sesión. */
+  preguntas = 0;
 
   constructor(public rol: Rol = 2) {}
 
   private revisar() {
     if (this.caido) throw new TypeError("Failed to fetch");
     if (!this.sesion) throw new SinSesion();
+    if (this.sinPerfil) throw new SinPerfil();
   }
 
   aplicar(c: Comando): Resultado {
@@ -72,6 +79,7 @@ class Servidor implements Red {
   }
 
   async quien() {
+    this.preguntas += 1;
     if (this.caido) throw new TypeError("Failed to fetch");
     if (this.quien401) throw new SinSesion();
     return this.sesion ? this.usuario : null;
@@ -79,6 +87,7 @@ class Servidor implements Red {
 
   async entrar(email: string, clave: string) {
     if (this.caido) throw new TypeError("Failed to fetch");
+    if (this.limitado) throw new DemasiadosIntentos();
     const cuenta = this.claves[`${email}:${clave}`];
     if (!cuenta) return null;
     this.sesion = true;
@@ -429,12 +438,107 @@ describe("entrar y salir (S3)", () => {
     expect(servidor.recibidos).toEqual([]);
   });
 
+  it("si se cerró la sesión pero no se pudo borrar el equipo: sale igual, lo avisa aparte y lo del anterior no se manda", async () => {
+    const servidor = new Servidor(1);
+    servidor.claves = { "uno@lavadero.test:clave-uno-123": { usuario: "usr-1", rol: 1 } };
+    class NoBorra extends EnMemoria {
+      async borrar() {
+        throw new DOMException("UnknownError");
+      }
+    }
+    const guardado = new NoBorra();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { sync } = armar(servidor, guardado);
+      await sync.iniciar();
+      servidor.caido = true;
+      sync.hacer(carga("AB123CD"));
+      await sync.sincronizar();
+      servidor.caido = false;
+
+      await expect(sync.salir()).resolves.toBeUndefined();
+      expect(servidor.salidas).toBe(1);
+      expect(sync.foto()).toMatchObject({ modo: "entrar", estado: null, pendientes: 0, sinBorrarEnEquipo: true });
+      expect(error).toHaveBeenCalled();
+
+      // Vuelve a entrar en la misma pestaña: lo del que salió no se manda, y el aviso se va.
+      expect(await sync.entrar("uno@lavadero.test", "clave-uno-123")).toBeNull();
+      await sync.sincronizar();
+      expect(servidor.recibidos).toEqual([]);
+      expect(sync.foto()).toMatchObject({ modo: "servidor", pendientes: 0, sinBorrarEnEquipo: false });
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it("si no se pudo cerrar la sesión (sin internet), no borra nada", async () => {
     const { sync, servidor, guardado } = await conUnPendiente();
     servidor.caido = true;
     await expect(sync.salir()).rejects.toThrow();
     expect(guardado.cola?.pendientes).toHaveLength(1);
     expect(sync.foto()).toMatchObject({ modo: "servidor", pendientes: 1 });
+  });
+
+  it("429 al entrar (el límite de intentos): «Demasiados intentos. Esperá un minuto y probá de nuevo.»", async () => {
+    const servidor = new Servidor();
+    servidor.sesion = false;
+    servidor.limitado = true;
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    expect(await sync.entrar("dos@lavadero.test", "clave-dos-456")).toBe("Demasiados intentos. Esperá un minuto y probá de nuevo.");
+    expect(DEMASIADOS_INTENTOS).toBe("Demasiados intentos. Esperá un minuto y probá de nuevo.");
+    expect(sync.foto().modo).toBe("entrar");
+  });
+
+  it("entró pero no se pudo traer el estado (5xx): dice por qué, vuelve a probar sola esperando más y, cuando anda, muestra el estado", async () => {
+    const servidor = new Servidor();
+    servidor.sesion = false;
+    servidor.claves = { "dos@lavadero.test:clave-dos-456": { usuario: "usr-2", rol: 2 } };
+    const traer = servidor.traer.bind(servidor);
+    servidor.traer = async () => {
+      throw new Error("El servidor contestó 503.");
+    };
+    const { sync, reloj } = armar(servidor);
+    await sync.iniciar();
+    expect(await sync.entrar("dos@lavadero.test", "clave-dos-456")).toBeNull();
+    expect(sync.foto()).toMatchObject({ modo: "servidor", estado: null, problema: "No se pudieron traer los datos (El servidor contestó 503.). Se vuelve a probar sola." });
+    await reloj.correr();
+    expect(reloj.esperas).toEqual([1000, 2000]);
+    expect(sync.foto().problema).not.toBeNull();
+
+    servidor.traer = traer;
+    await reloj.correr();
+    expect(sync.foto()).toMatchObject({ modo: "servidor", rol: 2, problema: null });
+    expect(sync.foto().estado).toBe(servidor.estado);
+  });
+
+  it("entró sin internet para traer el estado: lo dice con «Revisá la conexión»", async () => {
+    const servidor = new Servidor();
+    servidor.sesion = false;
+    servidor.claves = { "dos@lavadero.test:clave-dos-456": { usuario: "usr-2", rol: 2 } };
+    servidor.traer = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    expect(await sync.entrar("dos@lavadero.test", "clave-dos-456")).toBeNull();
+    expect(sync.foto().problema).toBe("No se pudieron traer los datos. Revisá la conexión; se vuelve a probar sola.");
+  });
+
+  it("una cuenta sin perfil: «Tu usuario no tiene un local asignado…», sin reintentar, y puede salir", async () => {
+    const servidor = new Servidor();
+    servidor.sesion = false;
+    servidor.sinPerfil = true;
+    servidor.claves = { "nadie@lavadero.test:clave": { usuario: "usr-9", rol: 2 } };
+    const { sync, reloj } = armar(servidor);
+    await sync.iniciar();
+    expect(await sync.entrar("nadie@lavadero.test", "clave")).toBeNull();
+    expect(sync.foto()).toMatchObject({ modo: "sinLocal", estado: null, rol: null, conectado: true });
+    expect(SIN_LOCAL).toBe("Tu usuario no tiene un local asignado. Pedile al dueño que te lo asigne.");
+    expect(reloj.esperas).toEqual([]);
+    await sync.salir();
+    expect(servidor.salidas).toBe(1);
+    expect(sync.foto().modo).toBe("entrar");
   });
 
   it("avisoAlSalir: con cambios sin mandar avisa cuántos se pierden; sin pendientes, nada", () => {
@@ -551,6 +655,64 @@ describe("otra cuenta en el mismo equipo (revisión T3)", () => {
     servidor.quien401 = true;
     await pestana.sync.sincronizar();
     expect(pestana.sync.foto()).toMatchObject({ modo: "entrar", estado: null, conectado: true });
+  });
+});
+
+describe("otra pestaña cambió de usuario (revisión T4)", () => {
+  it("antes de mandar pregunta de quién es la sesión: si ahora es de otro, lo pendiente del anterior nunca se manda con esa cookie", async () => {
+    const servidor = new Servidor(1);
+    servidor.usuario = "usr-a";
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    servidor.caido = true;
+    sync.hacer(carga("AB123CD"));
+    await sync.sincronizar();
+    expect(sync.foto().pendientes).toBe(1);
+
+    // En otra pestaña, A salió y entró B: la cookie ahora es de B.
+    servidor.caido = false;
+    servidor.usuario = "usr-b";
+    servidor.rol = 2;
+    await sync.sincronizar();
+    expect(servidor.recibidos).toEqual([]);
+    expect(sync.foto()).toMatchObject({ modo: "servidor", rol: 2, pendientes: 0 });
+  });
+
+  it("si en la otra pestaña salió y nadie entró, va a «Entrar» sin mandar nada", async () => {
+    const servidor = new Servidor(1);
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    servidor.caido = true;
+    sync.hacer(carga("AB123CD"));
+    await sync.sincronizar();
+    servidor.caido = false;
+    servidor.sesion = false;
+    await sync.sincronizar();
+    expect(servidor.recibidos).toEqual([]);
+    expect(sync.foto()).toMatchObject({ modo: "entrar", pendientes: 1 });
+  });
+
+  it("con el mismo usuario, manda; sin nada pendiente, no pregunta de más", async () => {
+    const servidor = new Servidor(1);
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    const antes = servidor.preguntas;
+    await sync.sincronizar();
+    expect(servidor.preguntas).toBe(antes);
+    sync.hacer(carga("AB123CD"));
+    await sync.sincronizar();
+    expect(servidor.recibidos).toHaveLength(1);
+    expect(servidor.preguntas).toBeGreaterThan(antes);
+  });
+});
+
+describe("avisoDeFallidas (revisión T3)", () => {
+  it("al dueño le dice cuántos cambios no se pudieron aplicar; sin ninguno, nada", () => {
+    const f = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `id-${i}`, seq: i + 1, tipo: "cobrar", motivo: "x" }));
+    expect(avisoDeFallidas({ fallidas: undefined })).toBeNull();
+    expect(avisoDeFallidas({ fallidas: [] })).toBeNull();
+    expect(avisoDeFallidas({ fallidas: f(1) })).toBe("Hay 1 cambio que no se pudo aplicar.");
+    expect(avisoDeFallidas({ fallidas: f(3) })).toBe("Hay 3 cambios que no se pudieron aplicar.");
   });
 });
 

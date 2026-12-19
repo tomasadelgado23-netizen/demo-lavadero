@@ -24,6 +24,23 @@ export class SinSesion extends Error {
     this.name = "SinSesion";
   }
 }
+/** 403 `sin_perfil`: hay sesión, pero el usuario no tiene rol ni local. Reintentar da lo mismo. */
+export class SinPerfil extends Error {
+  constructor() {
+    super("Sin perfil.");
+    this.name = "SinPerfil";
+  }
+}
+/** 429 al entrar: el límite de intentos de Better Auth. */
+export class DemasiadosIntentos extends Error {
+  constructor() {
+    super("Demasiados intentos.");
+    this.name = "DemasiadosIntentos";
+  }
+}
+export const SIN_LOCAL = "Tu usuario no tiene un local asignado. Pedile al dueño que te lo asigne.";
+export const DEMASIADOS_INTENTOS = "Demasiados intentos. Esperá un minuto y probá de nuevo.";
+
 /** 400 o 403: el servidor no acepta el lote y reenviarlo daría lo mismo. */
 export class LoteRechazado extends Error {
   constructor(motivo: string) {
@@ -34,10 +51,11 @@ export class LoteRechazado extends Error {
 
 /**
  * Lo que necesita la pantalla. `entrar`: no hay sesión (o se venció) y se
- * pide mail y clave. `pendientes`: lo que el servidor todavía no confirmó.
+ * pide mail y clave. `sinLocal`: entró, pero su usuario no tiene local
+ * asignado (`SIN_LOCAL`). `pendientes`: lo que el servidor todavía no confirmó.
  */
 export type Foto = {
-  modo: "cargando" | "entrar" | "servidor";
+  modo: "cargando" | "entrar" | "servidor" | "sinLocal";
   estado: Estado | null;
   rol: Rol | null;
   conectado: boolean;
@@ -45,6 +63,10 @@ export type Foto = {
   pendientes: number;
   /** La última escritura de la cola en el equipo (IndexedDB) falló: si se recarga, lo pendiente se pierde. */
   sinGuardarEnEquipo: boolean;
+  /** Se cerró la sesión pero no se pudo borrar del equipo lo del que salió. */
+  sinBorrarEnEquipo: boolean;
+  /** Con sesión y todavía sin estado: por qué no se pudo traer (se vuelve a probar sola). */
+  problema: string | null;
 };
 
 /** Para el primer contacto con el servidor que falló: espera de a poco más, hasta un techo. */
@@ -65,6 +87,8 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
   let conectado = true;
   let guardando = false;
   let sinGuardarEnEquipo = false;
+  let sinBorrarEnEquipo = false;
+  let problema: string | null = null;
   // Arrancó sin poder preguntar quién tiene la sesión: antes de mandar o traer nada, se pregunta.
   let sinVerificar = false;
   let espera = PRIMERA_ESPERA_MS;
@@ -87,6 +111,8 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       guardando,
       pendientes: sinConfirmar(cola).length,
       sinGuardarEnEquipo,
+      sinBorrarEnEquipo,
+      problema: adentro && !cola.base ? problema : null,
     };
   }
 
@@ -120,19 +146,30 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     conectado = true;
   }
 
-  /** 401: vuelve a «Entrar». Lo demás es la red. */
+  /** 401: vuelve a «Entrar»; 403 sin perfil: «sin local». Lo demás es la red (o el servidor caído). */
   function sinRed(error: unknown) {
     if (error instanceof SinSesion) pedirEntrar();
-    else conectado = false;
+    else if (error instanceof SinPerfil) {
+      modo = "sinLocal";
+      conectado = true;
+    } else {
+      conectado = false;
+      problema =
+        error instanceof Error && !(error instanceof TypeError)
+          ? `No se pudieron traer los datos (${error.message}). Se vuelve a probar sola.`
+          : "No se pudieron traer los datos. Revisá la conexión; se vuelve a probar sola.";
+    }
   }
 
   /** Entró `usuario`: su cola sigue; la de otro se descarta sin mandarse (S3). */
   function usar(usuario: string) {
+    // Si es de otro, se reemplaza también lo guardado en el equipo (si no se pudo borrar al salir, acá queda borrado).
     if (cola.usuario !== usuario) cambiarCola(colaVacia(usuario));
     generacion += 1;
     modo = "servidor";
     conectado = true;
     sinVerificar = false;
+    sinBorrarEnEquipo = false;
     espera = PRIMERA_ESPERA_MS;
     avisar();
   }
@@ -187,16 +224,24 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       if (pedida !== generacion) return;
       if (nueva) cambiarCola(rebasar(cola, nueva));
       conectado = true;
+      problema = null;
     } catch (error) {
+      if (pedida !== generacion) return;
       sinRed(error);
+      // Entró pero todavía no tiene nada que mostrar: no se queda en «Cargando…», vuelve a probar sola esperando más.
+      if (modo === "servidor" && !cola.base) reintentar();
     } finally {
       avisar();
     }
   }
 
-  /** Manda lo que no está confirmado (en orden) y, si salió bien, trae el estado nuevo. */
+  /**
+   * Manda lo que no está confirmado (en orden) y, si salió bien, trae el estado
+   * nuevo. Antes de mandar pregunta de quién es la sesión: otra pestaña pudo
+   * salir y entrar con otro usuario, y lo de uno nunca sale con la cookie de otro (S3).
+   */
   async function unaVuelta() {
-    if (sinVerificar && !(await verificar())) return;
+    if ((sinVerificar || sinConfirmar(cola).length > 0) && !(await verificar())) return;
     if (modo !== "servidor") return;
     const todos = sinConfirmar(cola);
     // De a `MAX_LOTE`: lo que queda sale en la vuelta siguiente.
@@ -271,8 +316,8 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       let usuario: string | null;
       try {
         usuario = await red.entrar(email, clave);
-      } catch {
-        return "No se pudo entrar. Revisá la conexión.";
+      } catch (error) {
+        return error instanceof DemasiadosIntentos ? DEMASIADOS_INTENTOS : "No se pudo entrar. Revisá la conexión.";
       }
       if (usuario === null) return "Mail o clave incorrectos.";
       usar(usuario);
@@ -283,7 +328,9 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     /**
      * Cierra la sesión y borra del equipo la cola y el estado: el que entra
      * después nunca manda lo del anterior. Si no se pudo cerrar (sin
-     * internet), tira el error y no borra nada.
+     * internet), tira el error y no borra nada. Si se cerró pero no se pudo
+     * borrar el equipo, sale igual y lo avisa (`sinBorrarEnEquipo`); el
+     * próximo que entre lo reemplaza.
      */
     async salir() {
       await red.salir();
@@ -291,8 +338,15 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       cola = colaVacia();
       pedirEntrar();
       guardando = false;
+      problema = null;
       avisar();
-      await guardado.borrar();
+      try {
+        await guardado.borrar();
+      } catch (error) {
+        console.error("[sincronizacion] Se cerró la sesión pero no se pudo borrar la cola de este equipo:", error);
+        sinBorrarEnEquipo = true;
+        avisar();
+      }
     },
 
     /** Lo hecho se ve al instante y sale cuando se pueda. */

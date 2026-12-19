@@ -8,6 +8,13 @@ export function textoDeConexion(f: { conectado: boolean; guardando: boolean; pen
   return f.guardando || f.pendientes > 0 ? "Guardando…" : null;
 }
 
+/** Para el dueño, en Ajustes: acciones que el servidor aceptó y ya no pudo volver a aplicar (siguen guardadas). */
+export function avisoDeFallidas(e: { fallidas?: readonly unknown[] }): string | null {
+  const n = e.fallidas?.length ?? 0;
+  if (n === 0) return null;
+  return n === 1 ? "Hay 1 cambio que no se pudo aplicar." : `Hay ${n} cambios que no se pudieron aplicar.`;
+}
+
 /** Al salir con cambios que el servidor no tiene: se borran del equipo, así que se avisa (S3, S4). */
 export function avisoAlSalir(pendientes: number): string | null {
   if (pendientes === 0) return null;

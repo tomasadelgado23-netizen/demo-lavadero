@@ -6,7 +6,7 @@ import { traerEstado } from "@/lib/servidor/comandos";
 import { acciones } from "@/lib/servidor/esquema";
 import { SOLO_EL_DUENO } from "@/lib/servidor/permisos";
 import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
-import { comandosDeAlta, contextoDelDueno, idDeAlta, importarClientes } from "./aplicar";
+import { comandosDeAlta, contextoDelDueno, idDeAlta, importarClientes, patentesDeOtro, simularAltas } from "./aplicar";
 import type { DatosAltaCliente } from "@/lib/acciones/alta-cliente";
 
 /** Importar la planilla contra Postgres (PGlite): idempotente y solo con el dueño (S6). */
@@ -37,11 +37,48 @@ beforeEach(async () => {
 });
 
 describe("importar los clientes de la planilla", () => {
-  it("el id de cada alta sale del teléfono: es un UUID y siempre el mismo", () => {
-    expect(idDeAlta("3515550001")).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-    expect(idDeAlta("3515550001")).toBe(idDeAlta("3515550001"));
-    expect(idDeAlta("3515550001")).not.toBe(idDeAlta("3515550002"));
+  it("el id de cada alta sale del teléfono y de los datos: es un UUID, el mismo para los mismos datos y otro si cambian", () => {
+    const [uno, dos] = CLIENTES;
+    expect(idDeAlta(uno)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(idDeAlta(uno)).toBe(idDeAlta({ ...uno }));
+    // El orden de las claves no cambia el id.
+    expect(idDeAlta(uno)).toBe(idDeAlta({ modelo: uno.modelo, patente: uno.patente, telefono: uno.telefono, nombre: uno.nombre }));
+    expect(idDeAlta(uno)).not.toBe(idDeAlta(dos));
+    expect(idDeAlta(uno)).not.toBe(idDeAlta({ ...uno, nombre: "Cliente Corregido" }));
+    expect(idDeAlta(uno)).not.toBe(idDeAlta({ ...uno, patente: undefined }));
     expect(comandosDeAlta(CLIENTES, HORA).map((c) => c.id)).toEqual(comandosDeAlta(CLIENTES, HORA + MINUTO).map((c) => c.id));
+  });
+
+  it("correrlo de nuevo con la planilla corregida aplica lo nuevo sin pisar lo que ya tiene el cliente", async () => {
+    const dueno = await contextoDelDueno(base.db);
+    await importarClientes(base.db, dueno, [{ nombre: null, telefono: "3515550001" }, { nombre: "Otra Prueba", telefono: "3515550002", modelo: "GOL" }], HORA);
+    const corregida = [
+      { nombre: "Cliente Prueba", telefono: "3515550001", patente: "AB123CD", modelo: "FIAT MOBI" },
+      { nombre: "Otro Nombre", telefono: "3515550002", modelo: "FORD KA" },
+    ];
+    const r = await importarClientes(base.db, dueno, corregida, HORA + MINUTO);
+    expect(r[0]).toMatchObject({ aceptada: true });
+    const clientes = (await traerEstado(base.db, dueno, null))!.estado.clientes;
+    expect(clientes).toEqual([
+      expect.objectContaining({ telefono: "3515550001", nombre: "Cliente Prueba", autos: ["AB123CD"], modelo: "FIAT MOBI" }),
+      // Lo que ya tenía (nombre y modelo) no se pisa.
+      expect.objectContaining({ telefono: "3515550002", nombre: "Otra Prueba", autos: [], modelo: "GOL" }),
+    ]);
+  });
+
+  it("cuenta las patentes que no se suman porque ya son de otro cliente: en la simulación (dentro de la planilla) y contra la base", async () => {
+    const planilla: DatosAltaCliente[] = [
+      { nombre: "Uno", telefono: "3515550001", patente: "AB123CD" },
+      { nombre: "Dos", telefono: "3515550002", patente: "AB123CD" },
+      { nombre: "Tres", telefono: "3515550003", patente: "AC456DE" },
+    ];
+    expect(patentesDeOtro(simularAltas(planilla), planilla)).toBe(1);
+
+    const dueno = await contextoDelDueno(base.db);
+    await importarClientes(base.db, dueno, [{ nombre: "Ya estaba", telefono: "3515550009", patente: "AC456DE" }], HORA);
+    await importarClientes(base.db, dueno, planilla, HORA + MINUTO);
+    expect(patentesDeOtro((await traerEstado(base.db, dueno, null))!.estado, planilla)).toBe(2);
+    expect(patentesDeOtro(simularAltas([]), [])).toBe(0);
   });
 
   it("con el dueño, crea un cliente por teléfono; correrlo de nuevo no duplica nada", async () => {
@@ -50,7 +87,7 @@ describe("importar los clientes de la planilla", () => {
     expect(primera.map((r) => r.aceptada)).toEqual([true, true, true]);
     const estado = (await traerEstado(base.db, dueno, null))!.estado;
     expect(estado.clientes).toEqual([
-      expect.objectContaining({ id: idDeAlta("3515550001"), telefono: "3515550001", nombre: "Cliente Prueba", autos: ["AB123CD"], modelo: "FIAT MOBI" }),
+      expect.objectContaining({ id: idDeAlta(CLIENTES[0]), telefono: "3515550001", nombre: "Cliente Prueba", autos: ["AB123CD"], modelo: "FIAT MOBI" }),
       expect.objectContaining({ telefono: "3515550002", nombre: "Otra Prueba", autos: [], modelo: "FORD KA 953" }),
       expect.objectContaining({ telefono: "3515550003", nombre: null, autos: [] }),
     ]);

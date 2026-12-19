@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { crearBaseDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
+import { sinEntornoDeAuth } from "@/test/entorno-de-auth";
 import { accesoA } from "./acceso";
 import { armarAuth } from "./auth";
 import { account, perfiles, user } from "./esquema";
@@ -11,6 +12,8 @@ import { crearUsuario, UsuarioInvalido } from "./usuarios";
  * Las cuentas las crea el sistema (S3, L6): el usuario y su clave con la API
  * de Better Auth instalada, y el perfil con el rol, juntos.
  */
+
+sinEntornoDeAuth();
 
 let base: BaseDePrueba;
 let auth: ReturnType<typeof armarAuth>;

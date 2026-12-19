@@ -4,8 +4,8 @@ import { useState } from "react";
  * «Entrar» con mail y clave (S3): cada uno con su cuenta, dueño o encargado de
  * un local. Las cuentas las crea el sistema; acá no hay registro.
  */
-export function PantallaLogin(props: { negocio: string; entrar: (email: string, clave: string) => Promise<string | null> }) {
-  const { negocio, entrar } = props;
+export function PantallaLogin(props: { negocio: string; entrar: (email: string, clave: string) => Promise<string | null>; aviso?: string | null }) {
+  const { negocio, entrar, aviso } = props;
   const [error, setError] = useState<string | null>(null);
   const [entrando, setEntrando] = useState(false);
 
@@ -31,6 +31,7 @@ export function PantallaLogin(props: { negocio: string; entrar: (email: string, 
         <h1 id="entrar" className="text-center text-[1.75rem] leading-tight sm:text-[2rem]">
           Entrar
         </h1>
+        {aviso ? <p role="status" className="text-center text-sm text-tinta-suave">{aviso}</p> : null}
         <form onSubmit={enviar} noValidate className="grid w-full gap-3">
           <div>
             <label htmlFor="email" className="mb-1 block text-sm text-tinta-suave">Mail</label>

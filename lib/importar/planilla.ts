@@ -39,11 +39,14 @@ function columna(fila: Fila, nombres: string[]): string {
 }
 
 /*
- * Solo patentes que no se confunden con un modelo: la Mercosur (AB 123 CD, con
- * o sin separadores) y la vieja escrita junta (ABC123 o ABC-123). «GOL 953»
- * es un modelo con los 3 números del final de la patente, no una patente.
+ * Solo patentes que no se confunden con un modelo: la Mercosur y la vieja
+ * escrita junta (ABC123 o ABC-123). «GOL 953» es un modelo con los 3 números
+ * del final de la patente, no una patente. La Mercosur va sola, como su propia
+ * palabra: pegada (AB123CD, AB-123-CD) o separada en tres (AB 123 CD), y
+ * separada solo si empieza con A, como todas las de auto que hay: así «FORD KA
+ * 953 SE» (modelo, números y versión) no se lee como la patente KA953SE.
  */
-const MERCOSUR = /(?<![\p{L}\d])\p{L}{2}[\s.-]*\d{3}[\s.-]*\p{L}{2}(?![\p{L}\d])/u;
+const MERCOSUR = /(?<=^|\s)(?:\p{L}{2}[.-]?\d{3}[.-]?\p{L}{2}|[Aa]\p{L} \d{3} \p{L}{2})(?=\s|$)/u;
 const VIEJA = /(?<![\p{L}\d])\p{L}{3}-?\d{3}(?![\p{L}\d])/u;
 
 /** «FIAT MOBI AB 123 CD» → patente AB123CD y modelo «FIAT MOBI»; «FORD KA 953» → solo modelo. */

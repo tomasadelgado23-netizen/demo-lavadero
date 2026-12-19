@@ -53,10 +53,14 @@ export const guardadoIndexedDB: Guardado = {
       tx.onabort = () => fallo(tx.error ?? new Error("Se canceló la escritura en IndexedDB."));
     });
   },
-  /** Al salir: la cola y el estado del que se fue no quedan en el equipo. */
+  /**
+   * Al salir: la cola y el estado del que se fue no quedan en el equipo. Los ids
+   * conocidos se olvidan solo si se borró: si falló, lo que escriba después esta
+   * pestaña no revive lo del que salió (ver `fusionar`).
+   */
   async borrar() {
-    conocidos.clear();
     const db = await abrir();
     await esperar(db.transaction(ALMACEN, "readwrite").objectStore(ALMACEN).delete(CLAVE));
+    conocidos.clear();
   },
 };

@@ -87,7 +87,15 @@ export type Estado = {
   /** Uno solo, con los dos locales: el dueño es uno. */
   chatDueno: Mensaje[];
   locales: Record<LocalId, DatosLocal>;
+  /**
+   * Acciones que el servidor aceptó pero ya no pudo volver a aplicar (por ejemplo,
+   * después de un cambio de reglas). Siguen guardadas en `acciones`; acá quedan a
+   * la vista del dueño. Solo las pone el servidor; el encargado no las recibe.
+   */
+  fallidas?: Fallida[];
 };
+
+export type Fallida = { id: string; seq: number; tipo: string; motivo: string };
 
 /**
  * Una promo del armador. «Segundo auto»: otro auto del mismo cliente el mismo

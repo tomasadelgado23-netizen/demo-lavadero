@@ -4,7 +4,9 @@ import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/te
 import { MINUTO } from "@/lib/formato";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { accesoA, type Contexto } from "./acceso";
-import { CADA_INSTANTANEA, DATOS_GRANDES, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, atenderComandos, atenderEstado } from "./comandos";
+import { DrizzleQueryError } from "drizzle-orm";
+import { SIN_PERFIL } from "./acceso";
+import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, procesarComandos } from "./comandos";
 import { cerrarElDia } from "./cierre";
 import { acciones, instantaneas } from "./esquema";
 
@@ -73,8 +75,8 @@ describe("POST /api/comandos", () => {
     expect(await filas()).toBe(0);
   });
 
-  it("un lote que no es una lista de comandos con id, tipo y hora es 400 y no guarda nada", async () => {
-    for (const malo of ["x", [{ tipo: "cargarAuto", datos: {}, hora: HORA }], [{ ...auto(1, "AB123CD"), id: "no-es-uuid" }], [{ ...auto(1, "AB123CD"), hora: "ayer" }]]) {
+  it("un lote que no es una lista de comandos con id y tipo es 400 y no guarda nada", async () => {
+    for (const malo of ["x", [{ tipo: "cargarAuto", datos: {}, hora: HORA }], [{ ...auto(1, "AB123CD"), id: "no-es-uuid" }]]) {
       expect((await mandar(enc1, malo)).status).toBe(400);
     }
     expect((await atenderComandos(base.db, enc1, null)).status).toBe(400);
@@ -208,13 +210,17 @@ describe("POST /api/comandos", () => {
     expect(await filas()).toBe(1);
   });
 
-  it(`un lote de más de ${MAX_LOTE} comandos es 400 con el motivo y no guarda nada`, async () => {
-    const lote = Array.from({ length: MAX_LOTE + 1 }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
-    const r = await atenderComandos(base.db, dueno, { comandos: lote });
-    expect(r.status).toBe(400);
-    expect(await r.json()).toEqual({ error: `Son demasiados cambios juntos: van de a ${MAX_LOTE}.` });
-    expect(await filas()).toBe(0);
-    expect((await mandar(dueno, lote.slice(0, MAX_LOTE))).resultados.every((x) => x.aceptada)).toBe(true);
+  it(`un lote de más de ${MAX_LOTE} comandos: atiende los primeros ${MAX_LOTE} y contesta solo por esos (el equipo reenvía el resto)`, async () => {
+    const lote = Array.from({ length: MAX_LOTE + 3 }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
+    const { status, resultados } = await mandar(dueno, lote);
+    expect(status).toBe(200);
+    expect(resultados.map((r) => r.id)).toEqual(lote.slice(0, MAX_LOTE).map((c) => c.id));
+    expect(resultados.every((x) => x.aceptada)).toBe(true);
+    expect(await filas()).toBe(MAX_LOTE);
+    // Lo que sobró llega en el lote siguiente y entra: no se pierde nada.
+    const resto = await mandar(dueno, lote.slice(MAX_LOTE));
+    expect(resto.resultados.map((r) => r.aceptada)).toEqual([true, true, true]);
+    expect((await estadoDe(dueno)).cuentas).toEqual(lote.map((_, i) => `Cuenta ${i}`));
   });
 
   it("un comando con datos demasiado grandes queda rechazado con su motivo, guardado sin los datos, y el resto del lote entra", async () => {
@@ -257,26 +263,99 @@ describe("POST /api/comandos", () => {
     expect((await mandar(dueno, [envenenado])).resultados[0]).toMatchObject({ aceptada: false, motivo: NO_SE_PUDO_GUARDAR });
   });
 
-  it("una hora fuera de rango o un tipo con el carácter nulo son 400 y no guardan nada", async () => {
-    expect((await mandar(enc1, [{ ...auto(1, "AB123CD"), hora: -8.64e15 }])).status).toBe(400);
+  it("un tipo con el carácter nulo es 400 y no guarda nada", async () => {
     expect((await mandar(enc1, [{ ...auto(1, "AB123CD"), tipo: "cargar\u0000Auto" }])).status).toBe(400);
     expect(await filas()).toBe(0);
   });
 
-  it("si una aceptada ya no se puede volver a aplicar, lo dice fuerte y no escribe la instantánea (no se pierde)", async () => {
+  it("un comando con la hora fuera de rango queda rechazado solo él («La hora del equipo está mal.»), guardado, y el resto del lote entra", async () => {
+    const antes = auto(1, "AB123CD");
+    const malas = [{ ...auto(1, "AC456DE"), hora: -8.64e15 }, { ...auto(1, "AD789FG"), hora: Date.UTC(2200, 0, 1) }, { ...auto(1, "AE111AA"), hora: "ayer" }];
+    const despues = auto(1, "AF222BB");
+    const { status, resultados } = await mandar(enc1, [antes, ...malas, despues]);
+    expect(status).toBe(200);
+    expect(resultados.map((r) => [r.id, r.aceptada, r.motivo])).toEqual([
+      [antes.id, true, null],
+      ...malas.map((m) => [m.id, false, HORA_MALA]),
+      [despues.id, true, null],
+    ]);
+    expect(HORA_MALA).toBe("La hora del equipo está mal.");
+    const guardadas = await base.db.select().from(acciones);
+    expect(guardadas.filter((f) => !f.aceptada).map((f) => [f.id, f.motivo, f.local])).toEqual(malas.map((m) => [m.id, HORA_MALA, 1]));
+    expect((await estadoDe(dueno)).lavados.map((l) => l.id)).toEqual([antes.id, despues.id]);
+    // Reenviado: la misma respuesta.
+    expect((await mandar(enc1, [malas[0]])).resultados[0]).toMatchObject({ aceptada: false, motivo: HORA_MALA });
+  });
+
+  it("si una aceptada ya no se puede volver a aplicar: la instantánea se escribe igual, la acción queda en `acciones` y en `fallidas` (solo para el dueño) y se avisa una sola vez", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const rota = comando("cobrar", { lavadoId: "no-existe", medio: "efectivo" }, 1);
-      await accesoA(base.db).guardarAccion(dueno, { ...rota, hora: new Date(rota.hora), local: 1 }, { aceptada: true, motivo: null });
+      const fila = await accesoA(base.db).guardarAccion(dueno, { ...rota, hora: new Date(rota.hora), local: 1 }, { aceptada: true, motivo: null });
+      // Antes de la instantánea ya se ve, y pedir el estado no llena el log.
+      expect((await estadoDe(dueno)).fallidas).toEqual([{ id: rota.id, seq: fila.seq, tipo: "cobrar", motivo: expect.any(String) }]);
+      expect(error).not.toHaveBeenCalled();
+
       const lote = Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
       expect((await mandar(dueno, lote)).resultados.every((r) => r.aceptada)).toBe(true);
-      expect(await base.db.select().from(instantaneas)).toHaveLength(0);
+      const fotos = await base.db.select().from(instantaneas);
+      expect(fotos).toHaveLength(1);
+      expect((fotos[0].estado as Estado).fallidas?.map((f) => f.id)).toEqual([rota.id]);
+      expect(error).toHaveBeenCalledTimes(1);
       expect(error).toHaveBeenCalledWith(expect.stringContaining(rota.id));
-      // Lo demás se sigue viendo.
-      expect((await estadoDe(dueno)).cuentas).toContain(`Cuenta ${CADA_INSTANTANEA - 1}`);
+
+      // Después de la foto no se vuelve a probar ni a avisar, y sigue visible.
+      await mandar(dueno, [auto(1, "AB123CD")]);
+      await estadoDe(dueno);
+      expect(error).toHaveBeenCalledTimes(1);
+      const e = await estadoDe(dueno);
+      expect(e.fallidas?.map((f) => f.id)).toEqual([rota.id]);
+      expect(e.cuentas).toContain(`Cuenta ${CADA_INSTANTANEA - 1}`);
+      expect((await base.db.select().from(acciones)).find((f) => f.id === rota.id)).toMatchObject({ aceptada: true, datos: rota.datos });
+      // El encargado no recibe la lista.
+      expect((await estadoDe(enc1)).fallidas).toBeUndefined();
     } finally {
       error.mockRestore();
     }
+  });
+
+  /** La base con el `INSERT` de cada acción (el savepoint) fallando con ese error de Postgres. */
+  function conInsertQueFalla(codigo: string) {
+    const falla = () => Promise.reject(new DrizzleQueryError("insert into acciones …", [], Object.assign(new Error(`falla ${codigo}`), { code: codigo })));
+    return new Proxy(base.db, {
+      get(destino, prop) {
+        if (prop !== "transaction") return Reflect.get(destino, prop, destino);
+        return (fn: (tx: unknown) => Promise<unknown>) =>
+          destino.transaction((tx) =>
+            fn(new Proxy(tx, { get: (t, p) => (p === "transaction" ? falla : (Reflect.get(t, p, t) as unknown)) })),
+          );
+      },
+    }) as typeof base.db;
+  }
+
+  it("un error de la base que no es de los datos (timeout, cancelación, conexión) no rechaza el comando: tira (500) y no guarda nada, así el equipo reintenta", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      for (const codigo of ["57014", "08006", "40001"]) {
+        await expect(procesarComandos(conInsertQueFalla(codigo), dueno, [auto(1, "AB123CD")])).rejects.toThrow();
+      }
+      expect(await filas()).toBe(0);
+      // Uno de datos (clase 22 o 23) sí queda rechazado y el lote sigue.
+      for (const codigo of ["22P05", "23505"]) {
+        const c = auto(1, "AB123CD");
+        expect(await procesarComandos(conInsertQueFalla(codigo), dueno, [c])).toEqual([expect.objectContaining({ id: c.id, aceptada: false, motivo: NO_SE_PUDO_GUARDAR })]);
+      }
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("con sesión pero sin perfil (sin local asignado) es 403 con su motivo, y no guarda nada", async () => {
+    const r = await atenderComandos(base.db, SIN_PERFIL, { comandos: [auto(1, "AB123CD")] });
+    expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({ error: SIN_LOCAL_ASIGNADO, codigo: "sin_perfil" });
+    expect(SIN_LOCAL_ASIGNADO).toBe("Tu usuario no tiene un local asignado. Pedile al dueño que te lo asigne.");
+    expect(await filas()).toBe(0);
   });
 
   it(`cada ${CADA_INSTANTANEA} aceptadas guarda una instantánea, y el estado sale igual desde ella`, async () => {
@@ -398,6 +477,12 @@ describe("el local sale de los datos o de lo nombrado, nunca de `comando.local` 
 describe("GET /api/estado", () => {
   it("sin sesión es 401", async () => {
     expect((await traer(null)).status).toBe(401);
+  });
+
+  it("con sesión pero sin perfil es 403 con el motivo y el código `sin_perfil`", async () => {
+    const r = await atenderEstado(base.db, SIN_PERFIL, new URLSearchParams());
+    expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({ error: SIN_LOCAL_ASIGNADO, codigo: "sin_perfil" });
   });
 
   it("sin nada guardado, devuelve un estado vacío con seq 0", async () => {
