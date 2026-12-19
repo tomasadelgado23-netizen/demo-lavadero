@@ -6,8 +6,8 @@ import type { Comando } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import { NEGOCIO } from "@/lib/negocio";
-import { avisoAlSalir } from "@/lib/sincronizacion/conexion";
 import { nuevoId } from "@/lib/sincronizacion/id";
+import { crearSalida } from "@/lib/sincronizacion/salida";
 import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { LocalId } from "@/lib/tipos";
@@ -43,6 +43,16 @@ export function App() {
   const [vista, setVista] = useState<Seccion>("mostrador");
   // Todo lo que se ve es del local elegido al entrar (S32). `undefined` hasta leer lo guardado.
   const elegido = useLocalElegido();
+  // «Salir»: uno solo aunque se toque dos veces, con plazo para mandar lo pendiente y «Saliendo…» mientras dura.
+  const [saliendo, setSaliendo] = useState(false);
+  const [salida] = useState(() =>
+    crearSalida({
+      pendientes: () => sync.pendientesAlSalir(),
+      confirmar: (aviso) => window.confirm(aviso),
+      salir: () => sync.salir(),
+      alCambiar: setSaliendo,
+    }),
+  );
   // La pestaña del navegador también lleva el nombre de Ajustes.
   const negocio = estado?.negocio;
   useEffect(() => {
@@ -115,21 +125,19 @@ export function App() {
     elegirLocal(l);
     irA("mostrador");
   };
-  const salir = async () => {
+  const salir = () => {
     // Lo que no llegó al servidor se borra del equipo al salir (S3, S4): primero se intenta mandar, y si queda algo se avisa.
-    const aviso = avisoAlSalir(await sync.pendientesAlSalir());
-    if (aviso && !window.confirm(aviso)) return;
-    sync.salir().then(
-      () => irA("mostrador"),
-      () => setNovedad({ texto: "No se pudo salir. Revisá la conexión." }),
-    );
+    void salida().then((fin) => {
+      if (fin === "salio") irA("mostrador");
+      else if (fin === "error") setNovedad({ texto: "No se pudo salir. Revisá la conexión." });
+    });
   };
 
   if (local === null) {
     return (
       <div className="flex h-dvh flex-col">
         {barra}
-        <ElegirLocal estado={estado} elegir={entrarA} salir={salir} />
+        <ElegirLocal estado={estado} elegir={entrarA} salir={salir} saliendo={saliendo} />
       </div>
     );
   }
@@ -144,9 +152,9 @@ export function App() {
     <div className="flex h-dvh flex-col">
       {barra}
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} />
+        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} />
         <div className="flex min-h-0 flex-1 flex-col">
-          <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} />
+          <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} />
           {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
           <main key={`${izquierda}-${local}`} className="@container sin-barra relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
             {izquierda === "finanzas" ? (

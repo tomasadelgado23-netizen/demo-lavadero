@@ -1,17 +1,17 @@
 import { authCliente } from "@/lib/auth-cliente";
 import type { Comando } from "@/lib/comandos";
 import type { Base, Desde, Resultado } from "./cola";
-import { DemasiadosIntentos, LoteRechazado, SinPerfil, SinSesion, type Red } from "./sincronizador";
+import { DemasiadosIntentos, FallaDelServidor, LoteRechazado, SinPerfil, SinSesion, type Red } from "./sincronizador";
 
 /**
  * 401: sin sesión; 403 `sin_perfil`: el usuario no tiene local; 400/403: el
- * lote no va; cualquier otro error se reintenta en la vuelta siguiente.
+ * lote no va; cualquier otro error (`FallaDelServidor`) se reintenta en la vuelta siguiente.
  */
 async function revisar(r: Response) {
   if (r.status === 401) throw new SinSesion();
   if (r.status === 403 && ((await r.json().catch(() => null)) as { codigo?: unknown } | null)?.codigo === "sin_perfil") throw new SinPerfil();
   if (r.status === 400 || r.status === 403) throw new LoteRechazado("El servidor no aceptó estos cambios.");
-  if (!r.ok) throw new Error(`El servidor contestó ${r.status}.`);
+  if (!r.ok) throw new FallaDelServidor(r.status);
 }
 
 /** Un error de Better Auth que no es «mail o clave»: sin internet o el servidor caído. */

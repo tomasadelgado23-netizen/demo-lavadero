@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DemasiadosIntentos, LoteRechazado, SinPerfil, SinSesion } from "./sincronizador";
+import { DemasiadosIntentos, FallaDelServidor, LoteRechazado, SinPerfil, SinSesion } from "./sincronizador";
 
 /**
  * Cómo lee el equipo las respuestas HTTP (revisión T3): 204 es «nada nuevo»,
@@ -76,6 +76,9 @@ describe("enviar (POST /api/comandos)", () => {
     }
     responder(503);
     await expect(redHttp.enviar([comando])).rejects.toThrow("El servidor contestó 503.");
+    // Contestó con un error: cuenta para mandar de a uno si se repite (no es la conexión).
+    responder(500);
+    await expect(redHttp.enviar([comando])).rejects.toBeInstanceOf(FallaDelServidor);
     fetchFalso.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await expect(redHttp.enviar([comando])).rejects.toBeInstanceOf(TypeError);
   });

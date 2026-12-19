@@ -6,8 +6,9 @@ import { DATOS, nuevo } from "@/lib/pruebas/acciones";
 import { proyeccion } from "@/lib/proyeccion";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { MAX_LOTE, fusionar, type Base, type Cola, type Resultado } from "./cola";
-import { DEMASIADOS_INTENTOS, DemasiadosIntentos, LoteRechazado, SIN_LOCAL, SinPerfil, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
+import { DEMASIADOS_INTENTOS, DemasiadosIntentos, FALLAS_PARA_DE_A_UNO, FallaDelServidor, LoteRechazado, SIN_LOCAL, SinPerfil, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
 import { avisoAlSalir, avisoDeFallidas, textoDeConexion } from "./conexion";
+import { crearSalida } from "./salida";
 
 /**
  * La cola del equipo (S4) contra un servidor de mentira que hace lo mismo que
@@ -36,6 +37,8 @@ class Servidor implements Red {
   /** Guarda pero la respuesta no llega (se cortó a la vuelta). */
   cortarRespuesta = false;
   rechazarLote = false;
+  /** Un `POST` con alguno de estos ids contesta 500 (un comando que el servidor no puede guardar todavía). */
+  fallaCon = new Set<string>();
   /** Como el de verdad: cada rol recibe su parte (el encargado, sin lo del dueño ni del otro local). */
   proyectar = false;
   /** `quien` contesta 401 (Better Auth con la cookie vencida) en vez de `null`. */
@@ -72,6 +75,7 @@ class Servidor implements Red {
     this.revisar();
     this.lotes.push(comandos.length);
     if (this.rechazarLote) throw new LoteRechazado("El servidor no aceptó estos cambios.");
+    if (comandos.some((c) => this.fallaCon.has(c.id))) throw new FallaDelServidor(500);
     this.recibidos.push(...comandos.map((c) => c.id));
     const resultados = comandos.map((c) => this.aplicar(c));
     if (this.cortarRespuesta) throw new TypeError("Failed to fetch");
@@ -328,6 +332,77 @@ describe("respuesta del servidor", () => {
     expect(patentes(sync.foto().estado)).toEqual([]);
   });
 
+  it(`un comando que hace fallar el lote (500) ${FALLAS_PARA_DE_A_UNO} veces seguidas: se manda de a uno, él queda pendiente (nunca se pierde), avisa «Un cambio no se pudo guardar todavía. Se sigue intentando.» y lo demás sigue saliendo`, async () => {
+    const { sync, servidor, guardado, rechazos } = armar();
+    await sync.iniciar();
+    const antes = carga("AB123CD");
+    const malo = carga("AC456DE");
+    const despues = carga("AD789FG");
+    servidor.fallaCon.add(malo.id);
+    // Se juntan sin internet; al volver, cada vuelta manda el lote entero.
+    servidor.caido = true;
+    sync.hacer(antes);
+    sync.hacer(malo);
+    sync.hacer(despues);
+    await sync.sincronizar();
+    servidor.caido = false;
+    for (let i = 0; i < FALLAS_PARA_DE_A_UNO; i++) await sync.sincronizar();
+    expect(FALLAS_PARA_DE_A_UNO).toBe(3);
+    expect(servidor.lotes).toEqual([3, 3, 3]);
+    expect(servidor.recibidos).toEqual([]);
+
+    // La cuarta vez: de a uno. Lo de antes y lo de después entran; el malo sigue en la cola.
+    await sync.sincronizar();
+    expect(servidor.lotes.slice(3)).toEqual([1, 1, 1]);
+    expect(servidor.recibidos).toEqual([antes.id, despues.id]);
+    expect(sync.foto()).toMatchObject({ pendientes: 1, trabados: 1, conectado: true });
+    expect(textoDeConexion(sync.foto())).toBe("Un cambio no se pudo guardar todavía. Se sigue intentando.");
+    expect(patentes(sync.foto().estado)).toEqual(["AB123CD", "AD789FG", "AC456DE"]);
+    expect(guardado.cola?.pendientes.map((p) => p.comando.id)).toContain(malo.id);
+    expect(rechazos).toEqual([]);
+
+    // Lo nuevo sigue saliendo aunque el malo siga fallando, y el malo no se pierde.
+    const nuevo = carga("AE111AA");
+    sync.hacer(nuevo);
+    await sync.sincronizar();
+    expect(servidor.recibidos).toEqual([antes.id, despues.id, nuevo.id]);
+    expect(sync.foto()).toMatchObject({ pendientes: 1, trabados: 1 });
+
+    // Cuando el servidor lo puede guardar, entra y deja de avisar; después vuelve a mandar en lotes.
+    servidor.fallaCon.clear();
+    await sync.sincronizar();
+    expect(servidor.recibidos).toEqual([antes.id, despues.id, nuevo.id, malo.id]);
+    expect(sync.foto()).toMatchObject({ pendientes: 0, trabados: 0 });
+    expect(textoDeConexion(sync.foto())).toBeNull();
+    servidor.caido = true;
+    sync.hacer(carga("AF222BB"));
+    sync.hacer(carga("AG333CC"));
+    await sync.sincronizar();
+    servidor.caido = false;
+    const lotes = servidor.lotes.length;
+    await sync.sincronizar();
+    expect(servidor.lotes.slice(lotes)).toEqual([2]);
+  });
+
+  it("un 500 de vez en cuando no pasa a mandar de a uno: un envío que anda vuelve a contar desde cero", async () => {
+    const { sync, servidor } = armar();
+    await sync.iniciar();
+    for (let i = 0; i < FALLAS_PARA_DE_A_UNO; i++) {
+      const c = carga(`AB${100 + i}CD`);
+      servidor.fallaCon.add(c.id);
+      sync.hacer(c);
+      await sync.sincronizar();
+      servidor.fallaCon.clear();
+      await sync.sincronizar();
+    }
+    sync.hacer(carga("AZ999ZZ"));
+    sync.hacer(carga("AY888YY"));
+    const lotes = servidor.lotes.length;
+    await sync.sincronizar();
+    expect(servidor.lotes.slice(lotes)).toEqual([2]);
+    expect(sync.foto()).toMatchObject({ pendientes: 0, trabados: 0 });
+  });
+
   it("lo pendiente se vuelve a aplicar sobre un estado más nuevo del servidor (lo que hizo otro equipo)", async () => {
     const { sync, servidor } = armar();
     await sync.iniciar();
@@ -573,6 +648,56 @@ describe("entrar y salir (S3)", () => {
     expect(servidor.recibidos).toEqual([]);
   });
 
+  it("«Salir» con el envío colgado: no espera para siempre; al vencer el plazo cuenta lo que sigue pendiente", async () => {
+    const { sync, servidor } = await conUnPendiente();
+    servidor.enviar = () => new Promise(() => {});
+    const inicio = Date.now();
+    expect(await sync.pendientesAlSalir(30)).toBe(1);
+    expect(Date.now() - inicio).toBeLessThan(1000);
+  });
+
+  it("«Salir» tocado dos veces: un solo flujo (una pregunta, un cierre de sesión), con «Saliendo…» mientras dura", async () => {
+    const { sync, servidor } = await conUnPendiente();
+    servidor.enviar = () => new Promise(() => {});
+    const preguntas: string[] = [];
+    const estados: boolean[] = [];
+    const salida = crearSalida({
+      pendientes: () => sync.pendientesAlSalir(30),
+      confirmar: (aviso) => (preguntas.push(aviso), true),
+      salir: () => sync.salir(),
+      alCambiar: (saliendo) => estados.push(saliendo),
+    });
+    const [a, b] = [salida(), salida()];
+    expect(await a).toBe("salio");
+    expect(await b).toBe("salio");
+    expect(preguntas).toEqual(["Hay 1 cambio sin guardar. Si salís ahora se pierde."]);
+    expect(servidor.salidas).toBe(1);
+    expect(estados).toEqual([true, false]);
+    expect(sync.foto().modo).toBe("entrar");
+  });
+
+  it("«Salir»: si no confirma, se queda; si algo falla (aunque sea la cuenta de pendientes), no sale y lo dice; y se puede volver a intentar", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const estados: boolean[] = [];
+    let salidas = 0;
+    const armarSalida = (pendientes: () => Promise<number>, salir: () => Promise<void>, confirmar = () => false) =>
+      crearSalida({ pendientes, confirmar, salir: () => (salidas++, salir()), alCambiar: (s) => estados.push(s) });
+
+    expect(await armarSalida(async () => 2, async () => {})()).toBe("sigue");
+    expect(salidas).toBe(0);
+    expect(await armarSalida(() => Promise.reject(new Error("rota")), async () => {})()).toBe("error");
+    expect(salidas).toBe(0);
+    const conRed = armarSalida(async () => 0, () => Promise.reject(new TypeError("Failed to fetch")));
+    expect(await conRed()).toBe("error");
+    expect(salidas).toBe(1);
+    // Terminó (con error): el botón vuelve a andar.
+    expect(await conRed()).toBe("error");
+    expect(salidas).toBe(2);
+    expect(estados).toEqual([true, false, true, false, true, false, true, false]);
+    expect(error).toHaveBeenCalledTimes(3);
+    error.mockRestore();
+  });
+
   it("si «Salir» termina mientras se preguntaba quién tiene la sesión, la respuesta vieja no lo vuelve a meter: queda en «Entrar»", async () => {
     const { sync, servidor } = await conUnPendiente();
     const quien = servidor.quien.bind(servidor);
@@ -608,6 +733,11 @@ describe("textoDeConexion", () => {
     expect(textoDeConexion(foto({ guardando: true, pendientes: 1 }))).toBe("Guardando…");
     expect(textoDeConexion(foto({ pendientes: 1 }))).toBe("Guardando…");
     expect(textoDeConexion(foto({}))).toBeNull();
+  });
+  it("con un cambio que el servidor no puede guardar todavía, lo dice (y sin conexión, eso primero)", () => {
+    expect(textoDeConexion({ ...foto({ pendientes: 2 }), trabados: 1 })).toBe("Un cambio no se pudo guardar todavía. Se sigue intentando.");
+    expect(textoDeConexion({ ...foto({ pendientes: 2, guardando: true }), trabados: 2 })).toBe("2 cambios no se pudieron guardar todavía. Se sigue intentando.");
+    expect(textoDeConexion({ ...foto({ conectado: false, pendientes: 2 }), trabados: 1 })).toBe("Sin conexión · 2 pendientes");
   });
 });
 

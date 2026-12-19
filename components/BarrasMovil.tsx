@@ -15,8 +15,10 @@ export function CabeceraMovil(props: {
   cambiarLocal: () => void;
   rol: Rol;
   salir: () => void;
+  /** Mientras sale: «Saliendo…» y el botón no se puede tocar. */
+  saliendo?: boolean;
 }) {
-  const { negocio, local, seccion: izquierda, irA, cambiarLocal, rol, salir } = props;
+  const { negocio, local, seccion: izquierda, irA, cambiarLocal, rol, salir, saliendo } = props;
   return (
     <header className="flex items-center gap-x-2.5 max-[400px]:gap-x-1 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
       <h1 className="flex shrink items-center gap-2.5 text-[1.0625rem]">
@@ -47,7 +49,7 @@ export function CabeceraMovil(props: {
             <IconoAjustes />
           </button>
         ) : null}
-        <button type="button" onClick={salir} aria-label="Salir" title="Salir" className={ARRIBA}>
+        <button type="button" onClick={salir} disabled={saliendo} aria-label={saliendo ? "Saliendo…" : "Salir"} title={saliendo ? "Saliendo…" : "Salir"} className={ARRIBA}>
           <IconoSalir />
         </button>
       </span>

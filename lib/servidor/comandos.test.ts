@@ -353,7 +353,7 @@ describe("POST /api/comandos", () => {
     }
   });
 
-  it("una fallida que un deploy arregla se vuelve a aplicar sola, aunque ya esté en una instantánea, y sale de `fallidas`", async () => {
+  it("una fallida de una instantánea NO se vuelve a aplicar sola aunque un deploy la arregle: sigue en `fallidas` y el estado no cambia (se reaplica a mano, ver `fallidas.ts`)", async () => {
     const { intentar: real } = await vi.importActual<typeof import("@/lib/comandos")>("@/lib/comandos");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -367,17 +367,17 @@ describe("POST /api/comandos", () => {
       expect((foto.estado as Estado).fallidas?.map((f) => [f.id, f.motivo])).toEqual([[rota.id, "Regla vieja."]]);
       expect((foto.estado as Estado).cuentas).not.toContain("Cuenta Arreglada");
 
-      // El deploy que la arregla: en la próxima carga se aplica y sale de `fallidas`.
+      // El deploy que la arreglaría: igual no se aplica encima de lo aceptado después.
       vi.mocked(intentar).mockImplementation(real);
       const e = await estadoDe(dueno);
-      expect(e.fallidas).toBeUndefined();
-      expect(e.cuentas).toEqual(expect.arrayContaining(["Cuenta Arreglada", `Cuenta ${CADA_INSTANTANEA - 1}`]));
-      // Y la próxima instantánea ya la lleva aplicada, sin `fallidas`.
+      expect(e.fallidas?.map((f) => [f.id, f.motivo])).toEqual([[rota.id, "Regla vieja."]]);
+      expect(e.cuentas).not.toContain("Cuenta Arreglada");
+      // Y la próxima instantánea la sigue llevando en `fallidas`, sin aplicar.
       await mandar(dueno, Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Otra ${i}` })));
       const fotos = await base.db.select().from(instantaneas).orderBy(instantaneas.seq);
       expect(fotos).toHaveLength(2);
-      expect((fotos[1].estado as Estado).fallidas).toBeUndefined();
-      expect((fotos[1].estado as Estado).cuentas).toContain("Cuenta Arreglada");
+      expect((fotos[1].estado as Estado).fallidas?.map((f) => f.id)).toEqual([rota.id]);
+      expect((fotos[1].estado as Estado).cuentas).not.toContain("Cuenta Arreglada");
     } finally {
       vi.mocked(intentar).mockImplementation(real);
       error.mockRestore();
@@ -407,12 +407,26 @@ describe("POST /api/comandos", () => {
     }) as typeof base.db;
   }
 
-  it("solo un error pasajero de la base (conexión, serialización, recursos, cancelación o la red) tira (500) y no guarda nada, así el equipo reintenta", async () => {
+  it("cualquier error que no es de datos ni de límites (lock timeout 55P03, sin código, del driver, conexión…) tira (500) y no guarda nada, así el equipo reintenta", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const pasajeros = ["57014", "57P01", "08006", "40001", "40P01", "53300", Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }), Object.assign(new Error("socket hang up"), { code: "EPIPE" })];
-      for (const causa of pasajeros) {
-        await expect(procesarComandos(conInsertQueFalla(causa), dueno, [auto(1, "AB123CD")])).rejects.toThrow();
+      const reintentables = [
+        "55P03",
+        new Error("timeout sin código"),
+        Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" }),
+        "57014",
+        "57P01",
+        "08006",
+        "40001",
+        "40P01",
+        "53300",
+        "42P01",
+        "XX000",
+        Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }),
+      ];
+      for (const causa of reintentables) {
+        await expect(procesarComandos(conInsertQueFalla(causa), dueno, [auto(1, "AB123CD"), auto(1, "AC456DE")])).rejects.toThrow();
+        await expect(atenderComandos(conInsertQueFalla(causa), dueno, { comandos: [auto(1, "AD789FG")] })).rejects.toThrow();
       }
       expect(await filas()).toBe(0);
     } finally {
@@ -420,8 +434,8 @@ describe("POST /api/comandos", () => {
     }
   });
 
-  it.each([["22P05"], ["23505"], ["54000"], ["54001"], [new Error("algo que no tiene código")]])(
-    "cualquier otro error de la base (%s) rechaza solo ese comando (NO_SE_PUDO_GUARDAR) y el lote sigue: no traba al equipo reenviando para siempre",
+  it.each([["22P05"], ["23505"], ["54000"], ["54001"]])(
+    "un error determinista de datos o de límites (%s) rechaza solo ese comando (NO_SE_PUDO_GUARDAR) y el lote sigue: no traba al equipo reenviando para siempre",
     async (causa) => {
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
       try {

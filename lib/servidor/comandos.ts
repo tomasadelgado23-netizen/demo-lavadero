@@ -21,7 +21,11 @@ import { autorizar, localQueToca } from "./permisos";
 /** Cada cuántas aceptadas se guarda una foto del `Estado`: rearmarlo nunca repite más que esas. */
 export const CADA_INSTANTANEA = 50;
 /** El candado de las escrituras: hay un solo negocio, así que es uno solo. */
-const CANDADO = 7_150_001;
+export const CANDADO = 7_150_001;
+/** Una fallida reaplicada a mano (`scripts/reaplicar-fallidas.ts`): la acción del sistema que la lleva en `datos`. */
+export const REAPLICAR_FALLIDA = "reaplicarFallida";
+/** Los `datos` de `REAPLICAR_FALLIDA`: la fallida original, con su hora. */
+export type DatosReaplicada = { id: string; tipo: string; datos: unknown; hora: number };
 
 export const FORMA_INVALIDA = "El pedido no tiene la forma esperada.";
 /** Cuántos comandos entran en un `POST`: el equipo manda su cola de a tantos (y el candado dura poco). */
@@ -98,15 +102,33 @@ export const estadoInicial = (): Estado => ({
 
 type Acceso = ReturnType<typeof accesoA>;
 
-type Aceptada = Awaited<ReturnType<Acceso["aceptadasDesde"]>>[number];
+export type Aceptada = Awaited<ReturnType<Acceso["aceptadasDesde"]>>[number];
 
-/** Vuelve a aplicar una aceptada guardada, con la misma función que el equipo. */
-function reaplicar(estado: Estado, a: Aceptada): { ok: true; estado: Estado } | { ok: false; motivo: string } {
+/** Aplica un comando guardado con la misma función que el equipo; lo que tire es un motivo. */
+export function aplicarGuardado(estado: Estado, c: { id: string; tipo: string; datos: unknown; hora: number; local: number | null }): { ok: true; estado: Estado } | { ok: false; motivo: string } {
   try {
-    return intentar(estado, { id: a.id, tipo: a.tipo, datos: a.datos, hora: a.hora.getTime(), local: a.local } as Comando);
+    return intentar(estado, c as Comando);
   } catch (e) {
     return { ok: false, motivo: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/** Vuelve a aplicar una aceptada guardada, con la misma función que el equipo. */
+const reaplicar = (estado: Estado, a: Aceptada) => aplicarGuardado(estado, { ...a, hora: a.hora.getTime() });
+
+/**
+ * Una fallida reaplicada a mano: se aplica (con su id y su hora originales)
+ * solo si sigue en `fallidas`; si la original ya entró en su turno, no hace nada.
+ * Al aplicarse sale de `fallidas`. El reloj del estado sigue donde estaba.
+ */
+function reaplicarFallida(estado: Estado, a: Aceptada, fallidas: Fallida[]): { ok: true; estado: Estado } | { ok: false; motivo: string } {
+  const d = a.datos as DatosReaplicada;
+  const i = fallidas.findIndex((f) => f.id === d.id);
+  if (i < 0) return { ok: true, estado };
+  const r = aplicarGuardado(estado, { ...d, local: a.local });
+  if (!r.ok) return r;
+  fallidas.splice(i, 1);
+  return { ok: true, estado: { ...r.estado, ahora: estado.ahora } };
 }
 
 /** Las fallidas que este proceso ya avisó en el log: cada una, una sola vez. */
@@ -117,29 +139,18 @@ const avisadas = new Set<string>();
  * `fallidas`: aceptadas que ya no se pueden volver a aplicar (por ejemplo, un cambio de
  * reglas después de un deploy). Se saltean y se anotan en `estado.fallidas`: el dueño
  * las ve en Ajustes, la instantánea las lleva y la acción sigue entera en `acciones`.
- * En cada carga se vuelven a probar en orden sobre la foto: las que un deploy arregló se
- * aplican y salen de la lista. Cada fallida nueva se avisa en el log una vez por proceso.
+ * Las de la instantánea nunca se vuelven a aplicar solas: la foto ya tiene todo lo
+ * aceptado después, y aplicarlas encima podría pisarlo. Se reaplican a mano, con
+ * `scripts/reaplicar-fallidas.ts`. Cada fallida nueva se avisa en el log una vez por proceso.
  */
-async function cargarEstado(acceso: Acceso) {
+export async function cargarEstado(acceso: Acceso) {
   const foto = await acceso.ultimaInstantanea();
   const despues = await acceso.aceptadasDesde(foto?.seq ?? 0);
   let estado = (foto?.estado as Estado | undefined) ?? estadoInicial();
-  const fallidas: Fallida[] = [];
-
-  const viejas = [...(estado.fallidas ?? [])].sort((a, b) => a.seq - b.seq);
-  if (viejas.length > 0) {
-    const guardadas = new Map((await acceso.aceptadasPorId(viejas.map((f) => f.id))).map((a) => [a.id, a]));
-    for (const f of viejas) {
-      const a = guardadas.get(f.id);
-      const r = a ? reaplicar(estado, a) : null;
-      // Aplicada fuera de su turno: el reloj del estado sigue donde estaba.
-      if (r?.ok) estado = { ...r.estado, ahora: estado.ahora };
-      else fallidas.push(f);
-    }
-  }
+  const fallidas: Fallida[] = [...(estado.fallidas ?? [])];
 
   for (const a of despues) {
-    const r = reaplicar(estado, a);
+    const r = a.tipo === REAPLICAR_FALLIDA ? reaplicarFallida(estado, a, fallidas) : reaplicar(estado, a);
     if (r.ok) estado = r.estado;
     else fallidas.push({ id: a.id, seq: a.seq, tipo: a.tipo, motivo: r.motivo });
   }
@@ -184,9 +195,11 @@ function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
  * negocio: dos equipos que mandan a la vez se ordenan y cada uno ve lo que
  * guardó el otro. Un id ya guardado devuelve su resultado sin aplicarse de
  * nuevo. Un id que es de otro local tira `AccesoDenegado` y no guarda nada.
- * Una falla pasajera de la base (ver `esPasajero`) tira (500) y el equipo
- * reintenta; con cualquier otra (datos, restricciones, límites, sin código) el
- * comando queda rechazado (sin sus datos) y el lote sigue: reenviarlo daría lo mismo.
+ * Solo un error determinista de la base (ver `esDeterminista`: datos,
+ * restricciones, límites) deja el comando rechazado (sin sus datos) y el lote
+ * sigue: reenviarlo daría lo mismo. Cualquier otro (lock timeout, sin código, del
+ * driver…) tira (500) y no guarda nada: el equipo reintenta, y si el mismo lote
+ * sigue fallando lo manda de a uno, sin perder el comando que falla.
  */
 export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): Promise<Resultado[]> {
   return db.transaction(async (tx) => {
@@ -213,7 +226,7 @@ export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): 
         // En un savepoint: si la base no lo acepta, se deshace solo este y el lote sigue.
         fila = await tx.transaction((sp) => accesoA(sp).guardarAccion(ctx, entrante, v.ok ? { aceptada: true, motivo: null } : { aceptada: false, motivo: v.motivo }));
       } catch (e) {
-        if (e instanceof AccesoDenegado || esPasajero(e)) throw e;
+        if (e instanceof AccesoDenegado || !esDeterminista(e)) throw e;
         console.error(`[comandos] No se pudo guardar la acción ${c.id} (${c.tipo}); queda rechazada:`, e);
         // Si así tampoco se puede, es la base: que tire.
         const rechazada = await acceso.guardarAccion(ctx, { ...entrante, datos: JSON_NULL() }, { aceptada: false, motivo: NO_SE_PUDO_GUARDAR });
@@ -260,12 +273,12 @@ function codigos(e: unknown): string[] {
 }
 
 /**
- * Una falla que reintentando puede andar: SQLSTATE clase 08 (conexión), 40
- * (serialización, deadlock), 53 (recursos) o 57 (cancelación, timeout, apagado),
- * o un error de red del driver (`ECONNRESET`, `ETIMEDOUT`…). Ningún SQLSTATE
- * empieza con E.
+ * Una falla que reenviando da lo mismo: SQLSTATE clase 22 (datos, como el
+ * carácter nulo en jsonb), 23 (restricciones) o 54 (límites). Cualquier otra
+ * (lock timeout 55P03, sin código, del driver como `UND_ERR_SOCKET`…) puede
+ * andar reintentando: perder un cobro por eso sería peor.
  */
-const esPasajero = (e: unknown) => codigos(e).some((c) => /^(?:08|40|53|57)[0-9A-Z]{3}$/.test(c) || /^E[A-Z_]{2,}$/.test(c));
+const esDeterminista = (e: unknown) => codigos(e).some((c) => /^(?:22|23|54)[0-9A-Z]{3}$/.test(c));
 
 const error = (status: number, mensaje: string) => Response.json({ error: mensaje }, { status });
 const sinPerfil = () => Response.json({ error: SIN_LOCAL_ASIGNADO, codigo: SIN_PERFIL }, { status: 403 });
