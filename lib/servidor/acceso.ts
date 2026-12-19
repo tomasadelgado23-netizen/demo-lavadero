@@ -148,7 +148,7 @@ export function accesoA(db: Base) {
      */
     async aceptadasDesde(seq: number) {
       return db
-        .select({ id: acciones.id, seq: acciones.seq, tipo: acciones.tipo, datos: acciones.datos, hora: acciones.hora, local: acciones.local })
+        .select({ id: acciones.id, seq: acciones.seq, tipo: acciones.tipo, datos: acciones.datos, hora: acciones.hora, local: acciones.local, usuarioId: acciones.usuarioId })
         .from(acciones)
         .where(and(gt(acciones.seq, seq), eq(acciones.aceptada, true)))
         .orderBy(asc(acciones.seq));
@@ -161,7 +161,7 @@ export function accesoA(db: Base) {
     async aceptadasPorId(ids: string[]) {
       if (ids.length === 0) return [];
       return db
-        .select({ id: acciones.id, seq: acciones.seq, tipo: acciones.tipo, datos: acciones.datos, hora: acciones.hora, local: acciones.local })
+        .select({ id: acciones.id, seq: acciones.seq, tipo: acciones.tipo, datos: acciones.datos, hora: acciones.hora, local: acciones.local, usuarioId: acciones.usuarioId })
         .from(acciones)
         .where(and(inArray(acciones.id, ids), eq(acciones.aceptada, true)))
         .orderBy(asc(acciones.seq));

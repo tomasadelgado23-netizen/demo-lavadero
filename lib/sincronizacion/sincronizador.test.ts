@@ -633,6 +633,24 @@ describe("entrar y salir (S3)", () => {
     expect(Date.now() - inicio).toBeLessThan(1000);
   });
 
+  it("«Salir» con el envío colgado y volver a entrar (el mismo u otro): lo nuevo sale enseguida, sin esperar detrás del pedido colgado (revisión R4-004)", async () => {
+    for (const [email, clave] of [["uno@lavadero.test", "clave-uno-123"], ["dos@lavadero.test", "clave-dos-456"]]) {
+      const { sync, servidor } = await conUnPendiente();
+      const enviar = servidor.enviar.bind(servidor);
+      servidor.enviar = () => new Promise(() => {});
+      expect(await sync.pendientesAlSalir(30)).toBe(1);
+      await sync.salir();
+      servidor.enviar = enviar;
+      const aTiempo = <T,>(p: Promise<T>) => Promise.race([p, new Promise<"colgado">((listo) => setTimeout(() => listo("colgado"), 300))]);
+      expect(await aTiempo(sync.entrar(email, clave))).toBeNull();
+      const auto = carga("CD456EF");
+      sync.hacer(auto);
+      expect(await aTiempo(sync.sincronizar())).toBeUndefined();
+      expect(servidor.recibidos).toEqual([auto.id]);
+      expect(sync.foto()).toMatchObject({ modo: "servidor", pendientes: 0 });
+    }
+  });
+
   it("«Salir» tocado dos veces: un solo flujo (una pregunta, un cierre de sesión), con «Saliendo…» mientras dura", async () => {
     const { sync, servidor } = await conUnPendiente();
     servidor.enviar = () => new Promise(() => {});

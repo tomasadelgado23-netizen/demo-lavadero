@@ -6,7 +6,7 @@ import { proyeccion } from "@/lib/proyeccion";
 import { MAX_LOTE, type Base as BaseDelEquipo, type Resultado } from "@/lib/sincronizacion/cola";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { DatosLocal, Estado, Fallida } from "@/lib/tipos";
-import { AccesoDenegado, SIN_PERFIL, accesoA, type Base, type Contexto, type SinPerfil } from "./acceso";
+import { AccesoDenegado, SIN_PERFIL, USUARIO_SISTEMA, accesoA, type Base, type Contexto, type SinPerfil } from "./acceso";
 import { formaValida } from "./forma";
 import { autorizar, localQueToca } from "./permisos";
 
@@ -120,6 +120,7 @@ const reaplicar = (estado: Estado, a: Aceptada) => aplicarGuardado(estado, { ...
  * Una fallida reaplicada a mano: se aplica (con su id y su hora originales)
  * solo si sigue en `fallidas`; si la original ya entró en su turno, no hace nada.
  * Al aplicarse sale de `fallidas`. El reloj del estado sigue donde estaba.
+ * Solo cuenta si la guardó el sistema (ver `cargarEstado`).
  */
 function reaplicarFallida(estado: Estado, a: Aceptada, fallidas: Fallida[]): { ok: true; estado: Estado } | { ok: false; motivo: string } {
   const d = a.datos as DatosReaplicada;
@@ -150,7 +151,18 @@ export async function cargarEstado(acceso: Acceso) {
   const fallidas: Fallida[] = [...(estado.fallidas ?? [])];
 
   for (const a of despues) {
-    const r = a.tipo === REAPLICAR_FALLIDA ? reaplicarFallida(estado, a, fallidas) : reaplicar(estado, a);
+    if (a.tipo === REAPLICAR_FALLIDA && a.usuarioId === USUARIO_SISTEMA) {
+      const r = reaplicarFallida(estado, a, fallidas);
+      if (r.ok) estado = r.estado;
+      // La original sigue en `fallidas`: no se anota otra con el id del sistema, solo se avisa (una vez por proceso).
+      else if (!avisadas.has(a.id)) {
+        avisadas.add(a.id);
+        console.error(`[comandos] La reaplicada ${a.id} (seq ${a.seq}) de ${(a.datos as DatosReaplicada).id} ya no se pudo volver a aplicar; la original sigue en \`fallidas\`: ${r.motivo}`);
+      }
+      continue;
+    }
+    // Una `REAPLICAR_FALLIDA` que no es del sistema no reaplica nada: va como cualquier otra (y no entra).
+    const r = reaplicar(estado, a);
     if (r.ok) estado = r.estado;
     else fallidas.push({ id: a.id, seq: a.seq, tipo: a.tipo, motivo: r.motivo });
   }
@@ -198,8 +210,8 @@ function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
  * Solo un error determinista de la base (ver `esDeterminista`: datos,
  * restricciones, límites) deja el comando rechazado (sin sus datos) y el lote
  * sigue: reenviarlo daría lo mismo. Cualquier otro (lock timeout, sin código, del
- * driver…) tira (500) y no guarda nada: el equipo reintenta, y si el mismo lote
- * sigue fallando lo manda de a uno, sin perder el comando que falla.
+ * driver…) tira (500) y no guarda nada: el equipo reenvía el lote entero y en
+ * orden, esperando cada vez más, sin perder el comando que falla.
  */
 export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): Promise<Resultado[]> {
   return db.transaction(async (tx) => {

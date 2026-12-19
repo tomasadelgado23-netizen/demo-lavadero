@@ -51,6 +51,13 @@ export class FallaDelServidor extends Error {
     this.name = "FallaDelServidor";
   }
 }
+/** El pedido no contestó a tiempo (se abortó): se trata como sin red y se reintenta. */
+export class TiempoAgotado extends Error {
+  constructor() {
+    super("El servidor no contestó a tiempo.");
+    this.name = "TiempoAgotado";
+  }
+}
 /** Cuántos envíos seguidos con error del servidor hasta avisar que no se pudo guardar. */
 export const FALLAS_PARA_AVISAR = 3;
 /** «Salir» espera a lo sumo esto a que salga lo pendiente; después cuenta lo que queda. */
@@ -112,6 +119,8 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
   let reintento = false;
   let enCurso: Promise<void> | null = null;
   let otraVuelta = false;
+  // Cuál es la vuelta en curso: una soltada (ver `soltarVuelta`) ya no sigue ni toca `enCurso`.
+  let vuelta = 0;
   // Envíos seguidos que el servidor contestó con error; desde `FALLAS_PARA_AVISAR`, se avisa.
   let fallasSeguidas = 0;
   // Después de un error del servidor no se manda nada hasta que pase la espera (que se duplica, hasta el techo).
@@ -178,7 +187,7 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     } else {
       conectado = false;
       problema =
-        error instanceof Error && !(error instanceof TypeError)
+        error instanceof Error && !(error instanceof TypeError) && !(error instanceof TiempoAgotado)
           ? `No se pudieron traer los datos (${error.message}). Se vuelve a probar sola.`
           : "No se pudieron traer los datos. Revisá la conexión; se vuelve a probar sola.";
     }
@@ -316,21 +325,36 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     await traer();
   }
 
-  /** Una sola vuelta a la vez: si piden otra mientras corre, se hace una más al terminar. */
+  /**
+   * Una sola vuelta a la vez: si piden otra mientras corre, se hace una más al
+   * terminar. Si la sueltan (`soltarVuelta`), la vieja termina sola sin seguir.
+   */
   function sincronizar(): Promise<void> {
     if (enCurso) {
       otraVuelta = true;
       return enCurso;
     }
+    const mia = ++vuelta;
     enCurso = (async () => {
       do {
         otraVuelta = false;
         await unaVuelta();
-      } while (otraVuelta);
+      } while (otraVuelta && vuelta === mia);
     })().finally(() => {
-      enCurso = null;
+      if (vuelta === mia) enCurso = null;
     });
     return enCurso;
+  }
+
+  /**
+   * Al salir o entrar: la vuelta en curso es de la sesión de antes (puede estar
+   * colgada en un pedido). Se suelta, así la nueva no espera detrás; lo que le
+   * conteste ya no se aplica (cambió `generacion`).
+   */
+  function soltarVuelta() {
+    vuelta += 1;
+    enCurso = null;
+    otraVuelta = false;
   }
 
   return {
@@ -360,6 +384,7 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
         return error instanceof DemasiadosIntentos ? DEMASIADOS_INTENTOS : "No se pudo entrar. Revisá la conexión.";
       }
       if (usuario === null) return "Mail o clave incorrectos.";
+      soltarVuelta();
       usar(usuario);
       await sincronizar();
       return null;
@@ -392,6 +417,7 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     async salir() {
       await red.salir();
       generacion += 1;
+      soltarVuelta();
       cola = colaVacia();
       fallasSeguidas = 0;
       pedirEntrar();

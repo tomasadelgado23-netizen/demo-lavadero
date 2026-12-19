@@ -145,4 +145,38 @@ describe("reaplicar fallidas (a mano, con el script)", () => {
       error.mockRestore();
     }
   });
+
+  it("si la reaplicada vuelve a fallar al rearmar el estado: queda solo la fallida original (no una segunda con el id del sistema) y se avisa en el log", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { cobro, cuenta } = await conFallidas();
+      const [r] = await reaplicarFallidas(base.db, [cuenta.id]);
+      expect(r.resultado).toBe("aplicada");
+      // Otro deploy rompe la regla otra vez: la reaplicada (después de la instantánea) ya no entra.
+      const { intentar: real } = await vi.importActual<typeof import("@/lib/comandos")>("@/lib/comandos");
+      vi.mocked(intentar).mockImplementation((e, c) => (c.id === cuenta.id ? { ok: false, motivo: "Regla rota de nuevo." } : real(e, c)));
+      error.mockClear();
+      const e = await estado();
+      vi.mocked(intentar).mockImplementation(real);
+      expect(e.fallidas?.map((f) => f.id)).toEqual([cobro.id, cuenta.id]);
+      expect(e.cuentas ?? []).not.toContain("Cuenta Arreglada");
+      expect(error.mock.calls.map((c) => String(c[0])).join("\n")).toContain(r.nuevoId);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("una fila `reaplicarFallida` que no es del sistema no reaplica nada: la fallida sigue y su cambio no entra", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { cuenta } = await conFallidas();
+      const falsa = { id: nuevoId(), tipo: REAPLICAR_FALLIDA, datos: { id: cuenta.id, tipo: "agregarCuenta", datos: cuenta.datos, hora: cuenta.hora }, hora: new Date(HORA), local: null };
+      await accesoA(base.db).guardarAccion(dueno, falsa);
+      const e = await estado();
+      expect(e.cuentas ?? []).not.toContain("Cuenta Arreglada");
+      expect(e.fallidas?.map((f) => f.id)).toContain(cuenta.id);
+    } finally {
+      error.mockRestore();
+    }
+  });
 });
