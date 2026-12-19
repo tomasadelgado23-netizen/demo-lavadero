@@ -72,8 +72,12 @@ const localInicial = (): DatosLocal => ({
   avisos: [],
 });
 
-/** El negocio antes de la primera acción: los ajustes de arranque y nada cargado. */
-const estadoInicial = (): Estado => ({
+/**
+ * El negocio antes de la primera acción: nada cargado. Cada local arranca con
+ * los servicios del dueño (sus ids fijos los usan la cera y el detailing) y el
+ * dueño pone los precios en Ajustes; sin cuentas de transferencia.
+ */
+export const estadoInicial = (): Estado => ({
   negocio: NEGOCIO,
   ahora: horaDePared(new Date()),
   secuencia: 0,
@@ -81,6 +85,8 @@ const estadoInicial = (): Estado => ({
   lavados: [],
   gastos: [],
   arqueos: [],
+  // Las cuentas de transferencia las carga el dueño en Ajustes → Cuentas.
+  cuentas: [],
   chatDueno: [],
   locales: { 1: localInicial(), 2: localInicial() },
 });
@@ -127,7 +133,7 @@ function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
   if (!esTipoComando(c.tipo) || !formaValida(c.tipo, c.datos)) return { ok: false, motivo: FORMA_INVALIDA };
   const comando = { ...c, local: null } as Comando;
   const comandoConLocal = { ...comando, local: localQueToca(estado, comando) };
-  const prohibido = autorizar(ctx.rol, estado, comandoConLocal);
+  const prohibido = autorizar(ctx.sistema ? "sistema" : ctx.rol, estado, comandoConLocal);
   if (prohibido) return { ok: false, motivo: prohibido };
   try {
     const r = intentar(estado, comandoConLocal);

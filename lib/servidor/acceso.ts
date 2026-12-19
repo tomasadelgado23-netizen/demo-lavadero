@@ -26,8 +26,16 @@ declare const marca: unique symbol;
 export type Contexto = {
   readonly usuarioId: string;
   readonly rol: Rol;
+  /** Lo arma solo `contextoDelSistema`: el cierre de las 21 (S5), nunca un equipo. */
+  readonly sistema?: true;
   readonly [marca]: true;
 };
+
+/**
+ * A nombre de quién quedan las acciones del sistema. Es una fila de `user` sin
+ * clave ni perfil: no puede entrar ni recibe nada por `/api/estado`.
+ */
+export const USUARIO_SISTEMA = "sistema";
 
 /** Lo que manda el equipo. El autor no viaja: sale del contexto. */
 export type ComandoEntrante = {
@@ -65,6 +73,19 @@ export function accesoA(db: Base) {
       const rol: Rol =
         perfil.rol === "dueno" ? "dueno" : (perfil.local as LocalId);
       return { usuarioId: sesion.user.id, rol } as Contexto;
+    },
+
+    /**
+     * El contexto del servidor mismo, para el cierre de las 21. Ve todo como el
+     * dueño, pero solo puede mandar lo del sistema (ver `autorizar`). Crea su
+     * fila de `user` la primera vez (las acciones la necesitan).
+     */
+    async contextoDelSistema(): Promise<Contexto> {
+      await db
+        .insert(esquema.user)
+        .values({ id: USUARIO_SISTEMA, name: "Sistema", email: "sistema@lavadero.invalid", emailVerified: false })
+        .onConflictDoNothing();
+      return { usuarioId: USUARIO_SISTEMA, rol: "dueno", sistema: true } as Contexto;
     },
 
     /**

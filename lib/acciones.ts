@@ -1,4 +1,4 @@
-/** Lo que cambia el estado de la demo. Cada grupo vive en `lib/acciones/`. */
+/** Lo que cambia el estado del negocio. Cada grupo vive en `lib/acciones/`. */
 export { cargarAuto, type DatosAuto, type ErroresAuto, type ResultadoCarga } from "./acciones/carga";
 export { marcarListo } from "./acciones/listo";
 export { editarCupos, pasarASecado, type DatosCupos, type ErroresCupos, type ResultadoCupos } from "./etapas";
@@ -19,7 +19,7 @@ export {
 export { nombrarCliente, recibirPromos } from "./acciones/clientes";
 export { anularGasto, cargarGasto, editarGasto, type DatosGasto, type ResultadoGasto } from "./acciones/gastos";
 export { arquear, type DatosArqueo, type ResultadoArqueo } from "./acciones/arqueo";
-export { adelantarDias, cerrarDia } from "./acciones/cierre";
+export { cerrarDia, cerrarDiaDelSistema } from "./acciones/cierre";
 export { ofrecerPremium } from "./acciones/premium";
 export { avisarPromo, crearPromo, destinatariosDelLocal, mandarMensajeLibre, terminarPromo, type ResultadoPromo } from "./acciones/promos";
 export { editarHorario, type DatosHorario, type ErroresHorario, type ResultadoHorario } from "./acciones/horario";

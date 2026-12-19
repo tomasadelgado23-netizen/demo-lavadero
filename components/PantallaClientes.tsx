@@ -72,7 +72,11 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
             className="campo"
           />
         </div>
-        {lista.length === 0 ? <p className="mt-5 text-tinta-suave">Nadie con «{buscar.trim()}». Probá con la patente o el celular.</p> : null}
+        {todos.length === 0 ? (
+          <p className="mt-5 text-tinta-suave">Todavía no hay clientes en {nombreLocal(local)}. Se suman solos con el primer auto que cargues.</p>
+        ) : lista.length === 0 ? (
+          <p className="mt-5 text-tinta-suave">Nadie con «{buscar.trim()}». Probá con la patente o el celular.</p>
+        ) : null}
         <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
           {lista.map((c) => {
             const ultimo = ultimos.get(c.id);

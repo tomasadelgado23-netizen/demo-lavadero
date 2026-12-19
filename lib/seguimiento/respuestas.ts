@@ -45,6 +45,10 @@ export function escribirle(e: Estado, local: LocalId, avisoId: string): Estado {
   return cerrar(anotarContacto(e, local, hallado.s.cliente.id, "recontacto"), local, avisoId);
 }
 
+/** La promo a los perdidos, para mandar a todos de una vez desde el teléfono (S7): sin nombre y con el descuento de recontacto. */
+export const textoPerdidosParaTodos = (e: Estado, local: LocalId): string =>
+  mensajes.promoRecontacto(mensajes.PARA_TODOS, delLocal(e, local).seguimiento.textoPromo, DESCUENTO_RECONTACTO, e.negocio);
+
 /** Una campaña puntual a la lista de perdidos del local. Saltea al que recibió otro mensaje de venta hace poco. */
 export function mandarAPerdidos(e: Estado, local: LocalId, origen?: string): Estado {
   const lista = perdidos(e, local).filter((s) => puedeContactar(e, local, s.cliente.id));

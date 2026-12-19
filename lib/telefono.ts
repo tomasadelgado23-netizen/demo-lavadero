@@ -26,8 +26,8 @@ export function normalizarTelefono(entrada: string): string | null {
 const ENVIAR = "https://api.whatsapp.com/send";
 
 /**
- * Enlace para mandar el mensaje de verdad desde el WhatsApp de quien muestra la
- * demo. Nunca a un teléfono de ejemplo: podría ser el de alguien.
+ * Enlace para mandar el mensaje desde el WhatsApp del teléfono (S7). Nunca a un
+ * teléfono de ejemplo (los de la semilla de los tests): podría ser el de alguien.
  */
 export function enlaceWhatsApp(telefono: string, texto: string): string | null {
   if (telefono.startsWith(PREFIJO_EJEMPLO)) return null;

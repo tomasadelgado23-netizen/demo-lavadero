@@ -7,9 +7,10 @@ import { BAJA, hola } from "./comun";
 export const promoSegundoAuto = (c: Cliente, descuento: number, negocio: string) =>
   `${hola(c)} En ${negocio}, si traés otro auto el mismo día, el segundo auto sale con ${descuento}% de descuento. 🚗🚗\n\n${BAJA}`;
 
-export const promoCadaN = (c: Cliente, cada: number, descuento: number, faltan: number, negocio: string) =>
-  `${hola(c)} En ${negocio}, cada ${cada} lavados, uno sale con ${descuento}% de descuento. ` +
-  `${faltan === 1 ? "¡El próximo es el tuyo!" : `Te faltan ${faltan}.`}\n\n${BAJA}`;
+/** `faltan`: cuántos lavados le faltan a este cliente; `null` en el mensaje para todos (no lo dice). */
+export const promoCadaN = (c: Cliente, cada: number, descuento: number, faltan: number | null, negocio: string) =>
+  `${hola(c)} En ${negocio}, cada ${cada} lavados, uno sale con ${descuento}% de descuento.` +
+  `${faltan === null ? "" : faltan === 1 ? " ¡El próximo es el tuyo!" : ` Te faltan ${faltan}.`}\n\n${BAJA}`;
 
 export const promoUnDia = (c: Cliente, dia: number, descuento: number, negocio: string) =>
   `${hola(c)} El ${diaCorto(dia)}, todos los lavados en ${negocio} tienen ${descuento}% de descuento. Vení cuando quieras, sin turno.\n\n${BAJA}`;

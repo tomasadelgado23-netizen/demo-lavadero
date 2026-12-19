@@ -1,10 +1,12 @@
 import { promoRecontacto } from "@/lib/mensajes";
 import { DESCUENTO_RECONTACTO } from "@/lib/negocio";
-import { pasadosDeRitmo, puedeContactar, seguimientos, type Seguimiento } from "@/lib/seguimiento";
+import { pasadosDeRitmo, puedeContactar, seguimientos, textoPerdidosParaTodos, type Seguimiento } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { Chapa } from "./Chapa";
+import { whatsappManda } from "@/lib/whatsapp";
 import type { Hacer } from "./Demo";
+import { paraTodos } from "./PromosActivas";
 
 const clientes = (n: number) => (n === 1 ? "1 cliente" : `${n} clientes`);
 const LISTA = "mt-4 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde";
@@ -17,7 +19,7 @@ function enQueQuedo(e: Estado, local: LocalId, s: Seguimiento): string {
   if (contactos.some((c) => c.tipo === "recontacto" && desde(c))) return "Recontactado";
   if (contactos.some((c) => c.tipo === "recordatorio" && desde(c))) return "Recordatorio por WhatsApp";
   if (avisos.some((a) => a.tipo === "recordatorio" && !a.resuelto && desde(a))) return "El recordatorio espera tu aprobación";
-  return "El recordatorio sale al pasar el reloj";
+  return whatsappManda() ? "El recordatorio sale con el cierre de las 21" : "A las 21 te aparece en Notificaciones para mandarle el recordatorio";
 }
 
 /**
@@ -54,8 +56,8 @@ export function PanelSeguimiento(props: { estado: Estado; local: LocalId; hacer:
           Se pasaron de su ritmo <span className="text-tinta-suave">({atrasados.length})</span>
         </h2>
         <p className="mt-1 text-tinta-suave">
-          El ritmo es cada cuántos días viene cada uno. Al pasarse, le llega un recordatorio sin descuento; si sigue sin venir, te
-          aparece en Notificaciones para recontactarlo.
+          El ritmo es cada cuántos días viene cada uno. Al pasarse, a las 21 te aparece en Notificaciones un recordatorio sin descuento
+          para mandárselo; si sigue sin venir, para recontactarlo.
         </p>
         {atrasados.length === 0 ? (
           <p className="mt-4 border-t-2 border-tinta pt-4 text-tinta-suave">Todos vienen a su ritmo.</p>
@@ -85,14 +87,14 @@ export function PanelSeguimiento(props: { estado: Estado; local: LocalId; hacer:
                   type="button"
                   className="boton boton-principal whitespace-nowrap"
                   onClick={() =>
-                    hacer({ tipo: "mandarAPerdidos", datos: { local } }, { texto: `Promo para ${clientes(aMandar.length)}.`, persona: "cliente" })
+                    hacer({ tipo: "mandarAPerdidos", datos: { local } }, paraTodos(aMandar.length, textoPerdidosParaTodos(estado, local)))
                   }
                 >
                   Mandarles la promo ({clientes(aMandar.length)})
                 </button>
               ) : (
                 <p className="font-medium text-listo">
-                  Promo por WhatsApp a cada uno. Para no cansarlos, no se les manda otra por {diasEntreMensajes} días.
+                  Ya tienen la promo. Para no cansarlos, no se les manda otra por {diasEntreMensajes} días.
                 </p>
               )}
             </div>

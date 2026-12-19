@@ -1,44 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { editarClaves } from "./acceso";
-import {
-  adelantarDias,
-  arquear,
-  avisarPromo,
-  cargarAuto,
-  cargarGasto,
-  cobrar,
-  crearAdicional,
-  crearPromo,
-  crearServicio,
-  deshacerCobro,
-  editarAdicional,
-  editarAvisoListo,
-  editarCupos,
-  editarDiasCera,
-  editarGasto,
-  editarHorario,
-  editarNegocio,
-  editarServicio,
-  anularGasto,
-  marcarListo,
-  mandarMensajeLibre,
-  nombrarCliente,
-  ofrecerAdicional,
-  ofrecerPremium,
-  ofrecerServicio,
-  pasarASecado,
-  recibirPromos,
-  terminarPromo,
-} from "./acciones";
+import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarASecado, recibirPromos, terminarPromo } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
 import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { aplicar, probar, type Comando, type DatosDe, type Pedido, type TipoComando } from "./comandos";
-import { MINUTO } from "./formato";
+import { MINUTO, inicioDelDia } from "./formato";
 import { estadoDe } from "./lugares";
 import { DATOS, nuevo } from "./pruebas/acciones";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
-import { autorizar, localQueToca } from "./servidor/permisos";
+import { SOLO_EL_SISTEMA, autorizar, localQueToca } from "./servidor/permisos";
 import { formaValida } from "./servidor/forma";
 import type { Aviso, Estado, LocalId } from "./tipos";
 
@@ -131,7 +102,6 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
     datos: { local: 2, datos: datosSeguimiento(base, 2, { diasPerdido: "100" }) },
     directo: (e) => bien(editarSeguimiento(e, 2, datosSeguimiento(base, 2, { diasPerdido: "100" }))),
   },
-  editarClaves: { datos: { claves: { dueno: "9999", 1: "1112", 2: "2223" } }, directo: (e) => bien(editarClaves(e, { dueno: "9999", 1: "1112", 2: "2223" })) },
   agregarCuenta: { datos: { nombre: "Galicia" }, directo: (e) => bien(agregarCuenta(e, "Galicia")) },
   quitarCuenta: { datos: { nombre: "Santander" }, directo: (e) => quitarCuenta(e, "Santander") },
   restaurarCuentas: { datos: { cuentas: ["Galicia"] }, directo: (e) => restaurarCuentas(e, ["Galicia"]) },
@@ -149,6 +119,8 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   mandarPromoRecontacto: { datos: { local: 2, avisoId: aviso(2, "recontactar").id }, directo: (e, id) => mandarPromoRecontacto(e, 2, aviso(2, "recontactar").id, id) },
   escribirle: { datos: { local: 2, avisoId: aviso(2, "recontactar").id }, directo: (e) => escribirle(e, 2, aviso(2, "recontactar").id) },
   mandarAPerdidos: { datos: { local: 1 }, directo: (e, id) => mandarAPerdidos(e, 1, id) },
+  // Sin WhatsApp conectado (S7): el cierre no avisa a nadie solo.
+  cerrarDia: { datos: { dia: inicioDelDia(base.ahora) }, directo: (e) => cerrarDiaDelSistema(e, inicioDelDia(base.ahora), false) },
 };
 const TIPOS = Object.keys(CASOS) as TipoComando[];
 
@@ -156,7 +128,7 @@ const TIPOS = Object.keys(CASOS) as TipoComando[];
  * Quién puede mandar cada caso de arriba: "dueno" (ajustes generales y del
  * catálogo), el local que toca (su encargado y el dueño) o "todos" (lo compartido).
  */
-const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos"> = {
+const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
   cargarAuto: DATOS.local,
   pasarASecado: lavando.local,
   marcarListo: lavando.local,
@@ -179,7 +151,6 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos"> = {
   editarAvisoListo: "dueno",
   editarDiasCera: "dueno",
   editarSeguimiento: "dueno",
-  editarClaves: "dueno",
   agregarCuenta: "dueno",
   quitarCuenta: "dueno",
   restaurarCuentas: "dueno",
@@ -197,6 +168,8 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos"> = {
   aprobarRecordatorio: 1,
   mandarPromoRecontacto: 2,
   escribirle: 2,
+  // El cierre de las 21 lo manda solo el servidor (S5): ni el dueño.
+  cerrarDia: "sistema",
 };
 /** El local que se guarda cuando no sale de `datos.local`: el de antes del gasto que se edita. */
 const LOCAL_DE_DUENO: Partial<Record<TipoComando, LocalId | null>> = { editarGasto: 2 };
@@ -243,8 +216,9 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
     const c = comando(tipo, (CASOS[tipo] as Caso<TipoComando>).datos);
     const quien = QUIEN[tipo];
     const datos = c.datos as { local?: LocalId };
-    expect(localQueToca(base, c)).toBe(tipo in LOCAL_DE_DUENO ? LOCAL_DE_DUENO[tipo] : quien === "todos" ? null : quien === "dueno" ? (datos.local ?? null) : quien);
-    expect(autorizar("dueno", base, c)).toBeNull();
+    expect(localQueToca(base, c)).toBe(tipo in LOCAL_DE_DUENO ? LOCAL_DE_DUENO[tipo] : quien === "todos" || quien === "sistema" ? null : quien === "dueno" ? (datos.local ?? null) : quien);
+    expect(autorizar("dueno", base, c) === null).toBe(quien !== "sistema");
+    expect(autorizar("sistema", base, c)).toBe(quien === "sistema" ? null : SOLO_EL_SISTEMA);
     for (const rol of [1, 2] as const) {
       const puede = quien === "todos" || quien === rol;
       expect(autorizar(rol, base, c) === null).toBe(puede);
@@ -269,7 +243,8 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
     expect(aplicar(base, viajado)).toEqual(aplicar(base, c));
   });
 
-  it.each(TIPOS)("%s: lo que crea lleva un id que sale del comando, no de la secuencia", (tipo) => {
+  // El cierre de las 21 lo aplica solo el servidor, en su orden, nunca un equipo por adelantado: sus ids de la secuencia son siempre los mismos.
+  it.each(TIPOS.filter((t): boolean => t !== "cerrarDia"))("%s: lo que crea lleva un id que sale del comando, no de la secuencia", (tipo) => {
     const c = comando(tipo, (CASOS[tipo] as Caso<TipoComando>).datos);
     for (const id of nuevos(base, aplicar(base, c))) expect(id === c.id || id.startsWith(`${c.id}:`)).toBe(true);
   });

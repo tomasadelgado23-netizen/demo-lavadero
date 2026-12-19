@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cerrarDia, marcarListo } from "./acciones";
+import { cerrarDia, marcarListo } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { chatDe, resumenDelDia } from "./consultas";
 import { HOY, nuevo, cargar, recontactado } from "./pruebas/acciones";
 

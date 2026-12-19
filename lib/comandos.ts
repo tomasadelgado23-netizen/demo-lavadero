@@ -1,10 +1,10 @@
-import { editarClaves } from "./acceso";
 import {
   anularGasto,
   arquear,
   avisarPromo,
   cargarAuto,
   cargarGasto,
+  cerrarDiaDelSistema,
   cobrar,
   crearAdicional,
   crearPromo,
@@ -38,8 +38,9 @@ import {
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
+import { whatsappManda } from "./whatsapp";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
-import type { Claves, Estado, ExtraId, LocalId, MedioId, NuevaPromo, ServicioId } from "./tipos";
+import type { Estado, ExtraId, LocalId, MedioId, NuevaPromo, ServicioId } from "./tipos";
 
 /*
  * Cada acción del usuario es un comando: un dato que se puede guardar en una
@@ -76,14 +77,13 @@ const ACCIONES = {
   crearAdicional: (e: Estado, d: Local & { datos: DatosAdicional }, id: string) => crearAdicional(e, d.local, d.datos, id),
   editarAdicional: (e: Estado, d: Local & { extra: ExtraId; datos: DatosAdicional }) => editarAdicional(e, d.local, d.extra, d.datos),
   ofrecerAdicional: (e: Estado, d: Local & { extra: ExtraId; ofrecer: boolean }) => ofrecerAdicional(e, d.local, d.extra, d.ofrecer),
-  // Ajustes → horario, cupos, mensajes, seguimiento, claves y cuentas
+  // Ajustes → horario, cupos, mensajes, seguimiento y cuentas
   editarHorario: (e: Estado, d: Local & { datos: DatosHorario }) => editarHorario(e, d.local, d.datos),
   editarCupos: (e: Estado, d: Local & { datos: DatosCupos }) => editarCupos(e, d.local, d.datos),
   editarNegocio: (e: Estado, d: { texto: string }) => editarNegocio(e, d.texto),
   editarAvisoListo: (e: Estado, d: Local & { texto: string }) => editarAvisoListo(e, d.local, d.texto),
   editarDiasCera: (e: Estado, d: Local & { texto: string }) => editarDiasCera(e, d.local, d.texto),
   editarSeguimiento: (e: Estado, d: Local & { datos: DatosSeguimiento }) => editarSeguimiento(e, d.local, d.datos),
-  editarClaves: (e: Estado, d: { claves: Claves }) => editarClaves(e, d.claves),
   agregarCuenta: (e: Estado, d: { nombre: string }) => agregarCuenta(e, d.nombre),
   quitarCuenta: (e: Estado, d: { nombre: string }) => hecho(quitarCuenta(e, d.nombre)),
   restaurarCuentas: (e: Estado, d: { cuentas: string[] }) => hecho(restaurarCuentas(e, d.cuentas)),
@@ -105,6 +105,8 @@ const ACCIONES = {
   aprobarRecordatorio: (e: Estado, d: DelAviso, id: string) => hecho(aprobarRecordatorio(e, d.local, d.avisoId, id)),
   mandarPromoRecontacto: (e: Estado, d: DelAviso, id: string) => hecho(mandarPromoRecontacto(e, d.local, d.avisoId, id)),
   escribirle: (e: Estado, d: DelAviso) => hecho(escribirle(e, d.local, d.avisoId)),
+  // Del sistema: el cierre de las 21 (S5). Lo aplica solo el servidor; ningún equipo lo puede mandar.
+  cerrarDia: (e: Estado, d: { dia: number }) => hecho(cerrarDiaDelSistema(e, d.dia, whatsappManda())),
 } satisfies Record<string, (e: Estado, datos: never, id: string) => Resultado>;
 
 type Acciones = typeof ACCIONES;

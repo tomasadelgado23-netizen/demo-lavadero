@@ -21,11 +21,11 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
   const idAviso = useId();
   /** Lo que llevan los pedidos sobre este aviso. */
   const delAviso = { local, avisoId: aviso.id };
-  /** Le sale un WhatsApp a este cliente: la confirmación ofrece abrirlo en el WhatsApp propio (S22). */
-  const alCliente = (tipo: "aprobarRecordatorio" | "mandarPromoRecontacto" | "ofrecerPremium", texto: string) => {
+  /** Un WhatsApp a este cliente: se manda desde el teléfono, con el texto escrito (S7). */
+  const alCliente = (tipo: "aprobarRecordatorio" | "mandarPromoRecontacto" | "ofrecerPremium", que: string) => {
     const pedido: Pedido = { tipo, datos: delAviso };
     const r = probar(estado, pedido);
-    hacer(pedido, { texto, persona: "cliente", enlace: r.ok ? enlaceParaMandar(r.estado, local, aviso.clienteId) : null });
+    hacer(pedido, { texto: `${que} para ${nombre}: mandáselo desde WhatsApp.`, enlace: r.ok ? enlaceParaMandar(r.estado, local, aviso.clienteId) : null });
   };
   /** Lo que no le escribe al cliente: cerrar el aviso o darle la baja. */
   const conAviso = (tipo: "resolverAviso" | "darDeBaja" | "escribirle"): Pedido => ({ tipo, datos: delAviso });
@@ -33,9 +33,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
   const chat = cliente ? enlaceChat(cliente.telefono) : null;
   const escribir = () =>
     hacer(conAviso("escribirle"), {
-      texto: chat
-        ? `Anotado: le escribís a ${nombre} desde tu WhatsApp.`
-        : `Anotado: le escribís a ${nombre} desde tu WhatsApp (${cliente?.telefono ?? ""}). En la demo el teléfono es de ejemplo.`,
+      texto: chat ? `Anotado: le escribís a ${nombre} desde tu WhatsApp.` : `Anotado: le escribís a ${nombre} desde tu WhatsApp (${cliente?.telefono ?? ""}).`,
       enlace: chat,
     });
 
@@ -54,7 +52,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
           <button
             type="button"
             aria-describedby={idAviso}
-            onClick={() => alCliente("aprobarRecordatorio", `Recordatorio para ${nombre}.`)}
+            onClick={() => alCliente("aprobarRecordatorio", "Recordatorio")}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Mandárselo
@@ -68,7 +66,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
           <button
             type="button"
             aria-describedby={idAviso}
-            onClick={() => alCliente("mandarPromoRecontacto", `Promo para ${nombre}.`)}
+            onClick={() => alCliente("mandarPromoRecontacto", "Promo")}
             className="boton boton-principal whitespace-nowrap"
           >
             Mandar promo
@@ -90,7 +88,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
           <button
             type="button"
             aria-describedby={idAviso}
-            onClick={() => alCliente("ofrecerPremium", `Oferta del premium para ${nombre}.`)}
+            onClick={() => alCliente("ofrecerPremium", "Oferta del premium")}
             className="boton boton-principal flex-1 whitespace-nowrap"
           >
             Ofrecérselo

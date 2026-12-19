@@ -1,10 +1,9 @@
 import { delLocal, escribirDueno } from "../cambios";
 import { cierreDelDia, resumenDelDia } from "../consultas";
-import { DIA, MINUTO, inicioDelDia } from "../formato";
+import { MINUTO, inicioDelDia } from "../formato";
 import { deLocal, empezoA, esperandoEn, estadoDe } from "../lugares";
 import * as mensajes from "../mensajes";
 import { HORA_REPORTE, LOCALES, minutosDeLavado } from "../negocio";
-import { HORA_INICIO, crearJornada } from "../semilla";
 import { paraRecontactarEnTotal, seguir } from "../seguimiento";
 import type { Estado, Lavado, LocalId } from "../tipos";
 import { terminar } from "./listo";
@@ -43,8 +42,11 @@ function finesDelLocal(e: Estado, local: LocalId): Fin[] {
   return fines;
 }
 
-/** Los autos que quedaron adentro se terminan (y se avisan) al cerrar, cada uno a su hora y en ese orden. */
-const terminarTodos = (e: Estado): Estado =>
+/**
+ * Los autos que quedaron adentro se terminan al cerrar, cada uno a su hora y en
+ * ese orden. Con `avisar`, a cada cliente le sale el aviso de listo.
+ */
+export const terminarTodos = (e: Estado, avisar = true): Estado =>
   LOCALES.flatMap((local) => finesDelLocal(e, local))
     .sort((a, b) => a.listo - b.listo)
     .reduce((x, { id, empezo, listo }) => {
@@ -57,35 +59,35 @@ const terminarTodos = (e: Estado): Estado =>
           return entra;
         }),
       };
-      return terminar(empezado, id, listo);
+      return terminar(empezado, id, listo, avisar);
     }, e);
 
-/** Son las 21: se cierra el día y al dueño le llega un solo reporte, con los dos locales. */
-export function cerrarDia(e: Estado): Estado {
+/**
+ * Son las 21: se cierra el día y al dueño le llega un solo reporte, con los dos
+ * locales. Con `avisar` en falso, los autos que quedaron se terminan sin
+ * avisarle a nadie (hasta que haya WhatsApp conectado, S7).
+ */
+export function cerrarDia(e: Estado, avisar = true): Estado {
   const alas21 = inicioDelDia(e.ahora) + HORA_REPORTE * MINUTO;
   if (e.ahora >= alas21) return e;
-  const cerrado = { ...terminarTodos(e), ahora: alas21 };
+  const cerrado = { ...terminarTodos(e, avisar), ahora: alas21 };
   const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, paraRecontactarEnTotal(cerrado), cierreDelDia(cerrado));
   return escribirDueno(cerrado, { de: "bot", texto });
 }
 
 /**
- * Adelanta el reloj: arma el día con los habituales (entran donde hay lugar),
- * avisa las ceras vencidas y sigue a los que no vuelven, en ese orden (el
- * premium va primero, en los dos locales).
+ * El cierre de las 21 que corre solo el servidor, una vez por día (S5): el día
+ * `dia` (su inicio, hora de pared). Termina lo que quedó adentro (menos el
+ * detailing), deja el resumen del dueño y, a las 21, las ceras vencidas y el
+ * seguimiento de cada local. `manda`: si el WhatsApp sale solo (ver
+ * `whatsappManda`); si no, nada se avisa solo y los recordatorios esperan en
+ * Notificaciones. Un día ya cerrado (o uno anterior) no cambia nada.
  */
-export function adelantarDias(e: Estado, dias: number): Estado {
-  const cerrado = terminarTodos(cerrarDia(e));
-  const dia = inicioDelDia(e.ahora) + dias * DIA;
-  // Cada local con su horario y sus lugares de hoy.
-  const capacidad = (local: LocalId) => ({ ...delLocal(cerrado, local).horario, lugares: delLocal(cerrado, local).lugares });
-  // El auto que sigue en detailing (S3) no viene a lavarse esos días.
-  const adentro = new Set(cerrado.lavados.filter((l) => l.listo === null).map((l) => l.patente));
-  const futuro: Estado = {
-    ...cerrado,
-    ahora: dia + HORA_INICIO * MINUTO,
-    lavados: [...cerrado.lavados, ...crearJornada(dia, cerrado.clientes, capacidad).filter((l) => !adentro.has(l.patente))],
-  };
-  const conCeras = LOCALES.reduce(avisarCerasVencidas, futuro);
-  return LOCALES.reduce(seguir, conCeras);
+export function cerrarDiaDelSistema(e: Estado, dia: number, manda: boolean): Estado {
+  const inicio = inicioDelDia(dia);
+  if (e.ultimoCierre !== undefined && e.ultimoCierre >= inicio) return e;
+  const cerrado = cerrarDia({ ...e, ahora: inicio }, manda);
+  const conCeras = LOCALES.reduce(avisarCerasVencidas, cerrado);
+  const seguido = LOCALES.reduce((x, local) => seguir(x, local, manda), conCeras);
+  return { ...seguido, ultimoCierre: inicio };
 }

@@ -23,8 +23,7 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
   const avisar = () => {
     const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
     hacer(pedido, {
-      texto: `Aviso de listo para el ${lavado.patente}.`,
-      persona: "cliente",
+      texto: `${lavado.patente} listo. Mandale el aviso desde WhatsApp.`,
       enlace: enlaceParaMandar(probar(estado, pedido).estado, lavado.local, lavado.clienteId),
     });
   };

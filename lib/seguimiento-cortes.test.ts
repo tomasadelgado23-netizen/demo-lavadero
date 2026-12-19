@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, cerrarDia, mandarMensajeLibre } from "./acciones";
+import { cargarAuto, cerrarDia, mandarMensajeLibre } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { recibirDeCliente } from "./bot";
 import { DIA } from "./formato";
 import { editarSeguimiento, resultadoDelMes, seguimientoDe } from "./seguimiento";

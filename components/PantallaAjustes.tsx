@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { clavesDe } from "@/lib/acceso";
 import { probar, type Pedido } from "@/lib/comandos";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import type { Hacer } from "./Demo";
-import { AjustesAccesos } from "./AjustesAccesos";
 import { AjustesCuentas } from "./AjustesCuentas";
 import { AjustesCupos } from "./AjustesCupos";
 import { AjustesHorario } from "./AjustesHorario";
@@ -14,9 +12,9 @@ import { AjustesSeguimiento } from "./AjustesSeguimiento";
 import { Pestanas } from "./Pestanas";
 import { ListaCatalogo } from "./ListaCatalogo";
 
-type Pestana = "servicios" | "adicionales" | "horario" | "cupos" | "cuentas" | "mensajes" | "seguimiento" | "accesos";
+type Pestana = "servicios" | "adicionales" | "horario" | "cupos" | "cuentas" | "mensajes" | "seguimiento";
 
-/** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, el horario y los lugares, las cuentas de transferencia, los mensajes, el seguimiento y las claves. */
+/** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, el horario y los lugares, las cuentas de transferencia, los mensajes y el seguimiento. */
 export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
   const [pestana, setPestana] = useState<Pestana>("servicios");
   const { servicios, extras } = estado.locales[local].catalogo;
@@ -43,7 +41,6 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
           { id: "cuentas", texto: "Cuentas" },
           { id: "mensajes", texto: "Mensajes" },
           { id: "seguimiento", texto: "Seguimiento" },
-          { id: "accesos", texto: "Accesos" },
         ]}
       />
 
@@ -80,8 +77,6 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
           <AjustesNegocio estado={estado} aplicar={aplicar} />
           <AjustesMensajes key={local} estado={estado} local={local} aplicar={aplicar} />
         </>
-      ) : pestana === "accesos" ? (
-        <AjustesAccesos key={JSON.stringify(clavesDe(estado))} estado={estado} hacer={hacer} />
       ) : (
         <AjustesSeguimiento key={local} estado={estado} local={local} hacer={hacer} />
       )}

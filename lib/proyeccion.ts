@@ -21,17 +21,15 @@ const localVacio = (): DatosLocal => ({
 /**
  * Lo que el servidor le manda a cada rol (S3, D2). El dueño, todo. El
  * encargado, su local (lavados, gastos, arqueos y sus `DatosLocal`) y los
- * clientes, que son de los dos; nunca el chat del dueño, las claves ni nada
+ * clientes, que son de los dos; nunca el chat del dueño ni nada
  * del otro local (tampoco los gastos conjuntos).
  */
 export function proyeccion(e: Estado, rol: Rol): Estado {
   if (rol === "dueno") return e;
   const suyo = (local: unknown) => local === rol;
-  const sinClaves = { ...e };
-  delete sinClaves.claves;
   const locales = { 1: localVacio(), 2: localVacio(), [rol]: e.locales[rol] } as Record<LocalId, DatosLocal>;
   return {
-    ...sinClaves,
+    ...e,
     lavados: e.lavados.filter((l) => suyo(l.local)),
     gastos: e.gastos.filter((g) => suyo(g.local)),
     arqueos: e.arqueos.filter((a) => suyo(a.local)),

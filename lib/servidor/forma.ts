@@ -106,7 +106,6 @@ const FORMAS: Record<TipoComando, Regla> = {
   editarAvisoListo: deLocal({ texto }),
   editarDiasCera: deLocal({ texto }),
   editarSeguimiento: deLocal({ datos: seguimiento }),
-  editarClaves: objeto({ claves: objeto({ dueno: texto, 1: texto, 2: texto }) }),
   agregarCuenta: objeto({ nombre: texto }),
   quitarCuenta: objeto({ nombre: texto }),
   restaurarCuentas: objeto({ cuentas: lista(texto) }),
@@ -124,6 +123,7 @@ const FORMAS: Record<TipoComando, Regla> = {
   aprobarRecordatorio: delAviso,
   mandarPromoRecontacto: delAviso,
   escribirle: delAviso,
+  cerrarDia: objeto({ dia: numero }),
 };
 
 /** Si `datos` tiene la forma que espera un comando de ese tipo. */

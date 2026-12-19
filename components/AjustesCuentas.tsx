@@ -42,7 +42,11 @@ export function AjustesCuentas({ estado, hacer }: { estado: Estado; hacer: Hacer
         Son las mismas en los dos locales.
       </p>
       <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
-        {cuentas.length === 0 ? <li className="py-3 text-tinta-suave">No hay cuentas: las transferencias quedan «Sin cuenta».</li> : null}
+        {cuentas.length === 0 ? (
+          <li className="py-3 text-tinta-suave">
+            Todavía no hay cuentas. Mientras tanto, la transferencia se cobra sin elegir cuenta y en Caja queda como «Sin cuenta».
+          </li>
+        ) : null}
         {cuentas.map((c) => (
           <li key={c} className="flex items-center justify-between gap-3 py-2.5">
             <span className="font-medium">{c}</span>

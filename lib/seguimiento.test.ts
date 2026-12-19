@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { delLocal } from "./cambios";
 import { aprobarRecordatorio, editarSeguimiento, ritmoDe, seguimientoDe } from "./seguimiento";
 import { vacio, conCliente, de, textos } from "./pruebas/seguimiento";

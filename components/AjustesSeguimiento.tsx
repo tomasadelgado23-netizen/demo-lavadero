@@ -4,6 +4,7 @@ import { DESCUENTO_RECONTACTO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
 import { pedir, probar } from "@/lib/comandos";
 import type { DatosSeguimiento, ErroresSeguimiento } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
+import { whatsappManda } from "@/lib/whatsapp";
 import { Burbuja } from "./Burbuja";
 import type { Hacer } from "./Demo";
 import { Opciones } from "./Opciones";
@@ -105,7 +106,11 @@ export function AjustesSeguimiento({ estado, local, hacer }: { estado: Estado; l
         <div className="grid gap-2 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-center">
           <p>
             <span className="block font-medium">Recordatorio al cliente</span>
-            <span className="text-sm text-tinta-suave">Si lo aprobás vos, te aparece en Notificaciones antes de salir.</span>
+            <span className="text-sm text-tinta-suave">
+              {whatsappManda()
+                ? "Si lo aprobás vos, te aparece en Notificaciones antes de salir."
+                : "Hasta conectar el WhatsApp, cada recordatorio aparece en Notificaciones a las 21 para mandarlo desde el teléfono."}
+            </span>
           </p>
           <Opciones
             nombre="envio-recordatorio"

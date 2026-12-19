@@ -67,13 +67,11 @@ export type DatosLocal = {
 
 /** Quién entra: el dueño, o el encargado de un local (su número). */
 export type Rol = "dueno" | LocalId;
-/** Una clave numérica por rol: la del dueño y la del encargado de cada local. */
-export type Claves = Record<Rol, string>;
 
 export type Estado = {
   /** El nombre del negocio, uno para los dos locales: arriba en la app y en los mensajes ({negocio}). */
   negocio: string;
-  /** Reloj de la demo: hora de pared guardada como si fuera UTC. */
+  /** El reloj: hora de pared de Córdoba guardada como si fuera UTC. */
   ahora: number;
   secuencia: number;
   /** Las personas, de los dos locales. La baja y el descuento personal valen en los dos. */
@@ -84,8 +82,8 @@ export type Estado = {
   arqueos: Arqueo[];
   /** Las cuentas donde entran las transferencias, para controlar cada una. */
   cuentas?: string[];
-  /** Las claves para entrar (reunión 16/12, S10). Sin dato: las de la demo. Protección de demo, no seguridad. */
-  claves?: Claves;
+  /** El último día que cerró el servidor a las 21 (su inicio): cada día se cierra una sola vez (S5). */
+  ultimoCierre?: number;
   /** Uno solo, con los dos locales: el dueño es uno. */
   chatDueno: Mensaje[];
   locales: Record<LocalId, DatosLocal>;

@@ -11,8 +11,8 @@ const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: 
 const condensada = Barlow_Condensed({ subsets: ["latin"], weight: ["700"], variable: "--fuente-barlow-condensada" });
 
 export const metadata: Metadata = {
-  title: `${NEGOCIO} · Demo`,
-  description: "Demo con datos ficticios: aviso de auto listo, recompra y reporte de los dos locales.",
+  title: NEGOCIO,
+  description: "Mostrador, caja y clientes de los dos locales.",
   robots: { index: false, follow: false },
 };
 

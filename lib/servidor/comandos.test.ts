@@ -5,6 +5,7 @@ import { MINUTO } from "@/lib/formato";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { accesoA, type Contexto } from "./acceso";
 import { CADA_INSTANTANEA, DATOS_GRANDES, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, atenderComandos, atenderEstado } from "./comandos";
+import { cerrarElDia } from "./cierre";
 import { acciones, instantaneas } from "./esquema";
 
 /**
@@ -152,7 +153,7 @@ describe("POST /api/comandos", () => {
       comando("cargarGasto", { local: "ambos", ...gasto }, 1),
       comando("arquear", { local: 2, contado: "0", nota: "" }, 1),
       comando("editarNegocio", { texto: "Otro nombre" }, 1),
-      comando("editarClaves", { claves: { dueno: "9999", 1: "1112", 2: "2223" } }, 1),
+      comando("editarDiasCera", { local: 1, texto: "45" }, 1),
       comando("agregarCuenta", { nombre: "Galicia" }, 1),
       comando("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio: "9.000" } }, 1),
       comando("editarHorario", { local: 1, datos: { abre: "8", cierra: "20", cerrados: [0], lugares: "3" } }, 1),
@@ -444,16 +445,17 @@ describe("GET /api/estado", () => {
     expect((await traer(enc1, "abc")).status).toBe(400);
   });
 
-  it("el encargado recibe su local, sin el otro, sin el chat del dueño y sin las claves", async () => {
-    await mandar(dueno, [auto(1, "AB123CD"), auto(2, "AC456DE"), comando("editarClaves", { claves: { dueno: "9999", 1: "1112", 2: "2223" } })]);
+  it("el encargado recibe su local, sin el otro y sin el resumen del dueño", async () => {
+    await mandar(dueno, [auto(1, "AB123CD"), auto(2, "AC456DE")]);
+    // El cierre de las 21 deja el resumen en el chat del dueño.
+    await cerrarElDia(base.db, new Date(Date.UTC(2026, 11, 11, 0, 5)));
     const e1 = (await traer(enc1)).cuerpo!;
     expect(e1.rol).toBe(1);
     expect(e1.estado.lavados.map((l) => l.local)).toEqual([1]);
     expect(e1.estado.chatDueno).toEqual([]);
-    expect(e1.estado.claves).toBeUndefined();
     const todo = (await traer(dueno)).cuerpo!;
     expect(todo.rol).toBe("dueno");
     expect(todo.estado.lavados.map((l) => l.local)).toEqual([1, 2]);
-    expect(todo.estado.claves).toEqual({ dueno: "9999", 1: "1112", 2: "2223" });
+    expect(todo.estado.chatDueno).toHaveLength(1);
   });
 });

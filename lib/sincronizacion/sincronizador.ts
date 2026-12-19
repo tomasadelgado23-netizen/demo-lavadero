@@ -137,7 +137,7 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     avisar();
   }
 
-  /** Vuelve a probar sola, cada vez esperando más (hasta un techo): nunca se queda en la demo ni trabada. */
+  /** Vuelve a probar sola, cada vez esperando más (hasta un techo): nunca se queda trabada. */
   function reintentar() {
     if (reintento) return;
     reintento = true;

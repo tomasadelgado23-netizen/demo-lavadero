@@ -33,16 +33,30 @@ const idPara = (origen: string | undefined, c: Cliente) => (origen ? `${origen}:
 /** A quiénes les llega lo que manda el local: sus clientes, menos los que pidieron la baja (en cualquier local). */
 export const destinatariosDelLocal = (e: Estado, local: LocalId) => clientesDe(e, local).filter((c) => !c.sinPromos);
 
-/** El mensaje de la promo del local (o el «traé tu auto», sin descuento) a sus clientes, por su WhatsApp. */
-export function avisarPromo(e: Estado, local: LocalId, id: string | "traeTuAuto", origen?: string): Estado {
+/**
+ * El texto de la promo `id` del local (o del «traé tu auto», sin descuento) para
+ * `c`. Con `c` en `PARA_TODOS`, el mismo para todos. `undefined`: no hay esa promo.
+ */
+function textoDePromo(e: Estado, local: LocalId, id: string | "traeTuAuto"): ((c: Cliente) => string) | undefined {
   const promo = delLocal(e, local).promos.find((p) => p.id === id);
-  if (!promo && id !== "traeTuAuto") return e;
-  const texto = (c: Cliente) => {
+  if (!promo && id !== "traeTuAuto") return undefined;
+  return (c: Cliente) => {
     if (!promo) return mensajes.traeTuAuto(c, local, e.negocio, e.locales[local].horario);
     if (promo.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, promo.descuento, e.negocio);
     if (promo.tipo === "unDia") return mensajes.promoUnDia(c, promo.dia, promo.descuento, e.negocio);
-    return mensajes.promoCadaN(c, promo.cada, promo.descuento, promo.cada - (lavadosDe(e, local, c.id) % promo.cada), e.negocio);
+    const faltan = c === mensajes.PARA_TODOS ? null : promo.cada - (lavadosDe(e, local, c.id) % promo.cada);
+    return mensajes.promoCadaN(c, promo.cada, promo.descuento, faltan, e.negocio);
   };
+}
+
+/** El mensaje para mandar a todos de una vez desde el teléfono (S7): sin nombre ni cuenta de lavados. `null`: no hay esa promo. */
+export const textoParaTodos = (e: Estado, local: LocalId, id: string | "traeTuAuto"): string | null =>
+  textoDePromo(e, local, id)?.(mensajes.PARA_TODOS) ?? null;
+
+/** El mensaje de la promo del local (o el «traé tu auto», sin descuento) a sus clientes, por su WhatsApp. */
+export function avisarPromo(e: Estado, local: LocalId, id: string | "traeTuAuto", origen?: string): Estado {
+  const texto = textoDePromo(e, local, id);
+  if (!texto) return e;
   const lista = destinatariosDelLocal(e, local);
   if (lista.length === 0) return e;
   const enviada = lista.reduce(

@@ -28,8 +28,12 @@ export function mandarRecordatorio(e: Estado, local: LocalId, s: Seguimiento, id
   return anotarContacto(escribir(e, local, s.cliente.id, { de: "bot", texto }, idMensaje), local, s.cliente.id, "recordatorio");
 }
 
-/** Lo que pasa con cada cliente de ese local al adelantar el reloj. Un solo mensaje automático por etapa. */
-export function seguir(e: Estado, local: LocalId): Estado {
+/**
+ * Lo que pasa con cada cliente de ese local al cerrar el día. Un solo mensaje
+ * automático por etapa. Con `manda` en falso (sin WhatsApp conectado, S7), el
+ * recordatorio no sale solo: espera en Notificaciones aunque esté en automático.
+ */
+export function seguir(e: Estado, local: LocalId, manda = true): Estado {
   return alDia(seguimientos(e, local).reduce((x, s) => {
     const desde = desdeLaVisita(s);
     const { avisos, contactos, seguimiento } = delLocal(x, local);
@@ -43,7 +47,7 @@ export function seguir(e: Estado, local: LocalId): Estado {
     if (s.etapa !== "atrasado") return x;
     const recordado = contactos.some((c) => c.tipo === "recordatorio" && desde(c));
     if (recordado || avisos.some(delSeguimiento("recordatorio"))) return x;
-    if (!seguimiento.automatico) {
+    if (!seguimiento.automatico || !manda) {
       return avisar(x, local, { clienteId: s.cliente.id, tipo: "recordatorio", texto: textoDelAviso("recordatorio", s) });
     }
     // Nunca de todo la misma semana: ni con otro mensaje reciente ni con el premium por ofrecer.

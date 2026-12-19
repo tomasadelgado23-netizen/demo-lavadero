@@ -2,11 +2,10 @@ import { useState } from "react";
 
 /**
  * «Entrar» con mail y clave (S3): cada uno con su cuenta, dueño o encargado de
- * un local. Las cuentas las crea el sistema; acá no hay registro. `probarDemo`
- * solo llega en desarrollo, hasta que se vaya la demo (T5).
+ * un local. Las cuentas las crea el sistema; acá no hay registro.
  */
-export function PantallaLogin(props: { negocio: string; entrar: (email: string, clave: string) => Promise<string | null>; probarDemo?: () => void }) {
-  const { negocio, entrar, probarDemo } = props;
+export function PantallaLogin(props: { negocio: string; entrar: (email: string, clave: string) => Promise<string | null> }) {
+  const { negocio, entrar } = props;
   const [error, setError] = useState<string | null>(null);
   const [entrando, setEntrando] = useState(false);
 
@@ -55,14 +54,6 @@ export function PantallaLogin(props: { negocio: string; entrar: (email: string, 
             {entrando ? "Entrando…" : "Entrar"}
           </button>
         </form>
-        {probarDemo ? (
-          <p className="text-center text-sm text-tinta-tenue">
-            Solo en desarrollo:{" "}
-            <button type="button" onClick={probarDemo} className="underline decoration-borde-fuerte underline-offset-4 hover:text-tinta">
-              usar la demo sin cuenta
-            </button>
-          </p>
-        ) : null}
       </section>
     </main>
   );

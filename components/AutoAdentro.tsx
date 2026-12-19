@@ -31,12 +31,11 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
   const secadoLleno = enSecado ? null : avisoSecadoLleno(estado, lavado.local);
   const desde = enSecado ? (lavado.secado ?? lavado.entro) : (lavado.empezo ?? lavado.entro);
 
-  // El aviso «sale» por WhatsApp: la confirmación ofrece abrirlo en el WhatsApp propio (S22).
+  // El aviso se manda desde el WhatsApp del teléfono (S7): la confirmación lo abre con el texto escrito.
   const avisar = () => {
     const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
     hacer(pedido, {
-      texto: `Aviso de listo para el ${lavado.patente}.`,
-      persona: "cliente",
+      texto: `${lavado.patente} listo. Mandale el aviso desde WhatsApp.`,
       enlace: enlaceParaMandar(probar(estado, pedido).estado, lavado.local, lavado.clienteId),
     });
   };

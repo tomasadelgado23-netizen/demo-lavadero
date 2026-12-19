@@ -4,7 +4,7 @@ import { nuevo } from "./pruebas/acciones";
 import type { Estado } from "./tipos";
 
 /** Lo que el servidor le manda a cada rol (S3, D2): el encargado, solo su local. */
-const base: Estado = { ...nuevo(), claves: { dueno: "9999", 1: "1112", 2: "2223" }, chatDueno: [{ id: "m1", de: "bot", texto: "Reporte", hora: 0 }] };
+const base: Estado = { ...nuevo(), chatDueno: [{ id: "m1", de: "bot", texto: "Reporte", hora: 0 }] };
 
 describe("proyeccion", () => {
   it("el dueño recibe todo, tal cual", () => {
@@ -20,15 +20,13 @@ describe("proyeccion", () => {
     }
   });
 
-  it("el encargado de L1 no recibe nada del Local 2, ni el chat del dueño, ni las claves", () => {
+  it("el encargado de L1 no recibe nada del Local 2, ni el chat del dueño", () => {
     const p = proyeccion({ ...base, arqueos: [{ local: 1, contado: 1, nota: null, hora: 0 }, { local: 2, contado: 2, nota: null, hora: 0 }], gastos: [...base.gastos, { ...base.gastos[0], id: "g-ambos", local: "ambos" }] }, 1);
     expect(p.lavados.length).toBeGreaterThan(0);
     expect(p.lavados.every((l) => l.local === 1)).toBe(true);
     expect(p.gastos.every((g) => g.local === 1)).toBe(true);
     expect(p.arqueos).toEqual([{ local: 1, contado: 1, nota: null, hora: 0 }]);
     expect(p.chatDueno).toEqual([]);
-    expect(p.claves).toBeUndefined();
-    expect("claves" in p).toBe(false);
     const otro = p.locales[2];
     expect(otro.chats).toEqual({});
     expect(otro.avisos).toEqual([]);

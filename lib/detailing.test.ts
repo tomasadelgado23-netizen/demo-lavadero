@@ -2,7 +2,8 @@
 // formulario (servicio «Detailing»), tiene su cupo (1 por defecto), puede
 // quedarse días y se cobra como cualquier lavado. El cierre del día no lo termina.
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, cerrarDia, cobrar, editarCupos, marcarListo, pasarASecado, type DatosAuto } from "./acciones";
+import { cargarAuto, cerrarDia, cobrar, editarCupos, marcarListo, pasarASecado, type DatosAuto } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { chatDe, cierreDelDia, paraRetirar, sinCobrar } from "./consultas";
 import {
   SERVICIO_DETAILING,

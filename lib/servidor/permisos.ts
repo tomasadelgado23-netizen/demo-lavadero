@@ -7,10 +7,9 @@ import type { Estado, LocalDelGasto, LocalId, Rol } from "@/lib/tipos";
  * `c.local`: ese lo pone el equipo y no prueba nada.
  */
 
-/** Lo que el dueño arma para el negocio: el nombre, las claves, las cuentas, el catálogo, los ajustes de cada local y el alta de clientes de la planilla. */
+/** Lo que el dueño arma para el negocio: el nombre, las cuentas, el catálogo, los ajustes de cada local y el alta de clientes de la planilla. */
 const SOLO_DUENO = new Set<TipoComando>([
   "editarNegocio",
-  "editarClaves",
   "agregarCuenta",
   "quitarCuenta",
   "restaurarCuentas",
@@ -65,7 +64,6 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   editarAvisoListo: suLocal,
   editarDiasCera: suLocal,
   editarSeguimiento: suLocal,
-  editarClaves: ninguno,
   agregarCuenta: ninguno,
   quitarCuenta: ninguno,
   restaurarCuentas: ninguno,
@@ -85,6 +83,7 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   aprobarRecordatorio: delAviso,
   mandarPromoRecontacto: delAviso,
   escribirle: delAviso,
+  cerrarDia: ninguno,
 };
 
 const tocaDe = (e: Estado, c: Comando): Toca => (TOCA[c.tipo] as (e: Estado, d: unknown) => Toca)(e, c.datos);
@@ -97,16 +96,24 @@ export function localQueToca(e: Estado, c: Comando): LocalId | null {
   return tocaDe(e, c).find((l): l is LocalId => l === 1 || l === 2) ?? null;
 }
 
+/** Lo que hace solo el servidor (el cierre de las 21, S5): ningún equipo lo puede mandar, ni el dueño. */
+const SOLO_SISTEMA = new Set<TipoComando>(["cerrarDia"]);
+
 export const SOLO_EL_DUENO = "Eso lo cambia solo el dueño.";
+export const SOLO_EL_SISTEMA = "Eso lo hace solo el sistema.";
 export const DE_OTRO_LOCAL = "Eso es de otro local.";
 export const NO_EXISTE = "Eso ya no está (o no es de ese local).";
 
 /**
  * Si el rol puede mandar el comando: `null` si puede, o el motivo. Lo que
  * nombra algo que no existe en ese local no entra para nadie. El dueño puede
- * todo; el encargado, su local y lo compartido.
+ * todo (menos lo del sistema); el encargado, su local y lo compartido. El
+ * sistema (`"sistema"`), solo el cierre de las 21.
  */
-export function autorizar(rol: Rol, e: Estado, c: Comando): string | null {
+export function autorizar(rol: Rol | "sistema", e: Estado, c: Comando): string | null {
+  // El sistema hace solo lo suyo, y lo suyo no lo hace nadie más.
+  if (SOLO_SISTEMA.has(c.tipo) !== (rol === "sistema")) return SOLO_EL_SISTEMA;
+  if (rol === "sistema") return null;
   const toca = tocaDe(e, c);
   if (toca.includes(undefined)) return rol === "dueno" || !SOLO_DUENO.has(c.tipo) ? NO_EXISTE : SOLO_EL_DUENO;
   if (rol === "dueno") return null;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { destinatariosDelLocal } from "@/lib/acciones";
+import { textoParaTodos } from "@/lib/acciones/promos";
 import { pedir, probar } from "@/lib/comandos";
 import { lavadosDe } from "@/lib/consultas";
 import { DIA, diaCorto, inicioDelDia } from "@/lib/formato";
@@ -8,7 +9,7 @@ import type { Cliente, Estado, LocalId, NuevaPromo } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import type { Hacer } from "./Demo";
 import { Opciones } from "./Opciones";
-import { PromosActivas, clientes, describirPromo } from "./PromosActivas";
+import { PromosActivas, clientes, describirPromo, paraTodos } from "./PromosActivas";
 import { Renglon } from "./Renglon";
 
 export { describirPromo };
@@ -60,11 +61,11 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
       if (!r.ok) return setError(r.errores.mensaje ?? "Revisá el mensaje.");
       setError(null);
       setLibre("{saludo} ");
-      hacer(pedido, { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer(pedido, paraTodos(destinatarios.length, mensajes.libre(mensajes.PARA_TODOS, libre.trim())));
       return;
     }
     if (!nueva) {
-      hacer({ tipo: "avisarPromo", datos: { local, promoId: "traeTuAuto" } }, { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer({ tipo: "avisarPromo", datos: { local, promoId: "traeTuAuto" } }, paraTodos(destinatarios.length, textoParaTodos(estado, local, "traeTuAuto")));
       return;
     }
     const pedido = pedir("crearPromo", { local, promo: nueva });
@@ -76,7 +77,7 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
 
   return (
     <div className="space-y-10 bajita:space-y-8">
-      <PromosActivas promos={promos} local={local} hacer={hacer} destinatarios={destinatarios} />
+      <PromosActivas estado={estado} promos={promos} local={local} hacer={hacer} destinatarios={destinatarios} />
 
       <section aria-labelledby="armar-promo">
         <h2 id="armar-promo" className="text-xl font-medium">Armar una promo</h2>

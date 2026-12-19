@@ -457,13 +457,12 @@ describe("textoDeConexion", () => {
 });
 
 describe("otra cuenta en el mismo equipo (revisión T3)", () => {
-  const CLAVES = { dueno: "9999", 1: "1112", 2: "2223" };
   /** El dueño usó el equipo: queda su estado completo guardado (con un pendiente sin mandar). */
   async function delDueno() {
     const servidor = new Servidor("dueno");
     servidor.usuario = "usr-dueno";
     servidor.proyectar = true;
-    servidor.estado = { ...inicial, claves: CLAVES, chatDueno: [{ id: "m1", de: "bot", texto: "Reporte", hora: 0 }] };
+    servidor.estado = { ...inicial, chatDueno: [{ id: "m1", de: "bot", texto: "Reporte", hora: 0 }] };
     servidor.aplicar(carga("AB123CD"));
     const guardado = new EnMemoria();
     const dueno = armar(servidor, guardado);
@@ -478,7 +477,6 @@ describe("otra cuenta en el mismo equipo (revisión T3)", () => {
   /** Lo del dueño o del otro local que un encargado de L1 nunca puede ver. */
   function sinNadaDelDueno(foto: ReturnType<ReturnType<typeof armar>["sync"]["foto"]>) {
     expect(foto.rol).toBe(1);
-    expect(foto.estado?.claves).toBeUndefined();
     expect(foto.estado?.chatDueno).toEqual([]);
     expect(foto.estado?.lavados.every((l) => l.local === 1)).toBe(true);
     expect(foto.estado?.locales[2].catalogo.servicios).toEqual([]);

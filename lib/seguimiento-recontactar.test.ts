@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cerrarDia } from "./acciones";
+import { cerrarDia } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { resolverAviso } from "./bot";
 import { delLocal } from "./cambios";
 import { crearSemilla } from "./semilla";
