@@ -126,7 +126,7 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
   // Después de un error del servidor no se manda nada hasta que pase la espera (que se duplica, hasta el techo).
   let esperaFalla = PRIMERA_ESPERA_MS;
   let enPausa = false;
-  // Cambia al entrar y al salir: una respuesta pedida antes ya no se aplica.
+  // Cambia con cada sesión (al entrar, al salir y si la cookie es de otro usuario): una vuelta, respuesta o espera de antes ya no toca nada.
   let generacion = 0;
   let foto = armarFoto();
   const oyentes = new Set<() => void>();
@@ -193,14 +193,28 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     }
   }
 
+  /**
+   * Otra sesión: lo pedido antes (una vuelta soltada, un reintento o la espera
+   * por un error del servidor) ya no toca nada, y la nueva arranca sin esperas.
+   */
+  function nuevaSesion() {
+    generacion += 1;
+    guardando = false;
+    enPausa = false;
+    esperaFalla = PRIMERA_ESPERA_MS;
+    reintento = false;
+    espera = PRIMERA_ESPERA_MS;
+  }
+
   /** Entró `usuario`: su cola sigue; la de otro se descarta sin mandarse (S3). */
   function usar(usuario: string) {
+    // Desde afuera (cargando, «Entrar», sin local) o con otro usuario, es otra sesión.
+    if (modo !== "servidor" || cola.usuario !== usuario) nuevaSesion();
     // Si es de otro, se reemplaza también lo guardado en el equipo (si no se pudo borrar al salir, acá queda borrado).
     if (cola.usuario !== usuario) {
       cambiarCola(colaVacia(usuario));
       fallasSeguidas = 0;
     }
-    generacion += 1;
     modo = "servidor";
     conectado = true;
     sinVerificar = false;
@@ -213,7 +227,9 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
   function reintentar() {
     if (reintento) return;
     reintento = true;
+    const sesion = generacion;
     programar(() => {
+      if (sesion !== generacion) return;
       reintento = false;
       espera = Math.min(espera * 2, ESPERA_MAXIMA_MS);
       void sincronizar();
@@ -258,20 +274,23 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
   async function traer() {
     if (modo !== "servidor" || sinVerificar) return;
     const pedida = generacion;
+    let nueva: Base | null;
     try {
-      const nueva = await red.traer(desdeDe(cola));
-      if (pedida !== generacion) return;
-      if (nueva) cambiarCola(rebasar(cola, nueva));
-      conectado = true;
-      problema = null;
+      nueva = await red.traer(desdeDe(cola));
     } catch (error) {
+      // Cambió la sesión mientras esperaba: no toca nada.
       if (pedida !== generacion) return;
       sinRed(error);
       // Entró pero todavía no tiene nada que mostrar: no se queda en «Cargando…», vuelve a probar sola esperando más.
       if (modo === "servidor" && !cola.base) reintentar();
-    } finally {
       avisar();
+      return;
     }
+    if (pedida !== generacion) return;
+    if (nueva) cambiarCola(rebasar(cola, nueva));
+    conectado = true;
+    problema = null;
+    avisar();
   }
 
   /**
@@ -282,44 +301,53 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
   async function unaVuelta() {
     if ((sinVerificar || sinConfirmar(cola).length > 0) && !(await verificar())) return;
     if (modo !== "servidor") return;
+    // Si cambia la sesión mientras se espera la respuesta, esta vuelta ya no toca nada (ni el estado, ni la cola, ni las esperas).
+    const pedida = generacion;
     const todos = sinConfirmar(cola);
     // De a `MAX_LOTE`, siempre en orden: lo que queda sale en la vuelta siguiente. En pausa no sale nada.
     const lote = enPausa ? [] : todos.slice(0, MAX_LOTE);
     if (lote.length > 0) {
-      const pedida = generacion;
       guardando = true;
       avisar();
-      try {
-        const r = await red.enviar(lote);
-        if (pedida !== generacion) return;
-        const { cola: nueva, rechazos } = confirmar(cola, r);
+      const respuesta = await red.enviar(lote).then(
+        (resultados) => ({ resultados }),
+        (error: unknown) => ({ error }),
+      );
+      if (pedida !== generacion) return;
+      guardando = false;
+      if ("resultados" in respuesta) {
+        const { cola: nueva, rechazos } = confirmar(cola, respuesta.resultados);
         cambiarCola(nueva);
         conectado = true;
         fallasSeguidas = 0;
         esperaFalla = PRIMERA_ESPERA_MS;
         if (todos.length > lote.length) otraVuelta = true;
-        if (rechazos.length > 0) alRechazar(rechazos);
-      } catch (error) {
-        if (pedida !== generacion) return;
-        if (error instanceof LoteRechazado) {
-          const { cola: nueva, rechazos } = rechazarLote(cola, lote, error.message);
-          cambiarCola(nueva);
-          alRechazar(rechazos);
-        } else if (error instanceof FallaDelServidor) {
-          fallasSeguidas += 1;
-          conectado = true;
-          otraVuelta = false;
-          enPausa = true;
-          programar(() => ((enPausa = false), void sincronizar()), esperaFalla);
-          esperaFalla = Math.min(esperaFalla * 2, ESPERA_MAXIMA_MS);
-          return;
-        } else {
-          sinRed(error);
-          return;
-        }
-      } finally {
-        guardando = false;
         avisar();
+        if (rechazos.length > 0) alRechazar(rechazos);
+      } else if (respuesta.error instanceof LoteRechazado) {
+        const { cola: nueva, rechazos } = rechazarLote(cola, lote, respuesta.error.message);
+        cambiarCola(nueva);
+        avisar();
+        alRechazar(rechazos);
+      } else if (respuesta.error instanceof FallaDelServidor) {
+        fallasSeguidas += 1;
+        conectado = true;
+        otraVuelta = false;
+        enPausa = true;
+        const sesion = generacion;
+        programar(() => {
+          if (sesion !== generacion) return;
+          enPausa = false;
+          void sincronizar();
+        }, esperaFalla);
+        esperaFalla = Math.min(esperaFalla * 2, ESPERA_MAXIMA_MS);
+        avisar();
+        return;
+      } else {
+        // Sin red, o no contestó a tiempo (`TiempoAgotado`): es la conexión, no un error del servidor.
+        sinRed(respuesta.error);
+        avisar();
+        return;
       }
     }
     await traer();
@@ -348,13 +376,14 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
 
   /**
    * Al salir o entrar: la vuelta en curso es de la sesión de antes (puede estar
-   * colgada en un pedido). Se suelta, así la nueva no espera detrás; lo que le
-   * conteste ya no se aplica (cambió `generacion`).
+   * colgada en un pedido). Se suelta, así la nueva no espera detrás, y empieza
+   * otra sesión: lo que le conteste ya no toca nada.
    */
   function soltarVuelta() {
     vuelta += 1;
     enCurso = null;
     otraVuelta = false;
+    nuevaSesion();
   }
 
   return {
@@ -416,12 +445,10 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
      */
     async salir() {
       await red.salir();
-      generacion += 1;
       soltarVuelta();
       cola = colaVacia();
       fallasSeguidas = 0;
       pedirEntrar();
-      guardando = false;
       problema = null;
       avisar();
       try {

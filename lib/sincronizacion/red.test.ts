@@ -22,13 +22,11 @@ const { redHttp } = await import("./red");
 
 const fetchFalso = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 beforeEach(() => {
-  fetchFalso.mockReset();
-  getSession.mockReset();
-  signInEmail.mockReset();
-  signOut.mockReset();
   vi.stubGlobal("fetch", fetchFalso);
 });
+// Cada test deja los dobles como estaban: un `mockImplementation` que nunca contesta (los del plazo) no sigue en el próximo.
 afterEach(() => {
+  for (const doble of [fetchFalso, getSession, signInEmail, signOut]) doble.mockReset();
   vi.unstubAllGlobals();
 });
 

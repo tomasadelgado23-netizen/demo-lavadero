@@ -6,7 +6,7 @@ import { DATOS, nuevo } from "@/lib/pruebas/acciones";
 import { proyeccion } from "@/lib/proyeccion";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { MAX_LOTE, fusionar, type Base, type Cola, type Resultado } from "./cola";
-import { DEMASIADOS_INTENTOS, DemasiadosIntentos, FallaDelServidor, LoteRechazado, SIN_LOCAL, SinPerfil, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
+import { DEMASIADOS_INTENTOS, DemasiadosIntentos, FALLAS_PARA_AVISAR, FallaDelServidor, LoteRechazado, SIN_LOCAL, SinPerfil, SinSesion, TiempoAgotado, crearSincronizador, type Guardado, type Red } from "./sincronizador";
 import { avisoAlSalir, avisoDeFallidas, textoDeConexion } from "./conexion";
 import { crearSalida } from "./salida";
 
@@ -889,6 +889,130 @@ describe("avisoDeFallidas (revisión T3)", () => {
     expect(avisoDeFallidas({ fallidas: [] })).toBeNull();
     expect(avisoDeFallidas({ fallidas: f(1) })).toBe("Hay 1 cambio que no se pudo aplicar.");
     expect(avisoDeFallidas({ fallidas: f(3) })).toBe("Hay 3 cambios que no se pudieron aplicar.");
+  });
+});
+
+describe("una vuelta soltada al cambiar la sesión (revisión R3-001/R3-002)", () => {
+  /** Un `POST` que queda en el aire hasta que el test lo suelta con lo que conteste. */
+  function enElAire() {
+    let llamado = () => {};
+    const llego = new Promise<void>((r) => (llamado = r));
+    let soltar: (fin: (cs: Comando[]) => Promise<Resultado[]>) => void = () => {};
+    const suelto = new Promise<(cs: Comando[]) => Promise<Resultado[]>>((r) => (soltar = r));
+    return { llego, soltar: (fin: (cs: Comando[]) => Promise<Resultado[]>) => soltar(fin), pedido: async (cs: Comando[]) => (llamado(), (await suelto)(cs)) };
+  }
+  const unRato = () => new Promise((r) => setTimeout(r, 0));
+
+  for (const cambio of ["salir y entrar", "401 y entrar (sin salir)"] as const) {
+    for (const fin of ["TiempoAgotado", "contesta bien"] as const) {
+      it(`${cambio}; el POST viejo llega tarde (${fin}): la sesión nueva no cambia (estado, cola, contadores, espera) y no sale otro pedido`, async () => {
+        const servidor = new Servidor(1);
+        servidor.claves = { "uno@lavadero.test:clave-uno-123": { usuario: "usr-1", rol: 1 } };
+        const { sync, reloj, guardado } = armar(servidor);
+        await sync.iniciar();
+        const enviar = servidor.enviar.bind(servidor);
+        const viejo = enElAire();
+        const nuevo = enElAire();
+        const colgados = [viejo, nuevo];
+        let posts = 0;
+        servidor.enviar = (cs) => (posts++, (colgados.shift()?.pedido ?? enviar)(cs));
+
+        sync.hacer(carga("AB123CD"));
+        await viejo.llego;
+        if (cambio === "salir y entrar") await sync.salir();
+        else {
+          servidor.sesion = false;
+          await sync.traer();
+          expect(sync.foto().modo).toBe("entrar");
+        }
+        // Después de salir no queda nada: el POST nuevo es lo que se hace después. Después del 401, lo que quedó pendiente.
+        const entro = sync.entrar("uno@lavadero.test", "clave-uno-123");
+        if (cambio === "salir y entrar") {
+          expect(await entro).toBeNull();
+          sync.hacer(carga("AC456DE"));
+          await nuevo.llego;
+        } else {
+          await nuevo.llego;
+          sync.hacer(carga("AC456DE"));
+        }
+
+        const foto = sync.foto();
+        expect(foto).toMatchObject({ modo: "servidor", guardando: true, conectado: true, trabados: 0 });
+        const antes = { posts, traidas: servidor.pedidos.length, esperas: [...reloj.esperas], cola: JSON.stringify(guardado.cola) };
+        viejo.soltar(fin === "TiempoAgotado" ? () => Promise.reject(new TiempoAgotado()) : enviar);
+        await unRato();
+        expect(sync.foto()).toEqual(foto);
+        expect({ posts, traidas: servidor.pedidos.length, esperas: reloj.esperas, cola: JSON.stringify(guardado.cola) }).toEqual(antes);
+
+        // La vuelta nueva termina como siempre, y nada quedó dos veces en el servidor.
+        nuevo.soltar(enviar);
+        expect(await entro).toBeNull();
+        await sync.sincronizar();
+        expect(sync.foto()).toMatchObject({ modo: "servidor", guardando: false, conectado: true, pendientes: 0, trabados: 0 });
+        const esperadas = cambio === "salir y entrar" && fin === "TiempoAgotado" ? ["AC456DE"] : ["AB123CD", "AC456DE"];
+        expect(patentes(servidor.estado)).toEqual(esperadas);
+        expect(patentes(sync.foto().estado)).toEqual(esperadas);
+      });
+    }
+  }
+
+  it("la espera por un error del servidor de la sesión anterior no frena a la nueva, y su reloj ya no toca nada", async () => {
+    const servidor = new Servidor(1);
+    servidor.claves = { "uno@lavadero.test:clave-uno-123": { usuario: "usr-1", rol: 1 } };
+    const { sync, reloj } = armar(servidor);
+    await sync.iniciar();
+    const viejo = carga("AB123CD");
+    servidor.fallaCon.add(viejo.id);
+    sync.hacer(viejo);
+    await sync.sincronizar();
+    expect(reloj.esperas).toEqual([1000]);
+
+    await sync.salir();
+    expect(await sync.entrar("uno@lavadero.test", "clave-uno-123")).toBeNull();
+    const nuevo = carga("AC456DE");
+    sync.hacer(nuevo);
+    await sync.sincronizar();
+    expect(servidor.recibidos).toEqual([nuevo.id]);
+
+    const foto = sync.foto();
+    const antes = { lotes: servidor.lotes.length, traidas: servidor.pedidos.length };
+    await reloj.correr(); // El de la sesión anterior.
+    expect({ lotes: servidor.lotes.length, traidas: servidor.pedidos.length }).toEqual(antes);
+    expect(sync.foto()).toEqual(foto);
+
+    // Su propia espera arranca de nuevo en 1 s.
+    const otro = carga("AD789FG");
+    servidor.fallaCon.add(otro.id);
+    sync.hacer(otro);
+    await sync.sincronizar();
+    expect(reloj.esperas).toEqual([1000, 1000]);
+  });
+});
+
+describe("un envío que no contesta a tiempo (revisión R3-003)", () => {
+  it("TiempoAgotado es la conexión: «Sin conexión», sin contar como error del servidor ni esperar para reenviar", async () => {
+    const { sync, servidor, reloj } = armar();
+    await sync.iniciar();
+    const enviar = servidor.enviar.bind(servidor);
+    let envios = 0;
+    servidor.enviar = async () => {
+      envios++;
+      throw new TiempoAgotado();
+    };
+    sync.hacer(carga("AB123CD"));
+    await sync.sincronizar();
+    for (let i = 0; i < FALLAS_PARA_AVISAR; i++) {
+      const antes = envios;
+      await sync.sincronizar();
+      expect(envios).toBeGreaterThan(antes);
+    }
+    expect(reloj.esperas).toEqual([]);
+    expect(sync.foto()).toMatchObject({ conectado: false, guardando: false, pendientes: 1, trabados: 0 });
+    expect(textoDeConexion(sync.foto())).toBe("Sin conexión · 1 pendiente");
+
+    servidor.enviar = enviar;
+    await sync.sincronizar();
+    expect(sync.foto()).toMatchObject({ conectado: true, pendientes: 0, trabados: 0 });
   });
 });
 
