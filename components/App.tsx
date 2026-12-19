@@ -25,6 +25,7 @@ import { PantallaDetailing } from "./PantallaDetailing";
 import { PantallaEspera } from "./PantallaEspera";
 import { PantallaLogin } from "./PantallaLogin";
 import { PantallaMostrador } from "./PantallaMostrador";
+import { limpiarCacheDeLaApp } from "./RegistrarSW";
 import type { Hacer, Novedad } from "./tipos-app";
 import { useAhora } from "./usarReloj";
 import { useSincronizacion } from "./usarSincronizacion";
@@ -45,11 +46,13 @@ export function App() {
   const elegido = useLocalElegido();
   // «Salir»: uno solo aunque se toque dos veces, con plazo para mandar lo pendiente y «Saliendo…» mientras dura.
   const [saliendo, setSaliendo] = useState(false);
+  // Cerrada la sesión, se borra la caché de la app: en un equipo compartido no queda nada del que se fue.
+  const cerrarSesion = () => sync.salir().then(() => limpiarCacheDeLaApp());
   const [salida] = useState(() =>
     crearSalida({
       pendientes: () => sync.pendientesAlSalir(),
       confirmar: (aviso) => window.confirm(aviso),
-      salir: () => sync.salir(),
+      salir: cerrarSesion,
       alCambiar: setSaliendo,
     }),
   );
@@ -73,7 +76,7 @@ export function App() {
   if (sync.foto.modo === "sinLocal")
     return (
       <div className="flex h-dvh flex-col">
-        <PantallaEspera texto={SIN_LOCAL} salir={sync.salir} />
+        <PantallaEspera texto={SIN_LOCAL} salir={cerrarSesion} />
       </div>
     );
   if (sync.foto.modo === "entrar") {
@@ -103,7 +106,7 @@ export function App() {
       return (
         <div className="flex h-dvh flex-col">
           <EstadoConexion foto={sync.foto} />
-          <PantallaEspera texto={sync.foto.problema} salir={sync.salir} />
+          <PantallaEspera texto={sync.foto.problema} salir={cerrarSesion} />
         </div>
       );
     return cargando;
