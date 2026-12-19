@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
+import { RegistrarSW } from "@/components/RegistrarSW";
 import { NEGOCIO } from "@/lib/negocio";
 import "./globals.css";
 
@@ -14,18 +15,25 @@ export const metadata: Metadata = {
   title: NEGOCIO,
   description: "Mostrador, caja y clientes de los dos locales.",
   robots: { index: false, follow: false },
+  // Instalada en el iPad/iPhone: a pantalla completa, con su nombre y la barra de arriba oscura.
+  appleWebApp: { capable: true, title: NEGOCIO, statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   interactiveWidget: "resizes-content",
+  // El --fondo de app/estilos/tema.css: la barra del navegador y de la app instalada.
+  themeColor: "#141415",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es-AR" className={`${figtree.variable} ${bricolage.variable} ${mono.variable} ${condensada.variable} antialiased`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <RegistrarSW />
+      </body>
     </html>
   );
 }
