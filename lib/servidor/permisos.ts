@@ -7,7 +7,7 @@ import type { Estado, LocalDelGasto, LocalId, Rol } from "@/lib/tipos";
  * `c.local`: ese lo pone el equipo y no prueba nada.
  */
 
-/** Lo que el dueño arma para el negocio: el nombre, las claves, las cuentas, el catálogo y los ajustes de cada local. */
+/** Lo que el dueño arma para el negocio: el nombre, las claves, las cuentas, el catálogo, los ajustes de cada local y el alta de clientes de la planilla. */
 const SOLO_DUENO = new Set<TipoComando>([
   "editarNegocio",
   "editarClaves",
@@ -25,6 +25,7 @@ const SOLO_DUENO = new Set<TipoComando>([
   "editarAvisoListo",
   "editarDiasCera",
   "editarSeguimiento",
+  "altaCliente",
 ]);
 
 /** Los locales que toca (vacío: algo compartido o general). `undefined`: lo nombrado no existe (o no es de ese local). */
@@ -77,6 +78,7 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   // Los clientes son de los dos locales (S3).
   nombrarCliente: ninguno,
   recibirPromos: ninguno,
+  altaCliente: ninguno,
   resolverAviso: delAviso,
   darDeBaja: delAviso,
   ofrecerPremium: delAviso,

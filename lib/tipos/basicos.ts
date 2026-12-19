@@ -13,8 +13,13 @@ export type CategoriaId = "insumos" | "personal" | "servicios" | "otro";
 /** Un cliente es una persona (su teléfono) con sus autos: "el de la mujer y el de él". */
 export type Cliente = {
   id: string;
-  /** Patentes, en el orden en que las trajo. Nunca vacío. */
+  /**
+   * Patentes, en el orden en que las trajo. Vacío solo en un cliente importado
+   * de la planilla sin patente reconocible (S6, Q1): la patente se pide al cargar el auto.
+   */
   autos: string[];
+  /** Como lo anotaba el equipo en la planilla, «Ford Ka 953» (S6). Opcional. */
+  modelo?: string;
   telefono: string;
   /** El encargado no lo pide; solo lo tienen los clientes de ejemplo. */
   nombre: string | null;

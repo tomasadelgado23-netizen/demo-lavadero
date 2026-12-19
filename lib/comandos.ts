@@ -35,6 +35,7 @@ import {
   type DatosHorario,
   type DatosServicio,
 } from "./acciones";
+import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
@@ -95,6 +96,8 @@ const ACCIONES = {
   // Clientes
   nombrarCliente: (e: Estado, d: { clienteId: string; nombre: string }) => hecho(nombrarCliente(e, d.clienteId, d.nombre)),
   recibirPromos: (e: Estado, d: { clienteId: string; recibe: boolean }) => hecho(recibirPromos(e, d.clienteId, d.recibe)),
+  // Importar la planilla (S6): solo el dueño.
+  altaCliente: (e: Estado, d: DatosAltaCliente, id: string) => altaCliente(e, d, id),
   // Notificaciones
   resolverAviso: (e: Estado, d: DelAviso) => hecho(resolverAviso(e, d.local, d.avisoId)),
   darDeBaja: (e: Estado, d: DelAviso) => hecho(darDeBaja(e, d.local, d.avisoId)),

@@ -151,6 +151,7 @@ describe("POST /api/comandos", () => {
       comando("editarHorario", { local: 1, datos: { abre: "8", cierra: "20", cerrados: [0], lugares: "3" } }, 1),
       comando("editarCupos", { local: 1, datos: { secado: "5", detailing: "2" } }, 1),
       comando("editarAvisoListo", { local: 1, texto: "Listo {patente}." }, 1),
+      comando("altaCliente", { nombre: "Cliente Prueba", telefono: "3515550001" }, 1),
     ];
     const { status, resultados } = await mandar(enc1, intentos);
     expect(status).toBe(200);

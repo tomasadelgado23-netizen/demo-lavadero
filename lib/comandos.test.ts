@@ -30,6 +30,7 @@ import {
   recibirPromos,
   terminarPromo,
 } from "./acciones";
+import { altaCliente } from "./acciones/alta-cliente";
 import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { aplicar, probar, type Comando, type DatosDe, type Pedido, type TipoComando } from "./comandos";
@@ -84,6 +85,7 @@ const gasto = base.gastos.at(-1)!;
 const clienteId = base.clientes[0].id;
 const aviso = (local: LocalId, tipo: Aviso["tipo"]) => base.locales[local].avisos.find((a) => a.tipo === tipo && !a.resuelto)!;
 const GASTO = { local: 1 as const, concepto: "Agua", monto: "1.500", medio: "efectivo" as const, categoria: "insumos" as const };
+const ALTA = { nombre: "Cliente Prueba", telefono: "351 555 0001", patente: "AC 456 DE", modelo: "Fiat Mobi" };
 
 let numero = 0;
 const comando = <T extends TipoComando>(tipo: T, datos: DatosDe<T>, local: LocalId | null = 1, hora = HORA): Comando =>
@@ -139,6 +141,7 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   mandarMensajeLibre: { datos: { local: 1, texto: "{saludo} Abrimos el domingo." }, directo: (e, id) => bien(mandarMensajeLibre(e, 1, "{saludo} Abrimos el domingo.", id)) },
   nombrarCliente: { datos: { clienteId, nombre: "Juana" }, directo: (e) => nombrarCliente(e, clienteId, "Juana") },
   recibirPromos: { datos: { clienteId, recibe: false }, directo: (e) => recibirPromos(e, clienteId, false) },
+  altaCliente: { datos: ALTA, directo: (e, id) => bien(altaCliente(e, ALTA, id)) },
   resolverAviso: { datos: { local: 2, avisoId: aviso(2, "premium").id }, directo: (e) => resolverAviso(e, 2, aviso(2, "premium").id) },
   darDeBaja: { datos: { local: 1, avisoId: aviso(1, "baja").id }, directo: (e) => darDeBaja(e, 1, aviso(1, "baja").id) },
   ofrecerPremium: { datos: { local: 1, avisoId: aviso(1, "premium").id }, directo: (e, id) => ofrecerPremium(e, 1, aviso(1, "premium").id, id) },
@@ -187,6 +190,7 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos"> = {
   mandarAPerdidos: 1,
   nombrarCliente: "todos",
   recibirPromos: "todos",
+  altaCliente: "dueno",
   resolverAviso: 2,
   darDeBaja: 1,
   ofrecerPremium: 1,
