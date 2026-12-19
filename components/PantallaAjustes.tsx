@@ -3,7 +3,7 @@ import { probar, type Pedido } from "@/lib/comandos";
 import { nombreLocal } from "@/lib/negocio";
 import { avisoDeFallidas } from "@/lib/sincronizacion/conexion";
 import type { Estado, LocalId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { AjustesCuentas } from "./AjustesCuentas";
 import { AjustesCupos } from "./AjustesCupos";
 import { AjustesHorario } from "./AjustesHorario";

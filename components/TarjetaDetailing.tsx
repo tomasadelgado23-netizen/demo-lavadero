@@ -7,7 +7,7 @@ import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { Salida, TARJETA } from "./Carril";
 import { ChapaYModelo } from "./Chapa";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { PanelAvisar } from "./PanelAvisar";
 
 /**

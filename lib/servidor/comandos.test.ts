@@ -6,10 +6,10 @@ import type { Estado, LocalId } from "@/lib/tipos";
 import { accesoA, type Contexto } from "./acceso";
 import { DrizzleQueryError } from "drizzle-orm";
 import { SIN_PERFIL } from "./acceso";
-import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, procesarComandos } from "./comandos";
+import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, estadoInicial, procesarComandos } from "./comandos";
 import { cerrarElDia } from "./cierre";
 import { acciones, instantaneas } from "./esquema";
-import { intentar } from "@/lib/comandos";
+import { TIPO_DESCONOCIDO, intentar } from "@/lib/comandos";
 
 // `intentar` de verdad, envuelto: un test puede cambiar la regla de una acción (como un deploy) y despues arreglarla.
 vi.mock("@/lib/comandos", async (original) => {
@@ -325,6 +325,31 @@ describe("POST /api/comandos", () => {
       expect((await estadoDe(enc1)).fallidas).toBeUndefined();
     } finally {
       error.mockRestore();
+    }
+  });
+
+  it("una aceptada de un tipo que ya no existe (`editarClaves`) queda en `fallidas` sin romper la carga, y lo demás se aplica", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const vieja = comando("editarClaves", { claves: { dueno: "1234", 1: "1111", 2: "2222" } });
+      const fila = await accesoA(base.db).guardarAccion(dueno, { ...vieja, hora: new Date(vieja.hora), local: null }, { aceptada: true, motivo: null });
+      expect((await mandar(enc1, [auto(1, "AB123CD")])).resultados[0]).toMatchObject({ aceptada: true });
+      const e = await estadoDe(dueno);
+      expect(e.fallidas).toEqual([{ id: vieja.id, seq: fila.seq, tipo: "editarClaves", motivo: TIPO_DESCONOCIDO }]);
+      expect(e.lavados.map((l) => l.patente)).toEqual(["AB123CD"]);
+      expect("claves" in e).toBe(false);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("una instantánea vieja con `claves` no se las manda a nadie", async () => {
+    await accesoA(base.db).guardarInstantanea(0, { ...estadoInicial(), claves: { dueno: "1234", 1: "1111", 2: "2222" } });
+    await mandar(enc1, [auto(1, "AB123CD")]);
+    for (const ctx of [dueno, enc1, enc2]) {
+      const r = await traer(ctx);
+      expect(r.status).toBe(200);
+      expect("claves" in r.cuerpo!.estado).toBe(false);
     }
   });
 

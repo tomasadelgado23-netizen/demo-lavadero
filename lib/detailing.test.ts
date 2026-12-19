@@ -174,7 +174,7 @@ describe("el detailing pasa los días (S3)", () => {
   it("el cierre de las 21 no lo termina: sigue en su sección", () => {
     const a = cargado(vacio());
     const b = cargado(a.e);
-    const cerrado = cerrarDia(b.e);
+    const cerrado = cerrarDia(b.e, true);
     expect(de(cerrado, a.l.id).listo).toBeNull();
     expect(de(cerrado, b.l.id).listo).toBeNull();
     expect(ids(detailingEn(cerrado, 1))).toEqual([a.l.id]);

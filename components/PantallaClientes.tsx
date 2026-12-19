@@ -5,7 +5,7 @@ import { nombreLocal } from "@/lib/negocio";
 import { pasadosDeRitmo } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { FichaCliente } from "./FichaCliente";
 import { PanelPromos } from "./PanelPromos";
 import { PanelSeguimiento } from "./PanelSeguimiento";

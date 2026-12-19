@@ -33,7 +33,7 @@ export function mandarRecordatorio(e: Estado, local: LocalId, s: Seguimiento, id
  * automático por etapa. Con `manda` en falso (sin WhatsApp conectado, S7), el
  * recordatorio no sale solo: espera en Notificaciones aunque esté en automático.
  */
-export function seguir(e: Estado, local: LocalId, manda = true): Estado {
+export function seguir(e: Estado, local: LocalId, manda: boolean): Estado {
   return alDia(seguimientos(e, local).reduce((x, s) => {
     const desde = desdeLaVisita(s);
     const { avisos, contactos, seguimiento } = delLocal(x, local);

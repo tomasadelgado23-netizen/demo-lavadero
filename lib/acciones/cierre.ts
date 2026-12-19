@@ -21,7 +21,8 @@ type Fin = { id: string; empezo: number; listo: number };
  * termina: se queda días (S3). No la hora del clic.
  */
 function finesDelLocal(e: Estado, local: LocalId): Fin[] {
-  const adentro = deLocal(e, local).filter((l) => l.listo === null);
+  // Lo que entró después de ahora (cargado después de las 21, antes de que corra el cierre) no se termina.
+  const adentro = deLocal(e, local).filter((l) => l.listo === null && l.entro <= e.ahora);
   const tope = (l: Lavado) => Math.max(inicioDelDia(l.entro) + HORA_REPORTE * MINUTO, e.ahora);
   const fin = (l: Lavado, desde: number) => Math.max(desde, Math.min(desde + minutosDeLavado(l.servicio) * MINUTO, tope(l)));
   const fines: Fin[] = adentro
@@ -44,9 +45,9 @@ function finesDelLocal(e: Estado, local: LocalId): Fin[] {
 
 /**
  * Los autos que quedaron adentro se terminan al cerrar, cada uno a su hora y en
- * ese orden. Con `avisar`, a cada cliente le sale el aviso de listo.
+ * ese orden. Con `manda` (el WhatsApp sale solo), a cada cliente le sale el aviso de listo.
  */
-export const terminarTodos = (e: Estado, avisar = true): Estado =>
+export const terminarTodos = (e: Estado, manda: boolean): Estado =>
   LOCALES.flatMap((local) => finesDelLocal(e, local))
     .sort((a, b) => a.listo - b.listo)
     .reduce((x, { id, empezo, listo }) => {
@@ -59,35 +60,43 @@ export const terminarTodos = (e: Estado, avisar = true): Estado =>
           return entra;
         }),
       };
-      return terminar(empezado, id, listo, avisar);
+      return terminar(empezado, id, listo, manda);
     }, e);
 
-/**
- * Son las 21: se cierra el día y al dueño le llega un solo reporte, con los dos
- * locales. Con `avisar` en falso, los autos que quedaron se terminan sin
- * avisarle a nadie (hasta que haya WhatsApp conectado, S7).
- */
-export function cerrarDia(e: Estado, avisar = true): Estado {
-  const alas21 = inicioDelDia(e.ahora) + HORA_REPORTE * MINUTO;
-  if (e.ahora >= alas21) return e;
-  const cerrado = { ...terminarTodos(e, avisar), ahora: alas21 };
+/** El reporte del día al dueño, a la hora del estado (las 21). */
+function reportar(cerrado: Estado): Estado {
   const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, paraRecontactarEnTotal(cerrado), cierreDelDia(cerrado));
   return escribirDueno(cerrado, { de: "bot", texto });
 }
 
 /**
+ * Son las 21: se cierra el día y al dueño le llega un solo reporte, con los dos
+ * locales. Con `manda` en falso, los autos que quedaron se terminan sin
+ * avisarle a nadie (hasta que haya WhatsApp conectado, S7).
+ */
+export function cerrarDia(e: Estado, manda: boolean): Estado {
+  const alas21 = inicioDelDia(e.ahora) + HORA_REPORTE * MINUTO;
+  if (e.ahora >= alas21) return e;
+  return reportar({ ...terminarTodos(e, manda), ahora: alas21 });
+}
+
+/**
  * El cierre de las 21 que corre solo el servidor, una vez por día (S5): el día
- * `dia` (su inicio, hora de pared). Termina lo que quedó adentro (menos el
+ * `dia` (su inicio, hora de pared), a las 21 de ese día aunque el cron corra
+ * más tarde. Termina lo que entró hasta las 21 y quedó adentro (menos el
  * detailing), deja el resumen del dueño y, a las 21, las ceras vencidas y el
- * seguimiento de cada local. `manda`: si el WhatsApp sale solo (ver
- * `whatsappManda`); si no, nada se avisa solo y los recordatorios esperan en
- * Notificaciones. Un día ya cerrado (o uno anterior) no cambia nada.
+ * seguimiento de cada local. Lo que llegó después de las 21 queda como está y
+ * el reloj no vuelve atrás. `manda`: si el WhatsApp sale solo (lo trae el
+ * comando, ver `whatsappManda`); si no, nada se avisa solo y los recordatorios
+ * esperan en Notificaciones. Un día ya cerrado (o uno anterior) no cambia nada:
+ * el servidor cierra los días en orden (ver `cerrarElDia`).
  */
 export function cerrarDiaDelSistema(e: Estado, dia: number, manda: boolean): Estado {
   const inicio = inicioDelDia(dia);
   if (e.ultimoCierre !== undefined && e.ultimoCierre >= inicio) return e;
-  const cerrado = cerrarDia({ ...e, ahora: inicio }, manda);
+  const alas21 = inicio + HORA_REPORTE * MINUTO;
+  const cerrado = reportar(terminarTodos({ ...e, ahora: alas21 }, manda));
   const conCeras = LOCALES.reduce(avisarCerasVencidas, cerrado);
   const seguido = LOCALES.reduce((x, local) => seguir(x, local, manda), conCeras);
-  return { ...seguido, ultimoCierre: inicio };
+  return { ...seguido, ahora: Math.max(e.ahora, alas21), ultimoCierre: inicio };
 }

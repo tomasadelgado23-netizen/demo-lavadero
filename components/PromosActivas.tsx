@@ -3,7 +3,7 @@ import { diaCorto } from "@/lib/formato";
 import { enlaceParaElegir } from "@/lib/telefono";
 import { nombreLocal } from "@/lib/negocio";
 import type { Cliente, Estado, LocalId, NuevaPromo, Promo } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 
 export const clientes = (n: number) => (n === 1 ? "1 cliente" : `${n} clientes`);
 

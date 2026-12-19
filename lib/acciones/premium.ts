@@ -1,4 +1,4 @@
-import { avisar, buscarCliente, cambiarLocal, delLocal, escribir, pasarUnMinuto } from "../cambios";
+import { avisar, buscarCliente, cambiarLocal, delLocal, escribir } from "../cambios";
 import { diasEntre } from "../formato";
 import * as mensajes from "../mensajes";
 import { CON_CERA } from "../negocio";
@@ -38,7 +38,7 @@ export function ofrecerPremium(e: Estado, local: LocalId, avisoId: string, orige
   if (!aviso || !cliente) return e;
   const ultimo = e.lavados.filter((l) => l.clienteId === cliente.id && l.local === local && CON_CERA.includes(l.servicio)).at(-1);
   const escrito = anotarContacto(
-    escribir(pasarUnMinuto(e), local, cliente.id, { de: "bot", texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]) }, origen),
+    escribir(e, local, cliente.id, { de: "bot", texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]) }, origen),
     local,
     cliente.id,
     "premium",

@@ -38,7 +38,6 @@ import {
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
-import { whatsappManda } from "./whatsapp";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
 import type { Estado, ExtraId, LocalId, MedioId, NuevaPromo, ServicioId } from "./tipos";
 
@@ -106,7 +105,8 @@ const ACCIONES = {
   mandarPromoRecontacto: (e: Estado, d: DelAviso, id: string) => hecho(mandarPromoRecontacto(e, d.local, d.avisoId, id)),
   escribirle: (e: Estado, d: DelAviso) => hecho(escribirle(e, d.local, d.avisoId)),
   // Del sistema: el cierre de las 21 (S5). Lo aplica solo el servidor; ningún equipo lo puede mandar.
-  cerrarDia: (e: Estado, d: { dia: number }) => hecho(cerrarDiaDelSistema(e, d.dia, whatsappManda())),
+  // `manda` lo pone el servidor al armarlo (ver `whatsappManda`): volver a aplicarlo da siempre lo mismo.
+  cerrarDia: (e: Estado, d: { dia: number; manda: boolean }) => hecho(cerrarDiaDelSistema(e, d.dia, d.manda)),
 } satisfies Record<string, (e: Estado, datos: never, id: string) => Resultado>;
 
 type Acciones = typeof ACCIONES;
@@ -132,6 +132,8 @@ function correr<T extends TipoComando>(e: Estado, c: PedidoDe<T> & { id: string;
 export const esTipoComando = (tipo: string): tipo is TipoComando => Object.hasOwn(ACCIONES, tipo);
 
 export const NO_CORRESPONDE = "Ya no corresponde: el dato cambió en otro equipo.";
+/** Una acción guardada de un tipo que ya no existe (por ejemplo, `editarClaves` de la demo): queda en `fallidas`. */
+export const TIPO_DESCONOCIDO = "Este cambio es de una versión anterior y ya no se puede aplicar.";
 const NO_VALE = "Los datos no son válidos.";
 
 /** Lo que da aplicar un comando: el estado nuevo, o por qué no se aplicó. */
@@ -143,6 +145,7 @@ export type Intento = { ok: true; estado: Estado } | { ok: false; motivo: string
  * ya cobrado), dice por qué.
  */
 export function intentar(e: Estado, c: Comando): Intento {
+  if (!esTipoComando(c.tipo)) return { ok: false, motivo: TIPO_DESCONOCIDO };
   const enHora = { ...e, ahora: c.hora };
   const accion = ACCIONES[c.tipo] as (e: Estado, datos: unknown, id: string) => Resultado;
   const r = accion(enHora, c.datos, c.id);

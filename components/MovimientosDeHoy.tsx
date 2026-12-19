@@ -4,7 +4,7 @@ import { cuentasDe } from "@/lib/cuentas";
 import { pesos } from "@/lib/formato";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Gasto, LocalId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { FilaGasto } from "./FilaGasto";
 import { FilaCobro, FilaPendiente } from "./FilasCaja";
 import { useCobro } from "./usarCobro";

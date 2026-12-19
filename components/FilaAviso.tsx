@@ -4,7 +4,7 @@ import { enlaceParaMandar } from "@/lib/consultas";
 import { enlaceChat } from "@/lib/telefono";
 import type { Aviso, Estado, LocalId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 
 const TITULOS: Record<Aviso["tipo"], string> = {
   baja: "Pidió la baja de promos",

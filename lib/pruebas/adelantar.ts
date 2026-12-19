@@ -14,7 +14,7 @@ import type { Estado, LocalId } from "../tipos";
  * dos locales). En producción el día lo cierra el servidor (`cerrarDiaDelSistema`).
  */
 export function adelantarDias(e: Estado, dias: number): Estado {
-  const cerrado = terminarTodos(cerrarDia(e));
+  const cerrado = terminarTodos(cerrarDia(e, true), true);
   const dia = inicioDelDia(e.ahora) + dias * DIA;
   // Cada local con su horario y sus lugares de hoy.
   const capacidad = (local: LocalId) => ({ ...delLocal(cerrado, local).horario, lugares: delLocal(cerrado, local).lugares });
@@ -26,5 +26,5 @@ export function adelantarDias(e: Estado, dias: number): Estado {
     lavados: [...cerrado.lavados, ...crearJornada(dia, cerrado.clientes, capacidad).filter((l) => !adentro.has(l.patente))],
   };
   const conCeras = LOCALES.reduce(avisarCerasVencidas, futuro);
-  return LOCALES.reduce((x, local) => seguir(x, local), conCeras);
+  return LOCALES.reduce((x, local) => seguir(x, local, true), conCeras);
 }

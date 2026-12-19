@@ -7,7 +7,7 @@ import { DIA, diaCorto, inicioDelDia } from "@/lib/formato";
 import * as mensajes from "@/lib/mensajes";
 import type { Cliente, Estado, LocalId, NuevaPromo } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { Opciones } from "./Opciones";
 import { PromosActivas, clientes, describirPromo, paraTodos } from "./PromosActivas";
 import { Renglon } from "./Renglon";

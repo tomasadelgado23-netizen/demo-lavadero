@@ -18,13 +18,22 @@ const localVacio = (): DatosLocal => ({
   avisos: [],
 });
 
+function sinClaves(e: Estado): Estado {
+  if (!Object.hasOwn(e, "claves")) return e;
+  const copia: Estado & { claves?: unknown } = { ...e };
+  delete copia.claves;
+  return copia;
+}
+
 /**
  * Lo que el servidor le manda a cada rol (S3, D2). El dueño, todo. El
  * encargado, su local (lavados, gastos, arqueos y sus `DatosLocal`) y los
  * clientes, que son de los dos; nunca el chat del dueño ni nada
  * del otro local (tampoco los gastos conjuntos).
  */
-export function proyeccion(e: Estado, rol: Rol): Estado {
+export function proyeccion(estado: Estado, rol: Rol): Estado {
+  // Las claves de la demo nunca se usaron en producción, pero si alguna quedó guardada no viaja.
+  const e = sinClaves(estado);
   if (rol === "dueno") return e;
   const suyo = (local: unknown) => local === rol;
   const locales = { 1: localVacio(), 2: localVacio(), [rol]: e.locales[rol] } as Record<LocalId, DatosLocal>;

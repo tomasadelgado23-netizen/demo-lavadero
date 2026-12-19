@@ -6,7 +6,7 @@ import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
 import { NO_HAY_LUGAR, avisoSinLugar } from "@/lib/lugares";
 import type { Estado, LocalId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { CampoNombre } from "./CampoNombre";
 import { CampoPatente } from "./CampoPatente";
 import { CampoTelefono } from "./CampoTelefono";

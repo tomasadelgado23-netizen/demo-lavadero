@@ -10,10 +10,10 @@ import type { Estado, Lavado } from "./tipos";
 
 const a = (horas: number, minutos = 0) => HOY + (horas * 60 + minutos) * MINUTO;
 let n = 0;
-/** Carga en el Local 2 a la hora `momento` (cargar pasa un minuto). */
+/** Carga en el Local 2 a la hora `momento`. */
 function cargaA(e: Estado, momento: number, cambio: Partial<DatosAuto> = {}) {
   const k = n++;
-  const r = cargarAuto({ ...e, ahora: momento - MINUTO }, {
+  const r = cargarAuto({ ...e, ahora: momento }, {
     patente: `AK${String(100 + k).padStart(3, "0")}CI`, telefono: `35155560${String(k % 100).padStart(2, "0")}`,
     servicio: "tradicional", local: 2, nombre: `Cliente ${k}`, ...cambio,
   });
@@ -31,7 +31,7 @@ describe("«Ir a las 21 hs» con secado y hora de salida", () => {
     const z = cargaA(seco, a(17, 12));
     const espera = cargaA(z.e, a(17, 20));
     expect(espera.esperando).toBe(true);
-    const cerrado = cerrarDia(espera.e);
+    const cerrado = cerrarDia(espera.e, true);
     // Se libera el lugar del que entró 17:05 (tradicional, 17:35), no el del secado.
     expect(de(cerrado, espera.l.id)).toMatchObject({ empezo: a(17, 35), listo: a(18, 5) });
   });
@@ -42,7 +42,7 @@ describe("«Ir a las 21 hs» con secado y hora de salida", () => {
     const z = cargaA(y.e, a(17, 10));
     const sinHora = cargaA(z.e, a(17, 20));
     const conHora = cargaA(sinHora.e, a(17, 22), { salida: "18:00" });
-    const cerrado = cerrarDia(conHora.e);
+    const cerrado = cerrarDia(conHora.e, true);
     expect(de(cerrado, conHora.l.id)).toMatchObject({ empezo: a(17, 30), listo: a(18) });
     expect(de(cerrado, sinHora.l.id)).toMatchObject({ empezo: a(17, 35), listo: a(18, 5) });
   });

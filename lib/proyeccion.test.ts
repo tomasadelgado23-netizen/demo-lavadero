@@ -11,6 +11,16 @@ describe("proyeccion", () => {
     expect(proyeccion(base, "dueno")).toBe(base);
   });
 
+  it("una clave de la demo que haya quedado guardada (`claves`) no le llega a nadie", () => {
+    const conClaves = { ...base, claves: { dueno: "1234", 1: "1111", 2: "2222" } } as Estado;
+    for (const rol of ["dueno", 1, 2] as const) {
+      const p = proyeccion(conClaves, rol);
+      expect("claves" in p).toBe(false);
+      expect(JSON.stringify(p)).not.toContain('"claves"');
+    }
+    expect(proyeccion(conClaves, "dueno")).toEqual(base);
+  });
+
   it("el semilla de prueba tiene de todo en los dos locales (si no, el resto no prueba nada)", () => {
     for (const l of [1, 2] as const) {
       expect(base.lavados.some((x) => x.local === l)).toBe(true);

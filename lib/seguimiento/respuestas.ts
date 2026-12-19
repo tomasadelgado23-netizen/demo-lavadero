@@ -1,4 +1,4 @@
-import { cambiarCliente, delLocal, escribir, pasarUnMinuto } from "../cambios";
+import { cambiarCliente, delLocal, escribir } from "../cambios";
 import * as mensajes from "../mensajes";
 import { DESCUENTO_RECONTACTO } from "../negocio";
 import type { Aviso, Cliente, Contacto, Estado, LocalId } from "../tipos";
@@ -21,7 +21,7 @@ const cerrar = (e: Estado, local: LocalId, avisoId: string): Estado => resolver(
 export function aprobarRecordatorio(e: Estado, local: LocalId, avisoId: string, origen?: string): Estado {
   const hallado = delAviso(e, local, avisoId, "recordatorio");
   if (!hallado) return e;
-  return cerrar(mandarRecordatorio(pasarUnMinuto(e), local, hallado.s, origen), local, avisoId);
+  return cerrar(mandarRecordatorio(e, local, hallado.s, origen), local, avisoId);
 }
 
 /** Le manda la promo con descuento. Lo que se promete se cumple: queda guardado para su próximo lavado. */
@@ -35,7 +35,7 @@ function mandarPromo(e: Estado, local: LocalId, cliente: Cliente, tipo: Contacto
 export function mandarPromoRecontacto(e: Estado, local: LocalId, avisoId: string, origen?: string): Estado {
   const hallado = delAviso(e, local, avisoId, "recontactar");
   if (!hallado) return e;
-  return cerrar(mandarPromo(pasarUnMinuto(e), local, hallado.s.cliente, "recontacto", origen), local, avisoId);
+  return cerrar(mandarPromo(e, local, hallado.s.cliente, "recontacto", origen), local, avisoId);
 }
 
 /** Le escribe una persona del lavadero desde su WhatsApp (S22: se abre su chat en WhatsApp): cuenta como recontactado. */
@@ -53,5 +53,5 @@ export const textoPerdidosParaTodos = (e: Estado, local: LocalId): string =>
 export function mandarAPerdidos(e: Estado, local: LocalId, origen?: string): Estado {
   const lista = perdidos(e, local).filter((s) => puedeContactar(e, local, s.cliente.id));
   if (lista.length === 0) return e;
-  return lista.reduce((x, s) => mandarPromo(x, local, s.cliente, "promo", origen && `${origen}:${s.cliente.id}`), pasarUnMinuto(e));
+  return lista.reduce((x, s) => mandarPromo(x, local, s.cliente, "promo", origen && `${origen}:${s.cliente.id}`), e);
 }

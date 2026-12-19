@@ -9,7 +9,7 @@ import { AutoAdentro } from "./AutoAdentro";
 import { AutoEsperando, AutoParaRetirar } from "./AutosQueSalen";
 import { BotonEntra, CabeceraMostrador } from "./CabeceraMostrador";
 import { Carril } from "./Carril";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { FormularioAuto } from "./FormularioAuto";
 import { HojaCarga } from "./HojaCarga";
 import { ListaSalidas } from "./ListaSalidas";

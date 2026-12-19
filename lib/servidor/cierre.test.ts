@@ -1,3 +1,4 @@
+import { asc } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
@@ -36,7 +37,7 @@ const mandar = async (ctx: Contexto, comandos: unknown[]) => {
 const estadoDel = async (ctx: Contexto) => ((await (await atenderEstado(base.db, ctx, new URLSearchParams())).json()) as { estado: Estado }).estado;
 const cron = (autorizacion: string | null, real = A_LAS_21, secreto: string | undefined = SECRETO) =>
   atenderCierre(() => base.db, autorizacion, secreto, real);
-const filas = async () => base.db.select().from(acciones);
+const filas = async () => base.db.select().from(acciones).orderBy(asc(acciones.seq));
 
 beforeAll(async () => {
   base = await crearBaseDePrueba();
@@ -95,6 +96,47 @@ describe("GET /api/cron/cierre", () => {
     const guardadas = await filas();
     expect(guardadas).toHaveLength(3);
     expect(guardadas.find((f) => f.tipo === "cerrarDia")).toMatchObject({ id: "cierre:2026-12-10", aceptada: true, local: null, usuarioId: "sistema" });
+    // Si el WhatsApp manda queda guardado en el comando: volver a aplicarlo da lo mismo aunque después se conecte Kapso.
+    expect(guardadas.find((f) => f.tipo === "cerrarDia")!.datos).toEqual({ dia: Date.UTC(2026, 11, 10), manda: false });
+  });
+
+  it("lo que llega después de las 21 y antes de que corra el cron no lo toca el cierre", async () => {
+    await mandar(enc1, [auto("AB123CD", "tradicional"), { ...auto("AC456DE", "tradicional"), hora: Date.UTC(2026, 11, 10, 21, 10) }]);
+    await cron(CON_SECRETO, new Date(Date.UTC(2026, 11, 11, 0, 30)));
+    const e = await estadoDel(dueno);
+    expect(e.lavados.find((l) => l.patente === "AB123CD")!.listo).not.toBeNull();
+    expect(e.lavados.find((l) => l.patente === "AC456DE")!.listo).toBeNull();
+    expect(e.chatDueno.map((m) => m.hora)).toEqual([Date.UTC(2026, 11, 10, 21)]);
+  });
+
+  it("un día que el cron no cerró se cierra al día siguiente, antes que ese, con su resumen", async () => {
+    await cron(CON_SECRETO, new Date(Date.UTC(2026, 11, 10, 0, 5)));
+    // El 10/12 el cron no corrió.
+    const r = await cron(CON_SECRETO, new Date(Date.UTC(2026, 11, 12, 0, 5)));
+    expect(await r.json()).toMatchObject({ dia: "2026-12-11", aceptada: true });
+    expect((await filas()).map((f) => [f.id, f.aceptada])).toEqual([
+      ["cierre:2026-12-09", true],
+      ["cierre:2026-12-10", true],
+      ["cierre:2026-12-11", true],
+    ]);
+    const e = await estadoDel(dueno);
+    expect(e.chatDueno.map((m) => m.hora)).toEqual([Date.UTC(2026, 11, 9, 21), Date.UTC(2026, 11, 10, 21), Date.UTC(2026, 11, 11, 21)]);
+    expect(e.ultimoCierre).toBe(Date.UTC(2026, 11, 11));
+  });
+
+  it("cierra como mucho los últimos 7 días", async () => {
+    await cron(CON_SECRETO, new Date(Date.UTC(2026, 11, 1, 0, 5)));
+    await cron(CON_SECRETO, new Date(Date.UTC(2026, 11, 12, 0, 5)));
+    expect((await filas()).map((f) => f.id)).toEqual([
+      "cierre:2026-11-30",
+      "cierre:2026-12-05",
+      "cierre:2026-12-06",
+      "cierre:2026-12-07",
+      "cierre:2026-12-08",
+      "cierre:2026-12-09",
+      "cierre:2026-12-10",
+      "cierre:2026-12-11",
+    ]);
   });
 
   it("dos veces el mismo día (o a la mañana siguiente) no cierra de nuevo: devuelve lo mismo", async () => {
@@ -124,7 +166,7 @@ describe("un equipo no puede mandar el cierre", () => {
     await mandar(enc1, [auto("AB123CD", "tradicional")]);
     const antes = await estadoDel(dueno);
     for (const ctx of [dueno, enc1]) {
-      const { status, cuerpo } = await mandar(ctx, [comando("cerrarDia", { dia: Date.UTC(2026, 11, 10) })]);
+      const { status, cuerpo } = await mandar(ctx, [comando("cerrarDia", { dia: Date.UTC(2026, 11, 10), manda: false })]);
       expect(status).toBe(200);
       expect(cuerpo!.resultados).toEqual([expect.objectContaining({ aceptada: false, motivo: SOLO_EL_SISTEMA })]);
     }
@@ -133,7 +175,7 @@ describe("un equipo no puede mandar el cierre", () => {
   });
 
   it("con el id del cierre del día, el lote ni se lee (400) y el cierre de verdad sigue andando", async () => {
-    const r = await mandar(dueno, [{ ...comando("cerrarDia", { dia: Date.UTC(2026, 11, 10) }), id: idDelCierre(Date.UTC(2026, 11, 10)) }]);
+    const r = await mandar(dueno, [{ ...comando("cerrarDia", { dia: Date.UTC(2026, 11, 10), manda: false }), id: idDelCierre(Date.UTC(2026, 11, 10)) }]);
     expect(r.status).toBe(400);
     expect(await filas()).toHaveLength(0);
     expect(await (await cron(CON_SECRETO)).json()).toMatchObject({ aceptada: true });

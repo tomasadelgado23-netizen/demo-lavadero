@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { localQueVe, vistaQueVe } from "@/lib/acceso";
-import type { Comando, Pedido } from "@/lib/comandos";
+import type { Comando } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import { NEGOCIO } from "@/lib/negocio";
@@ -25,20 +25,12 @@ import { PantallaDetailing } from "./PantallaDetailing";
 import { PantallaEspera } from "./PantallaEspera";
 import { PantallaLogin } from "./PantallaLogin";
 import { PantallaMostrador } from "./PantallaMostrador";
+import type { Hacer, Novedad } from "./tipos-app";
 import { useAhora } from "./usarReloj";
 import { useSincronizacion } from "./usarSincronizacion";
 
-/**
- * La confirmación de lo último que se hizo. Con `enlace`, el WhatsApp para
- * mandar desde el teléfono (S7: todavía no sale nada solo). Con `deshacer`, el
- * pedido que vuelve atrás (por ejemplo, un cobro).
- */
-export type Novedad = { texto: string; enlace?: string | null; deshacer?: Pedido };
-/** Lo que hace el usuario es un pedido: la app lo vuelve un comando (con id, hora y local) y lo manda. */
-export type Hacer = (pedido: Pedido, novedad?: Novedad) => void;
-
 /** La app: entrar con la cuenta (S3) y trabajar sobre el estado del servidor con lo pendiente encima (S1, S4). */
-export function Demo() {
+export function App() {
   const [novedad, setNovedad] = useState<Novedad | null>(null);
   const sync = useSincronizacion((rechazos) =>
     setNovedad({ texto: rechazos.length === 1 ? `No se guardó: ${rechazos[0].motivo}` : `No se guardaron ${rechazos.length} cambios: ${rechazos[0].motivo}` }),

@@ -167,6 +167,21 @@ export function accesoA(db: Base) {
         .orderBy(asc(acciones.seq));
     },
 
+    /**
+     * El día (su inicio) del último cierre de las 21 aceptado, o `null` si
+     * nunca se cerró uno. Solo para el servidor: de ahí sigue el cron.
+     */
+    async ultimoDiaCerrado(): Promise<number | null> {
+      const [fila] = await db
+        .select({ datos: acciones.datos })
+        .from(acciones)
+        .where(and(eq(acciones.tipo, "cerrarDia"), eq(acciones.aceptada, true)))
+        .orderBy(desc(acciones.seq))
+        .limit(1);
+      const dia = (fila?.datos as { dia?: unknown } | undefined)?.dia;
+      return typeof dia === "number" ? dia : null;
+    },
+
     /** El seq de la última aceptada (0 si no hay): si no cambió, el equipo está al día. */
     async ultimoSeqAceptado(): Promise<number> {
       const [fila] = await db.select({ seq: max(acciones.seq) }).from(acciones).where(eq(acciones.aceptada, true));

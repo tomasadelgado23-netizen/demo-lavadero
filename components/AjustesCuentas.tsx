@@ -3,7 +3,7 @@ import { MAX_CUENTA } from "@/lib/acciones/cuentas";
 import { pedir, probar } from "@/lib/comandos";
 import { cuentasDe } from "@/lib/cuentas";
 import type { Estado } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 
 /**
  * Las cuentas donde entran las transferencias (S7), las mismas para los dos

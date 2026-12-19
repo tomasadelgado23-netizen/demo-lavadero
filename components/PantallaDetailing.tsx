@@ -8,7 +8,7 @@ import type { Estado, LocalId } from "@/lib/tipos";
 import { AutoParaRetirar } from "./AutosQueSalen";
 import { BotonEntra } from "./CabeceraMostrador";
 import { Carril } from "./Carril";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { FormularioAuto } from "./FormularioAuto";
 import { HojaCarga } from "./HojaCarga";
 import { TarjetaDetailing } from "./TarjetaDetailing";

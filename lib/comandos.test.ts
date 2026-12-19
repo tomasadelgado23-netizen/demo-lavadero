@@ -4,7 +4,7 @@ import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
 import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
-import { aplicar, probar, type Comando, type DatosDe, type Pedido, type TipoComando } from "./comandos";
+import { TIPO_DESCONOCIDO, aplicar, intentar, probar, type Comando, type DatosDe, type Pedido, type TipoComando } from "./comandos";
 import { MINUTO, inicioDelDia } from "./formato";
 import { estadoDe } from "./lugares";
 import { DATOS, nuevo } from "./pruebas/acciones";
@@ -120,7 +120,7 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   escribirle: { datos: { local: 2, avisoId: aviso(2, "recontactar").id }, directo: (e) => escribirle(e, 2, aviso(2, "recontactar").id) },
   mandarAPerdidos: { datos: { local: 1 }, directo: (e, id) => mandarAPerdidos(e, 1, id) },
   // Sin WhatsApp conectado (S7): el cierre no avisa a nadie solo.
-  cerrarDia: { datos: { dia: inicioDelDia(base.ahora) }, directo: (e) => cerrarDiaDelSistema(e, inicioDelDia(base.ahora), false) },
+  cerrarDia: { datos: { dia: inicioDelDia(base.ahora), manda: false }, directo: (e) => cerrarDiaDelSistema(e, inicioDelDia(base.ahora), false) },
 };
 const TIPOS = Object.keys(CASOS) as TipoComando[];
 
@@ -306,5 +306,14 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
       expect(typeof r.esperando).toBe("boolean");
       expect(r.estado.lavados.at(-1)?.patente).toBe("AB123CD");
     }
+  });
+});
+
+describe("un tipo que ya no existe (por ejemplo `editarClaves`, de la demo)", () => {
+  it("no se aplica: dice por qué y no rompe", () => {
+    const viejo = { id: "viejo", tipo: "editarClaves", datos: { claves: { dueno: "1234", 1: "1111", 2: "2222" } }, hora: HORA, local: null } as unknown as Comando;
+    expect(intentar(base, viejo)).toEqual({ ok: false, motivo: TIPO_DESCONOCIDO });
+    expect(aplicar(base, viejo)).toBe(base);
+    expect(TIPO_DESCONOCIDO).toBe("Este cambio es de una versión anterior y ya no se puede aplicar.");
   });
 });

@@ -1,5 +1,5 @@
 import type { Cliente } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { Opciones } from "./Opciones";
 
 const OPCIONES = [

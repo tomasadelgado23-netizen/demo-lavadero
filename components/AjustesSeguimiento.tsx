@@ -6,7 +6,7 @@ import type { DatosSeguimiento, ErroresSeguimiento } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { whatsappManda } from "@/lib/whatsapp";
 import { Burbuja } from "./Burbuja";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { Opciones } from "./Opciones";
 import { ENVIO, JUAN, PLAZOS, datosDe } from "./AjustesSeguimientoDatos";
 

@@ -6,7 +6,7 @@ import { pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, MEDIOS, nombreLocal, nombreMedio } from "@/lib/negocio";
 import { tipoDeGasto } from "@/lib/consultas/caja";
 import type { CategoriaId, Estado, Gasto, LocalDelGasto, LocalId, MedioId, TipoGasto } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { Error } from "./ErrorDeCampo";
 import { Fichas } from "./Fichas";
 import { Opciones } from "./Opciones";

@@ -1,4 +1,4 @@
-import { buscarCliente, delLocal, escribir, pasarUnMinuto } from "../cambios";
+import { buscarCliente, delLocal, escribir } from "../cambios";
 import { hacerLugarDetailing } from "../detailing";
 import { hacerLugar } from "../lugares";
 import * as mensajes from "../mensajes";
@@ -32,5 +32,5 @@ export function marcarListo(e: Estado, lavadoId: string, avisar = true, origen?:
   if (!lavado || lavado.listo !== null || lavado.esperando) return e;
   // El de detailing libera su cupo: entra el que espera en detailing (S3).
   const liberar = lavado.detailing ? hacerLugarDetailing : hacerLugar;
-  return liberar(terminar(pasarUnMinuto(e), lavadoId, undefined, avisar, origen), lavado.local);
+  return liberar(terminar(e, lavadoId, undefined, avisar, origen), lavado.local);
 }

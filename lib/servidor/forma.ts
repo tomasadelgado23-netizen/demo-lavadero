@@ -123,7 +123,7 @@ const FORMAS: Record<TipoComando, Regla> = {
   aprobarRecordatorio: delAviso,
   mandarPromoRecontacto: delAviso,
   escribirle: delAviso,
-  cerrarDia: objeto({ dia: numero }),
+  cerrarDia: objeto({ dia: numero, manda: booleano }),
 };
 
 /** Si `datos` tiene la forma que espera un comando de ese tipo. */

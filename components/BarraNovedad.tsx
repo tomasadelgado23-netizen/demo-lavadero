@@ -1,4 +1,4 @@
-import type { Novedad } from "./Demo";
+import type { Novedad } from "./tipos-app";
 
 /**
  * La confirmación de lo último que se hizo, abajo. Si hay un WhatsApp para

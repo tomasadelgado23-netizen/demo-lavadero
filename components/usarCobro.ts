@@ -2,7 +2,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import { pesos } from "@/lib/formato";
 import { nombreMedio } from "@/lib/negocio";
 import type { Lavado, MedioId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 
 /**
  * Después de un cobro, la fila se va y la de abajo sube al mismo lugar: un

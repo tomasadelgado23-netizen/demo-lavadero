@@ -5,7 +5,7 @@ import { diaArmado, diaSinContar } from "./pruebas/dia-armado";
 import { nuevo } from "./pruebas/locales";
 import type { Estado } from "./tipos";
 
-const reporteDe = (e: Estado) => cerrarDia(e).chatDueno[0].texto;
+const reporteDe = (e: Estado) => cerrarDia(e, true).chatDueno[0].texto;
 const lineas = (texto: string) => texto.split("\n");
 
 function contarJusto(e: Estado): Estado {

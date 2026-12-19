@@ -1,4 +1,4 @@
-import { cambiarLocal, delLocal, escribir, pasarUnMinuto } from "../cambios";
+import { cambiarLocal, delLocal, escribir } from "../cambios";
 import { clientesDe, lavadosDe } from "../consultas";
 import { inicioDelDia, recortar } from "../formato";
 import * as mensajes from "../mensajes";
@@ -61,7 +61,7 @@ export function avisarPromo(e: Estado, local: LocalId, id: string | "traeTuAuto"
   if (lista.length === 0) return e;
   const enviada = lista.reduce(
     (x, c) => anotarContacto(escribir(x, local, c.id, { de: "bot", texto: texto(c) }, idPara(origen, c)), local, c.id, "promo"),
-    pasarUnMinuto(e),
+    e,
   );
   return enviada;
 }
@@ -78,7 +78,7 @@ export function mandarMensajeLibre(
   const lista = destinatariosDelLocal(e, local);
   const enviada = lista.reduce(
     (x, c) => anotarContacto(escribir(x, local, c.id, { de: "bot", texto: mensajes.libre(c, texto) }, idPara(origen, c)), local, c.id, "promo"),
-    pasarUnMinuto(e),
+    e,
   );
   return { ok: true, estado: enviada };
 }

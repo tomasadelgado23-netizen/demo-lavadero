@@ -14,7 +14,7 @@ describe("reporte (criterio 6)", () => {
   });
 
   it("cuadra con los lavados y compara contra el mismo día de la semana anterior", () => {
-    const e = cerrarDia(nuevo());
+    const e = cerrarDia(nuevo(), true);
     const r = resumenDelDia(e);
     const suma = (desde: number) =>
       e.lavados
@@ -27,14 +27,14 @@ describe("reporte (criterio 6)", () => {
   });
 
   it("a las 21 le llega al dueño una sola vez y no quedan autos adentro", () => {
-    const e = cerrarDia(nuevo());
+    const e = cerrarDia(nuevo(), true);
     expect(e.ahora).toBe(HOY + 21 * 3_600_000);
     expect(e.chatDueno).toHaveLength(1);
     expect(e.chatDueno[0].texto).toContain("Local 1");
     expect(e.chatDueno[0].texto).toContain("Local 2");
     // El detailing se queda días: el cierre no lo termina (reunión 16/12, S3).
     expect(e.lavados.every((l) => l.listo !== null || l.detailing)).toBe(true);
-    expect(cerrarDia(e)).toBe(e);
+    expect(cerrarDia(e, true)).toBe(e);
   });
 });
 

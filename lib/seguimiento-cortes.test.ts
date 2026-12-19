@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cargarAuto, cerrarDia, mandarMensajeLibre } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { recibirDeCliente } from "./bot";
-import { DIA } from "./formato";
+import { DIA, MINUTO } from "./formato";
 import { editarSeguimiento, resultadoDelMes, seguimientoDe } from "./seguimiento";
 import { HOY, vacio, conCliente, de, textos } from "./pruebas/seguimiento";
 
@@ -58,9 +58,10 @@ describe("al mes: si sirve", () => {
     let e = conCliente(vacio(), "juan", [10, 25, 40]);
     e = conCliente(e, "marta", [10, 25, 40], { autos: ["AC456EF"], telefono: "3515550002" });
     e = adelantarDias(e, 15);
-    const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515550001", servicio: "premium", local: 1 });
+    // Vuelve un rato después del recontacto.
+    const r = cargarAuto({ ...e, ahora: e.ahora + MINUTO }, { patente: "AB123CD", telefono: "3515550001", servicio: "premium", local: 1 });
     if (!r.ok) throw new Error("no cargó");
-    const listo = cerrarDia(r.estado);
+    const listo = cerrarDia(r.estado, true);
     const importe = listo.lavados.at(-1)?.importe ?? 0;
     expect(resultadoDelMes(listo, 1)).toEqual({ recontactados: 2, volvieron: 1, facturado: importe });
     expect(resultadoDelMes(listo, 2)).toEqual({ recontactados: 0, volvieron: 0, facturado: 0 });

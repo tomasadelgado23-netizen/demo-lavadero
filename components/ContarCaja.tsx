@@ -5,7 +5,7 @@ import { hora, pesos } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { leerPesos } from "@/lib/pesos";
 import type { Estado, LocalId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { Error } from "./ErrorDeCampo";
 
 const ROTULO = "mb-1 block text-sm font-medium text-tinta-suave";

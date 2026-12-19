@@ -1,4 +1,4 @@
-import { delLocal, pasarUnMinuto } from "../cambios";
+import { delLocal } from "../cambios";
 import { descuentoPara } from "../consultas";
 import { SERVICIO_DETAILING, detailingLibre } from "../detailing";
 import { lugaresLibres } from "../lugares";
@@ -61,14 +61,13 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
   const nuevo: Cliente = {
     id, autos: [patente], telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null, nota,
   };
-  const base = pasarUnMinuto(e);
   const descuento = descuentoPara(e, local, conocido?.id ?? null, patente);
   // Con todos los lugares ocupados, llega igual pero espera (S13). El detailing espera por su cupo (S3).
   const detailing = datos.detailing === true || servicio === SERVICIO_DETAILING;
   const esperando = detailing ? detailingLibre(e, local) === 0 : lugaresLibres(e, local) === 0;
   const usoPersonal = descuento !== null && descuento.porcentaje === conocido?.descuento && descuento.motivo === "promo para que vuelva";
   const estado: Estado = {
-    ...base,
+    ...e,
     secuencia: e.secuencia + 1,
     // El descuento personal se gasta solo si fue el que se usó. Deja de ser "habitual" para
     // que, al adelantar el reloj, sea el cliente que no volvió.
@@ -90,7 +89,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         extras,
         // Los precios del local donde se carga.
         importe: precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null),
-        entro: base.ahora,
+        entro: e.ahora,
         ...(modelo ? { modelo } : {}),
         ...(salida !== null ? { salida } : {}),
         ...(detailing ? { detailing: true as const } : {}),

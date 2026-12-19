@@ -5,7 +5,7 @@ import { nombreLocal, nombreMedio, trabajoDe } from "@/lib/negocio";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
 import { enlaceChat } from "@/lib/telefono";
 import { Chapa } from "./Chapa";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { RecibePromos } from "./RecibePromos";
 
 const comoPago = (l: Lavado) => (l.cobro ? nombreMedio(l.cobro.medio) : l.listo === null ? "Lavando" : "Por cobrar");

@@ -51,7 +51,7 @@ describe("promos de cada local (S32)", () => {
 
 describe("el reporte de las 21 (S32)", () => {
   it("sigue siendo un solo mensaje al dueño con los dos locales y el total", () => {
-    const e = cerrarDia(nuevo());
+    const e = cerrarDia(nuevo(), true);
     expect(e.chatDueno).toHaveLength(1);
     const lineas = e.chatDueno[0].texto.split("\n");
     const r = resumenDelDia(e);
