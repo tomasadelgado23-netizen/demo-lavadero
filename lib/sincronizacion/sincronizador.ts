@@ -42,8 +42,8 @@ export const SIN_LOCAL = "Tu usuario no tiene un local asignado. Pedile al dueñ
 export const DEMASIADOS_INTENTOS = "Demasiados intentos. Esperá un minuto y probá de nuevo.";
 
 /**
- * El servidor contestó con un error (500, 503…): no es la conexión. Se reintenta;
- * si el mismo envío falla `FALLAS_PARA_DE_A_UNO` veces seguidas, se manda de a uno.
+ * El servidor contestó con un error (500, 503…): no es la conexión. El lote
+ * queda entero en la cola y se vuelve a mandar en orden, esperando cada vez más.
  */
 export class FallaDelServidor extends Error {
   constructor(public status: number) {
@@ -51,8 +51,8 @@ export class FallaDelServidor extends Error {
     this.name = "FallaDelServidor";
   }
 }
-/** Cuántos lotes seguidos con error del servidor hasta mandar de a uno: así un comando que lo hace fallar no traba a los demás. */
-export const FALLAS_PARA_DE_A_UNO = 3;
+/** Cuántos envíos seguidos con error del servidor hasta avisar que no se pudo guardar. */
+export const FALLAS_PARA_AVISAR = 3;
 /** «Salir» espera a lo sumo esto a que salga lo pendiente; después cuenta lo que queda. */
 export const ESPERA_AL_SALIR_MS = 5000;
 
@@ -76,7 +76,7 @@ export type Foto = {
   conectado: boolean;
   guardando: boolean;
   pendientes: number;
-  /** De los pendientes, los que el servidor no pudo guardar mandados de a uno (se siguen intentando). */
+  /** Los pendientes, si el servidor falló `FALLAS_PARA_AVISAR` envíos seguidos (se siguen intentando); si no, 0. */
   trabados: number;
   /** La última escritura de la cola en el equipo (IndexedDB) falló: si se recarga, lo pendiente se pierde. */
   sinGuardarEnEquipo: boolean;
@@ -112,10 +112,11 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
   let reintento = false;
   let enCurso: Promise<void> | null = null;
   let otraVuelta = false;
-  // Lotes seguidos que el servidor contestó con error; desde `FALLAS_PARA_DE_A_UNO`, de a uno.
+  // Envíos seguidos que el servidor contestó con error; desde `FALLAS_PARA_AVISAR`, se avisa.
   let fallasSeguidas = 0;
-  // Los que, mandados de a uno, el servidor no pudo guardar: siguen en la cola.
-  const trabados = new Set<string>();
+  // Después de un error del servidor no se manda nada hasta que pase la espera (que se duplica, hasta el techo).
+  let esperaFalla = PRIMERA_ESPERA_MS;
+  let enPausa = false;
   // Cambia al entrar y al salir: una respuesta pedida antes ya no se aplica.
   let generacion = 0;
   let foto = armarFoto();
@@ -131,7 +132,7 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       conectado,
       guardando,
       pendientes: sinConfirmar(cola).length,
-      trabados: adentro ? sinConfirmar(cola).filter((c) => trabados.has(c.id)).length : 0,
+      trabados: adentro && fallasSeguidas >= FALLAS_PARA_AVISAR ? sinConfirmar(cola).length : 0,
       sinGuardarEnEquipo,
       sinBorrarEnEquipo,
       problema: adentro && !cola.base ? problema : null,
@@ -188,7 +189,6 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     // Si es de otro, se reemplaza también lo guardado en el equipo (si no se pudo borrar al salir, acá queda borrado).
     if (cola.usuario !== usuario) {
       cambiarCola(colaVacia(usuario));
-      trabados.clear();
       fallasSeguidas = 0;
     }
     generacion += 1;
@@ -274,12 +274,9 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
     if ((sinVerificar || sinConfirmar(cola).length > 0) && !(await verificar())) return;
     if (modo !== "servidor") return;
     const todos = sinConfirmar(cola);
-    // De a `MAX_LOTE`: lo que queda sale en la vuelta siguiente.
-    const lote = todos.slice(0, MAX_LOTE);
-    if (lote.length > 0 && fallasSeguidas >= FALLAS_PARA_DE_A_UNO) {
-      if (!(await deAUno(lote))) return;
-      if (todos.length > lote.length) otraVuelta = true;
-    } else if (lote.length > 0) {
+    // De a `MAX_LOTE`, siempre en orden: lo que queda sale en la vuelta siguiente. En pausa no sale nada.
+    const lote = enPausa ? [] : todos.slice(0, MAX_LOTE);
+    if (lote.length > 0) {
       const pedida = generacion;
       guardando = true;
       avisar();
@@ -290,6 +287,7 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
         cambiarCola(nueva);
         conectado = true;
         fallasSeguidas = 0;
+        esperaFalla = PRIMERA_ESPERA_MS;
         if (todos.length > lote.length) otraVuelta = true;
         if (rechazos.length > 0) alRechazar(rechazos);
       } catch (error) {
@@ -298,8 +296,15 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
           const { cola: nueva, rechazos } = rechazarLote(cola, lote, error.message);
           cambiarCola(nueva);
           alRechazar(rechazos);
+        } else if (error instanceof FallaDelServidor) {
+          fallasSeguidas += 1;
+          conectado = true;
+          otraVuelta = false;
+          enPausa = true;
+          programar(() => ((enPausa = false), void sincronizar()), esperaFalla);
+          esperaFalla = Math.min(esperaFalla * 2, ESPERA_MAXIMA_MS);
+          return;
         } else {
-          if (error instanceof FallaDelServidor) fallasSeguidas += 1;
           sinRed(error);
           return;
         }
@@ -309,51 +314,6 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       }
     }
     await traer();
-  }
-
-  /**
-   * Manda el lote de a un comando: el que el servidor no puede guardar (error
-   * del servidor) queda en la cola, trabado, y los demás siguen saliendo. Sin
-   * conexión (o sin sesión) corta ahí, como un lote. Cuando no queda ninguno
-   * trabado, vuelve a mandar en lotes. `false` si hay que cortar la vuelta.
-   */
-  async function deAUno(lote: Comando[]): Promise<boolean> {
-    const pedida = generacion;
-    guardando = true;
-    avisar();
-    try {
-      for (const c of lote) {
-        try {
-          const r = await red.enviar([c]);
-          if (pedida !== generacion) return false;
-          const { cola: nueva, rechazos } = confirmar(cola, r);
-          cambiarCola(nueva);
-          conectado = true;
-          trabados.delete(c.id);
-          if (rechazos.length > 0) alRechazar(rechazos);
-        } catch (error) {
-          if (pedida !== generacion) return false;
-          if (error instanceof FallaDelServidor) {
-            trabados.add(c.id);
-          } else if (error instanceof LoteRechazado) {
-            const { cola: nueva, rechazos } = rechazarLote(cola, [c], error.message);
-            cambiarCola(nueva);
-            alRechazar(rechazos);
-          } else {
-            sinRed(error);
-            return false;
-          }
-        }
-      }
-      if (!sinConfirmar(cola).some((c) => trabados.has(c.id))) {
-        trabados.clear();
-        fallasSeguidas = 0;
-      }
-      return true;
-    } finally {
-      guardando = false;
-      avisar();
-    }
   }
 
   /** Una sola vuelta a la vez: si piden otra mientras corre, se hace una más al terminar. */
@@ -433,7 +393,6 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       await red.salir();
       generacion += 1;
       cola = colaVacia();
-      trabados.clear();
       fallasSeguidas = 0;
       pedirEntrar();
       guardando = false;

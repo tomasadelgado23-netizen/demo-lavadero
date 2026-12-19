@@ -6,7 +6,7 @@ import { DATOS, nuevo } from "@/lib/pruebas/acciones";
 import { proyeccion } from "@/lib/proyeccion";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { MAX_LOTE, fusionar, type Base, type Cola, type Resultado } from "./cola";
-import { DEMASIADOS_INTENTOS, DemasiadosIntentos, FALLAS_PARA_DE_A_UNO, FallaDelServidor, LoteRechazado, SIN_LOCAL, SinPerfil, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
+import { DEMASIADOS_INTENTOS, DemasiadosIntentos, FallaDelServidor, LoteRechazado, SIN_LOCAL, SinPerfil, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
 import { avisoAlSalir, avisoDeFallidas, textoDeConexion } from "./conexion";
 import { crearSalida } from "./salida";
 
@@ -332,75 +332,52 @@ describe("respuesta del servidor", () => {
     expect(patentes(sync.foto().estado)).toEqual([]);
   });
 
-  it(`un comando que hace fallar el lote (500) ${FALLAS_PARA_DE_A_UNO} veces seguidas: se manda de a uno, él queda pendiente (nunca se pierde), avisa «Un cambio no se pudo guardar todavía. Se sigue intentando.» y lo demás sigue saliendo`, async () => {
-    const { sync, servidor, guardado, rechazos } = armar();
+  it(`con el servidor fallando (500) y más de ${MAX_LOTE} pendientes: un solo envío por vuelta, sin otra vuelta enseguida, esperando cada vez más (hasta 30 s)`, async () => {
+    const { sync, servidor, reloj } = armar();
     await sync.iniciar();
-    const antes = carga("AB123CD");
-    const malo = carga("AC456DE");
-    const despues = carga("AD789FG");
-    servidor.fallaCon.add(malo.id);
-    // Se juntan sin internet; al volver, cada vuelta manda el lote entero.
     servidor.caido = true;
-    sync.hacer(antes);
-    sync.hacer(malo);
-    sync.hacer(despues);
+    const cs = Array.from({ length: MAX_LOTE + 30 }, (_, i) => comando({ tipo: "agregarCuenta", datos: { nombre: `Cuenta ${i}` } }));
+    cs.forEach((c) => sync.hacer(c));
     await sync.sincronizar();
     servidor.caido = false;
-    for (let i = 0; i < FALLAS_PARA_DE_A_UNO; i++) await sync.sincronizar();
-    expect(FALLAS_PARA_DE_A_UNO).toBe(3);
-    expect(servidor.lotes).toEqual([3, 3, 3]);
-    expect(servidor.recibidos).toEqual([]);
-
-    // La cuarta vez: de a uno. Lo de antes y lo de después entran; el malo sigue en la cola.
+    reloj.esperas = []; // Lo de sin internet no cuenta.
+    cs.forEach((c) => servidor.fallaCon.add(c.id));
+    await Promise.all([sync.sincronizar(), sync.sincronizar()]);
+    // Mientras espera, ni lo nuevo ni el sondeo mandan nada.
+    sync.hacer(carga("AZ999ZZ"));
     await sync.sincronizar();
-    expect(servidor.lotes.slice(3)).toEqual([1, 1, 1]);
-    expect(servidor.recibidos).toEqual([antes.id, despues.id]);
-    expect(sync.foto()).toMatchObject({ pendientes: 1, trabados: 1, conectado: true });
-    expect(textoDeConexion(sync.foto())).toBe("Un cambio no se pudo guardar todavía. Se sigue intentando.");
-    expect(patentes(sync.foto().estado)).toEqual(["AB123CD", "AD789FG", "AC456DE"]);
-    expect(guardado.cola?.pendientes.map((p) => p.comando.id)).toContain(malo.id);
-    expect(rechazos).toEqual([]);
+    expect(servidor.lotes).toEqual([MAX_LOTE]);
+    for (let i = 0; i < 6; i++) await reloj.correr();
+    expect(servidor.lotes).toEqual(Array(7).fill(MAX_LOTE));
+    expect(reloj.esperas).toEqual([1000, 2000, 4000, 8000, 16_000, 30_000, 30_000]);
 
-    // Lo nuevo sigue saliendo aunque el malo siga fallando, y el malo no se pierde.
-    const nuevo = carga("AE111AA");
-    sync.hacer(nuevo);
-    await sync.sincronizar();
-    expect(servidor.recibidos).toEqual([antes.id, despues.id, nuevo.id]);
-    expect(sync.foto()).toMatchObject({ pendientes: 1, trabados: 1 });
-
-    // Cuando el servidor lo puede guardar, entra y deja de avisar; después vuelve a mandar en lotes.
     servidor.fallaCon.clear();
-    await sync.sincronizar();
-    expect(servidor.recibidos).toEqual([antes.id, despues.id, nuevo.id, malo.id]);
-    expect(sync.foto()).toMatchObject({ pendientes: 0, trabados: 0 });
-    expect(textoDeConexion(sync.foto())).toBeNull();
-    servidor.caido = true;
-    sync.hacer(carga("AF222BB"));
-    sync.hacer(carga("AG333CC"));
-    await sync.sincronizar();
-    servidor.caido = false;
-    const lotes = servidor.lotes.length;
-    await sync.sincronizar();
-    expect(servidor.lotes.slice(lotes)).toEqual([2]);
+    await reloj.correr();
+    expect(servidor.recibidos.slice(0, cs.length)).toEqual(cs.map((c) => c.id));
+    expect(sync.foto().pendientes).toBe(0);
   });
 
-  it("un 500 de vez en cuando no pasa a mandar de a uno: un envío que anda vuelve a contar desde cero", async () => {
-    const { sync, servidor } = armar();
+  it("lo que depende de un cambio cuyo lote sigue fallando (500) nunca sale antes que él ni se rechaza; al volver el servidor entra todo en orden", async () => {
+    const { sync, servidor, reloj, rechazos } = armar();
     await sync.iniciar();
-    for (let i = 0; i < FALLAS_PARA_DE_A_UNO; i++) {
-      const c = carga(`AB${100 + i}CD`);
-      servidor.fallaCon.add(c.id);
-      sync.hacer(c);
-      await sync.sincronizar();
-      servidor.fallaCon.clear();
-      await sync.sincronizar();
-    }
-    sync.hacer(carga("AZ999ZZ"));
-    sync.hacer(carga("AY888YY"));
-    const lotes = servidor.lotes.length;
+    const auto = carga("AB123CD");
+    const listo = comando({ tipo: "marcarListo", datos: { lavadoId: auto.id, avisar: false } });
+    const cobro = comando({ tipo: "cobrar", datos: { lavadoId: auto.id, medio: "efectivo" } });
+    servidor.fallaCon.add(auto.id);
+    sync.hacer(auto);
     await sync.sincronizar();
-    expect(servidor.lotes.slice(lotes)).toEqual([2]);
-    expect(sync.foto()).toMatchObject({ pendientes: 0, trabados: 0 });
+    for (let i = 0; i < 2; i++) await reloj.correr();
+    expect(textoDeConexion(sync.foto())).toBe("Un cambio no se pudo guardar todavía. Se sigue intentando.");
+    [listo, cobro].forEach((c) => sync.hacer(c));
+    await reloj.correr();
+    expect(servidor.recibidos).toEqual([]);
+    expect(textoDeConexion(sync.foto())).toBe("3 cambios no se pudieron guardar todavía. Se sigue intentando.");
+    servidor.fallaCon.clear();
+    await reloj.correr();
+    expect(servidor.recibidos).toEqual([auto.id, listo.id, cobro.id]);
+    expect(rechazos).toEqual([]);
+    expect(textoDeConexion(sync.foto())).toBeNull();
+    expect(servidor.estado.lavados.find((l) => l.id === auto.id)?.cobro?.medio).toBe("efectivo");
   });
 
   it("lo pendiente se vuelve a aplicar sobre un estado más nuevo del servidor (lo que hizo otro equipo)", async () => {
