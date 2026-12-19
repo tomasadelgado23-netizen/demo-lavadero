@@ -1,0 +1,26 @@
+/**
+ * Lo que se muestra de la conexión: nada si está todo guardado en el servidor (S4).
+ * Si no se pudo guardar la cola en el equipo, eso primero: al recargar se perdería.
+ * Con conexión, un cambio que el servidor no puede guardar todavía (`trabados`) se avisa.
+ */
+export function textoDeConexion(f: { conectado: boolean; guardando: boolean; pendientes: number; trabados?: number; sinGuardarEnEquipo?: boolean }): string | null {
+  if (f.sinGuardarEnEquipo) return "No se pudo guardar en este equipo";
+  if (!f.conectado) return f.pendientes === 0 ? "Sin conexión" : `Sin conexión · ${f.pendientes} ${f.pendientes === 1 ? "pendiente" : "pendientes"}`;
+  const trabados = f.trabados ?? 0;
+  if (trabados === 1) return "Un cambio no se pudo guardar todavía. Se sigue intentando.";
+  if (trabados > 1) return `${trabados} cambios no se pudieron guardar todavía. Se sigue intentando.`;
+  return f.guardando || f.pendientes > 0 ? "Guardando…" : null;
+}
+
+/** Para el dueño, en Ajustes: acciones que el servidor aceptó y ya no pudo volver a aplicar (siguen guardadas). */
+export function avisoDeFallidas(e: { fallidas?: readonly unknown[] }): string | null {
+  const n = e.fallidas?.length ?? 0;
+  if (n === 0) return null;
+  return n === 1 ? "Hay 1 cambio que no se pudo aplicar." : `Hay ${n} cambios que no se pudieron aplicar.`;
+}
+
+/** Al salir con cambios que el servidor no tiene: se borran del equipo, así que se avisa (S3, S4). */
+export function avisoAlSalir(pendientes: number): string | null {
+  if (pendientes === 0) return null;
+  return pendientes === 1 ? "Hay 1 cambio sin guardar. Si salís ahora se pierde." : `Hay ${pendientes} cambios sin guardar. Si salís ahora se pierden.`;
+}

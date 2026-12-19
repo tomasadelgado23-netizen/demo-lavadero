@@ -1,10 +1,11 @@
-import { editarCupos, editarHorario } from "@/lib/acciones";
+import type { Pedido } from "@/lib/comandos";
 import { cuposDe } from "@/lib/etapas";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { FilaAjuste } from "./FilaAjuste";
 
-type Aplicar = (r: { ok: true; estado: Estado } | { ok: false; errores: Record<string, string | undefined> }, texto: string) => string | null;
+/** Prueba el pedido contra el estado de ahora; si está bien, lo manda y avisa. Si no, devuelve el error. */
+type Aplicar = (pedido: Pedido, texto: string) => string | null;
 
 /**
  * Cuántos autos entran en cada etapa de ese local (reunión 16/12, S4). Lavando
@@ -16,11 +17,11 @@ export function AjustesCupos({ estado, local, aplicar }: { estado: Estado; local
   const { horario } = estado.locales[local];
   const lavando = (n: string) =>
     aplicar(
-      editarHorario(estado, local, { abre: String(horario.abre), cierra: String(horario.cierra), cerrados: horario.cerrados, lugares: n }),
+      { tipo: "editarHorario", datos: { local, datos: { abre: String(horario.abre), cierra: String(horario.cierra), cerrados: horario.cerrados, lugares: n } } },
       `${nombreLocal(local)}: ${n.trim()} autos lavándose a la vez.`,
     );
   const otro = (cambio: { secado?: string; detailing?: string }, texto: string) =>
-    aplicar(editarCupos(estado, local, { secado: String(cupos.secado), detailing: String(cupos.detailing), ...cambio }), texto);
+    aplicar({ tipo: "editarCupos", datos: { local, datos: { secado: String(cupos.secado), detailing: String(cupos.detailing), ...cambio } } }, texto);
 
   return (
     <section aria-labelledby="ajustes-cupos">

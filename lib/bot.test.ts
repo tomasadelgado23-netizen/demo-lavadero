@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, marcarListo } from "./acciones";
+import { cargarAuto, marcarListo } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { darDeBaja, recibirDeCliente } from "./bot";
 import { delLocal } from "./cambios";
 import { chatDe } from "./consultas";

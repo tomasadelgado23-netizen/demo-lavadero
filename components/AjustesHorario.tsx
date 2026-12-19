@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { editarHorario, type DatosHorario } from "@/lib/acciones";
+import type { DatosHorario } from "@/lib/acciones";
+import type { Pedido } from "@/lib/comandos";
 import { DIRECCIONES, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { FilaAjuste } from "./FilaAjuste";
 
-type Aplicar = (r: { ok: true; estado: Estado } | { ok: false; errores: Record<string, string | undefined> }, texto: string) => string | null;
+/** Prueba el pedido contra el estado de ahora; si está bien, lo manda y avisa. Si no, devuelve el error. */
+type Aplicar = (pedido: Pedido, texto: string) => string | null;
 
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 /** De lunes a domingo, como se lee una semana de trabajo. */
@@ -15,7 +17,7 @@ export function AjustesHorario({ estado, local, aplicar }: { estado: Estado; loc
   const { horario, lugares } = estado.locales[local];
   const [errorDias, setErrorDias] = useState<string | null>(null);
   const actual: DatosHorario = { abre: String(horario.abre), cierra: String(horario.cierra), cerrados: horario.cerrados, lugares: String(lugares) };
-  const guardar = (cambio: Partial<DatosHorario>, texto: string) => aplicar(editarHorario(estado, local, { ...actual, ...cambio }), texto);
+  const guardar = (cambio: Partial<DatosHorario>, texto: string) => aplicar({ tipo: "editarHorario", datos: { local, datos: { ...actual, ...cambio } } }, texto);
 
   const alternar = (dia: number) => {
     const cerrados = horario.cerrados.includes(dia) ? horario.cerrados.filter((d) => d !== dia) : [...horario.cerrados, dia];

@@ -1,6 +1,5 @@
-import { recibirPromos } from "@/lib/acciones";
 import type { Cliente } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { Opciones } from "./Opciones";
 
 const OPCIONES = [
@@ -15,7 +14,7 @@ const OPCIONES = [
 export function RecibePromos({ cliente, hacer }: { cliente: Cliente; hacer: Hacer }) {
   const quien = cliente.nombre ?? cliente.telefono;
   const cambiar = (valor: "si" | "no") =>
-    hacer((e) => recibirPromos(e, cliente.id, valor === "si"), {
+    hacer({ tipo: "recibirPromos", datos: { clienteId: cliente.id, recibe: valor === "si" } }, {
       texto: valor === "si" ? `${quien} vuelve a recibir promos.` : `${quien} ya no recibe promos, en los dos locales. No se le escribió.`,
     });
   return (

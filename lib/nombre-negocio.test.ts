@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, avisarPromo, crearPromo, destinatariosDelLocal, editarAvisoListo, editarNegocio, marcarListo } from "./acciones";
+import { avisarPromo, crearPromo, destinatariosDelLocal, editarAvisoListo, editarNegocio, marcarListo } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { delLocal } from "./cambios";
 import { chatDe } from "./consultas";
 import { AVISO_LISTO_ORIGINAL, NEGOCIO } from "./negocio";

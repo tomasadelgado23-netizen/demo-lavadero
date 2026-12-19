@@ -25,7 +25,7 @@ describe("cierre del día (S8)", () => {
   });
 
   it("lo facturado de cada local es lo cobrado más lo que falta cobrar, antes y después de las 21 (S6)", () => {
-    for (const e of [nuevo(), cerrarDia(nuevo())]) {
+    for (const e of [nuevo(), cerrarDia(nuevo(), true)]) {
       const resumen = resumenDelDia(e).locales;
       for (const c of cierreDelDia(e).locales) expect(resumen[c.local - 1].total).toBe(c.cobrado + c.porCobrar);
     }
@@ -66,8 +66,8 @@ describe("gastos por medio y categoría (S13)", () => {
 
   it("el reporte de las 21 trae los gastos del local que no contó (S7)", () => {
     const e = nuevo();
-    const reporte = cerrarDia(e).chatDueno[0].texto;
-    const [uno, dos] = cierreDelDia(cerrarDia(e)).locales;
+    const reporte = cerrarDia(e, true).chatDueno[0].texto;
+    const [uno, dos] = cierreDelDia(cerrarDia(e, true)).locales;
     expect([uno.faltaContar, dos.faltaContar]).toEqual([true, true]);
     // En los datos de ejemplo, el Local 1 pagó todo en efectivo y el Local 2, nada.
     expect([uno.sinEfectivo, dos.gastosEfectivo]).toEqual([0, 0]);
@@ -78,7 +78,7 @@ describe("gastos por medio y categoría (S13)", () => {
 
 describe("el dueño y la caja (S8)", () => {
   it("el reporte de las 21 trae la caja de cada local", () => {
-    const e = cerrarDia(nuevo());
+    const e = cerrarDia(nuevo(), true);
     for (const c of cierreDelDia(e).locales) expect(e.chatDueno[0].texto).toContain(`Local ${c.local}: ${pesos(c.enCaja)} en caja`);
   });
 });

@@ -16,7 +16,7 @@ const VISTAS: { valor: Ver; texto: string }[] = [
 ];
 const Hora = ({ t }: { t: number }) => <span className="font-mono tabular-nums">{hora(t)}</span>;
 
-/** Sin piloto no hay WhatsApp conectado: se manda desde el WhatsApp propio, eligiendo a quién. */
+/** Sin WhatsApp conectado (S7) no le llega solo: se manda desde el WhatsApp propio, eligiendo a quién. */
 const Mandar = ({ texto }: { texto: string }) => (
   <a href={enlaceParaElegir(texto)} target="_blank" rel="noopener noreferrer" className="boton boton-principal w-full whitespace-nowrap">
     Mandármelo por WhatsApp
@@ -24,8 +24,8 @@ const Mandar = ({ texto }: { texto: string }) => (
 );
 
 /**
- * El resumen que le llega al dueño a las 21 (S21), siempre de hoy y de los dos
- * locales. «Números» y «Mensaje» salen de las mismas cifras, así que nunca se
+ * El resumen del dueño de las 21 (S21), siempre de hoy y de los dos locales.
+ * El día lo cierra el servidor a las 21 (S5); acá se ve y se manda. «Números» y «Mensaje» salen de las mismas cifras, así que nunca se
  * contradicen, y dan peso por peso lo mismo que Caja.
  */
 export function ResumenDeLas21({ estado, verClientes }: { estado: Estado; verClientes: () => void }) {
@@ -38,7 +38,7 @@ export function ResumenDeLas21({ estado, verClientes }: { estado: Estado; verCli
           <h3 id="resumen-21" className="text-xl leading-tight font-semibold">Resumen de las 21</h3>
           <p className="mt-0.5 text-sm text-tinta-suave">
             Hoy, los dos locales ·{" "}
-            {n.salio ? <>te llegó por WhatsApp a las <Hora t={n.sale} /></> : <>así va a las <Hora t={estado.ahora} />, sale a las <Hora t={n.sale} /></>}
+            {n.salio ? <>el día cerró a las <Hora t={n.sale} /></> : <>así va a las <Hora t={estado.ahora} />, el día cierra a las <Hora t={n.sale} /></>}
           </p>
         </div>
         <div className="grid @2xl:flex @2xl:items-center @2xl:gap-3">
@@ -68,7 +68,7 @@ function Mensaje({ n }: { n: ResumenEnNumeros }) {
         <Burbuja texto={n.texto} hora={n.sale} />
       </div>
       <div className="grid gap-3 pt-1 @2xl:justify-items-start">
-        <p className="text-tinta-suave">Es el texto exacto que llega por WhatsApp.</p>
+        <p className="text-tinta-suave">Es el texto exacto para mandarte por WhatsApp.</p>
         <CopiarTexto texto={n.texto} />
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { avisosAbiertos } from "@/lib/consultas";
 import type { Estado, LocalId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { FilaAviso } from "./FilaAviso";
 
 /**
