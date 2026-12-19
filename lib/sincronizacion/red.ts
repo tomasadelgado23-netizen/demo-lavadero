@@ -1,9 +1,9 @@
 import { authCliente } from "@/lib/auth-cliente";
 import type { Comando } from "@/lib/comandos";
-import type { Base, Resultado } from "./cola";
+import type { Base, Desde, Resultado } from "./cola";
 import { LoteRechazado, SinSesion, type Red } from "./sincronizador";
 
-/** Un error que no es de la red ni de la sesión: se reintenta en la vuelta siguiente. */
+/** 401: sin sesión; 400/403: el lote no va; cualquier otro error se reintenta en la vuelta siguiente. */
 function revisar(r: Response) {
   if (r.status === 401) throw new SinSesion();
   if (r.status === 400 || r.status === 403) throw new LoteRechazado("El servidor no aceptó estos cambios.");
@@ -22,6 +22,8 @@ class SinRespuesta extends Error {
 export const redHttp: Red = {
   async quien() {
     const { data, error } = await authCliente.getSession();
+    // 401: la sesión no va (vencida o borrada): es «Entrar», no la conexión.
+    if (error?.status === 401) throw new SinSesion();
     if (error) throw new SinRespuesta(error.status);
     return data?.user.id ?? null;
   },
@@ -47,8 +49,9 @@ export const redHttp: Red = {
     revisar(r);
     return ((await r.json()) as { resultados: Resultado[] }).resultados;
   },
-  async traer(desde: number | null) {
-    const r = await fetch(desde === null ? "/api/estado" : `/api/estado?desde=${desde}`, { cache: "no-store" });
+  async traer(desde: Desde | null) {
+    const consulta = desde === null ? "" : `?${new URLSearchParams({ desde: String(desde.seq), rol: String(desde.rol), usuario: desde.usuario })}`;
+    const r = await fetch(`/api/estado${consulta}`, { cache: "no-store" });
     if (r.status === 204) return null;
     revisar(r);
     return (await r.json()) as Base;

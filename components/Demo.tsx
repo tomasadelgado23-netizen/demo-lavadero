@@ -68,7 +68,15 @@ export function Demo() {
   }, [negocio]);
 
   const cargando = <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
-  if (sync.foto.modo === "cargando" || elegido === undefined) return cargando;
+  // Sin internet y sin nada guardado: espera (y reintenta sola) diciendo que no hay conexión, nunca la demo.
+  if (sync.foto.modo === "cargando")
+    return (
+      <div className="flex h-dvh flex-col">
+        <EstadoConexion foto={sync.foto} />
+        {cargando}
+      </div>
+    );
+  if (elegido === undefined) return cargando;
   if (sync.foto.modo === "entrar" && !demoSinCuenta) {
     const entrar = async (email: string, clave: string) => {
       const motivo = await sync.entrar(email, clave);

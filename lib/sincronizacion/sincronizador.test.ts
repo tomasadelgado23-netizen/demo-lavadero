@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { intentar, type Comando } from "@/lib/comandos";
 import { MINUTO } from "@/lib/formato";
 import { DATOS, nuevo } from "@/lib/pruebas/acciones";
+import { proyeccion } from "@/lib/proyeccion";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
-import type { Base, Cola, Resultado } from "./cola";
+import { MAX_LOTE, fusionar, type Base, type Cola, type Resultado } from "./cola";
 import { LoteRechazado, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
 import { avisoAlSalir, textoDeConexion } from "./conexion";
 
@@ -35,6 +36,10 @@ class Servidor implements Red {
   /** Guarda pero la respuesta no llega (se cortó a la vuelta). */
   cortarRespuesta = false;
   rechazarLote = false;
+  /** Como el de verdad: cada rol recibe su parte (el encargado, sin lo del dueño ni del otro local). */
+  proyectar = false;
+  /** `quien` contesta 401 (Better Auth con la cookie vencida) en vez de `null`. */
+  quien401 = false;
 
   constructor(public rol: Rol = 2) {}
 
@@ -54,8 +59,11 @@ class Servidor implements Red {
     return resultado;
   }
 
+  /** Cuántos comandos llegó en cada `POST`. */
+  lotes: number[] = [];
   async enviar(comandos: Comando[]) {
     this.revisar();
+    this.lotes.push(comandos.length);
     if (this.rechazarLote) throw new LoteRechazado("El servidor no aceptó estos cambios.");
     this.recibidos.push(...comandos.map((c) => c.id));
     const resultados = comandos.map((c) => this.aplicar(c));
@@ -65,6 +73,7 @@ class Servidor implements Red {
 
   async quien() {
     if (this.caido) throw new TypeError("Failed to fetch");
+    if (this.quien401) throw new SinSesion();
     return this.sesion ? this.usuario : null;
   }
 
@@ -88,11 +97,17 @@ class Servidor implements Red {
     return Math.max(0, ...[...this.hechos.values()].filter((r) => r.aceptada).map((r) => r.seq));
   }
 
-  async traer(desde: number | null): Promise<Base | null> {
+  /** Lo que pidió el equipo la última vez. */
+  pedidos: unknown[] = [];
+  async traer(desde: { seq: number; rol: Rol; usuario: string } | number | null): Promise<Base | null> {
     this.revisar();
+    this.pedidos.push(desde);
     const seq = this.ultimoAceptado();
-    if (desde !== null && seq <= desde) return null;
-    return { seq, rol: this.rol, estado: this.estado };
+    // Como el servidor: 204 solo si la base del equipo es de este mismo usuario y rol.
+    const mismo = typeof desde === "number" || (desde !== null && desde.rol === this.rol && desde.usuario === this.usuario);
+    const desdeSeq = typeof desde === "number" ? desde : desde?.seq;
+    if (desdeSeq !== undefined && mismo && seq <= desdeSeq) return null;
+    return { seq, rol: this.rol, estado: this.proyectar ? proyeccion(this.estado, this.rol) : this.estado };
   }
 }
 
@@ -109,10 +124,26 @@ class EnMemoria implements Guardado {
   }
 }
 
-function armar(servidor = new Servidor(), guardado = new EnMemoria()) {
+/** Los reintentos que pidió el motor: se corren a mano, sin esperar. */
+class Reloj {
+  esperas: number[] = [];
+  private pendiente: (() => void) | null = null;
+  programar = (fn: () => void, ms: number) => {
+    this.esperas.push(ms);
+    this.pendiente = fn;
+  };
+  async correr() {
+    const fn = this.pendiente;
+    this.pendiente = null;
+    fn?.();
+    await new Promise((r) => setTimeout(r, 0));
+  }
+}
+
+function armar(servidor = new Servidor(), guardado: Guardado = new EnMemoria(), reloj = new Reloj()) {
   const rechazos: string[] = [];
-  const sync = crearSincronizador({ red: servidor, guardado, alRechazar: (rs) => rechazos.push(...rs.map((r) => r.motivo)) });
-  return { servidor, guardado, sync, rechazos };
+  const sync = crearSincronizador({ red: servidor, guardado, alRechazar: (rs) => rechazos.push(...rs.map((r) => r.motivo)), programar: reloj.programar });
+  return { servidor, guardado: guardado as EnMemoria, sync, rechazos, reloj };
 }
 
 describe("arranque", () => {
@@ -131,12 +162,31 @@ describe("arranque", () => {
     expect(sync.foto()).toMatchObject({ modo: "entrar", estado: null, rol: null });
   });
 
-  it("sin internet y sin nada guardado, también pide entrar", async () => {
+  it("sin internet y sin nada guardado, espera cargando (nunca la demo) y vuelve a probar sola, cada vez esperando más", async () => {
+    const servidor = new Servidor(1);
+    servidor.caido = true;
+    const { sync, reloj } = armar(servidor);
+    await sync.iniciar();
+    expect(sync.foto()).toMatchObject({ modo: "cargando", estado: null, conectado: false });
+    expect(textoDeConexion(sync.foto())).toBe("Sin conexión");
+    await reloj.correr();
+    await reloj.correr();
+    expect(reloj.esperas).toEqual([1000, 2000, 4000]);
+    expect(sync.foto().modo).toBe("cargando");
+
+    servidor.caido = false;
+    await reloj.correr();
+    expect(sync.foto()).toMatchObject({ modo: "servidor", rol: 1, conectado: true });
+    expect(sync.foto().estado).toBe(servidor.estado);
+  });
+
+  it("el techo de la espera es 30 segundos", async () => {
     const servidor = new Servidor();
     servidor.caido = true;
-    const { sync } = armar(servidor);
+    const { sync, reloj } = armar(servidor);
     await sync.iniciar();
-    expect(sync.foto()).toMatchObject({ modo: "entrar", estado: null });
+    for (let i = 0; i < 7; i++) await reloj.correr();
+    expect(reloj.esperas.slice(-3)).toEqual([30_000, 30_000, 30_000]);
   });
 
   it("si lo guardado en el equipo es de otro usuario, se descarta y nunca se manda", async () => {
@@ -403,5 +453,235 @@ describe("textoDeConexion", () => {
     expect(textoDeConexion(foto({ guardando: true, pendientes: 1 }))).toBe("Guardando…");
     expect(textoDeConexion(foto({ pendientes: 1 }))).toBe("Guardando…");
     expect(textoDeConexion(foto({}))).toBeNull();
+  });
+});
+
+describe("otra cuenta en el mismo equipo (revisión T3)", () => {
+  const CLAVES = { dueno: "9999", 1: "1112", 2: "2223" };
+  /** El dueño usó el equipo: queda su estado completo guardado (con un pendiente sin mandar). */
+  async function delDueno() {
+    const servidor = new Servidor("dueno");
+    servidor.usuario = "usr-dueno";
+    servidor.proyectar = true;
+    servidor.estado = { ...inicial, claves: CLAVES, chatDueno: [{ id: "m1", de: "bot", texto: "Reporte", hora: 0 }] };
+    servidor.aplicar(carga("AB123CD"));
+    const guardado = new EnMemoria();
+    const dueno = armar(servidor, guardado);
+    await dueno.sync.iniciar();
+    expect(guardado.cola?.base?.rol).toBe("dueno");
+    servidor.caido = true;
+    dueno.sync.hacer(carga("AZ999ZZ"));
+    await dueno.sync.sincronizar();
+    servidor.caido = false;
+    return { servidor, guardado };
+  }
+  /** Lo del dueño o del otro local que un encargado de L1 nunca puede ver. */
+  function sinNadaDelDueno(foto: ReturnType<ReturnType<typeof armar>["sync"]["foto"]>) {
+    expect(foto.rol).toBe(1);
+    expect(foto.estado?.claves).toBeUndefined();
+    expect(foto.estado?.chatDueno).toEqual([]);
+    expect(foto.estado?.lavados.every((l) => l.local === 1)).toBe(true);
+    expect(foto.estado?.locales[2].catalogo.servicios).toEqual([]);
+  }
+  const comoEncargado = (servidor: Servidor) => {
+    servidor.usuario = "usr-enc1";
+    servidor.rol = 1;
+  };
+
+  it("entra un encargado con su cookie (aunque el servidor contestaría 204): nunca ve la base del dueño", async () => {
+    const { servidor, guardado } = await delDueno();
+    comoEncargado(servidor);
+    const enc = armar(servidor, guardado);
+    await enc.sync.iniciar();
+    sinNadaDelDueno(enc.sync.foto());
+    expect(servidor.recibidos).toEqual([]);
+  });
+
+  it("entra un encargado por «Entrar» después de vencerse la sesión del dueño: nunca ve la base del dueño", async () => {
+    const { servidor, guardado } = await delDueno();
+    servidor.sesion = false;
+    servidor.claves = { "l1@lavadero.test:clave": { usuario: "usr-enc1", rol: 1 } };
+    const enc = armar(servidor, guardado);
+    await enc.sync.iniciar();
+    expect(enc.sync.foto()).toMatchObject({ modo: "entrar", estado: null, rol: null });
+    expect(await enc.sync.entrar("l1@lavadero.test", "clave")).toBeNull();
+    sinNadaDelDueno(enc.sync.foto());
+    expect(servidor.recibidos).toEqual([]);
+  });
+
+  it("arrancó sin internet con lo del dueño y vuelve con la cookie de un encargado: verifica quién es antes de mandar o mostrar", async () => {
+    const { servidor, guardado } = await delDueno();
+    servidor.caido = true;
+    const pestana = armar(servidor, guardado);
+    await pestana.sync.iniciar();
+    expect(pestana.sync.foto()).toMatchObject({ modo: "servidor", conectado: false, pendientes: 1 });
+
+    servidor.caido = false;
+    comoEncargado(servidor);
+    await pestana.sync.sincronizar();
+    expect(servidor.recibidos).toEqual([]);
+    sinNadaDelDueno(pestana.sync.foto());
+    expect(guardado.cola).toMatchObject({ usuario: "usr-enc1", pendientes: [] });
+  });
+
+  it("al mismo usuario le cambiaron el rol: el equipo manda el rol de su base y el servidor le da el estado nuevo, no 204", async () => {
+    const { servidor, guardado } = await delDueno();
+    servidor.usuario = "usr-dueno";
+    servidor.rol = 1;
+    servidor.recibidos = [];
+    const pestana = armar(servidor, guardado);
+    await pestana.sync.iniciar();
+    expect(servidor.pedidos.at(-1)).toMatchObject({ rol: "dueno", usuario: "usr-dueno" });
+    sinNadaDelDueno(pestana.sync.foto());
+  });
+
+  it("401 al arrancar con una base guardada: va a «Entrar», nunca a «Sin conexión»", async () => {
+    const { servidor, guardado } = await delDueno();
+    servidor.quien401 = true;
+    const pestana = armar(servidor, guardado);
+    await pestana.sync.iniciar();
+    expect(pestana.sync.foto()).toMatchObject({ modo: "entrar", estado: null, rol: null, conectado: true });
+  });
+
+  it("arrancó sin internet con una base y al volver la sesión está vencida (401): va a «Entrar» y no dice «Sin conexión»", async () => {
+    const { servidor, guardado } = await delDueno();
+    servidor.caido = true;
+    const pestana = armar(servidor, guardado);
+    await pestana.sync.iniciar();
+    servidor.caido = false;
+    servidor.sesion = false;
+    servidor.quien401 = true;
+    await pestana.sync.sincronizar();
+    expect(pestana.sync.foto()).toMatchObject({ modo: "entrar", estado: null, conectado: true });
+  });
+});
+
+describe("cola larga (revisión T3)", () => {
+  it(`sin internet se juntan más de ${MAX_LOTE}: al volver salen de a ${MAX_LOTE}, en orden, todos`, async () => {
+    const { sync, servidor } = armar();
+    await sync.iniciar();
+    servidor.caido = true;
+    const cs = Array.from({ length: MAX_LOTE + 30 }, (_, i) => comando({ tipo: "agregarCuenta", datos: { nombre: `Cuenta ${i}` } }));
+    cs.forEach((c) => sync.hacer(c));
+    await sync.sincronizar();
+    servidor.caido = false;
+    await sync.sincronizar();
+    expect(servidor.lotes).toEqual([MAX_LOTE, 30]);
+    expect(servidor.recibidos).toEqual(cs.map((c) => c.id));
+    expect(sync.foto().pendientes).toBe(0);
+  });
+});
+
+describe("si no se puede guardar en el equipo (revisión T3)", () => {
+  class QueFalla extends EnMemoria {
+    falla = true;
+    async guardar(c: Cola) {
+      if (this.falla) throw new DOMException("QuotaExceededError");
+      return super.guardar(c);
+    }
+  }
+
+  it("lo dice: «No se pudo guardar en este equipo»; y cuando vuelve a andar, deja de decirlo", async () => {
+    const guardado = new QueFalla();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { sync, servidor } = armar(new Servidor(), guardado);
+      await sync.iniciar();
+      servidor.caido = true;
+      sync.hacer(carga("AB123CD"));
+      await sync.sincronizar();
+      expect(sync.foto()).toMatchObject({ sinGuardarEnEquipo: true, pendientes: 1 });
+      expect(textoDeConexion(sync.foto())).toBe("No se pudo guardar en este equipo");
+      expect(error).toHaveBeenCalled();
+
+      guardado.falla = false;
+      sync.hacer(carga("AC456DE"));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(sync.foto().sinGuardarEnEquipo).toBe(false);
+      expect(textoDeConexion(sync.foto())).toBe("Sin conexión · 2 pendientes");
+    } finally {
+      error.mockRestore();
+    }
+  });
+});
+
+describe("dos pestañas en el mismo equipo (revisión T3)", () => {
+  /** Lo que hace IndexedDB con `guardadoIndexedDB`: cada pestaña escribe fusionando con lo que ya hay. */
+  class Compartido {
+    cola: Cola | null = null;
+    pestana(): Guardado {
+      const conocidos = new Set<string>();
+      const ver = (c: Cola) => c.pendientes.forEach((p) => conocidos.add(p.comando.id));
+      return {
+        leer: async () => {
+          const c = this.cola === null ? null : (JSON.parse(JSON.stringify(this.cola)) as Cola);
+          if (c) ver(c);
+          return c;
+        },
+        guardar: async (c: Cola) => {
+          ver(c);
+          this.cola = JSON.parse(JSON.stringify(fusionar(this.cola, c, conocidos))) as Cola;
+        },
+        borrar: async () => {
+          this.cola = null;
+        },
+      };
+    }
+  }
+
+  it("las dos sin internet: lo pendiente de cada una queda guardado, y al recargar sale todo una sola vez", async () => {
+    const servidor = new Servidor();
+    const equipo = new Compartido();
+    const a = armar(servidor, equipo.pestana());
+    const b = armar(servidor, equipo.pestana());
+    await a.sync.iniciar();
+    await b.sync.iniciar();
+    servidor.caido = true;
+    const enA = carga("AB123CD");
+    const enB = carga("AC456DE");
+    a.sync.hacer(enA);
+    b.sync.hacer(enB);
+    const otroEnA = carga("AD789FG");
+    a.sync.hacer(otroEnA);
+    await Promise.all([a.sync.sincronizar(), b.sync.sincronizar()]);
+    expect(equipo.cola?.pendientes.map((p) => p.comando.id).sort()).toEqual([enA.id, enB.id, otroEnA.id].sort());
+
+    // Se cerraron las dos y se abre una sola con internet.
+    servidor.caido = false;
+    const c = armar(servidor, equipo.pestana());
+    await c.sync.iniciar();
+    expect(patentes(servidor.estado).sort()).toEqual(["AB123CD", "AC456DE", "AD789FG"]);
+    expect(c.sync.foto().pendientes).toBe(0);
+    expect(equipo.cola?.pendientes).toEqual([]);
+  });
+
+  it("lo que una pestaña ya confirmó y sacó no lo vuelve a meter la otra", async () => {
+    const servidor = new Servidor();
+    const equipo = new Compartido();
+    const a = armar(servidor, equipo.pestana());
+    await a.sync.iniciar();
+    const b = armar(servidor, equipo.pestana());
+    await b.sync.iniciar();
+    servidor.caido = true;
+    const enA = carga("AB123CD");
+    a.sync.hacer(enA);
+    await a.sync.sincronizar();
+    servidor.caido = false;
+    await a.sync.sincronizar();
+    expect(equipo.cola?.pendientes).toEqual([]);
+    // La otra pestaña escribe después: no conocía ese id, pero ya no está guardado.
+    servidor.caido = true;
+    b.sync.hacer(carga("AC456DE"));
+    await b.sync.sincronizar();
+    expect(equipo.cola?.pendientes.map((p) => p.comando.id)).not.toContain(enA.id);
+  });
+
+  it("fusionar: de otro usuario no se mezcla; lo conocido que ya no está se queda afuera", () => {
+    const x = carga("AB123CD");
+    const y = carga("AC456DE");
+    const guardada: Cola = { base: null, usuario: "usr-1", pendientes: [{ comando: x }, { comando: y }] };
+    expect(fusionar(guardada, { base: null, usuario: "usr-1", pendientes: [] }, new Set([x.id])).pendientes.map((p) => p.comando.id)).toEqual([y.id]);
+    expect(fusionar(guardada, { base: null, usuario: "usr-2", pendientes: [] }, new Set())).toEqual({ base: null, usuario: "usr-2", pendientes: [] });
+    expect(fusionar(null, guardada, new Set())).toBe(guardada);
   });
 });

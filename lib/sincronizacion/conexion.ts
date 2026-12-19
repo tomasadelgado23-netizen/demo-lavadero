@@ -1,5 +1,9 @@
-/** Lo que se muestra de la conexión: nada si está todo guardado en el servidor (S4). */
-export function textoDeConexion(f: { conectado: boolean; guardando: boolean; pendientes: number }): string | null {
+/**
+ * Lo que se muestra de la conexión: nada si está todo guardado en el servidor (S4).
+ * Si no se pudo guardar la cola en el equipo, eso primero: al recargar se perdería.
+ */
+export function textoDeConexion(f: { conectado: boolean; guardando: boolean; pendientes: number; sinGuardarEnEquipo?: boolean }): string | null {
+  if (f.sinGuardarEnEquipo) return "No se pudo guardar en este equipo";
   if (!f.conectado) return f.pendientes === 0 ? "Sin conexión" : `Sin conexión · ${f.pendientes} ${f.pendientes === 1 ? "pendiente" : "pendientes"}`;
   return f.guardando || f.pendientes > 0 ? "Guardando…" : null;
 }

@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { esTipoComando, intentar, type Comando } from "@/lib/comandos";
 import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, HORARIO_INICIAL, LUGARES_INICIAL, NEGOCIO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
 import { proyeccion } from "@/lib/proyeccion";
-import type { Base as BaseDelEquipo, Resultado } from "@/lib/sincronizacion/cola";
+import { MAX_LOTE, type Base as BaseDelEquipo, type Resultado } from "@/lib/sincronizacion/cola";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { DatosLocal, Estado } from "@/lib/tipos";
 import { AccesoDenegado, accesoA, type Base, type Contexto } from "./acceso";
@@ -24,6 +24,15 @@ export const CADA_INSTANTANEA = 50;
 const CANDADO = 7_150_001;
 
 export const FORMA_INVALIDA = "El pedido no tiene la forma esperada.";
+/** Cuántos comandos entran en un `POST`: el equipo manda su cola de a tantos (y el candado dura poco). */
+export { MAX_LOTE };
+/** Los `datos` de un comando, en JSON, hasta tantos caracteres. Lo de la pantalla anda muy por debajo. */
+export const MAX_DATOS = 16_000;
+export const DATOS_GRANDES = "Los datos de este cambio son demasiado grandes.";
+export const NO_SE_PUDO_GUARDAR = "No se pudo guardar este cambio.";
+/** Las horas que se aceptan: un timestamp de Postgres más allá falla al guardar. */
+const HORA_MIN = Date.UTC(2000, 0, 1);
+const HORA_MAX = Date.UTC(2100, 0, 1);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Lo mínimo para guardar un comando: id, tipo y hora. Lo demás se revisa por tipo. */
@@ -42,8 +51,9 @@ export function leerLote(cuerpo: unknown): Crudo[] | null {
     if (typeof c !== "object" || c === null) return null;
     const { id, tipo, datos, hora } = c;
     if (typeof id !== "string" || !UUID.test(id)) return null;
-    if (typeof tipo !== "string" || tipo.length > 50) return null;
-    if (typeof hora !== "number" || Number.isNaN(new Date(hora).getTime())) return null;
+    // Postgres no guarda el carácter nulo en un texto: con él, ni siquiera se podría guardar como rechazado.
+    if (typeof tipo !== "string" || tipo.length > 50 || tipo.includes("\u0000")) return null;
+    if (typeof hora !== "number" || !(hora >= HORA_MIN && hora < HORA_MAX)) return null;
     crudos.push({ id, tipo, datos, hora });
   }
   return crudos;
@@ -77,22 +87,43 @@ const estadoInicial = (): Estado => ({
 
 type Acceso = ReturnType<typeof accesoA>;
 
-/** El `Estado` completo: la última instantánea y las aceptadas después, aplicadas en orden. */
+/**
+ * El `Estado` completo: la última instantánea y las aceptadas después, aplicadas en orden.
+ * `fallidas`: aceptadas que ya no se pueden volver a aplicar (por ejemplo, un cambio de
+ * reglas después de un deploy). No se esconden: se avisa fuerte y la instantánea no se
+ * escribe, así siguen en `acciones` y no se pierden.
+ */
 async function cargarEstado(acceso: Acceso) {
   const foto = await acceso.ultimaInstantanea();
   const despues = await acceso.aceptadasDesde(foto?.seq ?? 0);
   let estado = (foto?.estado as Estado | undefined) ?? estadoInicial();
+  const fallidas: string[] = [];
   for (const a of despues) {
-    const r = intentar(estado, { id: a.id, tipo: a.tipo, datos: a.datos, hora: a.hora.getTime(), local: a.local } as Comando);
-    if (r.ok) estado = r.estado;
+    let motivo: string;
+    try {
+      const r = intentar(estado, { id: a.id, tipo: a.tipo, datos: a.datos, hora: a.hora.getTime(), local: a.local } as Comando);
+      if (r.ok) {
+        estado = r.estado;
+        continue;
+      }
+      motivo = r.motivo;
+    } catch (e) {
+      motivo = e instanceof Error ? e.message : String(e);
+    }
+    fallidas.push(a.id);
+    console.error(`[comandos] La acción aceptada ${a.id} (seq ${a.seq}, ${a.tipo}) ya no se puede volver a aplicar: ${motivo}`);
   }
-  return { estado, seq: despues.at(-1)?.seq ?? foto?.seq ?? 0, sinFoto: despues.length };
+  return { estado, seq: despues.at(-1)?.seq ?? foto?.seq ?? 0, sinFoto: despues.length, fallidas };
 }
+
+const JSON_NULL = () => sql`'null'::jsonb`;
+const demasiadoGrande = (datos: unknown) => (JSON.stringify(datos) ?? "").length > MAX_DATOS;
 
 type Veredicto = { ok: true; estado: Estado; comando: Comando } | { ok: false; motivo: string };
 
 /** Si el comando entra: forma, permiso del rol y que se pueda aplicar ahora. */
 function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
+  if (demasiadoGrande(c.datos)) return { ok: false, motivo: DATOS_GRANDES };
   if (!esTipoComando(c.tipo) || !formaValida(c.tipo, c.datos)) return { ok: false, motivo: FORMA_INVALIDA };
   const comando = { ...c, local: null } as Comando;
   const comandoConLocal = { ...comando, local: localQueToca(estado, comando) };
@@ -112,12 +143,15 @@ function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
  * negocio: dos equipos que mandan a la vez se ordenan y cada uno ve lo que
  * guardó el otro. Un id ya guardado devuelve su resultado sin aplicarse de
  * nuevo. Un id que es de otro local tira `AccesoDenegado` y no guarda nada.
+ * Un comando que la base no puede guardar queda rechazado (sin sus datos) y
+ * el lote sigue: solo una falla de la base misma tira (500).
  */
 export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): Promise<Resultado[]> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${CANDADO})`);
     const acceso = accesoA(tx);
-    let { estado, seq, sinFoto } = await cargarEstado(acceso);
+    const cargado = await cargarEstado(acceso);
+    let { estado, seq, sinFoto } = cargado;
     const resultados: Resultado[] = [];
 
     for (const c of lote) {
@@ -129,12 +163,21 @@ export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): 
       const v = decidir(ctx, estado, c);
       // Lo rechazado queda en el local de quien lo mandó (el dueño: sin local); nunca en uno ajeno.
       const local = v.ok ? v.comando.local : ctx.rol === "dueno" ? null : ctx.rol;
-      const fila = await acceso.guardarAccion(
-        ctx,
-        // Sin datos se guarda el JSON `null` (la columna no acepta NULL): queda tal cual llegó.
-        { id: c.id, tipo: c.tipo, datos: c.datos ?? sql`'null'::jsonb`, hora: new Date(c.hora), local },
-        v.ok ? { aceptada: true, motivo: null } : { aceptada: false, motivo: v.motivo },
-      );
+      // Sin datos se guarda el JSON `null` (la columna no acepta NULL). Los demasiado grandes, tampoco se guardan.
+      const datos = v.ok || v.motivo !== DATOS_GRANDES ? (c.datos ?? JSON_NULL()) : JSON_NULL();
+      const entrante = { id: c.id, tipo: c.tipo, datos, hora: new Date(c.hora), local };
+      let fila;
+      try {
+        // En un savepoint: si la base no lo acepta, se deshace solo este y el lote sigue.
+        fila = await tx.transaction((sp) => accesoA(sp).guardarAccion(ctx, entrante, v.ok ? { aceptada: true, motivo: null } : { aceptada: false, motivo: v.motivo }));
+      } catch (e) {
+        if (e instanceof AccesoDenegado) throw e;
+        console.error(`[comandos] No se pudo guardar la acción ${c.id} (${c.tipo}); queda rechazada:`, e);
+        // Si así tampoco se puede, es la base: que tire.
+        const rechazada = await acceso.guardarAccion(ctx, { ...entrante, datos: JSON_NULL() }, { aceptada: false, motivo: NO_SE_PUDO_GUARDAR });
+        resultados.push({ id: rechazada.id, aceptada: rechazada.aceptada, motivo: rechazada.motivo, seq: rechazada.seq });
+        continue;
+      }
       if (v.ok) {
         estado = v.estado;
         seq = fila.seq;
@@ -143,26 +186,39 @@ export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): 
       resultados.push({ id: fila.id, aceptada: fila.aceptada, motivo: fila.motivo, seq: fila.seq });
     }
 
-    if (sinFoto >= CADA_INSTANTANEA) await acceso.guardarInstantanea(seq, estado);
+    if (sinFoto >= CADA_INSTANTANEA) {
+      // Con una aceptada que no se pudo volver a aplicar, la foto la dejaría afuera para siempre.
+      if (cargado.fallidas.length > 0) console.error(`[comandos] No se escribe la instantánea: ${cargado.fallidas.length} aceptadas no se pudieron volver a aplicar (${cargado.fallidas.join(", ")}).`);
+      else await acceso.guardarInstantanea(seq, estado);
+    }
     return resultados;
   });
 }
 
-/** Lo que ve ese rol, si cambió algo desde `desde`; `null` si está al día. */
-export async function traerEstado(db: Base, ctx: Contexto, desde: number | null): Promise<BaseDelEquipo | null> {
+/** De quién es la base que ya tiene el equipo: hasta qué acción, con qué rol y de qué usuario. */
+export type Desde = { seq: number; rol: string | null; usuario: string | null };
+
+/**
+ * Lo que ve ese rol, si cambió algo desde `desde`; `null` si está al día. Solo
+ * está al día una base de este mismo usuario con este mismo rol: la de otro
+ * (o la de antes de un cambio de rol) recibe el estado entero de quien pregunta.
+ */
+export async function traerEstado(db: Base, ctx: Contexto, desde: Desde | null): Promise<BaseDelEquipo | null> {
   const acceso = accesoA(db);
-  if (desde !== null && (await acceso.ultimoSeqAceptado()) <= desde) return null;
+  const suya = desde !== null && desde.rol === String(ctx.rol) && desde.usuario === ctx.usuarioId;
+  if (suya && (await acceso.ultimoSeqAceptado()) <= desde.seq) return null;
   const { estado, seq } = await cargarEstado(acceso);
   return { seq, rol: ctx.rol, estado: proyeccion(estado, ctx.rol) };
 }
 
 const error = (status: number, mensaje: string) => Response.json({ error: mensaje }, { status });
 
-/** `POST /api/comandos`. 401 sin contexto, 400 si el lote no se puede leer, 403 si toca un id ajeno. */
+/** `POST /api/comandos`. 401 sin contexto, 400 si el lote no se puede leer o es muy largo, 403 si toca un id ajeno. */
 export async function atenderComandos(db: Base, ctx: Contexto | null, cuerpo: unknown): Promise<Response> {
   if (!ctx) return error(401, "Hay que entrar.");
   const lote = leerLote(cuerpo);
   if (!lote) return error(400, "El pedido no tiene la forma esperada.");
+  if (lote.length > MAX_LOTE) return error(400, `Son demasiados cambios juntos: van de a ${MAX_LOTE}.`);
   try {
     return Response.json({ resultados: await procesarComandos(db, ctx, lote) });
   } catch (e) {
@@ -171,10 +227,11 @@ export async function atenderComandos(db: Base, ctx: Contexto | null, cuerpo: un
   }
 }
 
-/** `GET /api/estado?desde=<seq>`. 204 si no cambió nada. */
-export async function atenderEstado(db: Base, ctx: Contexto | null, desde: string | null): Promise<Response> {
+/** `GET /api/estado?desde=<seq>&rol=<rol>&usuario=<id>`: de quién es la base del equipo. 204 si no cambió nada. */
+export async function atenderEstado(db: Base, ctx: Contexto | null, consulta: URLSearchParams): Promise<Response> {
   if (!ctx) return error(401, "Hay que entrar.");
+  const desde = consulta.get("desde");
   if (desde !== null && !/^\d+$/.test(desde)) return error(400, "`desde` va con un número.");
-  const r = await traerEstado(db, ctx, desde === null ? null : Number(desde));
+  const r = await traerEstado(db, ctx, desde === null ? null : { seq: Number(desde), rol: consulta.get("rol"), usuario: consulta.get("usuario") });
   return r ? Response.json(r) : new Response(null, { status: 204 });
 }

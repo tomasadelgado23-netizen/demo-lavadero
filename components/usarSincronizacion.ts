@@ -7,7 +7,7 @@ import { crearSincronizador, type Foto, type Sincronizador } from "@/lib/sincron
 
 /** Cada cuánto se pregunta si hay algo nuevo (lo de los otros equipos). */
 const SONDEO_MS = 5000;
-const CARGANDO: Foto = { modo: "cargando", estado: null, rol: null, conectado: true, guardando: false, pendientes: 0 };
+const CARGANDO: Foto = { modo: "cargando", estado: null, rol: null, conectado: true, guardando: false, pendientes: 0, sinGuardarEnEquipo: false };
 
 // Uno por pestaña: la cola es una sola aunque se monte dos veces.
 let sincronizador: Sincronizador | null = null;

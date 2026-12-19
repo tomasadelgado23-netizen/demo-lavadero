@@ -1,10 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
 import { MINUTO } from "@/lib/formato";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { accesoA, type Contexto } from "./acceso";
-import { CADA_INSTANTANEA, atenderComandos, atenderEstado } from "./comandos";
+import { CADA_INSTANTANEA, DATOS_GRANDES, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, atenderComandos, atenderEstado } from "./comandos";
 import { acciones, instantaneas } from "./esquema";
 
 /**
@@ -30,8 +30,15 @@ async function mandar(ctx: Contexto | null, comandos: unknown): Promise<{ status
   const r = await atenderComandos(base.db, ctx, { comandos });
   return { status: r.status, resultados: r.status === 200 ? ((await r.json()) as { resultados: Resultado[] }).resultados : [] };
 }
-async function traer(ctx: Contexto | null, desde: string | null = null) {
-  const r = await atenderEstado(base.db, ctx, desde);
+/** `de`: de quién es la base del equipo que pregunta (por defecto, del mismo que pregunta). */
+async function traer(ctx: Contexto | null, desde: string | null = null, de: Contexto | null = ctx) {
+  const consulta = new URLSearchParams();
+  if (desde !== null) consulta.set("desde", desde);
+  if (desde !== null && de) {
+    consulta.set("rol", String(de.rol));
+    consulta.set("usuario", de.usuarioId);
+  }
+  const r = await atenderEstado(base.db, ctx, consulta);
   const cuerpo = r.status === 200 ? ((await r.json()) as { seq: number; rol: unknown; estado: Estado }) : null;
   return { status: r.status, cuerpo };
 }
@@ -200,6 +207,77 @@ describe("POST /api/comandos", () => {
     expect(await filas()).toBe(1);
   });
 
+  it(`un lote de más de ${MAX_LOTE} comandos es 400 con el motivo y no guarda nada`, async () => {
+    const lote = Array.from({ length: MAX_LOTE + 1 }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
+    const r = await atenderComandos(base.db, dueno, { comandos: lote });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ error: `Son demasiados cambios juntos: van de a ${MAX_LOTE}.` });
+    expect(await filas()).toBe(0);
+    expect((await mandar(dueno, lote.slice(0, MAX_LOTE))).resultados.every((x) => x.aceptada)).toBe(true);
+  });
+
+  it("un comando con datos demasiado grandes queda rechazado con su motivo, guardado sin los datos, y el resto del lote entra", async () => {
+    const grande = comando("agregarCuenta", { nombre: "x".repeat(MAX_DATOS) });
+    const antes = auto(1, "AB123CD");
+    const despues = auto(1, "AC456DE");
+    const { status, resultados } = await mandar(dueno, [antes, grande, despues]);
+    expect(status).toBe(200);
+    expect(resultados.map((r) => [r.aceptada, r.motivo])).toEqual([
+      [true, null],
+      [false, DATOS_GRANDES],
+      [true, null],
+    ]);
+    const fila = (await base.db.select().from(acciones)).find((f) => f.id === grande.id);
+    expect(fila).toMatchObject({ aceptada: false, motivo: DATOS_GRANDES, datos: null });
+    // Reenviarlo da lo mismo, sin volver a probarlo.
+    expect((await mandar(dueno, [grande])).resultados[0]).toMatchObject({ aceptada: false, motivo: DATOS_GRANDES });
+  });
+
+  it("un comando que la base no puede guardar queda rechazado y no traba el lote: lo de antes y lo de después entran", async () => {
+    const antes = auto(1, "AB123CD");
+    // Postgres no guarda el carácter nulo en jsonb: la forma es válida, pero el INSERT falla.
+    const envenenado = comando("agregarCuenta", { nombre: "Banco\u0000Nulo" });
+    const despues = auto(1, "AC456DE");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { status, resultados } = await mandar(dueno, [antes, envenenado, despues]);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(envenenado.id), expect.anything());
+    error.mockRestore();
+    expect(status).toBe(200);
+    expect(resultados.map((r) => [r.aceptada, r.motivo])).toEqual([
+      [true, null],
+      [false, NO_SE_PUDO_GUARDAR],
+      [true, null],
+    ]);
+    const e = await estadoDe(dueno);
+    expect(e.cuentas ?? []).not.toContain("Banco\u0000Nulo");
+    expect(e.lavados.map((l) => l.id)).toEqual([antes.id, despues.id]);
+    expect((await base.db.select().from(acciones)).find((f) => f.id === envenenado.id)).toMatchObject({ aceptada: false, datos: null });
+    // Reenviado (el equipo no recibió la respuesta): el mismo resultado, sin 500.
+    expect((await mandar(dueno, [envenenado])).resultados[0]).toMatchObject({ aceptada: false, motivo: NO_SE_PUDO_GUARDAR });
+  });
+
+  it("una hora fuera de rango o un tipo con el carácter nulo son 400 y no guardan nada", async () => {
+    expect((await mandar(enc1, [{ ...auto(1, "AB123CD"), hora: -8.64e15 }])).status).toBe(400);
+    expect((await mandar(enc1, [{ ...auto(1, "AB123CD"), tipo: "cargar\u0000Auto" }])).status).toBe(400);
+    expect(await filas()).toBe(0);
+  });
+
+  it("si una aceptada ya no se puede volver a aplicar, lo dice fuerte y no escribe la instantánea (no se pierde)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const rota = comando("cobrar", { lavadoId: "no-existe", medio: "efectivo" }, 1);
+      await accesoA(base.db).guardarAccion(dueno, { ...rota, hora: new Date(rota.hora), local: 1 }, { aceptada: true, motivo: null });
+      const lote = Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
+      expect((await mandar(dueno, lote)).resultados.every((r) => r.aceptada)).toBe(true);
+      expect(await base.db.select().from(instantaneas)).toHaveLength(0);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining(rota.id));
+      // Lo demás se sigue viendo.
+      expect((await estadoDe(dueno)).cuentas).toContain(`Cuenta ${CADA_INSTANTANEA - 1}`);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it(`cada ${CADA_INSTANTANEA} aceptadas guarda una instantánea, y el estado sale igual desde ella`, async () => {
     const lote = Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
     await mandar(dueno, lote);
@@ -343,6 +421,23 @@ describe("GET /api/estado", () => {
     const nuevo = await traer(enc1, String(cuerpo!.seq));
     expect(nuevo.status).toBe(200);
     expect(nuevo.cuerpo?.seq).toBe(otro.resultados[0].seq);
+  });
+
+  it("una base de otro rol o de otro usuario nunca recibe 204: le llega el estado de quien pregunta", async () => {
+    await mandar(dueno, [auto(1, "AB123CD"), auto(2, "AC456DE")]);
+    const delDueno = (await traer(dueno)).cuerpo!;
+    // La base es del dueño (otro usuario y otro rol), o el pedido no dice de quién es: estado completo de enc1.
+    for (const r of [await traer(enc1, String(delDueno.seq), dueno), await atenderEstado(base.db, enc1, new URLSearchParams({ desde: String(delDueno.seq) })).then(async (x) => ({ status: x.status, cuerpo: x.status === 200 ? ((await x.json()) as { rol: unknown; estado: Estado }) : null }))]) {
+      expect(r.status).toBe(200);
+      expect(r.cuerpo?.rol).toBe(1);
+      expect(r.cuerpo?.estado.lavados.map((l) => l.local)).toEqual([1]);
+      expect(r.cuerpo?.estado.chatDueno).toEqual([]);
+    }
+    // El mismo usuario con otro rol (le cambiaron el perfil): tampoco 204.
+    const conOtroRol = new URLSearchParams({ desde: String(delDueno.seq), rol: "2", usuario: enc1.usuarioId });
+    expect((await atenderEstado(base.db, enc1, conOtroRol)).status).toBe(200);
+    // Su propia base al día: 204.
+    expect((await traer(enc1, String(delDueno.seq))).status).toBe(204);
   });
 
   it("un `desde` que no es un número es 400", async () => {
