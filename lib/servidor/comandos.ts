@@ -98,34 +98,62 @@ export const estadoInicial = (): Estado => ({
 
 type Acceso = ReturnType<typeof accesoA>;
 
+type Aceptada = Awaited<ReturnType<Acceso["aceptadasDesde"]>>[number];
+
+/** Vuelve a aplicar una aceptada guardada, con la misma función que el equipo. */
+function reaplicar(estado: Estado, a: Aceptada): { ok: true; estado: Estado } | { ok: false; motivo: string } {
+  try {
+    return intentar(estado, { id: a.id, tipo: a.tipo, datos: a.datos, hora: a.hora.getTime(), local: a.local } as Comando);
+  } catch (e) {
+    return { ok: false, motivo: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** Las fallidas que este proceso ya avisó en el log: cada una, una sola vez. */
+const avisadas = new Set<string>();
+
 /**
  * El `Estado` completo: la última instantánea y las aceptadas después, aplicadas en orden.
  * `fallidas`: aceptadas que ya no se pueden volver a aplicar (por ejemplo, un cambio de
  * reglas después de un deploy). Se saltean y se anotan en `estado.fallidas`: el dueño
- * las ve en Ajustes, la instantánea las lleva (así no se vuelven a probar en cada pedido)
- * y la acción sigue entera en `acciones`, sin perderse.
+ * las ve en Ajustes, la instantánea las lleva y la acción sigue entera en `acciones`.
+ * En cada carga se vuelven a probar en orden sobre la foto: las que un deploy arregló se
+ * aplican y salen de la lista. Cada fallida nueva se avisa en el log una vez por proceso.
  */
 async function cargarEstado(acceso: Acceso) {
   const foto = await acceso.ultimaInstantanea();
   const despues = await acceso.aceptadasDesde(foto?.seq ?? 0);
   let estado = (foto?.estado as Estado | undefined) ?? estadoInicial();
   const fallidas: Fallida[] = [];
-  for (const a of despues) {
-    let motivo: string;
-    try {
-      const r = intentar(estado, { id: a.id, tipo: a.tipo, datos: a.datos, hora: a.hora.getTime(), local: a.local } as Comando);
-      if (r.ok) {
-        estado = r.estado;
-        continue;
-      }
-      motivo = r.motivo;
-    } catch (e) {
-      motivo = e instanceof Error ? e.message : String(e);
+
+  const viejas = [...(estado.fallidas ?? [])].sort((a, b) => a.seq - b.seq);
+  if (viejas.length > 0) {
+    const guardadas = new Map((await acceso.aceptadasPorId(viejas.map((f) => f.id))).map((a) => [a.id, a]));
+    for (const f of viejas) {
+      const a = guardadas.get(f.id);
+      const r = a ? reaplicar(estado, a) : null;
+      // Aplicada fuera de su turno: el reloj del estado sigue donde estaba.
+      if (r?.ok) estado = { ...r.estado, ahora: estado.ahora };
+      else fallidas.push(f);
     }
-    fallidas.push({ id: a.id, seq: a.seq, tipo: a.tipo, motivo });
   }
-  if (fallidas.length > 0) estado = { ...estado, fallidas: [...(estado.fallidas ?? []), ...fallidas] };
-  return { estado, seq: despues.at(-1)?.seq ?? foto?.seq ?? 0, sinFoto: despues.length, fallidas };
+
+  for (const a of despues) {
+    const r = reaplicar(estado, a);
+    if (r.ok) estado = r.estado;
+    else fallidas.push({ id: a.id, seq: a.seq, tipo: a.tipo, motivo: r.motivo });
+  }
+
+  estado = { ...estado, fallidas };
+  if (fallidas.length === 0) delete estado.fallidas;
+
+  const nuevas = fallidas.filter((f) => !avisadas.has(f.id));
+  if (nuevas.length > 0) {
+    for (const f of nuevas) avisadas.add(f.id);
+    const lista = nuevas.map((f) => `${f.id} (seq ${f.seq}, ${f.tipo}): ${f.motivo}`).join("; ");
+    console.error(`[comandos] ${nuevas.length} aceptadas ya no se pudieron volver a aplicar; quedan en \`fallidas\` y en \`acciones\`: ${lista}`);
+  }
+  return { estado, seq: despues.at(-1)?.seq ?? foto?.seq ?? 0, sinFoto: despues.length };
 }
 
 const JSON_NULL = () => sql`'null'::jsonb`;
@@ -156,16 +184,15 @@ function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
  * negocio: dos equipos que mandan a la vez se ordenan y cada uno ve lo que
  * guardó el otro. Un id ya guardado devuelve su resultado sin aplicarse de
  * nuevo. Un id que es de otro local tira `AccesoDenegado` y no guarda nada.
- * Un comando que la base no puede guardar por sus datos (SQLSTATE clase 22 o
- * 23) queda rechazado (sin sus datos) y el lote sigue; cualquier otra falla de
- * la base (timeout, cancelación, conexión) tira (500) y el equipo reintenta.
+ * Una falla pasajera de la base (ver `esPasajero`) tira (500) y el equipo
+ * reintenta; con cualquier otra (datos, restricciones, límites, sin código) el
+ * comando queda rechazado (sin sus datos) y el lote sigue: reenviarlo daría lo mismo.
  */
 export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): Promise<Resultado[]> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${CANDADO})`);
     const acceso = accesoA(tx);
-    const cargado = await cargarEstado(acceso);
-    let { estado, seq, sinFoto } = cargado;
+    let { estado, seq, sinFoto } = await cargarEstado(acceso);
     const resultados: Resultado[] = [];
 
     for (const c of lote) {
@@ -186,7 +213,7 @@ export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): 
         // En un savepoint: si la base no lo acepta, se deshace solo este y el lote sigue.
         fila = await tx.transaction((sp) => accesoA(sp).guardarAccion(ctx, entrante, v.ok ? { aceptada: true, motivo: null } : { aceptada: false, motivo: v.motivo }));
       } catch (e) {
-        if (e instanceof AccesoDenegado || !esDeLosDatos(e)) throw e;
+        if (e instanceof AccesoDenegado || esPasajero(e)) throw e;
         console.error(`[comandos] No se pudo guardar la acción ${c.id} (${c.tipo}); queda rechazada:`, e);
         // Si así tampoco se puede, es la base: que tire.
         const rechazada = await acceso.guardarAccion(ctx, { ...entrante, datos: JSON_NULL() }, { aceptada: false, motivo: NO_SE_PUDO_GUARDAR });
@@ -201,14 +228,7 @@ export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): 
       resultados.push({ id: fila.id, aceptada: fila.aceptada, motivo: fila.motivo, seq: fila.seq });
     }
 
-    if (sinFoto >= CADA_INSTANTANEA) {
-      await acceso.guardarInstantanea(seq, estado);
-      // Las que no se pudieron volver a aplicar quedan selladas en la foto (`estado.fallidas`): se avisa una vez, acá.
-      if (cargado.fallidas.length > 0) {
-        const lista = cargado.fallidas.map((f) => `${f.id} (seq ${f.seq}, ${f.tipo}): ${f.motivo}`).join("; ");
-        console.error(`[comandos] ${cargado.fallidas.length} aceptadas ya no se pudieron volver a aplicar; quedan en \`fallidas\` y en \`acciones\`: ${lista}`);
-      }
-    }
+    if (sinFoto >= CADA_INSTANTANEA) await acceso.guardarInstantanea(seq, estado);
     return resultados;
   });
 }
@@ -229,17 +249,23 @@ export async function traerEstado(db: Base, ctx: Contexto, desde: Desde | null):
   return { seq, rol: ctx.rol, estado: proyeccion(estado, ctx.rol) };
 }
 
-/** El SQLSTATE de un error de Postgres, también envuelto (Drizzle lo pone en `cause`). */
-function sqlstate(e: unknown): string | null {
+/** Los `code` de un error y de sus causas (Drizzle pone el de Postgres en `cause`). */
+function codigos(e: unknown): string[] {
+  const todos: string[] = [];
   for (let x = e, vueltas = 0; typeof x === "object" && x !== null && vueltas < 5; x = (x as { cause?: unknown }).cause, vueltas++) {
     const codigo = (x as { code?: unknown }).code;
-    if (typeof codigo === "string" && /^[0-9A-Z]{5}$/.test(codigo)) return codigo;
+    if (typeof codigo === "string") todos.push(codigo);
   }
-  return null;
+  return todos;
 }
 
-/** Solo un error de los datos (clase 22: dato inválido; 23: restricción) es culpa del comando. */
-const esDeLosDatos = (e: unknown) => /^2[23]/.test(sqlstate(e) ?? "");
+/**
+ * Una falla que reintentando puede andar: SQLSTATE clase 08 (conexión), 40
+ * (serialización, deadlock), 53 (recursos) o 57 (cancelación, timeout, apagado),
+ * o un error de red del driver (`ECONNRESET`, `ETIMEDOUT`…). Ningún SQLSTATE
+ * empieza con E.
+ */
+const esPasajero = (e: unknown) => codigos(e).some((c) => /^(?:08|40|53|57)[0-9A-Z]{3}$/.test(c) || /^E[A-Z_]{2,}$/.test(c));
 
 const error = (status: number, mensaje: string) => Response.json({ error: mensaje }, { status });
 const sinPerfil = () => Response.json({ error: SIN_LOCAL_ASIGNADO, codigo: SIN_PERFIL }, { status: 403 });

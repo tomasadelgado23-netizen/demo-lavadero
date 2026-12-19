@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -77,8 +78,10 @@ describe("leerHojas (read-excel-file)", () => {
 });
 
 describe("scripts/importar-planilla.ts", () => {
+  // El CLI de tsx con el mismo node que corre los tests: anda igual en Windows (sin el `.bin` de POSIX).
+  const tsx = createRequire(import.meta.url).resolve("tsx/cli");
   const correr = (...args: string[]) =>
-    spawnSync(join(process.cwd(), "node_modules/.bin/tsx"), ["scripts/importar-planilla.ts", ...args], { encoding: "utf8", timeout: 60_000, env: { ...process.env, DATABASE_URL: "" } });
+    spawnSync(process.execPath, [tsx, "scripts/importar-planilla.ts", ...args], { encoding: "utf8", timeout: 60_000, env: { ...process.env, DATABASE_URL: "" } });
 
   it("sin la ruta sale con 1 y el uso, sin leer nada", () => {
     const r = correr();

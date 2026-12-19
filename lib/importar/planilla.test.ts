@@ -40,6 +40,34 @@ describe("leerAuto: patente solo si se reconoce, y el resto como modelo", () => 
     expect(leerAuto(texto)).toEqual(esperado);
   });
 
+  it.each([
+    // Pegada a signos: entre paréntesis, antes de una coma o un punto, o con una barra.
+    ["FIAT MOBI (AB123CD)", { patente: "AB123CD", modelo: "FIAT MOBI" }],
+    ["(AB 123 CD) FIAT MOBI", { patente: "AB123CD", modelo: "FIAT MOBI" }],
+    ["AB123CD, FIAT MOBI", { patente: "AB123CD", modelo: "FIAT MOBI" }],
+    ["FIAT MOBI AB 123 CD.", { patente: "AB123CD", modelo: "FIAT MOBI" }],
+    ["GOL/AB123CD", { patente: "AB123CD", modelo: "GOL" }],
+    ["GOL / AB 123 CD", { patente: "AB123CD", modelo: "GOL" }],
+    ["FIAT (MOBI) AB123CD", { patente: "AB123CD", modelo: "FIAT (MOBI)" }],
+    // Separadores mezclados y espacios de más.
+    ["AB 123-CD", { patente: "AB123CD" }],
+    ["AB 123CD", { patente: "AB123CD" }],
+    ["AB-123 CD gol", { patente: "AB123CD", modelo: "gol" }],
+    ["FIAT MOBI AB  123   CD", { patente: "AB123CD", modelo: "FIAT MOBI" }],
+  ])("%s → la patente también entre signos o con separadores mezclados", (texto, esperado) => {
+    expect(leerAuto(texto)).toEqual(esperado);
+  });
+
+  it.each([
+    // Con signos alrededor, la versión del modelo sigue sin ser patente.
+    ["(FORD KA 953 SE)", { modelo: "(FORD KA 953 SE)" }],
+    ["FORD KA 953 SE.", { modelo: "FORD KA 953 SE." }],
+    ["FORD KA 953-SE", { modelo: "FORD KA 953-SE" }],
+    ["CHEVROLET ONIX LT 123 AT, gris", { modelo: "CHEVROLET ONIX LT 123 AT, gris" }],
+  ])("%s → sigue siendo modelo", (texto, esperado) => {
+    expect(leerAuto(texto)).toEqual(esperado);
+  });
+
   it.each([[""], ["   "], ["953"], ["-"], ["x".repeat(31)]])("%j → ni patente ni modelo", (texto) => {
     expect(leerAuto(texto)).toEqual({});
   });

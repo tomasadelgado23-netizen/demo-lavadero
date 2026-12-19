@@ -41,21 +41,25 @@ function columna(fila: Fila, nombres: string[]): string {
 /*
  * Solo patentes que no se confunden con un modelo: la Mercosur y la vieja
  * escrita junta (ABC123 o ABC-123). «GOL 953» es un modelo con los 3 números
- * del final de la patente, no una patente. La Mercosur va sola, como su propia
- * palabra: pegada (AB123CD, AB-123-CD) o separada en tres (AB 123 CD), y
- * separada solo si empieza con A, como todas las de auto que hay: así «FORD KA
- * 953 SE» (modelo, números y versión) no se lee como la patente KA953SE.
+ * del final de la patente, no una patente. La Mercosur no va pegada a otras
+ * letras o números (sí a signos: «(AB123CD)», «AB123CD,», «GOL/AB123CD»): junta
+ * (AB123CD, AB-123-CD) o con espacios (AB 123 CD, AB 123-CD), y con espacios
+ * solo si empieza con A, como todas las de auto que hay: así «FORD KA 953 SE»
+ * (modelo, números y versión) no se lee como la patente KA953SE.
  */
-const MERCOSUR = /(?<=^|\s)(?:\p{L}{2}[.-]?\d{3}[.-]?\p{L}{2}|[Aa]\p{L} \d{3} \p{L}{2})(?=\s|$)/u;
+const MERCOSUR = /(?<![\p{L}\d])(?:\p{L}{2}[.-]*\d{3}[.-]*\p{L}{2}|[Aa]\p{L}[\s.-]*\d{3}[\s.-]*\p{L}{2})(?![\p{L}\d])/u;
 const VIEJA = /(?<![\p{L}\d])\p{L}{3}-?\d{3}(?![\p{L}\d])/u;
+/** Los signos que separan la patente del modelo: se van con ella («GOL/AB123CD» → «GOL»). */
+const BORDE_ANTES = /[\s([/,;:.-]*$/u;
+const BORDE_DESPUES = /^[\s)\]/,;:.-]*/u;
 
 /** «FIAT MOBI AB 123 CD» → patente AB123CD y modelo «FIAT MOBI»; «FORD KA 953» → solo modelo. */
 export function leerAuto(celda: string): { patente?: string; modelo?: string } {
   const t = texto(celda);
-  const hallada = [MERCOSUR, VIEJA].map((r) => r.exec(t)?.[0]).find((m) => m !== undefined && analizarPatente(m).error === null);
-  const resto = texto(hallada ? t.replace(hallada, " ") : t);
+  const hallada = [MERCOSUR, VIEJA].map((r) => r.exec(t)).find((m) => m !== null && analizarPatente(m[0]).error === null);
+  const resto = hallada ? texto(`${t.slice(0, hallada.index).replace(BORDE_ANTES, "")} ${t.slice(hallada.index + hallada[0].length).replace(BORDE_DESPUES, "")}`) : t;
   const modelo = /\p{L}/u.test(resto) ? leerModelo(resto) : null;
-  return { ...(hallada ? { patente: analizarPatente(hallada).normalizada } : {}), ...(modelo ? { modelo } : {}) };
+  return { ...(hallada ? { patente: analizarPatente(hallada[0]).normalizada } : {}), ...(modelo ? { modelo } : {}) };
 }
 
 /** El que más se repite, sin mirar mayúsculas ni espacios; en empate, el primero. Sin valores, `null`. */

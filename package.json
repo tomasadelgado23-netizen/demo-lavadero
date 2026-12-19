@@ -36,6 +36,7 @@
     "fake-indexeddb": "^6.2.9",
     "read-excel-file": "^9.3.29",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

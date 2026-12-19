@@ -9,6 +9,13 @@ import { SIN_PERFIL } from "./acceso";
 import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, procesarComandos } from "./comandos";
 import { cerrarElDia } from "./cierre";
 import { acciones, instantaneas } from "./esquema";
+import { intentar } from "@/lib/comandos";
+
+// `intentar` de verdad, envuelto: un test puede cambiar la regla de una acción (como un deploy) y despues arreglarla.
+vi.mock("@/lib/comandos", async (original) => {
+  const real = await original<typeof import("@/lib/comandos")>();
+  return { ...real, intentar: vi.fn(real.intentar) };
+});
 
 /**
  * La ruta de comandos y la de estado, sin HTTP, contra Postgres (PGlite) con
@@ -287,14 +294,17 @@ describe("POST /api/comandos", () => {
     expect((await mandar(enc1, [malas[0]])).resultados[0]).toMatchObject({ aceptada: false, motivo: HORA_MALA });
   });
 
-  it("si una aceptada ya no se puede volver a aplicar: la instantánea se escribe igual, la acción queda en `acciones` y en `fallidas` (solo para el dueño) y se avisa una sola vez", async () => {
+  it("si una aceptada ya no se puede volver a aplicar: la instantánea se escribe igual, la acción queda en `acciones` y en `fallidas` (solo para el dueño) y se avisa una sola vez, al cargar", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const rota = comando("cobrar", { lavadoId: "no-existe", medio: "efectivo" }, 1);
       const fila = await accesoA(base.db).guardarAccion(dueno, { ...rota, hora: new Date(rota.hora), local: 1 }, { aceptada: true, motivo: null });
-      // Antes de la instantánea ya se ve, y pedir el estado no llena el log.
+      // Antes de la instantánea ya se ve y se avisa una vez; pedir el estado de nuevo no llena el log.
       expect((await estadoDe(dueno)).fallidas).toEqual([{ id: rota.id, seq: fila.seq, tipo: "cobrar", motivo: expect.any(String) }]);
-      expect(error).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining(rota.id));
+      await estadoDe(dueno);
+      expect(error).toHaveBeenCalledTimes(1);
 
       const lote = Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
       expect((await mandar(dueno, lote)).resultados.every((r) => r.aceptada)).toBe(true);
@@ -302,9 +312,8 @@ describe("POST /api/comandos", () => {
       expect(fotos).toHaveLength(1);
       expect((fotos[0].estado as Estado).fallidas?.map((f) => f.id)).toEqual([rota.id]);
       expect(error).toHaveBeenCalledTimes(1);
-      expect(error).toHaveBeenCalledWith(expect.stringContaining(rota.id));
 
-      // Después de la foto no se vuelve a probar ni a avisar, y sigue visible.
+      // Después de la foto se vuelve a probar (sigue sin poder) pero no se vuelve a avisar, y sigue visible.
       await mandar(dueno, [auto(1, "AB123CD")]);
       await estadoDe(dueno);
       expect(error).toHaveBeenCalledTimes(1);
@@ -319,36 +328,94 @@ describe("POST /api/comandos", () => {
     }
   });
 
-  /** La base con el `INSERT` de cada acción (el savepoint) fallando con ese error de Postgres. */
-  function conInsertQueFalla(codigo: string) {
-    const falla = () => Promise.reject(new DrizzleQueryError("insert into acciones …", [], Object.assign(new Error(`falla ${codigo}`), { code: codigo })));
+  it("una fallida que un deploy arregla se vuelve a aplicar sola, aunque ya esté en una instantánea, y sale de `fallidas`", async () => {
+    const { intentar: real } = await vi.importActual<typeof import("@/lib/comandos")>("@/lib/comandos");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const rota = comando("agregarCuenta", { nombre: "Cuenta Arreglada" });
+      // La regla de este deploy no la deja aplicar.
+      vi.mocked(intentar).mockImplementation((e, c) => (c.id === rota.id ? { ok: false, motivo: "Regla vieja." } : real(e, c)));
+      await accesoA(base.db).guardarAccion(dueno, { ...rota, hora: new Date(rota.hora), local: null }, { aceptada: true, motivo: null });
+      const lote = Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` }));
+      expect((await mandar(dueno, lote)).resultados.every((r) => r.aceptada)).toBe(true);
+      const [foto] = await base.db.select().from(instantaneas);
+      expect((foto.estado as Estado).fallidas?.map((f) => [f.id, f.motivo])).toEqual([[rota.id, "Regla vieja."]]);
+      expect((foto.estado as Estado).cuentas).not.toContain("Cuenta Arreglada");
+
+      // El deploy que la arregla: en la próxima carga se aplica y sale de `fallidas`.
+      vi.mocked(intentar).mockImplementation(real);
+      const e = await estadoDe(dueno);
+      expect(e.fallidas).toBeUndefined();
+      expect(e.cuentas).toEqual(expect.arrayContaining(["Cuenta Arreglada", `Cuenta ${CADA_INSTANTANEA - 1}`]));
+      // Y la próxima instantánea ya la lleva aplicada, sin `fallidas`.
+      await mandar(dueno, Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Otra ${i}` })));
+      const fotos = await base.db.select().from(instantaneas).orderBy(instantaneas.seq);
+      expect(fotos).toHaveLength(2);
+      expect((fotos[1].estado as Estado).fallidas).toBeUndefined();
+      expect((fotos[1].estado as Estado).cuentas).toContain("Cuenta Arreglada");
+    } finally {
+      vi.mocked(intentar).mockImplementation(real);
+      error.mockRestore();
+    }
+  });
+
+  /** La base con el `INSERT` de cada acción (el savepoint) fallando con ese error: un SQLSTATE, o el error tal cual. */
+  function conInsertQueFalla(causa: string | Error, veces = Infinity) {
+    const error = typeof causa === "string" ? Object.assign(new Error(`falla ${causa}`), { code: causa }) : causa;
+    let fallas = 0;
     return new Proxy(base.db, {
       get(destino, prop) {
         if (prop !== "transaction") return Reflect.get(destino, prop, destino);
         return (fn: (tx: unknown) => Promise<unknown>) =>
           destino.transaction((tx) =>
-            fn(new Proxy(tx, { get: (t, p) => (p === "transaction" ? falla : (Reflect.get(t, p, t) as unknown)) })),
+            fn(
+              new Proxy(tx, {
+                get: (t, p) => {
+                  if (p !== "transaction") return Reflect.get(t, p, t) as unknown;
+                  if (fallas++ < veces) return () => Promise.reject(new DrizzleQueryError("insert into acciones …", [], error));
+                  return Reflect.get(t, p, t) as unknown;
+                },
+              }),
+            ),
           );
       },
     }) as typeof base.db;
   }
 
-  it("un error de la base que no es de los datos (timeout, cancelación, conexión) no rechaza el comando: tira (500) y no guarda nada, así el equipo reintenta", async () => {
+  it("solo un error pasajero de la base (conexión, serialización, recursos, cancelación o la red) tira (500) y no guarda nada, así el equipo reintenta", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      for (const codigo of ["57014", "08006", "40001"]) {
-        await expect(procesarComandos(conInsertQueFalla(codigo), dueno, [auto(1, "AB123CD")])).rejects.toThrow();
+      const pasajeros = ["57014", "57P01", "08006", "40001", "40P01", "53300", Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }), Object.assign(new Error("socket hang up"), { code: "EPIPE" })];
+      for (const causa of pasajeros) {
+        await expect(procesarComandos(conInsertQueFalla(causa), dueno, [auto(1, "AB123CD")])).rejects.toThrow();
       }
       expect(await filas()).toBe(0);
-      // Uno de datos (clase 22 o 23) sí queda rechazado y el lote sigue.
-      for (const codigo of ["22P05", "23505"]) {
-        const c = auto(1, "AB123CD");
-        expect(await procesarComandos(conInsertQueFalla(codigo), dueno, [c])).toEqual([expect.objectContaining({ id: c.id, aceptada: false, motivo: NO_SE_PUDO_GUARDAR })]);
-      }
     } finally {
       error.mockRestore();
     }
   });
+
+  it.each([["22P05"], ["23505"], ["54000"], ["54001"], [new Error("algo que no tiene código")]])(
+    "cualquier otro error de la base (%s) rechaza solo ese comando (NO_SE_PUDO_GUARDAR) y el lote sigue: no traba al equipo reenviando para siempre",
+    async (causa) => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const malo = auto(1, "AB123CD");
+        const bueno = auto(1, "AC456DE");
+        const r = await procesarComandos(conInsertQueFalla(causa, 1), dueno, [malo, bueno]);
+        expect(r).toEqual([expect.objectContaining({ id: malo.id, aceptada: false, motivo: NO_SE_PUDO_GUARDAR }), expect.objectContaining({ id: bueno.id, aceptada: true, motivo: null })]);
+        expect((await base.db.select().from(acciones)).map((f) => [f.id, f.aceptada, f.motivo])).toEqual(
+          expect.arrayContaining([
+            [malo.id, false, NO_SE_PUDO_GUARDAR],
+            [bueno.id, true, null],
+          ]),
+        );
+        expect((await estadoDe(dueno)).lavados.map((l) => l.id)).toEqual([bueno.id]);
+      } finally {
+        error.mockRestore();
+      }
+    },
+  );
 
   it("con sesión pero sin perfil (sin local asignado) es 403 con su motivo, y no guarda nada", async () => {
     const r = await atenderComandos(base.db, SIN_PERFIL, { comandos: [auto(1, "AB123CD")] });

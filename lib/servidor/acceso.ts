@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull, max, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, max, or } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 
 import type { LocalId } from "@/lib/tipos/basicos";
@@ -151,6 +151,19 @@ export function accesoA(db: Base) {
         .select({ id: acciones.id, seq: acciones.seq, tipo: acciones.tipo, datos: acciones.datos, hora: acciones.hora, local: acciones.local })
         .from(acciones)
         .where(and(gt(acciones.seq, seq), eq(acciones.aceptada, true)))
+        .orderBy(asc(acciones.seq));
+    },
+
+    /**
+     * Las aceptadas con esos ids, en orden de seq: las `fallidas` de una
+     * instantánea, para volver a probarlas. Solo para el servidor, como `aceptadasDesde`.
+     */
+    async aceptadasPorId(ids: string[]) {
+      if (ids.length === 0) return [];
+      return db
+        .select({ id: acciones.id, seq: acciones.seq, tipo: acciones.tipo, datos: acciones.datos, hora: acciones.hora, local: acciones.local })
+        .from(acciones)
+        .where(and(inArray(acciones.id, ids), eq(acciones.aceptada, true)))
         .orderBy(asc(acciones.seq));
     },
 

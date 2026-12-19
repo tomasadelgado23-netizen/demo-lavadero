@@ -162,6 +162,23 @@ describe("accionesDesde", () => {
   });
 });
 
+describe("aceptadasPorId (solo el servidor)", () => {
+  it("devuelve las aceptadas con esos ids, de los dos locales y en orden de seq; las rechazadas y los ids que no están, no", async () => {
+    await acceso.guardarAccion(enc2, comando("b2", 2));
+    await acceso.guardarAccion(enc1, comando("b1", 1));
+    await acceso.guardarAccion(enc1, comando("r1", 1), { aceptada: false, motivo: "no" });
+    await acceso.guardarAccion(enc1, comando("otra", 1));
+    const filas = await acceso.aceptadasPorId(["b1", "r1", "b2", "no-esta"]);
+    expect(filas.map((a) => [a.id, a.tipo, a.datos, a.local])).toEqual([
+      ["b2", "cargarAuto", { patente: "P-b2" }, 2],
+      ["b1", "cargarAuto", { patente: "P-b1" }, 1],
+    ]);
+    expect(filas[0].seq).toBeLessThan(filas[1].seq);
+    expect(filas[0].hora).toEqual(new Date("2026-12-10T12:00:00Z"));
+    expect(await acceso.aceptadasPorId([])).toEqual([]);
+  });
+});
+
 describe("instantáneas", () => {
   it("sin instantáneas devuelve null", async () => {
     expect(await acceso.ultimaInstantanea()).toBeNull();
