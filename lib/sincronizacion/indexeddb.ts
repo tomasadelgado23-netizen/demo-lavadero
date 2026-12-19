@@ -35,4 +35,9 @@ export const guardadoIndexedDB: Guardado = {
     const db = await abrir();
     await esperar(db.transaction(ALMACEN, "readwrite").objectStore(ALMACEN).put(cola, CLAVE));
   },
+  /** Al salir: la cola y el estado del que se fue no quedan en el equipo. */
+  async borrar() {
+    const db = await abrir();
+    await esperar(db.transaction(ALMACEN, "readwrite").objectStore(ALMACEN).delete(CLAVE));
+  },
 };

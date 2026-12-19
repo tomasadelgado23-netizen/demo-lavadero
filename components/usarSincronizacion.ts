@@ -25,9 +25,9 @@ function obtener() {
 
 /**
  * El servidor visto desde la pantalla (S1, S4): el estado con lo pendiente
- * encima, cómo está la conexión y `hacer` para mandar un comando. Sin sesión,
- * `modo` queda en «demo» y la app sigue como hoy. `alRechazar`: lo que el
- * servidor no aceptó, para avisarlo.
+ * encima, cómo está la conexión y `hacer` para mandar un comando. Sin sesión
+ * (o si se vence), `modo` queda en «entrar»: `entrar` y `salir` manejan la
+ * cuenta. `alRechazar`: lo que el servidor no aceptó, para avisarlo.
  */
 export function useSincronizacion(alRechazar: (rechazos: Rechazo[]) => void) {
   const foto = useSyncExternalStore(
@@ -68,5 +68,10 @@ export function useSincronizacion(alRechazar: (rechazos: Rechazo[]) => void) {
     };
   }, [enServidor]);
 
-  return { foto, hacer: (c: Comando) => obtener().hacer(c) };
+  return {
+    foto,
+    hacer: (c: Comando) => obtener().hacer(c),
+    entrar: (email: string, clave: string) => obtener().entrar(email, clave),
+    salir: () => obtener().salir(),
+  };
 }

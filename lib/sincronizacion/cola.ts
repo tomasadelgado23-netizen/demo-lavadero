@@ -15,10 +15,11 @@ export type Base = { seq: number; rol: Rol; estado: Estado };
 export type Resultado = { id: string; aceptada: boolean; motivo: string | null; seq: number };
 /** `seq`: el servidor ya lo aceptó con ese número; falta que llegue un estado que lo incluya. */
 export type Pendiente = { comando: Comando; seq?: number };
-export type Cola = { base: Base | null; pendientes: Pendiente[] };
+/** `usuario`: de quién es (S3). Lo de otro usuario nunca se manda con la sesión del que entró. */
+export type Cola = { base: Base | null; pendientes: Pendiente[]; usuario: string | null };
 export type Rechazo = { comando: Comando; motivo: string };
 
-export const colaVacia = (): Cola => ({ base: null, pendientes: [] });
+export const colaVacia = (usuario: string | null = null): Cola => ({ base: null, pendientes: [], usuario });
 
 export const encolar = (c: Cola, comando: Comando): Cola => ({ ...c, pendientes: [...c.pendientes, { comando }] });
 
@@ -54,5 +55,5 @@ export function rechazarLote(c: Cola, lote: Comando[], motivo: string): { cola: 
 /** Llegó un estado del servidor: reemplaza la base y saca lo que ya incluye. Uno más viejo no pisa al de ahora. */
 export function rebasar(c: Cola, base: Base): Cola {
   if (c.base && base.seq < c.base.seq) return c;
-  return { base, pendientes: c.pendientes.filter((p) => p.seq === undefined || p.seq > base.seq) };
+  return { ...c, base, pendientes: c.pendientes.filter((p) => p.seq === undefined || p.seq > base.seq) };
 }

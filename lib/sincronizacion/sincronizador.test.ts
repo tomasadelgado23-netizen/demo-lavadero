@@ -6,7 +6,7 @@ import { DATOS, nuevo } from "@/lib/pruebas/acciones";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import type { Base, Cola, Resultado } from "./cola";
 import { LoteRechazado, SinSesion, crearSincronizador, type Guardado, type Red } from "./sincronizador";
-import { textoDeConexion } from "./conexion";
+import { avisoAlSalir, textoDeConexion } from "./conexion";
 
 /**
  * La cola del equipo (S4) contra un servidor de mentira que hace lo mismo que
@@ -28,6 +28,10 @@ class Servidor implements Red {
   recibidos: string[] = [];
   caido = false;
   sesion = true;
+  /** De quién es la cookie mientras haya sesión. */
+  usuario = "usr-1";
+  claves: Record<string, { usuario: string; rol: Rol }> = {};
+  salidas = 0;
   /** Guarda pero la respuesta no llega (se cortó a la vuelta). */
   cortarRespuesta = false;
   rechazarLote = false;
@@ -59,6 +63,27 @@ class Servidor implements Red {
     return resultados;
   }
 
+  async quien() {
+    if (this.caido) throw new TypeError("Failed to fetch");
+    return this.sesion ? this.usuario : null;
+  }
+
+  async entrar(email: string, clave: string) {
+    if (this.caido) throw new TypeError("Failed to fetch");
+    const cuenta = this.claves[`${email}:${clave}`];
+    if (!cuenta) return null;
+    this.sesion = true;
+    this.usuario = cuenta.usuario;
+    this.rol = cuenta.rol;
+    return cuenta.usuario;
+  }
+
+  async salir() {
+    if (this.caido) throw new TypeError("Failed to fetch");
+    this.sesion = false;
+    this.salidas += 1;
+  }
+
   ultimoAceptado() {
     return Math.max(0, ...[...this.hechos.values()].filter((r) => r.aceptada).map((r) => r.seq));
   }
@@ -79,6 +104,9 @@ class EnMemoria implements Guardado {
   async guardar(c: Cola) {
     this.cola = JSON.parse(JSON.stringify(c)) as Cola;
   }
+  async borrar() {
+    this.cola = null;
+  }
 }
 
 function armar(servidor = new Servidor(), guardado = new EnMemoria()) {
@@ -95,20 +123,40 @@ describe("arranque", () => {
     expect(sync.foto().estado).toBe(servidor.estado);
   });
 
-  it("sin sesión queda en modo demo (la app de hoy)", async () => {
+  it("sin sesión pide entrar con mail y clave", async () => {
     const servidor = new Servidor();
     servidor.sesion = false;
     const { sync } = armar(servidor);
     await sync.iniciar();
-    expect(sync.foto().modo).toBe("demo");
+    expect(sync.foto()).toMatchObject({ modo: "entrar", estado: null, rol: null });
   });
 
-  it("sin internet y sin nada guardado, también arranca en demo", async () => {
+  it("sin internet y sin nada guardado, también pide entrar", async () => {
     const servidor = new Servidor();
     servidor.caido = true;
     const { sync } = armar(servidor);
     await sync.iniciar();
-    expect(sync.foto().modo).toBe("demo");
+    expect(sync.foto()).toMatchObject({ modo: "entrar", estado: null });
+  });
+
+  it("si lo guardado en el equipo es de otro usuario, se descarta y nunca se manda", async () => {
+    const servidor = new Servidor();
+    const guardado = new EnMemoria();
+    const primero = armar(servidor, guardado);
+    await primero.sync.iniciar();
+    servidor.caido = true;
+    primero.sync.hacer(carga("AB123CD"));
+    await primero.sync.sincronizar();
+
+    // Recargó la pestaña con la cookie de otra persona.
+    servidor.caido = false;
+    servidor.usuario = "usr-2";
+    const segundo = armar(servidor, guardado);
+    await segundo.sync.iniciar();
+    await segundo.sync.sincronizar();
+    expect(servidor.recibidos).toEqual([]);
+    expect(segundo.sync.foto()).toMatchObject({ modo: "servidor", pendientes: 0 });
+    expect(guardado.cola).toMatchObject({ usuario: "usr-2", pendientes: [] });
   });
 
   it("sin internet pero con lo guardado en el equipo, arranca con eso y sus pendientes", async () => {
@@ -240,6 +288,109 @@ describe("respuesta del servidor", () => {
     expect(sync.foto().pendientes).toBe(1);
     await sync.traer();
     expect(patentes(sync.foto().estado)).toEqual(["AZ999ZZ", "AB123CD"]);
+  });
+});
+
+describe("entrar y salir (S3)", () => {
+  /** Uno que estaba trabajando sin internet y le quedó un auto sin mandar. */
+  async function conUnPendiente() {
+    const servidor = new Servidor(1);
+    servidor.claves = { "uno@lavadero.test:clave-uno-123": { usuario: "usr-1", rol: 1 }, "dos@lavadero.test:clave-dos-456": { usuario: "usr-2", rol: 2 } };
+    const armado = armar(servidor);
+    await armado.sync.iniciar();
+    servidor.caido = true;
+    const pendiente = carga("AB123CD");
+    armado.sync.hacer(pendiente);
+    await armado.sync.sincronizar();
+    servidor.caido = false;
+    return { ...armado, pendiente };
+  }
+
+  it("con mail y clave correctos entra y trae el estado de su rol", async () => {
+    const servidor = new Servidor();
+    servidor.sesion = false;
+    servidor.claves = { "dos@lavadero.test:clave-dos-456": { usuario: "usr-2", rol: 2 } };
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    expect(await sync.entrar("dos@lavadero.test", "clave-dos-456")).toBeNull();
+    expect(sync.foto()).toMatchObject({ modo: "servidor", rol: 2, conectado: true });
+    expect(sync.foto().estado).toBe(servidor.estado);
+  });
+
+  it("con la clave equivocada dice «Mail o clave incorrectos.» y sigue en «Entrar»", async () => {
+    const servidor = new Servidor();
+    servidor.sesion = false;
+    servidor.claves = { "dos@lavadero.test:clave-dos-456": { usuario: "usr-2", rol: 2 } };
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    expect(await sync.entrar("dos@lavadero.test", "otra")).toBe("Mail o clave incorrectos.");
+    expect(sync.foto()).toMatchObject({ modo: "entrar", estado: null });
+  });
+
+  it("sin internet no puede entrar y lo dice", async () => {
+    const servidor = new Servidor();
+    servidor.sesion = false;
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    servidor.caido = true;
+    expect(await sync.entrar("dos@lavadero.test", "clave-dos-456")).toBe("No se pudo entrar. Revisá la conexión.");
+    expect(sync.foto().modo).toBe("entrar");
+  });
+
+  it("si la sesión se vence (401) vuelve a «Entrar» y lo pendiente queda guardado", async () => {
+    const { sync, servidor, guardado, pendiente } = await conUnPendiente();
+    servidor.sesion = false;
+    await sync.sincronizar();
+    expect(sync.foto()).toMatchObject({ modo: "entrar", pendientes: 1 });
+    expect(servidor.recibidos).toEqual([]);
+    expect(guardado.cola?.pendientes.map((p) => p.comando.id)).toEqual([pendiente.id]);
+  });
+
+  it("si vuelve a entrar el mismo usuario, manda lo que le había quedado pendiente", async () => {
+    const { sync, servidor, pendiente } = await conUnPendiente();
+    servidor.sesion = false;
+    await sync.sincronizar();
+    expect(await sync.entrar("uno@lavadero.test", "clave-uno-123")).toBeNull();
+    expect(servidor.recibidos).toEqual([pendiente.id]);
+    expect(sync.foto()).toMatchObject({ modo: "servidor", pendientes: 0 });
+  });
+
+  it("si entra otro usuario, lo pendiente del anterior se descarta y nunca se manda", async () => {
+    const { sync, servidor, guardado } = await conUnPendiente();
+    servidor.sesion = false;
+    await sync.sincronizar();
+    expect(await sync.entrar("dos@lavadero.test", "clave-dos-456")).toBeNull();
+    await sync.sincronizar();
+    expect(servidor.recibidos).toEqual([]);
+    expect(sync.foto()).toMatchObject({ modo: "servidor", rol: 2, pendientes: 0 });
+    expect(guardado.cola).toMatchObject({ usuario: "usr-2", pendientes: [] });
+  });
+
+  it("salir cierra la sesión, borra la cola y el estado guardados en el equipo y vuelve a «Entrar»", async () => {
+    const { sync, servidor, guardado } = await conUnPendiente();
+    await sync.salir();
+    expect(servidor.salidas).toBe(1);
+    expect(guardado.cola).toBeNull();
+    expect(sync.foto()).toMatchObject({ modo: "entrar", estado: null, rol: null, pendientes: 0 });
+
+    // El que entra después (aunque sea el mismo) no manda nada del anterior.
+    expect(await sync.entrar("uno@lavadero.test", "clave-uno-123")).toBeNull();
+    await sync.sincronizar();
+    expect(servidor.recibidos).toEqual([]);
+  });
+
+  it("si no se pudo cerrar la sesión (sin internet), no borra nada", async () => {
+    const { sync, servidor, guardado } = await conUnPendiente();
+    servidor.caido = true;
+    await expect(sync.salir()).rejects.toThrow();
+    expect(guardado.cola?.pendientes).toHaveLength(1);
+    expect(sync.foto()).toMatchObject({ modo: "servidor", pendientes: 1 });
+  });
+
+  it("avisoAlSalir: con cambios sin mandar avisa cuántos se pierden; sin pendientes, nada", () => {
+    expect(avisoAlSalir(0)).toBeNull();
+    expect(avisoAlSalir(1)).toBe("Hay 1 cambio sin guardar. Si salís ahora se pierde.");
+    expect(avisoAlSalir(3)).toBe("Hay 3 cambios sin guardar. Si salís ahora se pierden.");
   });
 });
 

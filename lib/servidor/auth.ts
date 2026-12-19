@@ -2,6 +2,7 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 
+import type { Base } from "./acceso";
 import { getDb } from "./db";
 import * as esquema from "./esquema";
 
@@ -17,6 +18,8 @@ export const opcionesAuth = {
   appName: "Lavadero",
   emailAndPassword: {
     enabled: true,
+    // Nadie se registra desde afuera: las cuentas las crea `crearUsuario` (S3, L6).
+    disableSignUp: true,
     // Las cuentas las da de alta el sistema (T4), no la persona que entra:
     // crear una cuenta nunca deja iniciada la sesión de quien la creó.
     autoSignIn: false,
@@ -31,21 +34,35 @@ export const opcionesAuth = {
 } satisfies BetterAuthOptions;
 
 /**
- * Instancia de Better Auth, armada en el primer uso y no al importar (D3):
- * `next build` importa la ruta de auth y no tiene DATABASE_URL.
+ * Dónde vive la app (L6). `BETTER_AUTH_URL` es la dirección de producción; en
+ * Vercel también se confía en la URL exacta del deploy y de su rama (las de
+ * los previews), y no en todo `*.vercel.app`, que es de cualquiera. En local,
+ * sin variables, Better Auth deduce la base del pedido.
  */
-let instancia: ReturnType<typeof construir> | undefined;
+export function direccionesDeAuth(env: Record<string, string | undefined>) {
+  const deVercel = [env.VERCEL_URL, env.VERCEL_BRANCH_URL].filter((h): h is string => Boolean(h)).map((h) => `https://${h}`);
+  const baseURL = env.BETTER_AUTH_URL || undefined;
+  return { baseURL, trustedOrigins: [...(baseURL ? [baseURL] : []), ...deVercel] };
+}
 
-function construir() {
+/** Better Auth sobre esa base: la de Neon (`getAuth`), una transacción (`crearUsuario`) o PGlite en los tests. */
+export function armarAuth(db: Base) {
   return betterAuth({
     ...opcionesAuth,
-    database: drizzleAdapter(getDb(), { provider: "pg", schema: esquema }),
+    ...direccionesDeAuth(process.env),
+    database: drizzleAdapter(db, { provider: "pg", schema: esquema }),
   });
 }
 
+/**
+ * Instancia de Better Auth, armada en el primer uso y no al importar (D3):
+ * `next build` importa la ruta de auth y no tiene DATABASE_URL.
+ */
+let instancia: ReturnType<typeof armarAuth> | undefined;
+
 export function getAuth() {
-  instancia ??= construir();
+  instancia ??= armarAuth(getDb());
   return instancia;
 }
 
-export type Sesion = ReturnType<typeof construir>["$Infer"]["Session"];
+export type Sesion = ReturnType<typeof armarAuth>["$Infer"]["Session"];

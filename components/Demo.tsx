@@ -6,6 +6,8 @@ import { localQueVe, novedadParaRol, vistaQueVe } from "@/lib/acceso";
 import { aplicar, type Comando, type Pedido } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
+import { NEGOCIO } from "@/lib/negocio";
+import { avisoAlSalir } from "@/lib/sincronizacion/conexion";
 import { nuevoId } from "@/lib/sincronizacion/id";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
@@ -22,6 +24,7 @@ import { PantallaFinanzas } from "./PantallaFinanzas";
 import { PantallaClientes } from "./PantallaClientes";
 import { PantallaDetailing } from "./PantallaDetailing";
 import { PantallaEntrar } from "./PantallaEntrar";
+import { PantallaLogin } from "./PantallaLogin";
 import { PantallaMostrador } from "./PantallaMostrador";
 import { guardarRol, useRol } from "./usarAcceso";
 import { useSincronizacion } from "./usarSincronizacion";
@@ -38,19 +41,24 @@ export type Hacer = (pedido: Pedido, novedad?: Novedad) => void;
 /** Los botones de la barra de la demo (adelantar el reloj): no son comandos y se van con la demo (T5). */
 export type DeLaDemo = (accion: (e: Estado) => Estado, novedad?: Novedad) => void;
 
+/** La demo en la pestaña (con las claves de demo) queda solo en desarrollo, hasta que T5 la saque. */
+const DEMO_SIN_CUENTA = process.env.NODE_ENV !== "production";
+
 export function Demo() {
   const [novedad, setNovedad] = useState<Novedad | null>(null);
-  // Con sesión, el estado es el del servidor con lo pendiente encima (S1, S4); sin sesión, la demo en la pestaña.
+  // Con sesión, el estado es el del servidor con lo pendiente encima (S1, S4). Sin sesión, «Entrar» (S3);
+  // en desarrollo también se puede seguir con la demo en la pestaña.
   const sync = useSincronizacion((rechazos) =>
     setNovedad({ texto: rechazos.length === 1 ? `No se guardó: ${rechazos[0].motivo}` : `No se guardaron ${rechazos.length} cambios: ${rechazos[0].motivo}` }),
   );
   const enServidor = sync.foto.modo === "servidor";
+  const [demoSinCuenta, setDemoSinCuenta] = useState(false);
   const deLaPestana = useEstado();
   const estado = enServidor ? sync.foto.estado : deLaPestana;
   const [vista, setVista] = useState<Seccion>("mostrador");
   // Todo lo que se ve es del local elegido al entrar (S32). `undefined` hasta leer lo guardado.
   const elegido = useLocalElegido();
-  // Con sesión, el rol es el de la cuenta. Sin sesión, quién entró con su clave de demo (S10).
+  // Con sesión, el rol es el de la cuenta (lo dice el servidor). En la demo, quién entró con su clave de demo (S10).
   const rolDemo = useRol();
   const rol = enServidor ? sync.foto.rol : rolDemo;
   // La pestaña del navegador también lleva el nombre de Ajustes.
@@ -59,8 +67,26 @@ export function Demo() {
     if (negocio) document.title = `${negocio} · Demo`;
   }, [negocio]);
 
+  const cargando = <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
+  if (sync.foto.modo === "cargando" || elegido === undefined) return cargando;
+  if (sync.foto.modo === "entrar" && !demoSinCuenta) {
+    const entrar = async (email: string, clave: string) => {
+      const motivo = await sync.entrar(email, clave);
+      if (!motivo) {
+        setVista("mostrador");
+        setNovedad(null);
+      }
+      return motivo;
+    };
+    return (
+      <div className="flex h-dvh flex-col">
+        <PantallaLogin negocio={NEGOCIO} entrar={entrar} probarDemo={DEMO_SIN_CUENTA ? () => setDemoSinCuenta(true) : undefined} />
+      </div>
+    );
+  }
   // Hasta leer el estado y el local guardado no se muestra nada: así no aparece un rato la pantalla equivocada.
-  if (sync.foto.modo === "cargando" || !estado || elegido === undefined || rol === undefined) return <p className="p-6 text-tinta-suave">Preparando la demo…</p>;
+  // Con sesión, hasta que el servidor dice el rol tampoco.
+  if (!estado || rol === undefined || (enServidor && rol === null)) return cargando;
 
   // El encargado ve siempre su local; el dueño, el que eligió. `null`: todavía nadie entró o no eligió.
   const local = rol === null ? null : localQueVe(rol, elegido);
@@ -94,8 +120,18 @@ export function Demo() {
     irA("mostrador");
   };
   const salir = () => {
-    guardarRol(null);
-    irA("mostrador");
+    if (!enServidor) {
+      guardarRol(null);
+      irA("mostrador");
+      return;
+    }
+    // Lo que no llegó al servidor se borra del equipo al salir (S3, S4): se avisa antes.
+    const aviso = avisoAlSalir(sync.foto.pendientes);
+    if (aviso && !window.confirm(aviso)) return;
+    sync.salir().then(
+      () => irA("mostrador"),
+      () => setNovedad({ texto: "No se pudo salir. Revisá la conexión." }),
+    );
   };
 
   if (rol === null) {

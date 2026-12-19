@@ -1,12 +1,9 @@
-import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { getSchema } from "better-auth/db";
 import { getTableColumns, type Table } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { crearBaseDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
-import { opcionesAuth } from "./auth";
-import * as esquema from "./esquema";
+import { armarAuth, direccionesDeAuth, opcionesAuth } from "./auth";
 import { account, session, user, verification } from "./esquema/auth";
 
 /**
@@ -34,39 +31,51 @@ describe("esquema de Better Auth contra el de Drizzle", () => {
   }
 });
 
-describe("alta e inicio de sesión contra las migraciones reales", () => {
+describe("registro público cerrado (S3, L6)", () => {
   let base: BaseDePrueba;
-  let auth: ReturnType<typeof construir>;
-
-  function construir(db: BaseDePrueba["db"]) {
-    return betterAuth({
-      ...opcionesAuth,
-      baseURL: "http://localhost:3000",
-      secret: "secreto-solo-para-los-tests-1234567890",
-      database: drizzleAdapter(db, { provider: "pg", schema: esquema }),
-    });
-  }
 
   beforeAll(async () => {
     base = await crearBaseDePrueba();
-    auth = construir(base.db);
   });
 
   afterAll(async () => {
     await base.cerrar();
   });
 
-  it("crear una cuenta no inicia sesión y después se puede entrar con mail y clave", async () => {
-    const credenciales = { email: "encargado@lavadero.test", password: "clave-larga-123" };
-    const alta = await auth.api.signUpEmail({
-      body: { name: "Encargado", ...credenciales },
-      asResponse: true,
-    });
-    expect(alta.status).toBe(200);
-    expect(alta.headers.getSetCookie()).toEqual([]);
+  it("POST /api/auth/sign-up/email se rechaza y no crea ninguna cuenta", async () => {
+    const auth = armarAuth(base.db);
+    const respuesta = await auth.handler(
+      new Request("http://localhost:3000/api/auth/sign-up/email", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+        body: JSON.stringify({ name: "Intruso", email: "intruso@lavadero.test", password: "clave-larga-123" }),
+      }),
+    );
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ code: "EMAIL_PASSWORD_SIGN_UP_DISABLED" });
+    expect(await base.db.select().from(user)).toEqual([]);
+  });
+});
 
-    const entrada = await auth.api.signInEmail({ body: credenciales });
-    expect(entrada.token).toBeTruthy();
-    expect(entrada.user.email).toBe(credenciales.email);
+describe("direcciones de la app (L6)", () => {
+  it("la base es BETTER_AUTH_URL y se confía en ella y en la URL del deploy de Vercel", () => {
+    expect(
+      direccionesDeAuth({
+        BETTER_AUTH_URL: "https://lavadero.example",
+        VERCEL_URL: "lavaderosi-abc123-tomas.vercel.app",
+        VERCEL_BRANCH_URL: "lavaderosi-git-rama-tomas.vercel.app",
+      }),
+    ).toEqual({
+      baseURL: "https://lavadero.example",
+      trustedOrigins: [
+        "https://lavadero.example",
+        "https://lavaderosi-abc123-tomas.vercel.app",
+        "https://lavaderosi-git-rama-tomas.vercel.app",
+      ],
+    });
+  });
+
+  it("en local, sin variables, Better Auth deduce la base del pedido y no se agrega ningún origen", () => {
+    expect(direccionesDeAuth({})).toEqual({ baseURL: undefined, trustedOrigins: [] });
   });
 });
