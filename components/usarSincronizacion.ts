@@ -72,6 +72,7 @@ export function useSincronizacion(alRechazar: (rechazos: Rechazo[]) => void) {
     foto,
     hacer: (c: Comando) => obtener().hacer(c),
     entrar: (email: string, clave: string) => obtener().entrar(email, clave),
+    pendientesAlSalir: () => obtener().pendientesAlSalir(),
     salir: () => obtener().salir(),
   };
 }

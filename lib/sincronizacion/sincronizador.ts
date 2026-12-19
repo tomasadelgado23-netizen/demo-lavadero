@@ -191,10 +191,12 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
    * nada guardado, espera cargando. `true` si quedó adentro con ese usuario.
    */
   async function verificar(): Promise<boolean> {
+    const pedida = generacion;
     let usuario: string | null;
     try {
       usuario = await red.quien();
     } catch (error) {
+      if (pedida !== generacion) return false;
       if (error instanceof SinSesion) {
         pedirEntrar();
         avisar();
@@ -207,6 +209,8 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       reintentar();
       return false;
     }
+    // Mientras preguntaba salió (o entró otro): la respuesta es de la cookie de antes.
+    if (pedida !== generacion) return false;
     if (usuario === null) {
       pedirEntrar();
       avisar();
@@ -323,6 +327,15 @@ export function crearSincronizador(opciones: { red: Red; guardado: Guardado; alR
       usar(usuario);
       await sincronizar();
       return null;
+    },
+
+    /**
+     * Antes de «salir»: si hay algo sin confirmar, intenta mandarlo (un auto
+     * recién cargado suele estar en camino). Lo que quede es lo que se pierde.
+     */
+    async pendientesAlSalir(): Promise<number> {
+      if (sinConfirmar(cola).length > 0) await sincronizar();
+      return sinConfirmar(cola).length;
     },
 
     /**

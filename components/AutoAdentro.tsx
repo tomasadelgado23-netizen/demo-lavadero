@@ -19,7 +19,8 @@ import { PanelAvisar } from "./PanelAvisar";
  * local (S2). Un aviso al cliente equivocado no se borra.
  */
 const minutosDesde = (ahora: number, desde: number) => {
-  const n = Math.round((ahora - desde) / MINUTO);
+  // La pantalla mira el reloj cada 15 s: un auto recién cargado puede tener una hora un poco posterior.
+  const n = Math.max(0, Math.round((ahora - desde) / MINUTO));
   return n === 1 ? "1 minuto" : `${n} minutos`;
 };
 

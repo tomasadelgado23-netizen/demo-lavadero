@@ -541,6 +541,57 @@ describe("entrar y salir (S3)", () => {
     expect(sync.foto().modo).toBe("entrar");
   });
 
+  /** Una respuesta que llega cuando el test quiere. */
+  function demorar<T>(fn: () => Promise<T>) {
+    let soltar = () => {};
+    const llega = new Promise<void>((r) => (soltar = r));
+    return { soltar, fn: async () => (await llega, fn()) };
+  }
+
+  it("«Salir» con un auto recién cargado que todavía se está mandando: espera a que llegue y no hay nada que avisar", async () => {
+    const servidor = new Servidor(1);
+    const { sync } = armar(servidor);
+    await sync.iniciar();
+    const enviar = servidor.enviar.bind(servidor);
+    const demora = demorar(() => Promise.resolve());
+    servidor.enviar = async (cs) => (await demora.fn(), enviar(cs));
+    const auto = carga("AB123CD");
+    sync.hacer(auto);
+    expect(sync.foto().pendientes).toBe(1);
+
+    const pendientes = sync.pendientesAlSalir();
+    demora.soltar();
+    expect(await pendientes).toBe(0);
+    expect(servidor.recibidos).toEqual([auto.id]);
+    expect(avisoAlSalir(await pendientes)).toBeNull();
+  });
+
+  it("«Salir» sin internet con un pendiente: lo intenta mandar, no puede y quedan para avisar", async () => {
+    const { sync, servidor } = await conUnPendiente();
+    servidor.caido = true;
+    expect(await sync.pendientesAlSalir()).toBe(1);
+    expect(servidor.recibidos).toEqual([]);
+  });
+
+  it("si «Salir» termina mientras se preguntaba quién tiene la sesión, la respuesta vieja no lo vuelve a meter: queda en «Entrar»", async () => {
+    const { sync, servidor } = await conUnPendiente();
+    const quien = servidor.quien.bind(servidor);
+    // La pregunta salió con la cookie de antes: contesta que es usr-1 aunque llegue después de salir.
+    const demora = demorar(() => Promise.resolve("usr-1"));
+    servidor.quien = () => demora.fn();
+    const vuelta = sync.sincronizar();
+    await sync.salir();
+    const modos: string[] = [];
+    sync.suscribir(() => modos.push(sync.foto().modo));
+    servidor.quien = quien;
+    demora.soltar();
+    await vuelta;
+    expect(sync.foto()).toMatchObject({ modo: "entrar", estado: null, rol: null, pendientes: 0 });
+    // Ni un instante adentro otra vez.
+    expect(modos.filter((m) => m !== "entrar")).toEqual([]);
+    expect(servidor.recibidos).toEqual([]);
+  });
+
   it("avisoAlSalir: con cambios sin mandar avisa cuántos se pierden; sin pendientes, nada", () => {
     expect(avisoAlSalir(0)).toBeNull();
     expect(avisoAlSalir(1)).toBe("Hay 1 cambio sin guardar. Si salís ahora se pierde.");

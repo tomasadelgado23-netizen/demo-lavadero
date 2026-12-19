@@ -123,9 +123,9 @@ export function Demo() {
     elegirLocal(l);
     irA("mostrador");
   };
-  const salir = () => {
-    // Lo que no llegó al servidor se borra del equipo al salir (S3, S4): se avisa antes.
-    const aviso = avisoAlSalir(sync.foto.pendientes);
+  const salir = async () => {
+    // Lo que no llegó al servidor se borra del equipo al salir (S3, S4): primero se intenta mandar, y si queda algo se avisa.
+    const aviso = avisoAlSalir(await sync.pendientesAlSalir());
     if (aviso && !window.confirm(aviso)) return;
     sync.salir().then(
       () => irA("mostrador"),
