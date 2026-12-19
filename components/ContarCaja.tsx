@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { arquear } from "@/lib/acciones";
+import { pedir, probar } from "@/lib/comandos";
 import type { ArqueoDelDia } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { leerPesos } from "@/lib/pesos";
 import type { Estado, LocalId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { Error } from "./ErrorDeCampo";
 
 const ROTULO = "mb-1 block text-sm font-medium text-tinta-suave";
@@ -44,13 +44,14 @@ export function ContarCaja(props: { estado: Estado; local: LocalId; hacer: Hacer
 
   const guardar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const r = arquear(estado, { local, contado, nota });
+    const pedido = pedir("arquear", { local, contado, nota });
+    const r = probar(estado, pedido);
     if (!r.ok) {
       setErrores(r.errores);
       document.getElementById(r.errores.contado ? "campo-contado" : "campo-nota")?.focus();
       return;
     }
-    hacer(() => r.estado, { texto: `Caja de ${nombreLocal(local)} contada: ${pesos(r.estado.arqueos.at(-1)?.contado ?? 0)}.` });
+    hacer(pedido, { texto: `Caja de ${nombreLocal(local)} contada: ${pesos(r.estado.arqueos.at(-1)?.contado ?? 0)}.` });
     setContando(false);
     setContado("");
     setNota("");

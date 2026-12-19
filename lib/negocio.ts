@@ -8,13 +8,14 @@ export const nombreLocal = (local: LocalId) => `Local ${local}`;
 export const TELEFONOS_LOCAL: Record<LocalId, string> = { 1: "351 555-0101", 2: "351 555-0202" };
 /** Dónde queda cada local. Inventadas: se ven en Ajustes → Horario y lugares. */
 export const DIRECCIONES: Record<LocalId, string> = { 1: "Av. Colón 1234, Córdoba", 2: "Bv. San Juan 850, Córdoba" };
-/** Cuánto se tarda en cada servicio de la demo; los que crea el dueño, 45. Lo usa el cierre. */
+/** Cuánto se tarda en cada servicio de arranque; los que crea el dueño, 45. Lo usa el cierre. */
 const MINUTOS_DE_LAVADO: Record<string, number> = { tradicional: 30, intermedio: 40, premium: 50, superPremium: 60 };
 export const minutosDeLavado = (servicio: ServicioId) => MINUTOS_DE_LAVADO[servicio] ?? 45;
 
 /**
  * Con lo que arranca cada local. Nombres y descripciones son los del dueño; los
- * precios, inventados. Los ids quedan fijos: los usan los lavados y `CON_CERA`.
+ * precios son de referencia: el dueño pone los suyos en Ajustes. Los ids quedan
+ * fijos: los usan los lavados, `CON_CERA` y el detailing.
  * Los adicionales se suman a cualquier servicio.
  */
 export const CATALOGO_INICIAL: Catalogo = {
@@ -65,8 +66,6 @@ export const CATEGORIAS: Record<CategoriaId, { nombre: string }> = {
 };
 export const CATEGORIAS_EN_ORDEN = Object.keys(CATEGORIAS) as CategoriaId[];
 
-/** Lo que adelanta el reloj el botón de la demo. */
-export const DIAS_SALTO = 15;
 /** Lo que dura la cera de un premium al arrancar (supuesto: el dueño dijo "dos, tres meses"). Se cambia en Ajustes. */
 export const DIAS_CERA = 60;
 
@@ -77,7 +76,7 @@ export const DIAS_CERA = 60;
  */
 export const AVISO_LISTO_ORIGINAL =
   "{saludo} 🚗 Tu auto {patente} ya está listo.\nPasalo a buscar por el {local} de {negocio}.\n\n{trabajo}: {precio}";
-/** Solo los de la demo, por su id: un servicio creado por el dueño nunca avisa de la cera (S37). */
+/** Solo los de arranque, por su id: un servicio creado por el dueño nunca avisa de la cera (S37). */
 export const CON_CERA: readonly ServicioId[] = ["premium", "superPremium"];
 /** La promo que manda el equipo al recontactar, y la que va a los perdidos. */
 export const DESCUENTO_RECONTACTO = 15;

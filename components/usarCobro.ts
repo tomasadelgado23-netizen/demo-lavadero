@@ -1,9 +1,8 @@
 import { useRef, useState, type MouseEvent } from "react";
-import { cobrar, deshacerCobro } from "@/lib/acciones/cobro";
 import { pesos } from "@/lib/formato";
 import { nombreMedio } from "@/lib/negocio";
 import type { Lavado, MedioId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 
 /**
  * Después de un cobro, la fila se va y la de abajo sube al mismo lugar: un
@@ -36,9 +35,9 @@ export function useCobro(hacer: Hacer, conDeshacer = false) {
     if (enPausa(ev)) return;
     ultimoCobro.current = ev.timeStamp;
     setAbierta(null);
-    hacer((e) => cobrar(e, l.id, medio, cuenta), {
+    hacer({ tipo: "cobrar", datos: { lavadoId: l.id, medio, ...(cuenta === undefined ? {} : { cuenta }) } }, {
       texto: `${l.patente}: ${pesos(l.importe)} cobrados, ${nombreMedio(medio)}${cuenta ? ` a ${cuenta}` : ""}.`,
-      ...(conDeshacer ? { deshacer: (e) => deshacerCobro(e, l.id) } : {}),
+      ...(conDeshacer ? { deshacer: { tipo: "deshacerCobro", datos: { lavadoId: l.id } } } : {}),
     });
   };
   const cerrar = () => setAbierta(null);

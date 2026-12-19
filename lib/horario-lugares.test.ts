@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { editarHorario, marcarListo } from "./acciones";
-import { MINUTO } from "./formato";
 import { estadoDe, lugaresLibres, lugaresOcupados } from "./lugares";
 import { vacio } from "./pruebas/locales";
 import { carga, cargaVarios, de } from "./pruebas/lugares";
@@ -44,9 +43,9 @@ describe("Ajustes → Horario y lugares (S13)", () => {
   });
 });
 
-describe("el reloj de la demo", () => {
-  it("tocar Listo pasa un minuto, como cargar", () => {
+describe("el reloj", () => {
+  it("tocar Listo no mueve el reloj: queda a la hora de la acción (S5)", () => {
     const r = carga(vacio(), 2);
-    expect(marcarListo(r.e, r.l.id).ahora).toBe(r.e.ahora + MINUTO);
+    expect(marcarListo(r.e, r.l.id).ahora).toBe(r.e.ahora);
   });
 });

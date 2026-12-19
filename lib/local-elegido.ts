@@ -5,9 +5,9 @@ import { LOCALES } from "./negocio";
 import type { LocalId } from "./tipos";
 
 /**
- * El local en el que trabaja el encargado (S32). Es de la computadora, no de la demo:
+ * El local en el que trabaja el encargado (S32). Es de la computadora, no de la sesión:
  * va en localStorage con su propia clave, así se elige una sola vez, y una pestaña
- * nueva (que arranca con los datos de la demo de cero) no lo olvida.
+ * nueva no lo olvida. La clave quedó con el nombre de antes: cambiarla haría elegir de nuevo.
  */
 export const CLAVE_LOCAL = "demo-lavadero:local";
 

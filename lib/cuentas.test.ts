@@ -72,6 +72,15 @@ describe("cuentas de transferencia (S7)", () => {
     expect(f.porCuenta.reduce((t, x) => t + x.monto, 0)).toBe(f.porMedio.find((m) => m.id === "transferencia")?.monto);
   });
 
+  it("un negocio nuevo, sin cuentas cargadas (S5): la transferencia se cobra sin cuenta y queda «Sin cuenta»", () => {
+    const { e, lavado } = listo({ ...nuevo(), cuentas: [] });
+    expect(cuentasDe(e)).toEqual([]);
+    const r = cobrar(e, lavado.id, "transferencia");
+    expect(r.lavados.find((l) => l.id === lavado.id)?.cobro).toEqual({ medio: "transferencia", hora: e.ahora });
+    expect(cobrar(e, lavado.id, "transferencia", "Santander")).toBe(e);
+    expect(deCuenta(cierreDelDia(r).porCuenta, SIN_CUENTA) - deCuenta(cierreDelDia(e).porCuenta, SIN_CUENTA)).toBe(lavado.importe);
+  });
+
   it("las cuentas cargadas se ven aunque estén en cero", () => {
     const e = { ...nuevo(), cuentas: ["Bancor"] };
     expect(cierreDelDia(e).locales[0].porCuenta.map((c) => c.cuenta)).toContain("Bancor");

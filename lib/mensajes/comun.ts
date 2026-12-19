@@ -1,5 +1,21 @@
 import type { Cliente } from "../tipos";
 
+/**
+ * Para el mensaje que va a todos de una vez desde el teléfono (S7, una lista de
+ * difusión): sin nombre, así el saludo queda «¡Hola!».
+ */
+export const PARA_TODOS: Cliente = {
+  id: "",
+  autos: [],
+  telefono: "",
+  nombre: null,
+  habitual: false,
+  sinPromos: false,
+  descuento: null,
+  promoEn: null,
+  nota: null,
+};
+
 export const hola = (c: Cliente) => (c.nombre ? `¡Hola, ${c.nombre.split(" ")[0]}!` : "¡Hola!");
 export const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 

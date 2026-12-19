@@ -15,16 +15,18 @@ export function CabeceraMovil(props: {
   cambiarLocal: () => void;
   rol: Rol;
   salir: () => void;
+  /** Mientras sale: «Saliendo…» y el botón no se puede tocar. */
+  saliendo?: boolean;
 }) {
-  const { negocio, local, seccion: izquierda, irA, cambiarLocal, rol, salir } = props;
+  const { negocio, local, seccion: izquierda, irA, cambiarLocal, rol, salir, saliendo } = props;
   return (
-    <header className="flex items-center gap-x-2.5 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
-      <h1 className="flex min-w-0 shrink items-center gap-2.5 text-[1.0625rem]">
-        {/* En 360 px el nombre necesita el lugar del logo: «Lavadero Sierras» entra en dos renglones. */}
+    <header className="flex items-center gap-x-2.5 max-[400px]:gap-x-1 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
+      <h1 className="flex shrink items-center gap-2.5 text-[1.0625rem]">
+        {/* En 360 px el nombre necesita el lugar del logo: «Lavadero Sierras» entra en dos renglones, cortando entre palabras y nunca adentro de una. */}
         <span aria-hidden className="flex size-5.5 shrink-0 items-center justify-center rounded-md bg-tinta max-[400px]:hidden">
           <span className="h-1 w-2.5 rounded-full bg-ambar" />
         </span>
-        <span className="line-clamp-2 min-w-0 leading-tight wrap-break-word">{negocio}</span>
+        <span className="line-clamp-2 leading-tight">{negocio}</span>
       </h1>
       {/* El local, en corto: «Local N · Cambiar». El encargado no lo cambia (S10). */}
       <p className="flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap">
@@ -35,7 +37,7 @@ export function CabeceraMovil(props: {
         <button
           type="button"
           onClick={cambiarLocal}
-          className="flex min-h-11 items-center px-1 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
+          className="flex min-h-11 items-center px-1 max-[400px]:px-0.5 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
         >
           Cambiar<span className="sr-only"> de local</span>
         </button>
@@ -47,7 +49,7 @@ export function CabeceraMovil(props: {
             <IconoAjustes />
           </button>
         ) : null}
-        <button type="button" onClick={salir} aria-label="Salir" title="Salir" className={ARRIBA}>
+        <button type="button" onClick={salir} disabled={saliendo} aria-label={saliendo ? "Saliendo…" : "Salir"} title={saliendo ? "Saliendo…" : "Salir"} className={ARRIBA}>
           <IconoSalir />
         </button>
       </span>

@@ -32,8 +32,10 @@ export function Lateral(props: {
   cambiarLocal: () => void;
   rol: Rol;
   salir: () => void;
+  /** Mientras sale: «Saliendo…» y el botón no se puede tocar. */
+  saliendo?: boolean;
 }) {
-  const { estado, local, seccion, irA, cambiarLocal, rol, salir } = props;
+  const { estado, local, seccion, irA, cambiarLocal, rol, salir, saliendo } = props;
   // Los pendientes del local en el que se está trabajando.
   const avisos = avisosAbiertos(estado, local).length;
   const menu = seccionesDelMenu(rol);
@@ -102,9 +104,9 @@ export function Lateral(props: {
           Ajustes
         </button>
       ) : null}
-      <button type="button" onClick={salir} className={`${FILA} ${veAjustes ? "" : "mt-auto"} ${QUIETA}`}>
+      <button type="button" onClick={salir} disabled={saliendo} className={`${FILA} ${veAjustes ? "" : "mt-auto"} ${QUIETA}`}>
         <IconoSalir />
-        Salir
+        {saliendo ? "Saliendo…" : "Salir"}
         <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue">{nombreRol(rol)}</span>
       </button>
     </nav>

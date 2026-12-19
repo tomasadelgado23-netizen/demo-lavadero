@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { clavesDe } from "@/lib/acceso";
+import { probar, type Pedido } from "@/lib/comandos";
 import { nombreLocal } from "@/lib/negocio";
+import { avisoDeFallidas } from "@/lib/sincronizacion/conexion";
 import type { Estado, LocalId } from "@/lib/tipos";
-import type { Hacer } from "./Demo";
-import { AjustesAccesos } from "./AjustesAccesos";
+import type { Hacer } from "./tipos-app";
 import { AjustesCuentas } from "./AjustesCuentas";
 import { AjustesCupos } from "./AjustesCupos";
 import { AjustesHorario } from "./AjustesHorario";
@@ -11,24 +11,33 @@ import { AjustesMensajes } from "./AjustesMensajes";
 import { AjustesNegocio } from "./AjustesNegocio";
 import { AjustesSeguimiento } from "./AjustesSeguimiento";
 import { Pestanas } from "./Pestanas";
-import { ListaCatalogo, type Resultado } from "./ListaCatalogo";
+import { ListaCatalogo } from "./ListaCatalogo";
 
-type Pestana = "servicios" | "adicionales" | "horario" | "cupos" | "cuentas" | "mensajes" | "seguimiento" | "accesos";
+type Pestana = "servicios" | "adicionales" | "horario" | "cupos" | "cuentas" | "mensajes" | "seguimiento";
 
-/** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, el horario y los lugares, las cuentas de transferencia, los mensajes, el seguimiento y las claves. */
+/** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, el horario y los lugares, las cuentas de transferencia, los mensajes y el seguimiento. */
 export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
   const [pestana, setPestana] = useState<Pestana>("servicios");
   const { servicios, extras } = estado.locales[local].catalogo;
 
   // Valida contra el estado de ahora; si está bien, lo aplica y avisa. Si no, devuelve el error.
-  const aplicar = (r: Resultado, texto: string) => {
+  const aplicar = (pedido: Pedido, texto: string) => {
+    const r = probar(estado, pedido);
     if (!r.ok) return Object.values(r.errores).find(Boolean) ?? "Revisá los datos.";
-    hacer(() => r.estado, { texto });
+    hacer(pedido, { texto });
     return null;
   };
 
+  // Cambios que el servidor aceptó y ya no pudo volver a aplicar: siguen guardados, pero el dueño tiene que saberlo.
+  const fallidas = avisoDeFallidas(estado);
+
   return (
     <div className="arranque max-w-4xl">
+      {fallidas ? (
+        <p role="alert" className="mb-4 rounded-md border border-borde bg-lateral px-4 py-2 text-sm font-medium text-error">
+          {fallidas}
+        </p>
+      ) : null}
       <Pestanas
         rotulo="Ajustes"
         activa={pestana}
@@ -41,7 +50,6 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
           { id: "cuentas", texto: "Cuentas" },
           { id: "mensajes", texto: "Mensajes" },
           { id: "seguimiento", texto: "Seguimiento" },
-          { id: "accesos", texto: "Accesos" },
         ]}
       />
 
@@ -78,8 +86,6 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
           <AjustesNegocio estado={estado} aplicar={aplicar} />
           <AjustesMensajes key={local} estado={estado} local={local} aplicar={aplicar} />
         </>
-      ) : pestana === "accesos" ? (
-        <AjustesAccesos key={JSON.stringify(clavesDe(estado))} estado={estado} hacer={hacer} />
       ) : (
         <AjustesSeguimiento key={local} estado={estado} local={local} hacer={hacer} />
       )}

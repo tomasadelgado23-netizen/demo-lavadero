@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { delLocal } from "./cambios";
 import { crearSemilla } from "./semilla";
 import { paraRecontactar, perdidos, resultadoDelMes } from "./seguimiento";

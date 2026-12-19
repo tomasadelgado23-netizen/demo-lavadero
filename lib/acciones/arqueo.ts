@@ -1,4 +1,3 @@
-import { pasarUnMinuto } from "../cambios";
 import { cierreDelDia } from "../consultas";
 import { inicioDelDia } from "../formato";
 import { leerPesos } from "../pesos";
@@ -20,6 +19,5 @@ export function arquear(e: Estado, datos: DatosArqueo): ResultadoArqueo {
   }
   const arqueo = { local: datos.local, contado: lectura.pesos, nota: nota === "" ? null : nota, hora: e.ahora };
   const otros = e.arqueos.filter((a) => a.local !== datos.local || inicioDelDia(a.hora) !== inicioDelDia(e.ahora));
-  // El reloj avanza: lo que se cobre o gaste después queda después del arqueo.
-  return { ok: true, estado: { ...pasarUnMinuto(e), arqueos: [...otros, arqueo] } };
+  return { ok: true, estado: { ...e, arqueos: [...otros, arqueo] } };
 }

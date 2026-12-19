@@ -1,7 +1,8 @@
 // «Para retirar» en el mostrador (S4 de la revisión del 14/12): los autos listos
 // que el cliente todavía no pagó. Se paga al retirar, así que cobrar es la salida.
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cobrar, deshacerCobro, marcarListo } from "./acciones";
+import { cobrar, deshacerCobro, marcarListo } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { paraRetirar, renglonParaRetirar } from "./consultas";
 import { MINUTO } from "./formato";
 import { cargar, nuevo } from "./pruebas/acciones";

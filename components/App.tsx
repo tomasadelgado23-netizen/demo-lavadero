@@ -1,0 +1,187 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { localQueVe, vistaQueVe } from "@/lib/acceso";
+import type { Comando } from "@/lib/comandos";
+import { avisosAbiertos } from "@/lib/consultas";
+import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
+import { NEGOCIO } from "@/lib/negocio";
+import { nuevoId } from "@/lib/sincronizacion/id";
+import { crearSalida } from "@/lib/sincronizacion/salida";
+import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
+import { horaDePared } from "@/lib/sincronizacion/reloj";
+import type { LocalId } from "@/lib/tipos";
+import { BarraNovedad } from "./BarraNovedad";
+import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
+import { ElegirLocal } from "./ElegirLocal";
+import { EstadoConexion } from "./EstadoConexion";
+import { Lateral, type Seccion } from "./Lateral";
+import { PantallaAvisos } from "./Avisos";
+import { PantallaAjustes } from "./PantallaAjustes";
+import { PantallaCaja } from "./PantallaCaja";
+import { PantallaFinanzas } from "./PantallaFinanzas";
+import { PantallaClientes } from "./PantallaClientes";
+import { PantallaDetailing } from "./PantallaDetailing";
+import { PantallaEspera } from "./PantallaEspera";
+import { PantallaLogin } from "./PantallaLogin";
+import { PantallaMostrador } from "./PantallaMostrador";
+import { limpiarCacheDeLaApp } from "./RegistrarSW";
+import type { Hacer, Novedad } from "./tipos-app";
+import { useAhora } from "./usarReloj";
+import { useSincronizacion } from "./usarSincronizacion";
+
+/** La app: entrar con la cuenta (S3) y trabajar sobre el estado del servidor con lo pendiente encima (S1, S4). */
+export function App() {
+  const [novedad, setNovedad] = useState<Novedad | null>(null);
+  const sync = useSincronizacion((rechazos) =>
+    setNovedad({ texto: rechazos.length === 1 ? `No se guardó: ${rechazos[0].motivo}` : `No se guardaron ${rechazos.length} cambios: ${rechazos[0].motivo}` }),
+  );
+  // La hora de la pantalla es la del reloj del equipo, en Córdoba (S5): avanza sola.
+  const ahora = useAhora();
+  const delServidor = sync.foto.estado;
+  const estado = useMemo(() => (delServidor ? { ...delServidor, ahora } : null), [delServidor, ahora]);
+  const rol = sync.foto.rol;
+  const [vista, setVista] = useState<Seccion>("mostrador");
+  // Todo lo que se ve es del local elegido al entrar (S32). `undefined` hasta leer lo guardado.
+  const elegido = useLocalElegido();
+  // «Salir»: uno solo aunque se toque dos veces, con plazo para mandar lo pendiente y «Saliendo…» mientras dura.
+  const [saliendo, setSaliendo] = useState(false);
+  // Cerrada la sesión, se borra la caché de la app: en un equipo compartido no queda nada del que se fue.
+  const cerrarSesion = () => sync.salir().then(() => limpiarCacheDeLaApp());
+  const [salida] = useState(() =>
+    crearSalida({
+      pendientes: () => sync.pendientesAlSalir(),
+      confirmar: (aviso) => window.confirm(aviso),
+      salir: cerrarSesion,
+      alCambiar: setSaliendo,
+    }),
+  );
+  // La pestaña del navegador también lleva el nombre de Ajustes.
+  const negocio = estado?.negocio;
+  useEffect(() => {
+    if (negocio) document.title = negocio;
+  }, [negocio]);
+
+  const cargando = <p className="p-6 text-tinta-suave">Cargando…</p>;
+  // Sin internet y sin nada guardado: espera (y reintenta sola) diciendo que no hay conexión.
+  if (sync.foto.modo === "cargando")
+    return (
+      <div className="flex h-dvh flex-col">
+        <EstadoConexion foto={sync.foto} />
+        {cargando}
+      </div>
+    );
+  if (elegido === undefined) return cargando;
+  // Entró, pero su usuario no tiene local asignado: lo dice y deja salir.
+  if (sync.foto.modo === "sinLocal")
+    return (
+      <div className="flex h-dvh flex-col">
+        <PantallaEspera texto={SIN_LOCAL} salir={cerrarSesion} />
+      </div>
+    );
+  if (sync.foto.modo === "entrar") {
+    const entrar = async (email: string, clave: string) => {
+      const motivo = await sync.entrar(email, clave);
+      if (!motivo) {
+        setVista("mostrador");
+        setNovedad(null);
+      }
+      return motivo;
+    };
+    return (
+      <div className="flex h-dvh flex-col">
+        <PantallaLogin
+          negocio={NEGOCIO}
+          entrar={entrar}
+          aviso={sync.foto.sinBorrarEnEquipo ? "Saliste, pero no se pudo borrar de este equipo lo que había quedado. Se borra cuando entre otra cuenta." : null}
+        />
+      </div>
+    );
+  }
+  // Hasta leer el estado y el local guardado no se muestra nada: así no aparece un rato la pantalla equivocada.
+  // Hasta que el servidor dice el rol tampoco.
+  if (!estado || rol === null) {
+    // Entró pero no se pudo traer el estado: el motivo y «Salir» (vuelve a probar sola).
+    if (sync.foto.problema)
+      return (
+        <div className="flex h-dvh flex-col">
+          <EstadoConexion foto={sync.foto} />
+          <PantallaEspera texto={sync.foto.problema} salir={cerrarSesion} />
+        </div>
+      );
+    return cargando;
+  }
+
+  // El encargado ve siempre su local; el dueño, el que eligió. `null`: todavía no eligió.
+  const local = localQueVe(rol, elegido);
+  const hacer: Hacer = (pedido, nueva) => {
+    // La hora la pone el equipo: sin internet el comando espera en la cola con la hora en que se hizo.
+    sync.hacer({ ...pedido, id: nuevoId(), hora: horaDePared(new Date()), local } as Comando);
+    setNovedad(nueva ?? null);
+  };
+  const barra = <EstadoConexion foto={sync.foto} />;
+  const irA = (v: Seccion) => {
+    setVista(v);
+    setNovedad(null);
+  };
+  const entrarA = (l: LocalId) => {
+    elegirLocal(l);
+    irA("mostrador");
+  };
+  const salir = () => {
+    // Lo que no llegó al servidor se borra del equipo al salir (S3, S4): primero se intenta mandar, y si queda algo se avisa.
+    void salida().then((fin) => {
+      if (fin === "salio") irA("mostrador");
+      else if (fin === "error") setNovedad({ texto: "No se pudo salir. Revisá la conexión." });
+    });
+  };
+
+  if (local === null) {
+    return (
+      <div className="flex h-dvh flex-col">
+        {barra}
+        <ElegirLocal estado={estado} elegir={entrarA} salir={salir} saliendo={saliendo} />
+      </div>
+    );
+  }
+
+  const cambiarLocal = () => elegirLocal(null);
+
+  const pendientes = avisosAbiertos(estado, local).length;
+  // Lo que el rol no ve (Finanzas y Ajustes para el encargado) vuelve a Inicio.
+  const izquierda = vistaQueVe(rol, vista);
+
+  return (
+    <div className="flex h-dvh flex-col">
+      {barra}
+      <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
+        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} />
+        <div className="flex min-h-0 flex-1 flex-col">
+          <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} />
+          {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
+          <main key={`${izquierda}-${local}`} className="@container sin-barra relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
+            {izquierda === "finanzas" ? (
+              <PantallaFinanzas estado={estado} local={local} verClientes={() => irA("clientes")} />
+            ) : izquierda === "ajustes" ? (
+              <PantallaAjustes estado={estado} local={local} hacer={hacer} />
+            ) : izquierda === "clientes" ? (
+              <PantallaClientes estado={estado} local={local} hacer={hacer} />
+            ) : izquierda === "caja" ? (
+              <PantallaCaja estado={estado} local={local} hacer={hacer} />
+            ) : izquierda === "detailing" ? (
+              <PantallaDetailing estado={estado} hacer={hacer} local={local} />
+            ) : izquierda === "avisos" ? (
+              <PantallaAvisos estado={estado} local={local} hacer={hacer} />
+            ) : (
+              <PantallaMostrador estado={estado} hacer={hacer} local={local} />
+            )}
+          </main>
+        </div>
+      </div>
+
+      <BarraNovedad novedad={novedad} deshacer={() => novedad?.deshacer && hacer(novedad.deshacer, { texto: "Listo, se deshizo." })} />
+
+      <NavegacionMovil vista={izquierda} irA={irA} pendientes={pendientes} rol={rol} />
+    </div>
+  );
+}

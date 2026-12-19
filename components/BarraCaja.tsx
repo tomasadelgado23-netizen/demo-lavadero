@@ -3,7 +3,7 @@ import { cajaDelLocal, cifrasDeCaja, estadoDeLaCaja } from "@/lib/consultas";
 import { pesos } from "@/lib/formato";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { ContarCaja } from "./ContarCaja";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 
 const COLUMNA = "grid min-w-0 content-start gap-2 px-5 pt-3.5 pb-3 max-lg:px-3.5 max-lg:py-3 bajita:pt-2.5 bajita:pb-2";
 const Linea = ({ texto, monto, fuerte = false, sub = false }: { texto: string; monto: string; fuerte?: boolean; sub?: boolean }) => (

@@ -1,7 +1,8 @@
 // Alta del auto (S1 de la revisión del 14/12): el nombre es dato principal y
 // la patente frena la carga si no es AAA 000 ni AA 000 AA. Datos inventados.
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, marcarListo, type DatosAuto } from "./acciones";
+import { cargarAuto, marcarListo, type DatosAuto } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { nombreDeLaCarga } from "./consultas";
 import { analizarPatente } from "./patente";
 import { HOY, nuevo } from "./pruebas/acciones";

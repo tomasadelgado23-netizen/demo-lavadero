@@ -1,5 +1,5 @@
 /**
- * El reloj de la demo es hora de pared guardada como si fuera UTC. Por eso todo
+ * El reloj (`Estado.ahora`) es hora de pared guardada como si fuera UTC. Por eso todo
  * se formatea con `timeZone: "UTC"`: así da lo mismo en cualquier máquina.
  */
 export const MINUTO = 60_000;

@@ -1,6 +1,7 @@
 // Lo que vio Ezequiel en la revisión del 14/12 (S10), fijado tal cual lo contó.
 import { describe, expect, it } from "vitest";
-import { adelantarDias, crearPromo } from "./acciones";
+import { crearPromo } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { descuentoDeLaCarga } from "./consultas";
 import { inicioDelDia, pesos } from "./formato";
 import { desglose } from "./negocio";
