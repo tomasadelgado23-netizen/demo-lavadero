@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { nombreRol } from "@/lib/acceso";
-import type { LocalId, Rol } from "@/lib/tipos";
+import type { Rol } from "@/lib/tipos";
 import { agregarUsuario, cambiarRol, darDeBaja, restablecerClave, traerUsuarios, type UsuarioDeLaLista } from "@/lib/usuarios-cliente";
-import { CambiarClave, IconoClave } from "./CambiarClave";
+import { IconoClave } from "./CambiarClave";
 
 const ROLES: { valor: string; rol: Rol }[] = [
   { valor: "1", rol: 1 },
@@ -20,9 +20,9 @@ type Temporal = { email: string; clave: string };
  * Las claves nuevas son temporales y se ven una sola vez. No pasa por la cola:
  * sin internet no se puede.
  */
-export function AjustesUsuarios({ local }: { local: LocalId }) {
+export function AjustesUsuarios({ cambiarClave }: { cambiarClave: () => void }) {
   // «Cambiar mi clave» también acá: en el celular, el dueño no la tiene arriba (no entra al lado de Ajustes).
-  const [cambiandoClave, setCambiandoClave] = useState(false);
+  // Abre la hoja de la app: una sola en la página, sin ids repetidos.
   const [lista, setLista] = useState<{ usuarios: UsuarioDeLaLista[]; yo: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [temporal, setTemporal] = useState<Temporal | null>(null);
@@ -80,7 +80,7 @@ export function AjustesUsuarios({ local }: { local: LocalId }) {
     <section aria-labelledby="ajustes-usuarios">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="ajustes-usuarios" className="text-xl font-medium">Usuarios</h2>
-        <button type="button" onClick={() => setCambiandoClave(true)} className="boton gap-2 text-tinta-suave hover:text-tinta">
+        <button type="button" onClick={cambiarClave} className="boton gap-2 text-tinta-suave hover:text-tinta">
           <IconoClave />
           Cambiar mi clave
         </button>
@@ -183,7 +183,6 @@ export function AjustesUsuarios({ local }: { local: LocalId }) {
           </form>
         </li>
       </ul>
-      <CambiarClave abierta={cambiandoClave} cerrar={() => setCambiandoClave(false)} local={local} />
     </section>
   );
 }

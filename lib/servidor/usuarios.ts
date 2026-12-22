@@ -37,6 +37,22 @@ class UsuarioSinAcceso extends Error {
   }
 }
 
+/** Quien pide ya no es dueño cuando le toca el turno (403). */
+class SinPermiso extends Error {
+  constructor() {
+    super("Solo el dueño maneja los usuarios.");
+    this.name = "SinPermiso";
+  }
+}
+
+/** El mail ya está en la base: el índice único de `user` frenó el alta (SQLSTATE 23505). */
+function esDuplicado(e: unknown): boolean {
+  for (let x = e; x instanceof Object; x = (x as { cause?: unknown }).cause) {
+    if ((x as { code?: unknown }).code === "23505") return true;
+  }
+  return false;
+}
+
 /** El mínimo de Better Auth: con menos, igual no dejaría entrar. */
 const CLAVE_MINIMA = 8;
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,13 +60,27 @@ const LOCALES: readonly LocalId[] = [1, 2];
 const ROL_INVALIDO = "El rol es «dueno», 1 o 2.";
 const esRol = (rol: unknown): rol is Rol => rol === "dueno" || LOCALES.includes(rol as LocalId);
 
-/** Las altas, bajas y cambios de rol, de a uno: así dos dueños a la vez no dejan el negocio sin dueño. */
+/** Las altas, bajas, cambios de rol y claves restablecidas, de a uno: así dos dueños a la vez no dejan el negocio sin dueño. */
 const CANDADO_USUARIOS = 7_150_002;
 
 const valoresDePerfil = (usuarioId: string, rol: Rol) =>
   rol === "dueno" ? { usuarioId, rol: "dueno" as const, local: null } : { usuarioId, rol: "encargado" as const, local: rol };
 
-export async function crearUsuario(db: Base, datos: DatosUsuario) {
+type Transaccion = Parameters<Parameters<Base["transaction"]>[0]>[0];
+
+/**
+ * Toma el candado: lo primero de la transacción, antes de leer nada. Con
+ * `autor`, revisa adentro que siga siendo dueño (el contexto se armó antes de esperar).
+ */
+async function enTurno(tx: Transaccion, autor?: string) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${CANDADO_USUARIOS})`);
+  if (autor === undefined) return;
+  const [perfil] = await tx.select({ rol: perfiles.rol }).from(perfiles).where(eq(perfiles.usuarioId, autor));
+  if (perfil?.rol !== "dueno") throw new SinPermiso();
+}
+
+/** `autor`: el dueño que da el alta desde la app; sin él (el script), no se revisa quién. */
+export async function crearUsuario(db: Base, datos: DatosUsuario, autor?: string) {
   const nombre = datos.nombre.trim();
   const email = datos.email.trim().toLowerCase();
   const { clave, rol } = datos;
@@ -59,7 +89,18 @@ export async function crearUsuario(db: Base, datos: DatosUsuario) {
   if (clave.length < CLAVE_MINIMA) throw new UsuarioInvalido(`La clave tiene que tener al menos ${CLAVE_MINIMA} caracteres.`);
   if (!esRol(rol)) throw new UsuarioInvalido(ROL_INVALIDO);
 
+  try {
+    return await alta(db, { nombre, email, clave, rol }, autor);
+  } catch (e) {
+    // Con el candado no pasa; si igual otra cuenta con el mail entra antes, es el mismo motivo, no un 500.
+    if (esDuplicado(e)) throw new UsuarioInvalido(`Ya hay una cuenta con el mail ${email}.`);
+    throw e;
+  }
+}
+
+async function alta(db: Base, { nombre, email, clave, rol }: DatosUsuario, autor?: string) {
   return db.transaction(async (tx) => {
+    await enTurno(tx, autor);
     // Better Auth armado sobre la transacción: si falla el perfil, se deshace también el usuario.
     const ctx = await armarAuth(tx).$context;
     const existente = await ctx.internalAdapter.findUserByEmail(email);
@@ -111,12 +152,10 @@ function claveTemporal() {
   return `${grupo()}-${grupo()}-${grupo()}`;
 }
 
-type Transaccion = Parameters<Parameters<Base["transaction"]>[0]>[0];
-
-/** Sobre un usuario con acceso, de a uno por vez. Devuelve su rol de ahora. */
-async function conUsuario<T>(db: Base, id: string, hacer: (tx: Transaccion, rol: Rol) => Promise<T>) {
+/** Sobre un usuario con acceso, de a uno por vez y si el que pide sigue siendo dueño. Devuelve su rol de ahora. */
+async function conUsuario<T>(db: Base, ctx: Contexto, id: string, hacer: (tx: Transaccion, rol: Rol) => Promise<T>) {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${CANDADO_USUARIOS})`);
+    await enTurno(tx, ctx.usuarioId);
     const [perfil] = await tx.select({ rol: perfiles.rol, local: perfiles.local }).from(perfiles).where(eq(perfiles.usuarioId, id));
     if (!perfil) throw new UsuarioSinAcceso();
     return hacer(tx, perfil.rol === "dueno" ? "dueno" : (perfil.local as LocalId));
@@ -132,7 +171,7 @@ async function quedaOtroDueno(tx: Transaccion, rolActual: Rol) {
 
 async function cambiarRol(db: Base, ctx: Contexto, id: string, rol: unknown) {
   if (!esRol(rol)) throw new UsuarioInvalido(ROL_INVALIDO);
-  await conUsuario(db, id, async (tx, actual) => {
+  await conUsuario(db, ctx, id, async (tx, actual) => {
     if (rol === actual) return;
     if (id === ctx.usuarioId) throw new UsuarioInvalido("No podés sacarte el rol de dueño.");
     if (rol !== "dueno") await quedaOtroDueno(tx, actual);
@@ -143,9 +182,9 @@ async function cambiarRol(db: Base, ctx: Contexto, id: string, rol: unknown) {
 }
 
 /** Clave temporal nueva y afuera de todos lados: la vieja ya no entra. */
-async function restablecerClave(db: Base, id: string) {
+async function restablecerClave(db: Base, ctx: Contexto, id: string) {
   const clave = claveTemporal();
-  await conUsuario(db, id, async (tx) => {
+  await conUsuario(db, ctx, id, async (tx) => {
     const auth = await armarAuth(tx).$context;
     const hash = await auth.password.hash(clave);
     if (await auth.internalAdapter.findCredentialAccount(id)) await auth.internalAdapter.updatePassword(id, hash);
@@ -160,7 +199,7 @@ async function restablecerClave(db: Base, id: string) {
  * queda, porque las acciones que hizo la nombran; un alta con su mail lo vuelve a habilitar.
  */
 async function darDeBaja(db: Base, ctx: Contexto, id: string) {
-  await conUsuario(db, id, async (tx, actual) => {
+  await conUsuario(db, ctx, id, async (tx, actual) => {
     if (id === ctx.usuarioId) throw new UsuarioInvalido("No podés darte de baja a vos mismo.");
     await quedaOtroDueno(tx, actual);
     await tx.delete(perfiles).where(eq(perfiles.usuarioId, id));
@@ -186,7 +225,8 @@ const texto = (cuerpo: unknown, nombre: string) => {
 
 /**
  * `app/api/usuarios/**`, sin HTTP. Todo es del dueño: 401 sin sesión, 403 si
- * no es dueño, 400 con el motivo, 404 si el usuario no tiene acceso.
+ * no es dueño (también si dejó de serlo mientras esperaba su turno), 400 con
+ * el motivo, 404 si el usuario no tiene acceso.
  */
 export async function atenderUsuarios(db: Base, ctx: Contexto | SinPerfil | null, pedido: PedidoUsuarios): Promise<Response> {
   if (!ctx) return error(401, "Hay que entrar.");
@@ -199,13 +239,13 @@ export async function atenderUsuarios(db: Base, ctx: Contexto | SinPerfil | null
         const { cuerpo } = pedido;
         const clave = claveTemporal();
         const rol = campo(cuerpo, "rol") as Rol;
-        const { id } = await crearUsuario(db, { nombre: texto(cuerpo, "nombre"), email: texto(cuerpo, "email"), clave, rol });
+        const { id } = await crearUsuario(db, { nombre: texto(cuerpo, "nombre"), email: texto(cuerpo, "email"), clave, rol }, ctx.usuarioId);
         return Response.json({ usuario: (await listar(db, id))[0], clave }, { status: 201 });
       }
       case "rol":
         return Response.json({ usuario: await cambiarRol(db, ctx, pedido.id, campo(pedido.cuerpo, "rol")) });
       case "clave":
-        return Response.json({ clave: await restablecerClave(db, pedido.id) });
+        return Response.json({ clave: await restablecerClave(db, ctx, pedido.id) });
       case "baja":
         await darDeBaja(db, ctx, pedido.id);
         return new Response(null, { status: 204 });
@@ -213,6 +253,7 @@ export async function atenderUsuarios(db: Base, ctx: Contexto | SinPerfil | null
   } catch (e) {
     if (e instanceof UsuarioInvalido) return error(400, e.message);
     if (e instanceof UsuarioSinAcceso) return error(404, e.message);
+    if (e instanceof SinPermiso) return error(403, e.message);
     throw e;
   }
 }

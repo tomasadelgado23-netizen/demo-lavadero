@@ -1,10 +1,15 @@
 import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { AjustesUsuarios } from "@/components/AjustesUsuarios";
 import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
 import { sinEntornoDeAuth } from "@/test/entorno-de-auth";
-import { SIN_PERFIL, accesoA, type Contexto } from "./acceso";
+import { SIN_PERFIL, accesoA, type Base, type Contexto } from "./acceso";
 import { armarAuth } from "./auth";
+import * as esquema from "./esquema";
 import { account, acciones, perfiles, user } from "./esquema";
 import { contextoConSesion } from "./sesion";
 import { atenderCambioDeClave, atenderUsuarios, crearUsuario, UsuarioInvalido, type PedidoUsuarios } from "./usuarios";
@@ -311,11 +316,43 @@ describe("usuarios desde la app", () => {
       const pedido = (id: string): PedidoUsuarios => (accion === "baja" ? { accion, id } : { accion, id, cuerpo: { rol: 1 } });
       const respuestas = await Promise.all([atenderUsuarios(b.db, c1, pedido(ids[1])), atenderUsuarios(b.db, c2, pedido(ids[0]))]);
       const estados = respuestas.map((r) => r.status).sort();
-      expect(estados).toEqual(accion === "baja" ? [204, 400] : [200, 400]);
-      const rechazo = respuestas.find((r) => r.status === 400)!;
-      expect(await json(rechazo)).toEqual({ error: "Tiene que quedar al menos un dueño." });
+      // El segundo, cuando le toca el turno, ya no es dueño: se rechaza adentro del candado.
+      expect(estados).toEqual(accion === "baja" ? [204, 403] : [200, 403]);
+      const rechazo = respuestas.find((r) => r.status === 403)!;
+      expect(await json(rechazo)).toEqual({ error: "Solo el dueño maneja los usuarios." });
       expect((await b.db.select().from(perfiles).where(eq(perfiles.rol, "dueno"))).length).toBe(1);
     }
+  });
+
+  it("un dueño al que le sacaron el rol mientras tanto: su pedido pendiente se rechaza (403) y no cambia nada", async () => {
+    const [aId, bId] = await Promise.all(
+      ["a", "b"].map(async (x) => (await crearUsuario(b.db, { nombre: x, email: `${x}3@duenos.test`, clave: "clave-larga-123", rol: "dueno" })).id),
+    );
+    const hA = await entrar("a3@duenos.test", "clave-larga-123");
+    const hB = await entrar("b3@duenos.test", "clave-larga-123");
+    // El contexto de A se armó cuando todavía era dueño; antes de que su pedido llegue al candado, B lo baja de rol.
+    const viejo = await ctx(hA);
+    expect(viejo).toMatchObject({ usuarioId: aId, rol: "dueno" });
+    expect((await pedir(hB, { accion: "rol", id: aId, cuerpo: { rol: 1 } })).status).toBe(200);
+
+    const usuariosAntes = (await b.db.select().from(user)).length;
+    const pendientes: PedidoUsuarios[] = [
+      { accion: "clave", id: bId },
+      { accion: "rol", id: bId, cuerpo: { rol: 1 } },
+      { accion: "baja", id: bId },
+      { accion: "alta", cuerpo: { nombre: "Colado", email: "colado@duenos.test", rol: "dueno" } },
+    ];
+    for (const p of pendientes) {
+      const r = await atenderUsuarios(b.db, viejo, p);
+      expect(r.status).toBe(403);
+      expect(await json(r)).toEqual({ error: "Solo el dueño maneja los usuarios." });
+    }
+    expect(await perfilDe(bId)).toEqual({ usuarioId: bId, rol: "dueno", local: null });
+    expect(await perfilDe(aId)).toEqual({ usuarioId: aId, rol: "encargado", local: 1 });
+    // B sigue adentro y con su clave de siempre; no hay cuenta nueva.
+    expect(await sigueAdentro(hB)).toBe(true);
+    expect(await sigueAdentro(await entrar("b3@duenos.test", "clave-larga-123"))).toBe(true);
+    expect((await b.db.select().from(user)).length).toBe(usuariosAntes);
   });
 
   describe("cambiar mi clave", () => {
@@ -362,5 +399,112 @@ describe("usuarios desde la app", () => {
       await noEntra("dani@lavadero.test", "clave-de-dani");
       expect(await sigueAdentro(await entrar("dani@lavadero.test", "clave-nueva-de-dani"))).toBe(true);
     });
+  });
+});
+
+/**
+ * Las altas, bajas, cambios de rol y claves restablecidas van de a una (el
+ * candado de transacción 7150002). PGlite tiene una sola conexión: dos pedidos
+ * «a la vez» igual corren uno detrás del otro, así que un test de carrera solo
+ * no prueba el candado. Lo que sí se puede ver en PGlite:
+ * - que el candado es lo primero que corre cada operación, antes de leer nada
+ *   (las consultas, en orden, con el logger de Drizzle);
+ * - que la transacción lo tiene tomado cuando escribe `perfiles` o `account`
+ *   (un trigger que mira `pg_locks` en el momento de cada escritura).
+ * Con eso, en Postgres de verdad (Neon), dos de estas operaciones no se pueden
+ * pisar: la segunda espera al candado y recién después lee lo que dejó la primera.
+ */
+describe("de a uno por vez", () => {
+  let c: BaseDePrueba;
+  let conLog: Base;
+  const consultas: string[] = [];
+  let dueno: Contexto;
+  const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
+  const conMail = async (email: string) => (await c.db.select().from(user).where(eq(user.email, email))).length;
+
+  beforeAll(async () => {
+    c = await crearBaseDePrueba();
+    conLog = drizzle(c.cliente, { schema: esquema, logger: { logQuery: (q) => void consultas.push(q) } });
+    const id = (await crearUsuario(c.db, { nombre: "Jefa", email: "jefa@lavadero.test", clave: "clave-de-la-jefa", rol: "dueno" })).id;
+    dueno = (await accesoA(c.db).contextoDe({ user: { id } }))!;
+    await c.cliente.exec(`
+      CREATE TABLE testigo (tabla text NOT NULL, con_candado boolean NOT NULL);
+      CREATE FUNCTION anotar() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO testigo VALUES (TG_TABLE_NAME, EXISTS (
+          SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND objid = 7150002 AND pid = pg_backend_pid() AND granted));
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER anotar AFTER INSERT OR UPDATE OR DELETE ON perfiles FOR EACH ROW EXECUTE FUNCTION anotar();
+      CREATE TRIGGER anotar AFTER INSERT OR UPDATE OR DELETE ON account FOR EACH ROW EXECUTE FUNCTION anotar();
+    `);
+  });
+
+  afterAll(async () => {
+    await c.cerrar();
+  });
+
+  it("alta, cambio de rol, restablecer clave y baja: el candado va antes de cualquier lectura y está tomado en cada escritura", async () => {
+    const correr = async (pedido: PedidoUsuarios) => {
+      consultas.length = 0;
+      await c.cliente.exec("DELETE FROM testigo");
+      const r = await atenderUsuarios(conLog, dueno, pedido);
+      expect(r.status).toBeLessThan(300);
+      expect(consultas[0]).toMatch(/^select pg_advisory_xact_lock\(\$1\)/i);
+      const { rows } = await c.cliente.query<{ tabla: string; con_candado: boolean }>("SELECT * FROM testigo");
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.filter((f) => !f.con_candado)).toEqual([]);
+      return r;
+    };
+    const { usuario } = (await json(await correr({ accion: "alta", cuerpo: { nombre: "Fede", email: "fede@lavadero.test", rol: 1 } }))) as {
+      usuario: { id: string };
+    };
+    await correr({ accion: "rol", id: usuario.id, cuerpo: { rol: 2 } });
+    await correr({ accion: "clave", id: usuario.id });
+    await correr({ accion: "baja", id: usuario.id });
+  });
+
+  it("dos altas a la vez con el mismo mail: entra una y la otra es 400 «Ya hay una cuenta…»", async () => {
+    const alta: PedidoUsuarios = { accion: "alta", cuerpo: { nombre: "Eva", email: "eva@lavadero.test", rol: 1 } };
+    const respuestas = await Promise.all([atenderUsuarios(c.db, dueno, alta), atenderUsuarios(c.db, dueno, alta)]);
+    expect(respuestas.map((r) => r.status).sort()).toEqual([201, 400]);
+    expect(await json(respuestas.find((r) => r.status === 400)!)).toEqual({ error: "Ya hay una cuenta con el mail eva@lavadero.test." });
+    expect(await conMail("eva@lavadero.test")).toBe(1);
+  });
+
+  it("si igual choca con el mail único de la base (23505), es 400 con el motivo, no 500, y no crea nada", async () => {
+    // Otra cuenta con el mismo mail aparece entre la búsqueda y el alta: el índice único de "user" la frena.
+    await c.cliente.exec(`
+      CREATE FUNCTION colarse() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF pg_trigger_depth() = 1 THEN
+          INSERT INTO "user" (id, name, email, email_verified) VALUES ('colado', 'Colado', NEW.email, true);
+        END IF;
+        RETURN NEW;
+      END $$;
+      CREATE TRIGGER colarse BEFORE INSERT ON "user" FOR EACH ROW WHEN (NEW.email = 'carrera@lavadero.test') EXECUTE FUNCTION colarse();
+    `);
+    try {
+      const usuariosAntes = (await c.db.select().from(user)).length;
+      const r = await atenderUsuarios(c.db, dueno, { accion: "alta", cuerpo: { nombre: "Gus", email: "carrera@lavadero.test", rol: 2 } });
+      expect(r.status).toBe(400);
+      expect(await json(r)).toEqual({ error: "Ya hay una cuenta con el mail carrera@lavadero.test." });
+      await expect(crearUsuario(c.db, { nombre: "Gus", email: "carrera@lavadero.test", clave: "clave-larga-123", rol: 2 })).rejects.toThrow(
+        new UsuarioInvalido("Ya hay una cuenta con el mail carrera@lavadero.test."),
+      );
+      expect((await c.db.select().from(user)).length).toBe(usuariosAntes);
+      expect(await conMail("carrera@lavadero.test")).toBe(0);
+    } finally {
+      await c.cliente.exec(`DROP TRIGGER colarse ON "user"; DROP FUNCTION colarse();`);
+    }
+  });
+});
+
+describe("Ajustes › Usuarios", () => {
+  it("«Cambiar mi clave» abre la hoja de la app: la pestaña no monta otra (ids repetidos)", () => {
+    const html = renderToStaticMarkup(createElement(AjustesUsuarios, { cambiarClave: () => {} }));
+    expect(html).toContain("Cambiar mi clave");
+    expect(html).not.toContain("<dialog");
+    expect(html).not.toContain('id="titulo-entra"');
   });
 });
