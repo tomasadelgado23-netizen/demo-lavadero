@@ -21,6 +21,14 @@ export const ultimoLavado = (e: Estado, clienteId: string) => ultimosLavados(e).
  */
 export const paraRetirar = (e: Estado, local: LocalId) => sinCobrar(e, local);
 
+/**
+ * «Pendientes» del selector de locales (QA 23/12, S4): los autos activos del
+ * local sin cobrar. Los de adentro (esperando, lavando, secado y detailing) y
+ * los de «Para retirar». Los anulados ya no están en `lavados`.
+ */
+export const pendientesDe = (e: Estado, local: LocalId) =>
+  e.lavados.filter((l) => l.local === local && l.listo === null).length + paraRetirar(e, local).length;
+
 /** El renglón de «Para retirar»: si al tocar Listo salió el aviso o no (reunión 16/12, S2). Sin dato, avisado. */
 export const renglonParaRetirar = (l: Lavado) => `listo ${hora(l.listo ?? l.entro)} · ${l.avisado === false ? "sin avisar" : "avisado"}`;
 

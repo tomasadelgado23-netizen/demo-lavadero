@@ -81,6 +81,11 @@ export type Lavado = {
   listo: number | null;
   /** `null` mientras no lo pagó: está "por cobrar". `cuenta`: a qué cuenta entró una transferencia. */
   cobro: { medio: MedioId; hora: number; cuenta?: string } | null;
+  /**
+   * Anulado (QA 23/12, S2): se cargó por error o el cliente se fue. No se borra:
+   * pasa a `Estado.anulados` con la hora y el motivo, y sale de las colas, la caja y Finanzas.
+   */
+  anulado?: { hora: number; motivo?: string };
 };
 
 /** De qué local es un gasto. «ambos»: un gasto conjunto, no se reparte ni sale de la caja de ninguno (S33). */

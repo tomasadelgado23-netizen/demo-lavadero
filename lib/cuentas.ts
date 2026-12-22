@@ -1,4 +1,4 @@
-import type { Estado, Lavado } from "./tipos";
+import type { Estado, Lavado, MedioId } from "./tipos";
 
 /** Sin cuentas cargadas en Ajustes, las del lavadero (S7). */
 export const CUENTAS_POR_DEFECTO = ["Santander", "Mercado Pago"];
@@ -6,6 +6,11 @@ export const CUENTAS_POR_DEFECTO = ["Santander", "Mercado Pago"];
 export const SIN_CUENTA = "Sin cuenta";
 
 export const cuentasDe = (e: Estado): string[] => e.cuentas ?? CUENTAS_POR_DEFECTO;
+
+/** QA 23/12, S3: sin cuentas cargadas, «Transferencia» no cobra de un toque: pregunta antes. */
+export const pideConfirmarSinCuenta = (medio: MedioId, cuentas: string[]) => medio === "transferencia" && cuentas.length === 0;
+export const PREGUNTA_SIN_CUENTAS = "No hay cuentas cargadas. ¿Cobrar igual sin cuenta?";
+export const AYUDA_SIN_CUENTAS = "Las cuentas se cargan en Ajustes → Cuentas.";
 
 export type MontoCuenta = { cuenta: string; monto: number };
 

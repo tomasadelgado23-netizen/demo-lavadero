@@ -64,7 +64,7 @@ export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: 
           vacio="Cuando toques Listo, el auto espera acá (y en Inicio) hasta que lo cobres.">
           {retirar.map((l) => (
             <AutoParaRetirar key={l.id} lavado={l} estado={estado} abierta={cobro.abierta === l.id}
-              alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c) => cobro.cobrarUno(ev, l, m, c)} cuentas={cuentas} />
+              alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c) => cobro.cobrarUno(ev, l, m, c)} cuentas={cuentas} hacer={hacer} />
           ))}
         </Carril>
       </div>

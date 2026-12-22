@@ -64,7 +64,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
       <Carril key="esperando" id="paso-esperando" titulo="Esperando" cuenta={esperan.length} marco={escritorio} sigue
         detalle={esperan.length ? "entra antes el que sale antes" : ""}
         vacio={libres > 0 ? `Nadie espera. ${libres === 1 ? "Queda 1 lugar libre." : `Quedan ${libres} lugares libres.`}` : "Nadie espera. El próximo que cargues queda acá."}>
-        {esperan.map((l, i) => <AutoEsperando key={l.id} lavado={l} estado={estado} puesto={i} />)}
+        {esperan.map((l, i) => <AutoEsperando key={l.id} lavado={l} estado={estado} puesto={i} hacer={hacer} />)}
       </Carril>
     ),
     lavando: (
@@ -87,7 +87,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
         vacio="Cuando toques Listo, el auto espera acá hasta que lo cobres.">
         {retirar.map((l) => (
           <AutoParaRetirar key={l.id} lavado={l} estado={estado} abierta={cobro.abierta === l.id}
-            alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c) => cobro.cobrarUno(ev, l, m, c)} cuentas={cuentas} />
+            alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c) => cobro.cobrarUno(ev, l, m, c)} cuentas={cuentas} hacer={hacer} />
         ))}
       </Carril>
     ),

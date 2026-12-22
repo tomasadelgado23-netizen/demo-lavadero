@@ -88,6 +88,8 @@ const FORMAS: Record<TipoComando, Regla> = {
   }),
   pasarASecado: objeto({ lavadoId: texto }),
   marcarListo: objeto({ lavadoId: texto, avisar: booleano }),
+  anularLavado: objeto({ lavadoId: texto, motivo: opcional(texto) }),
+  volverEtapa: objeto({ lavadoId: texto }),
   cobrar: objeto({ lavadoId: texto, medio, cuenta: opcional(texto) }),
   deshacerCobro: objeto({ lavadoId: texto }),
   cargarGasto: gasto,

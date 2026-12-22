@@ -36,6 +36,7 @@ import {
   type DatosServicio,
 } from "./acciones";
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
+import { anularLavado, volverEtapa } from "./acciones/anular";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
@@ -62,6 +63,9 @@ const ACCIONES = {
   cargarAuto: (e: Estado, d: DatosAuto, id: string) => cargarAuto(e, d, id),
   pasarASecado: (e: Estado, d: { lavadoId: string }) => hecho(pasarASecado(e, d.lavadoId)),
   marcarListo: (e: Estado, d: { lavadoId: string; avisar: boolean }, id: string) => hecho(marcarListo(e, d.lavadoId, d.avisar, id)),
+  // QA 23/12, S2: corregir un error de carga o un toque de más.
+  anularLavado: (e: Estado, d: { lavadoId: string; motivo?: string }) => anularLavado(e, d.lavadoId, d.motivo),
+  volverEtapa: (e: Estado, d: { lavadoId: string }) => volverEtapa(e, d.lavadoId),
   // Caja
   cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta)),
   deshacerCobro: (e: Estado, d: { lavadoId: string }) => hecho(deshacerCobro(e, d.lavadoId)),

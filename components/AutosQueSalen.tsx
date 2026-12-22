@@ -1,17 +1,20 @@
 import type { MouseEvent } from "react";
-import { renglonParaRetirar } from "@/lib/consultas";
+import { NOTA_PROMO_NUEVOS, promoNoAplicada, renglonParaRetirar } from "@/lib/consultas";
 import { hora, pesos } from "@/lib/formato";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { Salida, TARJETA } from "./Carril";
 import { ChapaYModelo } from "./Chapa";
+import { AccionesDelAuto } from "./AccionesDelAuto";
 import { MediosDePago, type AlCobrar } from "./MediosDePago";
+import type { Hacer } from "./tipos-app";
 
 /**
  * Un auto que espera lugar (S13). No lleva acción: entra solo apenas se libera
  * un lugar, primero el que se retira antes (S5). `puesto` es 0 para el próximo.
+ * Si el cliente se fue, se anula (QA 23/12, S2).
  */
-export function AutoEsperando({ lavado, estado, puesto }: { lavado: Lavado; estado: Estado; puesto: number }) {
+export function AutoEsperando({ lavado, estado, puesto, hacer }: { lavado: Lavado; estado: Estado; puesto: number; hacer: Hacer }) {
   return (
     <li className={TARJETA}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -25,11 +28,17 @@ export function AutoEsperando({ lavado, estado, puesto }: { lavado: Lavado; esta
         <span className="text-tinta-suave tabular-nums">{pesos(lavado.importe)} · llegó {hora(lavado.entro)}</span>
         <span className="block text-tinta-suave tabular-nums empty:hidden"><Salida lavado={lavado} ahora={estado.ahora} /></span>
       </p>
+      <AccionesDelAuto lavado={lavado} estado={estado} hacer={hacer} />
     </li>
   );
 }
 
-/** Un auto listo (avisado o no), hasta que se cobra: «Cobrar» abre los medios (igual que «Falta cobrar» en Caja). */
+/**
+ * Un auto listo (avisado o no), hasta que se cobra: «Cobrar» abre los medios
+ * (igual que «Falta cobrar» en Caja). Cerrado, «⋯» lo vuelve a la etapa
+ * anterior o lo anula (QA 23/12, S2). Si la promo del día no le tocó porque
+ * se cargó antes, el cobro lo aclara (S6).
+ */
 export function AutoParaRetirar(props: {
   lavado: Lavado;
   estado: Estado;
@@ -39,8 +48,9 @@ export function AutoParaRetirar(props: {
   alCobrar: AlCobrar;
   /** Las cuentas de las transferencias (S7). */
   cuentas?: string[];
+  hacer: Hacer;
 }) {
-  const { lavado: l, estado, abierta, alAbrir, alCerrar, alCobrar, cuentas } = props;
+  const { lavado: l, estado, abierta, alAbrir, alCerrar, alCobrar, cuentas, hacer } = props;
   const grupo = `medios-${l.id}`;
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && abierta && alCerrar()}>
@@ -69,9 +79,12 @@ export function AutoParaRetirar(props: {
           <p className="text-sm text-tinta-suave">
             ¿Cómo pagó el <span className="font-cartel text-base tracking-wide text-tinta">{l.patente}</span>? <span className="font-mono tabular-nums text-tinta">{pesos(l.importe)}</span>
           </p>
+          {promoNoAplicada(estado, l) ? <p className="text-sm text-tinta-suave">{NOTA_PROMO_NUEVOS}</p> : null}
           <MediosDePago id={grupo} patente={l.patente} alCobrar={alCobrar} cuentas={cuentas} angosto />
         </div>
-      ) : null}
+      ) : (
+        <AccionesDelAuto lavado={l} estado={estado} hacer={hacer} />
+      )}
     </li>
   );
 }

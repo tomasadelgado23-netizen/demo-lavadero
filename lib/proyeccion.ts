@@ -42,6 +42,7 @@ export function proyeccion(estado: Estado, rol: Rol): Estado {
     // Las acciones que el servidor no pudo volver a aplicar son cosa del dueño (en JSON, la clave ni viaja).
     fallidas: undefined,
     lavados: e.lavados.filter((l) => suyo(l.local)),
+    ...(e.anulados ? { anulados: e.anulados.filter((l) => suyo(l.local)) } : {}),
     gastos: e.gastos.filter((g) => suyo(g.local)),
     arqueos: e.arqueos.filter((a) => suyo(a.local)),
     chatDueno: [],

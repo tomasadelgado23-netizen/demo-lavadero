@@ -1,7 +1,7 @@
 import { inicioDelDia } from "../formato";
 import { normalizarPatente } from "../patente";
 import { normalizarTelefono } from "../telefono";
-import type { Cliente, Estado, LocalId } from "../tipos";
+import type { Cliente, Estado, Lavado, LocalId } from "../tipos";
 
 export type Descuento = { porcentaje: number; motivo: string };
 
@@ -47,3 +47,16 @@ export const nombreDeLaCarga = (e: Estado, patente: string, telefono: string): s
 /** El descuento que se va a aplicar con lo escrito en la carga: el mismo que usa `cargarAuto`. */
 export const descuentoDeLaCarga = (e: Estado, local: LocalId, patente: string, telefono: string) =>
   descuentoPara(e, local, clienteDeLaCarga(e, patente, telefono)?.id ?? null, normalizarPatente(patente));
+
+/** QA 23/12, S6: lo que se aclara en el cobro de un auto que la promo del día no alcanzó. */
+export const NOTA_PROMO_NUEVOS = "La promo de hoy aplica a los autos cargados desde que se activó.";
+
+/**
+ * Hay una promo «Un día» de hoy en el local del lavado y el auto se cargó antes
+ * de que se activara: no le tocó. Una promo guardada sin `desde` vale desde el
+ * inicio de su día.
+ */
+export function promoNoAplicada(e: Estado, l: Lavado): boolean {
+  const hoy = inicioDelDia(e.ahora);
+  return e.locales[l.local].promos.some((p) => p.tipo === "unDia" && p.dia === hoy && l.entro < Math.max(p.desde ?? p.dia, p.dia));
+}

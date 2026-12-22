@@ -77,6 +77,11 @@ export type Estado = {
   /** Las personas, de los dos locales. La baja y el descuento personal valen en los dos. */
   clientes: Cliente[];
   lavados: Lavado[];
+  /**
+   * Los lavados anulados (QA 23/12, S2), con su `anulado`. Quedan guardados, pero
+   * fuera de `lavados`: así ninguna cola, caja, Finanzas ni resumen los cuenta.
+   */
+  anulados?: Lavado[];
   gastos: Gasto[];
   /** Uno por local y por día: volver a contar pisa el anterior. */
   arqueos: Arqueo[];
@@ -106,7 +111,8 @@ export type NuevaPromo =
   | { tipo: "segundoAuto"; descuento: number }
   | { tipo: "cadaN"; cada: number; descuento: number }
   | { tipo: "unDia"; dia: number; descuento: number };
-export type Promo = NuevaPromo & { id: string };
+/** `desde`: cuándo se activó (QA 23/12, S6); las guardadas antes no lo tienen. */
+export type Promo = NuevaPromo & { id: string; desde?: number };
 
 /** Días y textos del seguimiento. Las etapas se cuentan desde la última visita. */
 export type AjustesSeguimiento = {

@@ -9,6 +9,7 @@ import { Salida, TARJETA } from "./Carril";
 import { ChapaYModelo } from "./Chapa";
 import type { Hacer } from "./tipos-app";
 import { PanelAvisar } from "./PanelAvisar";
+import { AccionesDelAuto } from "./AccionesDelAuto";
 
 /**
  * Un auto de detailing (reunión 16/12, S3): fecha de ingreso y en qué día va
@@ -58,7 +59,7 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
         </span>
         <span className="block text-tinta-suave tabular-nums empty:hidden"><Salida lavado={lavado} ahora={estado.ahora} /></span>
       </p>
-      {abierto ? <PanelAvisar patente={lavado.patente} avisar={avisar} sinAvisar={sinAvisar} /> : null}
+      {abierto ? <PanelAvisar patente={lavado.patente} avisar={avisar} sinAvisar={sinAvisar} /> : <AccionesDelAuto lavado={lavado} estado={estado} hacer={hacer} />}
     </li>
   );
 }

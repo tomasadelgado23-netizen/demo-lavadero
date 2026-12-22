@@ -1,0 +1,68 @@
+import { detailingLibre, hacerLugarDetailing } from "../detailing";
+import { SIN_LUGAR_SECADO, secadoLibre } from "../etapas";
+import { estadoDe, hacerLugar, lugaresLibres } from "../lugares";
+import type { Estado, Lavado } from "../tipos";
+
+/**
+ * QA 23/12, S2: anular un lavado cargado por error (o el cliente se fue) y
+ * volver una etapa atrás. Anular no borra: el lavado pasa a `anulados` con la
+ * hora y el motivo, y sale de las colas, la caja y Finanzas. Un cobrado no se
+ * anula ni vuelve: primero se deshace el cobro.
+ */
+export type ResultadoEtapa = { ok: true; estado: Estado } | { ok: false; errores: { lavado?: string } };
+
+export const PRIMERO_DESHACER_COBRO = "Primero deshacé el cobro.";
+export const SIN_LUGAR_LAVANDO = "Lavando lleno";
+export const SIN_LUGAR_DETAILING = "Detailing lleno";
+
+const no = (lavado: string): ResultadoEtapa => ({ ok: false, errores: { lavado } });
+const sinCambios = (e: Estado): ResultadoEtapa => ({ ok: true, estado: e });
+
+/** Lo que pregunta la tarjeta antes de anular. */
+export const textoAnular = (patente: string) => `¿Anular el lavado de ${patente}? Sale de la cola y de la caja.`;
+
+/** Sale de donde estaba y, si ocupaba lugar, entra el que espera (como al tocar «Listo»). */
+export function anularLavado(e: Estado, lavadoId: string, motivo?: string): ResultadoEtapa {
+  const lavado = e.lavados.find((l) => l.id === lavadoId);
+  if (!lavado) return sinCambios(e);
+  if (lavado.cobro) return no(PRIMERO_DESHACER_COBRO);
+  const texto = motivo?.trim();
+  const anulado: Lavado = { ...lavado, anulado: texto ? { hora: e.ahora, motivo: texto } : { hora: e.ahora } };
+  const sinEl = { ...e, lavados: e.lavados.filter((l) => l.id !== lavadoId), anulados: [...(e.anulados ?? []), anulado] };
+  const liberar = lavado.detailing ? hacerLugarDetailing : hacerLugar;
+  return { ok: true, estado: liberar(sinEl, lavado.local) };
+}
+
+/**
+ * La etapa a la que vuelve, para el botón «Volver a …». `null`: no vuelve
+ * (esperando, lavando, en detailing o cobrado).
+ */
+export function etapaAnterior(l: Lavado): "Lavando" | "Secado" | "Detailing" | null {
+  const etapa = estadoDe(l);
+  if (etapa === "secado") return "Lavando";
+  if (etapa !== "listo") return null;
+  if (l.detailing) return "Detailing";
+  return l.secado === undefined ? "Lavando" : "Secado";
+}
+
+/**
+ * Secado → Lavando; Listo (sin cobrar) → Secado si pasó por secado, si no
+ * Lavando; un detailing listo vuelve a Detailing. Respeta el cupo de la etapa:
+ * lleno, no vuelve y dice cuál. De Lavando a Esperando no se vuelve.
+ */
+export function volverEtapa(e: Estado, lavadoId: string): ResultadoEtapa {
+  const lavado = e.lavados.find((l) => l.id === lavadoId);
+  if (!lavado) return sinCambios(e);
+  if (lavado.cobro) return no(PRIMERO_DESHACER_COBRO);
+  const destino = etapaAnterior(lavado);
+  if (destino === null) return sinCambios(e);
+  const { local } = lavado;
+  if (destino === "Lavando" && lugaresLibres(e, local) === 0) return no(SIN_LUGAR_LAVANDO);
+  if (destino === "Secado" && secadoLibre(e, local) === 0) return no(SIN_LUGAR_SECADO);
+  if (destino === "Detailing" && detailingLibre(e, local) === 0) return no(SIN_LUGAR_DETAILING);
+  const vuelto: Lavado = { ...lavado, listo: null };
+  delete vuelto.avisado;
+  // A Lavando: deja el secado (vuelve a ocupar su lugar de lavado).
+  if (destino === "Lavando") delete vuelto.secado;
+  return { ok: true, estado: { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? vuelto : l)) } };
+}
