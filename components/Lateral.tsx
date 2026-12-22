@@ -2,6 +2,7 @@ import { nombreRol, puedeCambiarLocal, puedeVer, seccionesDelMenu, type Seccion 
 import { avisosAbiertos } from "@/lib/consultas";
 import { TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
+import { IconoClave } from "./CambiarClave";
 import { IconoAjustes, IconoAuto, IconoAvisos, IconoCaja, IconoClientes, IconoDetailing, IconoFinanzas, IconoSalir } from "./Iconos";
 
 export type { Seccion };
@@ -34,8 +35,10 @@ export function Lateral(props: {
   salir: () => void;
   /** Mientras sale: «Saliendo…» y el botón no se puede tocar. */
   saliendo?: boolean;
+  /** «Cambiar mi clave», para cualquiera (onboarding S1). */
+  cambiarClave: () => void;
 }) {
-  const { estado, local, seccion, irA, cambiarLocal, rol, salir, saliendo } = props;
+  const { estado, local, seccion, irA, cambiarLocal, rol, salir, saliendo, cambiarClave } = props;
   // Los pendientes del local en el que se está trabajando.
   const avisos = avisosAbiertos(estado, local).length;
   const menu = seccionesDelMenu(rol);
@@ -104,7 +107,11 @@ export function Lateral(props: {
           Ajustes
         </button>
       ) : null}
-      <button type="button" onClick={salir} disabled={saliendo} className={`${FILA} ${veAjustes ? "" : "mt-auto"} ${QUIETA}`}>
+      <button type="button" onClick={cambiarClave} className={`${FILA} ${veAjustes ? "" : "mt-auto"} ${QUIETA}`}>
+        <IconoClave />
+        Cambiar mi clave
+      </button>
+      <button type="button" onClick={salir} disabled={saliendo} className={`${FILA} ${QUIETA}`}>
         <IconoSalir />
         {saliendo ? "Saliendo…" : "Salir"}
         <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue">{nombreRol(rol)}</span>
