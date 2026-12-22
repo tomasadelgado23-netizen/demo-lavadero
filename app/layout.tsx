@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import { RegistrarSW } from "@/components/RegistrarSW";
+import { ReportarErrores } from "@/components/ReportarErrores";
 import { NEGOCIO } from "@/lib/negocio";
 import "./globals.css";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <RegistrarSW />
+        <ReportarErrores />
       </body>
     </html>
   );
