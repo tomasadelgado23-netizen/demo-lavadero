@@ -14,10 +14,11 @@ import { AccionesDelAuto } from "./AccionesDelAuto";
 
 /**
  * Un auto en Lavando o en Secado. En Lavando ocupa su lugar hasta pasar a
- * secado o tocar «Listo» (S16): ahí entra el que espera. Con el secado lleno,
- * «A secado» avisa que no hay lugar y el auto sigue en Lavando (reunión 16/12,
- * S1). «Listo» pregunta si se avisa al cliente: hay clientes que esperan en el
- * local (S2). Un aviso al cliente equivocado no se borra.
+ * secado (S16): ahí entra el que espera. Secar es obligatorio (reunión en
+ * Alvear): en Lavando solo está «A secado» y «Listo» aparece en Secado. Con el
+ * secado lleno, «A secado» avisa que no hay lugar y el auto sigue en Lavando
+ * (reunión 16/12, S1). «Listo» pregunta si se avisa al cliente: hay clientes
+ * que esperan en el local (S2). Un aviso al cliente equivocado no se borra.
  */
 const minutosDesde = (ahora: number, desde: number) => {
   // La pantalla mira el reloj cada 15 s: un auto recién cargado puede tener una hora un poco posterior.
@@ -36,9 +37,10 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
   // El aviso se manda desde el WhatsApp del teléfono (S7): la confirmación lo abre con el texto escrito.
   const avisar = () => {
     const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
+    const r = probar(estado, pedido);
     hacer(pedido, {
       texto: `${lavado.patente} listo. Mandale el aviso desde WhatsApp.`,
-      enlace: enlaceParaMandar(probar(estado, pedido).estado, lavado.local, lavado.clienteId),
+      enlace: r.ok ? enlaceParaMandar(r.estado, lavado.local, lavado.clienteId) : null,
     });
   };
   const sinAvisar = () => hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
@@ -56,7 +58,12 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
             </button>
           ) : (
             <>
-              {enSecado ? null : (
+              {/* Reunión en Alvear: «es obligatorio secar los autos». En Lavando, solo «A secado»; «Listo», en Secado. */}
+              {enSecado ? (
+                <button key="listo" type="button" onClick={() => setAbierto(true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo min-h-11 min-w-21 text-lg">
+                  Listo
+                </button>
+              ) : (
                 <button
                   key="secado"
                   type="button"
@@ -69,9 +76,6 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
                   {secadoLleno ? SIN_LUGAR_SECADO : "A secado"}
                 </button>
               )}
-              <button key="listo" type="button" onClick={() => setAbierto(true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo min-h-11 min-w-21 text-lg">
-                Listo
-              </button>
             </>
           )}
         </div>

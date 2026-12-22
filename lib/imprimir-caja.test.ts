@@ -3,12 +3,12 @@ import { arquear } from "./acciones/arqueo";
 import { cargarAuto } from "./acciones/carga";
 import { cobrar } from "./acciones/cobro";
 import { cargarGasto } from "./acciones/gastos";
-import { marcarListo } from "./acciones/listo";
 import { cierreDelDia } from "./consultas/caja";
 import { fechaLarga } from "./formato";
 import { hojaDeCaja } from "./imprimir-caja";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
@@ -17,7 +17,7 @@ function cobrado(e: Estado) {
   const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1, nombre: "Rita Benítez" });
   if (!r.ok) throw new Error("no cargó");
   const lavado = r.estado.lavados.at(-1) as Lavado;
-  return { e: cobrar(marcarListo(r.estado, lavado.id), lavado.id, "transferencia", "Santander"), lavado };
+  return { e: cobrar(secarYListo(r.estado, lavado.id), lavado.id, "transferencia", "Santander"), lavado };
 }
 
 describe("hoja para imprimir la caja (S9)", () => {

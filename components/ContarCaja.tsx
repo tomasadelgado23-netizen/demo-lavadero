@@ -51,7 +51,7 @@ export function ContarCaja(props: { estado: Estado; local: LocalId; hacer: Hacer
       document.getElementById(r.errores.contado ? "campo-contado" : "campo-nota")?.focus();
       return;
     }
-    hacer(pedido, { texto: `Caja de ${nombreLocal(local)} contada: ${pesos(r.estado.arqueos.at(-1)?.contado ?? 0)}.` });
+    hacer(pedido, { texto: `Caja de ${nombreLocal(estado, local)} contada: ${pesos(r.estado.arqueos.at(-1)?.contado ?? 0)}.` });
     setContando(false);
     setContado("");
     setNota("");

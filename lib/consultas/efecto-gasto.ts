@@ -18,7 +18,7 @@ export function efectoDelGasto(
   if (datos.local === "ambos") return "Gasto conjunto: no sale de ninguna caja. Va a Finanzas → Los dos.";
   if (datos.medio !== "efectivo") return `Pagado con ${nombreMedio(datos.medio).toLowerCase()}: no sale de la caja.`;
   const lectura = leerPesos(datos.monto);
-  if (!lectura.ok || lectura.pesos === 0) return `Sale de la caja de ${nombreLocal(local)}.`;
+  if (!lectura.ok || lectura.pesos === 0) return `Sale de la caja de ${nombreLocal(e, local)}.`;
   const antes = e.gastos.find((g) => g.id === editando);
   const yaSalio = antes && antes.local === local && antes.medio === "efectivo" ? antes.monto : 0;
   return `Sale de la caja: quedan ${pesos(cajaDelLocal(e, local).enCaja + yaSalio - lectura.pesos)} en efectivo.`;

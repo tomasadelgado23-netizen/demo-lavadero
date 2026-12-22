@@ -41,7 +41,7 @@ export function CabeceraMostrador(props: { estado: Estado; local: LocalId; aMedi
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3">
       <div className="min-w-0">
-        <h2 className="titulo-pantalla">Hoy en {nombreLocal(local)}</h2>
+        <h2 className="titulo-pantalla">Hoy en {nombreLocal(estado, local)}</h2>
         <p className="text-sm text-tinta-suave tabular-nums">
           {mayuscula(diaCorto(estado.ahora))} · {ocupados}
         </p>

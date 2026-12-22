@@ -19,8 +19,9 @@ import {
   editarNegocio,
   editarServicio,
   mandarMensajeLibre,
-  marcarListo,
+  tocarListo,
   nombrarCliente,
+  nombrarLocal,
   ofrecerAdicional,
   ofrecerPremium,
   ofrecerServicio,
@@ -37,6 +38,7 @@ import {
 } from "./acciones";
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { anularLavado, volverEtapa } from "./acciones/anular";
+import { cambiarServicio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
@@ -62,10 +64,13 @@ const ACCIONES = {
   // Mostrador y Detailing
   cargarAuto: (e: Estado, d: DatosAuto, id: string) => cargarAuto(e, d, id),
   pasarASecado: (e: Estado, d: { lavadoId: string }) => hecho(pasarASecado(e, d.lavadoId)),
-  marcarListo: (e: Estado, d: { lavadoId: string; avisar: boolean }, id: string) => hecho(marcarListo(e, d.lavadoId, d.avisar, id)),
+  // Reunión en Alvear: del lavado, solo desde Secado (`tocarListo` dice por qué no).
+  marcarListo: (e: Estado, d: { lavadoId: string; avisar: boolean }, id: string) => tocarListo(e, d.lavadoId, d.avisar, id),
   // QA 23/12, S2: corregir un error de carga o un toque de más.
   anularLavado: (e: Estado, d: { lavadoId: string; motivo?: string }) => anularLavado(e, d.lavadoId, d.motivo),
   volverEtapa: (e: Estado, d: { lavadoId: string }) => volverEtapa(e, d.lavadoId),
+  // Reunión en Alvear: «lo coloqué en detailing y lo quiero pasar a lavado normal».
+  cambiarServicio: (e: Estado, d: { lavadoId: string; servicio: ServicioId; extras: ExtraId[] }) => cambiarServicio(e, d.lavadoId, d.servicio, d.extras),
   // Caja
   cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta)),
   deshacerCobro: (e: Estado, d: { lavadoId: string }) => hecho(deshacerCobro(e, d.lavadoId)),
@@ -84,6 +89,7 @@ const ACCIONES = {
   editarHorario: (e: Estado, d: Local & { datos: DatosHorario }) => editarHorario(e, d.local, d.datos),
   editarCupos: (e: Estado, d: Local & { datos: DatosCupos }) => editarCupos(e, d.local, d.datos),
   editarNegocio: (e: Estado, d: { texto: string }) => editarNegocio(e, d.texto),
+  nombrarLocal: (e: Estado, d: Local & { nombre: string }) => nombrarLocal(e, d.local, d.nombre),
   editarAvisoListo: (e: Estado, d: Local & { texto: string }) => editarAvisoListo(e, d.local, d.texto),
   editarDiasCera: (e: Estado, d: Local & { texto: string }) => editarDiasCera(e, d.local, d.texto),
   editarSeguimiento: (e: Estado, d: Local & { datos: DatosSeguimiento }) => editarSeguimiento(e, d.local, d.datos),

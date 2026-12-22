@@ -310,6 +310,7 @@ describe("respuesta del servidor", () => {
     await sync.iniciar();
     const listo = carga("AB123CD");
     servidor.aplicar(listo);
+    servidor.aplicar(comando({ tipo: "pasarASecado", datos: { lavadoId: listo.id } }));
     servidor.aplicar(comando({ tipo: "marcarListo", datos: { lavadoId: listo.id, avisar: false } }));
     await sync.traer();
     // Otro equipo lo cobró primero.
@@ -361,6 +362,8 @@ describe("respuesta del servidor", () => {
     const { sync, servidor, reloj, rechazos } = armar();
     await sync.iniciar();
     const auto = carga("AB123CD");
+    // Secar es obligatorio (reunión en Alvear): «A secado» antes de «Listo».
+    const seco = comando({ tipo: "pasarASecado", datos: { lavadoId: auto.id } });
     const listo = comando({ tipo: "marcarListo", datos: { lavadoId: auto.id, avisar: false } });
     const cobro = comando({ tipo: "cobrar", datos: { lavadoId: auto.id, medio: "efectivo" } });
     servidor.fallaCon.add(auto.id);
@@ -368,13 +371,13 @@ describe("respuesta del servidor", () => {
     await sync.sincronizar();
     for (let i = 0; i < 2; i++) await reloj.correr();
     expect(textoDeConexion(sync.foto())).toBe("Un cambio no se pudo guardar todavía. Se sigue intentando.");
-    [listo, cobro].forEach((c) => sync.hacer(c));
+    [seco, listo, cobro].forEach((c) => sync.hacer(c));
     await reloj.correr();
     expect(servidor.recibidos).toEqual([]);
-    expect(textoDeConexion(sync.foto())).toBe("3 cambios no se pudieron guardar todavía. Se sigue intentando.");
+    expect(textoDeConexion(sync.foto())).toBe("4 cambios no se pudieron guardar todavía. Se sigue intentando.");
     servidor.fallaCon.clear();
     await reloj.correr();
-    expect(servidor.recibidos).toEqual([auto.id, listo.id, cobro.id]);
+    expect(servidor.recibidos).toEqual([auto.id, seco.id, listo.id, cobro.id]);
     expect(rechazos).toEqual([]);
     expect(textoDeConexion(sync.foto())).toBeNull();
     expect(servidor.estado.lavados.find((l) => l.id === auto.id)?.cobro?.medio).toBe("efectivo");

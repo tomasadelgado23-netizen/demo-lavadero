@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { marcarListo } from "./acciones";
 import { chatDe, clientesConTelefono } from "./consultas";
 import { nuevo, DATOS, cargar, recontactado } from "./pruebas/acciones";
+import { secarYListo } from "./pruebas/listo";
 
 describe("servicios y adicionales (S5)", () => {
   it("el importe suma el servicio y cada adicional, y el aviso los nombra", () => {
     const { e, lavado } = cargar(nuevo(), { ...DATOS, servicio: "premium", extras: ["motor", "matafuego"] });
     expect(lavado).toMatchObject({ servicio: "premium", extras: ["motor", "matafuego"], importe: 98000 });
-    const texto = chatDe(marcarListo(e, lavado.id), 2, lavado.clienteId).at(-1)?.texto ?? "";
+    const texto = chatDe(secarYListo(e, lavado.id), 2, lavado.clienteId).at(-1)?.texto ?? "";
     expect(texto).toContain("Premium + motor + recarga de matafuego: $98.000");
   });
 
@@ -43,9 +43,9 @@ describe("notas del cliente (S7)", () => {
 
   it("la próxima visita conserva la nota si no se toca, y la borra si se vacía", () => {
     const uno = cargar(nuevo(), { ...DATOS, nota: "no tocar baúl" });
-    const dos = cargar(marcarListo(uno.e, uno.lavado.id));
+    const dos = cargar(secarYListo(uno.e, uno.lavado.id));
     expect(dos.e.clientes.find((c) => c.id === dos.lavado.clienteId)?.nota).toBe("no tocar baúl");
-    const tres = cargar(marcarListo(dos.e, dos.lavado.id), { ...DATOS, nota: " " });
+    const tres = cargar(secarYListo(dos.e, dos.lavado.id), { ...DATOS, nota: " " });
     expect(tres.e.clientes.find((c) => c.id === tres.lavado.clienteId)?.nota).toBeNull();
   });
 

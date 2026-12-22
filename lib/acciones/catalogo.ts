@@ -1,7 +1,7 @@
 import { cambiarLocal, delLocal } from "../cambios";
 import { adicionalDe, nombreLocal, servicioDe } from "../negocio";
 import { leerPesos } from "../pesos";
-import type { Catalogo, Estado, ExtraId, LocalId, ServicioId } from "../tipos";
+import type { Estado, ExtraId, LocalId, ServicioId } from "../tipos";
 
 export type DatosServicio = { nombre: string; descripcion: string; precio: string };
 export type DatosAdicional = { nombre: string; precio: string };
@@ -31,12 +31,13 @@ const PALABRA: Record<Tipo, string> = { servicios: "servicio", extras: "adiciona
  * en ese local, tampoco con uno que no se ofrece; `propio` es el que se edita.
  */
 function leerItem(
-  catalogo: Catalogo,
+  e: Estado,
   tipo: Tipo,
   local: LocalId,
   datos: { nombre: string; precio: string },
   propio: string | null,
 ): { ok: true; nombre: string; precio: number } | { ok: false; errores: ErroresCatalogo } {
+  const { catalogo } = delLocal(e, local);
   const nombre = datos.nombre.trim().replace(/\s+/g, " ");
   const palabra = PALABRA[tipo];
   const errores: ErroresCatalogo = {};
@@ -44,7 +45,7 @@ function leerItem(
   if (nombre === "") errores.nombre = `Poné el nombre del ${palabra}.`;
   else if (nombre.length > MAX_NOMBRE_CATALOGO) errores.nombre = `El nombre tiene hasta ${MAX_NOMBRE_CATALOGO} letras.`;
   else if (igual) {
-    errores.nombre = `Ya hay un ${palabra} «${igual.nombre}» en ${nombreLocal(local)}` +
+    errores.nombre = `Ya hay un ${palabra} «${igual.nombre}» en ${nombreLocal(e, local)}` +
       (igual.activo ? "." : ", que no se ofrece: tocá «Volver a ofrecer».");
   }
   const leido = leerPrecio(datos.precio);
@@ -53,9 +54,9 @@ function leerItem(
   return { ok: true, nombre, precio: leido.precio };
 }
 
-const noEsta = (tipo: Tipo, local: LocalId): ResultadoCatalogo => ({
+const noEsta = (e: Estado, tipo: Tipo, local: LocalId): ResultadoCatalogo => ({
   ok: false,
-  errores: { nombre: `Ese ${PALABRA[tipo]} no está en ${nombreLocal(local)}.` },
+  errores: { nombre: `Ese ${PALABRA[tipo]} no está en ${nombreLocal(e, local)}.` },
 });
 
 const descripcionDe = (texto: string) => texto.trim().slice(0, 120);
@@ -63,7 +64,7 @@ const descripcionDe = (texto: string) => texto.trim().slice(0, 120);
 /** Un servicio nuevo, solo en el local donde estás (S37). Se ofrece desde ya, al final de la lista. `origen`: el id del comando, que pasa a ser el suyo. */
 export function crearServicio(e: Estado, local: LocalId, datos: DatosServicio, origen?: string): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  const leido = leerItem(catalogo, "servicios", local, datos, null);
+  const leido = leerItem(e, "servicios", local, datos, null);
   if (!leido.ok) return leido;
   const servicio = { id: origen ?? `s${e.secuencia}`, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio, activo: true };
   const estado = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, { catalogo: { ...catalogo, servicios: [...catalogo.servicios, servicio] } });
@@ -77,8 +78,8 @@ export function crearServicio(e: Estado, local: LocalId, datos: DatosServicio, o
  */
 export function editarServicio(e: Estado, local: LocalId, servicio: ServicioId, datos: DatosServicio): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  if (!servicioDe(catalogo, servicio)) return noEsta("servicios", local);
-  const leido = leerItem(catalogo, "servicios", local, datos, servicio);
+  if (!servicioDe(catalogo, servicio)) return noEsta(e, "servicios", local);
+  const leido = leerItem(e, "servicios", local, datos, servicio);
   if (!leido.ok) return leido;
   const servicios = catalogo.servicios.map((s) =>
     s.id === servicio ? { ...s, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio } : s,
@@ -90,10 +91,10 @@ export function editarServicio(e: Estado, local: LocalId, servicio: ServicioId, 
 export function ofrecerServicio(e: Estado, local: LocalId, servicio: ServicioId, ofrecer: boolean): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
   const actual = servicioDe(catalogo, servicio);
-  if (!actual) return noEsta("servicios", local);
+  if (!actual) return noEsta(e, "servicios", local);
   const otrosActivos = catalogo.servicios.filter((s) => s.activo && s.id !== servicio).length;
   if (!ofrecer && actual.activo && otrosActivos === 0) {
-    return { ok: false, errores: { oferta: `Tiene que quedar al menos un servicio para ofrecer en ${nombreLocal(local)}.` } };
+    return { ok: false, errores: { oferta: `Tiene que quedar al menos un servicio para ofrecer en ${nombreLocal(e, local)}.` } };
   }
   const servicios = catalogo.servicios.map((s) => (s.id === servicio ? { ...s, activo: ofrecer } : s));
   return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, servicios } }) };
@@ -102,7 +103,7 @@ export function ofrecerServicio(e: Estado, local: LocalId, servicio: ServicioId,
 /** Un adicional nuevo, solo en el local donde estás. `origen`: el id del comando, que pasa a ser el suyo. */
 export function crearAdicional(e: Estado, local: LocalId, datos: DatosAdicional, origen?: string): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  const leido = leerItem(catalogo, "extras", local, datos, null);
+  const leido = leerItem(e, "extras", local, datos, null);
   if (!leido.ok) return leido;
   const adicional = { id: origen ?? `x${e.secuencia}`, nombre: leido.nombre, precio: leido.precio, activo: true };
   const estado = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, { catalogo: { ...catalogo, extras: [...catalogo.extras, adicional] } });
@@ -111,8 +112,8 @@ export function crearAdicional(e: Estado, local: LocalId, datos: DatosAdicional,
 
 export function editarAdicional(e: Estado, local: LocalId, extra: ExtraId, datos: DatosAdicional): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  if (!adicionalDe(catalogo, extra)) return noEsta("extras", local);
-  const leido = leerItem(catalogo, "extras", local, datos, extra);
+  if (!adicionalDe(catalogo, extra)) return noEsta(e, "extras", local);
+  const leido = leerItem(e, "extras", local, datos, extra);
   if (!leido.ok) return leido;
   const extras = catalogo.extras.map((x) => (x.id === extra ? { ...x, nombre: leido.nombre, precio: leido.precio } : x));
   return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, extras } }) };
@@ -121,7 +122,7 @@ export function editarAdicional(e: Estado, local: LocalId, extra: ExtraId, datos
 /** Los adicionales son opcionales: pueden quedar todos sin ofrecer. */
 export function ofrecerAdicional(e: Estado, local: LocalId, extra: ExtraId, ofrecer: boolean): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  if (!adicionalDe(catalogo, extra)) return noEsta("extras", local);
+  if (!adicionalDe(catalogo, extra)) return noEsta(e, "extras", local);
   const extras = catalogo.extras.map((x) => (x.id === extra ? { ...x, activo: ofrecer } : x));
   return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, extras } }) };
 }

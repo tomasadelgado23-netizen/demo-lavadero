@@ -1,6 +1,4 @@
 import { useEffect, useRef } from "react";
-import { nombreLocal } from "@/lib/negocio";
-import type { LocalId } from "@/lib/tipos";
 
 /**
  * «Entra un auto», en una hoja al costado (en el celular, a pantalla completa).
@@ -12,13 +10,14 @@ import type { LocalId } from "@/lib/tipos";
 export function HojaCarga(props: {
   abierta: boolean;
   cerrar: () => void;
-  local: LocalId;
+  /** El nombre del local, para el título de siempre: «Entra un auto a …». */
+  lugar?: string;
   primerCampo: string;
   titulo?: React.ReactNode;
   cerrarTexto?: string;
   children: React.ReactNode;
 }) {
-  const { abierta, cerrar, local, primerCampo, children } = props;
+  const { abierta, cerrar, lugar, primerCampo, children } = props;
   const { titulo, cerrarTexto = "Cerrar; lo escrito queda" } = props;
   const hoja = useRef<HTMLDialogElement>(null);
   // Al cerrar, el foco vuelve al botón que la abrió.
@@ -56,7 +55,7 @@ export function HojaCarga(props: {
         <h2 id="titulo-entra" className="text-xl">
           {titulo ?? (
             <>
-              Entra un auto <span className="font-medium text-tinta-tenue">a {nombreLocal(local)}</span>
+              Entra un auto <span className="font-medium text-tinta-tenue">a {lugar}</span>
             </>
           )}
         </h2>

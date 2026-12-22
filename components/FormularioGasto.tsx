@@ -12,7 +12,7 @@ import { Fichas } from "./Fichas";
 import { Opciones } from "./Opciones";
 
 type Errores = Extract<ResultadoGasto, { ok: false }>["errores"];
-const dondeVa = (local: LocalDelGasto) => (local === "ambos" ? "los dos locales (gasto conjunto)" : nombreLocal(local));
+const dondeVa = (estado: Estado, local: LocalDelGasto) => (local === "ambos" ? "los dos locales (gasto conjunto)" : nombreLocal(estado, local));
 const ROTULO = "mb-1 block text-sm font-medium text-tinta-suave";
 
 /**
@@ -42,7 +42,7 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: 
     }
     const gasto = editando ? r.estado.gastos.find((g) => g.id === editando.id) : r.estado.gastos.at(-1);
     const hecho = editando ? "Gasto corregido" : "Gasto cargado";
-    hacer(pedido, { texto: `${hecho} en ${dondeVa(local)}: ${pesos(gasto?.monto ?? 0)}.` });
+    hacer(pedido, { texto: `${hecho} en ${dondeVa(estado, local)}: ${pesos(gasto?.monto ?? 0)}.` });
     alTerminar();
   };
 
@@ -106,7 +106,7 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: 
           <Opciones
             nombre="local-gasto"
             rotulo="De qué local es el gasto"
-            opciones={[{ valor: delLocal, texto: `Este local (${nombreLocal(delLocal)})` }, { valor: "ambos", texto: "Los dos locales" }]}
+            opciones={[{ valor: delLocal, texto: `Este local (${nombreLocal(estado, delLocal)})` }, { valor: "ambos", texto: "Los dos locales" }]}
             valor={local}
             alCambiar={setLocal}
           />

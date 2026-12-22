@@ -5,7 +5,7 @@ import { localQueVe, vistaQueVe } from "@/lib/acceso";
 import type { Comando } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
-import { NEGOCIO } from "@/lib/negocio";
+import { NEGOCIO, nombreLocal } from "@/lib/negocio";
 import { nuevoId } from "@/lib/sincronizacion/id";
 import { crearSalida } from "@/lib/sincronizacion/salida";
 import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
@@ -161,7 +161,7 @@ export function App() {
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
         <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
         <div className="flex min-h-0 flex-1 flex-col">
-          <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
+          <CabeceraMovil negocio={estado.negocio} local={local} lugar={nombreLocal(estado, local)} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
           {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido.
               En Caja, lo que se enfoca o se abre en el celular no queda debajo de la barra fija de abajo (QA 23/12, S9). */}
           <main key={`${izquierda}-${local}`} className={`@container sin-barra relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5 ${izquierda === "caja" ? "max-lg:scroll-pb-36" : ""}`}>
@@ -188,7 +188,7 @@ export function App() {
 
       <NavegacionMovil vista={izquierda} irA={irA} pendientes={pendientes} rol={rol} />
 
-      <CambiarClave abierta={cambiandoClave} cerrar={() => setCambiandoClave(false)} local={local} />
+      <CambiarClave abierta={cambiandoClave} cerrar={() => setCambiandoClave(false)} />
     </div>
   );
 }

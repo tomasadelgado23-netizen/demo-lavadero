@@ -18,7 +18,7 @@ export function AjustesCupos({ estado, local, aplicar }: { estado: Estado; local
   const lavando = (n: string) =>
     aplicar(
       { tipo: "editarHorario", datos: { local, datos: { abre: String(horario.abre), cierra: String(horario.cierra), cerrados: horario.cerrados, lugares: n } } },
-      `${nombreLocal(local)}: ${n.trim()} autos lavándose a la vez.`,
+      `${nombreLocal(estado, local)}: ${n.trim()} autos lavándose a la vez.`,
     );
   const otro = (cambio: { secado?: string; detailing?: string }, texto: string) =>
     aplicar({ tipo: "editarCupos", datos: { local, datos: { secado: String(cupos.secado), detailing: String(cupos.detailing), ...cambio } } }, texto);
@@ -27,7 +27,7 @@ export function AjustesCupos({ estado, local, aplicar }: { estado: Estado; local
     <section aria-labelledby="ajustes-cupos">
       <h2 id="ajustes-cupos" className="text-xl font-medium">Cupos por etapa</h2>
       <p className="mt-1 text-tinta-suave">
-        Cuántos autos entran a la vez en cada etapa de {nombreLocal(local)}. Con Lavando lleno, el que llega espera; con
+        Cuántos autos entran a la vez en cada etapa de {nombreLocal(estado, local)}. Con Lavando lleno, el que llega espera; con
         Secado lleno, el auto sigue ocupando su lugar en Lavando.
       </p>
       <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
@@ -43,14 +43,14 @@ export function AjustesCupos({ estado, local, aplicar }: { estado: Estado; local
           titulo="Secado"
           detalle="Pasar a secado libera el lugar de lavado."
           campos={[{ id: "cupo-secado", rotulo: "Autos a la vez", valor: String(cupos.secado), ancho: "w-28", numerico: true, max: 2 }]}
-          guardar={([n]) => otro({ secado: n }, `${nombreLocal(local)}: ${n.trim()} autos en secado.`)}
+          guardar={([n]) => otro({ secado: n }, `${nombreLocal(estado, local)}: ${n.trim()} autos en secado.`)}
         />
         <FilaAjuste
           key={`cupo-detailing-${local}-${cupos.detailing}`}
           titulo="Detailing"
           detalle="Pueden quedarse de 1 a 3 días."
           campos={[{ id: "cupo-detailing", rotulo: "Autos a la vez", valor: String(cupos.detailing), ancho: "w-28", numerico: true, max: 2 }]}
-          guardar={([n]) => otro({ detailing: n }, `${nombreLocal(local)}: ${n.trim()} autos en detailing.`)}
+          guardar={([n]) => otro({ detailing: n }, `${nombreLocal(estado, local)}: ${n.trim()} autos en detailing.`)}
         />
       </ul>
     </section>

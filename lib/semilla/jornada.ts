@@ -91,7 +91,8 @@ export function crearDia(dia: number, cantidad: number, clientes: Cliente[], has
         importe: precioCon(CATALOGO_INICIAL, servicio, extras, null),
         entro,
         modelo: modeloDe(patente),
-        ...(terminado === null ? enProceso(local, entro, demora, i) : {}),
+        // Secar es obligatorio (reunión en Alvear): el que ya terminó pasó por secado.
+        ...(terminado === null ? enProceso(local, entro, demora, i) : { secado: entro + A_SECADO }),
         listo: terminado,
         cobro: cobroDe(terminado, hasta, alCobrar, i),
       }];

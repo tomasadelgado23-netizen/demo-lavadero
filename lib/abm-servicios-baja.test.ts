@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, crearAdicional, editarAdicional, editarServicio, marcarListo, ofrecerAdicional, ofrecerServicio } from "./acciones";
+import { cargarAuto, crearAdicional, editarAdicional, editarServicio, ofrecerAdicional, ofrecerServicio } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { delLocal } from "./cambios";
 import { historial } from "./consultas";
 import { adicionalesOfrecidos, trabajoDe } from "./negocio";
 import type { Estado } from "./tipos";
 import { nuevo, vacio, bien, AUTO, cargar, ofrecidos, motos, idDe } from "./pruebas/abm-servicios";
+import { secarYListo } from "./pruebas/listo";
 
 // S37: alta, baja («deja de ofrecerse») y modificación de servicios y adicionales, en el local donde estás.
 
@@ -80,7 +81,7 @@ describe("la cera, solo para Premium y Super premium (S37)", () => {
   function pasados60(servicio: (e: Estado) => string) {
     const base = motos(vacio());
     const { e, lavado } = cargar(base, { servicio: servicio(base), local: 2 });
-    const futuro = adelantarDias(marcarListo(e, lavado.id), 60);
+    const futuro = adelantarDias(secarYListo(e, lavado.id), 60);
     return delLocal(futuro, 2).avisos.filter((a) => a.clienteId === lavado.clienteId && a.tipo === "premium");
   }
 
@@ -93,7 +94,7 @@ describe("la cera, solo para Premium y Super premium (S37)", () => {
     const renombrado = (e: Estado) => bien(editarServicio(e, 2, "premium", { nombre: "Premium con cera", descripcion: "", precio: "58.000" }));
     const base = renombrado(vacio());
     const { e, lavado } = cargar(base, { servicio: "premium", local: 2 });
-    const futuro = adelantarDias(marcarListo(e, lavado.id), 60);
+    const futuro = adelantarDias(secarYListo(e, lavado.id), 60);
     const aviso = delLocal(futuro, 2).avisos.find((a) => a.clienteId === lavado.clienteId && a.tipo === "premium");
     expect(aviso?.texto).toContain("premium con cera");
   });

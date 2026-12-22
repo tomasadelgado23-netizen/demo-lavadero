@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarASecado, recibirPromos, terminarPromo } from "./acciones";
+import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarASecado, recibirPromos, terminarPromo } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
 import { anularLavado, volverEtapa } from "./acciones/anular";
+import { cambiarServicio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { TIPO_DESCONOCIDO, aplicar, intentar, probar, type Comando, type DatosDe, type Pedido, type TipoComando } from "./comandos";
@@ -51,6 +52,8 @@ const HORA = base.ahora + 5 * MINUTO;
 const enHora: Estado = { ...base, ahora: HORA };
 
 const lavando = base.lavados.find((l) => estadoDe(l) === "lavando" && !l.detailing)!;
+/** Secar es obligatorio (reunión en Alvear): «Listo» se toca en Secado. */
+const secando = base.lavados.find((l) => estadoDe(l) === "secado")!;
 const listo = base.lavados.find((l) => estadoDe(l) === "listo")!;
 const cobrado = base.lavados.findLast((l) => estadoDe(l) === "cobrado")!;
 const gasto = base.gastos.at(-1)!;
@@ -72,9 +75,10 @@ type Caso<T extends TipoComando> = { datos: DatosDe<T>; directo: (e: Estado, id:
 const CASOS: { [T in TipoComando]: Caso<T> } = {
   cargarAuto: { datos: DATOS, directo: (e, id) => bien(cargarAuto(e, DATOS, id)) },
   pasarASecado: { datos: { lavadoId: lavando.id }, directo: (e) => pasarASecado(e, lavando.id) },
-  marcarListo: { datos: { lavadoId: lavando.id, avisar: true }, directo: (e, id) => marcarListo(e, lavando.id, true, id) },
+  marcarListo: { datos: { lavadoId: secando.id, avisar: true }, directo: (e, id) => marcarListo(e, secando.id, true, id) },
   anularLavado: { datos: { lavadoId: lavando.id, motivo: "Se cargó por error" }, directo: (e) => bien(anularLavado(e, lavando.id, "Se cargó por error")) },
   volverEtapa: { datos: { lavadoId: listo.id }, directo: (e) => bien(volverEtapa(e, listo.id)) },
+  cambiarServicio: { datos: { lavadoId: lavando.id, servicio: "premium", extras: ["motor"] }, directo: (e) => bien(cambiarServicio(e, lavando.id, "premium", ["motor"])) },
   cobrar: { datos: { lavadoId: listo.id, medio: "transferencia", cuenta: "Santander" }, directo: (e) => cobrar(e, listo.id, "transferencia", "Santander") },
   deshacerCobro: { datos: { lavadoId: cobrado.id }, directo: (e) => deshacerCobro(e, cobrado.id) },
   cargarGasto: { datos: GASTO, directo: (e, id) => bien(cargarGasto(e, GASTO, id)) },
@@ -99,6 +103,7 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   },
   editarCupos: { datos: { local: 1, datos: { secado: "5", detailing: "2" } }, directo: (e) => bien(editarCupos(e, 1, { secado: "5", detailing: "2" })) },
   editarNegocio: { datos: { texto: "Lavadero Sierras" }, directo: (e) => bien(editarNegocio(e, "Lavadero Sierras")) },
+  nombrarLocal: { datos: { local: 1, nombre: "Sucursal Alvear" }, directo: (e) => bien(nombrarLocal(e, 1, "Sucursal Alvear")) },
   editarAvisoListo: { datos: { local: 1, texto: "Tu auto {patente} está listo." }, directo: (e) => bien(editarAvisoListo(e, 1, "Tu auto {patente} está listo.")) },
   editarDiasCera: { datos: { local: 1, texto: "45" }, directo: (e) => bien(editarDiasCera(e, 1, "45")) },
   editarSeguimiento: {
@@ -135,9 +140,10 @@ const TIPOS = Object.keys(CASOS) as TipoComando[];
 const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
   cargarAuto: DATOS.local,
   pasarASecado: lavando.local,
-  marcarListo: lavando.local,
+  marcarListo: secando.local,
   anularLavado: lavando.local,
   volverEtapa: listo.local,
+  cambiarServicio: lavando.local,
   cobrar: listo.local,
   deshacerCobro: cobrado.local,
   cargarGasto: GASTO.local,
@@ -154,6 +160,7 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
   editarHorario: "dueno",
   editarCupos: "dueno",
   editarNegocio: "dueno",
+  nombrarLocal: "dueno",
   editarAvisoListo: "dueno",
   editarDiasCera: "dueno",
   editarSeguimiento: "dueno",
@@ -261,7 +268,8 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
     const conAuto = aplicar(base, carga);
     const lavado = conAuto.lavados.find((l) => l.id === carga.id);
     expect(lavado?.clienteId).toBe(`${carga.id}:cliente`);
-    const listo = aplicar(conAuto, comando("marcarListo", { lavadoId: carga.id, avisar: true }));
+    const seco = aplicar(conAuto, comando("pasarASecado", { lavadoId: carga.id }));
+    const listo = aplicar(seco, comando("marcarListo", { lavadoId: carga.id, avisar: true }));
     expect(listo.lavados.find((l) => l.id === carga.id)?.listo).not.toBeNull();
     const g = comando("cargarGasto", GASTO);
     expect(aplicar(base, g).gastos.at(-1)?.id).toBe(g.id);
@@ -272,14 +280,15 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
     const gastoNuevo = comando("cargarGasto", GASTO, 1, HORA + 2 * MINUTO);
     const promo = comando("crearPromo", { local: 1, promo: { tipo: "unDia", dia: base.ahora, descuento: 10 } }, 1, HORA + 3 * MINUTO);
     const mensaje = comando("mandarMensajeLibre", { local: 1, texto: "{saludo} Hoy abrimos hasta las 21." }, 1, HORA + 4 * MINUTO);
-    // Estos dos nombran lo que creó la carga.
+    // Estos tres nombran lo que creó la carga.
+    const seco = comando("pasarASecado", { lavadoId: carga.id }, 2, HORA + 29 * MINUTO);
     const listo = comando("marcarListo", { lavadoId: carga.id, avisar: true }, 2, HORA + 30 * MINUTO);
     const cobro = comando("cobrar", { lavadoId: carga.id, medio: "efectivo" }, 2, HORA + 31 * MINUTO);
 
     const repetir = (cs: Comando[]) => cs.reduce(aplicar, base);
-    const enEquipo = repetir([carga, gastoNuevo, promo, mensaje, listo, cobro]);
-    const enServidor = repetir([mensaje, promo, gastoNuevo, carga, listo, cobro]);
-    const enOtro = repetir([gastoNuevo, carga, mensaje, promo, listo, cobro]);
+    const enEquipo = repetir([carga, gastoNuevo, promo, mensaje, seco, listo, cobro]);
+    const enServidor = repetir([mensaje, promo, gastoNuevo, carga, seco, listo, cobro]);
+    const enOtro = repetir([gastoNuevo, carga, mensaje, promo, seco, listo, cobro]);
 
     expect(enEquipo.lavados.find((l) => l.id === carga.id)?.cobro?.medio).toBe("efectivo");
     expect(enServidor).toEqual(enEquipo);

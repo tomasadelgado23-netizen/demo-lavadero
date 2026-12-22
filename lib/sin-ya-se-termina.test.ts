@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import * as acciones from "./acciones";
-import { marcarListo } from "./acciones";
 import { esperandoEn, estadoDe, lavandoEn, lugaresLibres, lugaresOcupados } from "./lugares";
 import { HOY, vacio } from "./pruebas/locales";
 import { carga, cargaVarios, de, estados } from "./pruebas/lugares";
 import { crearSemilla } from "./semilla";
 import type { Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 /**
  * Sin «Ya se termina» (S16): el lugar se libera recién con «Listo», y en ese
@@ -27,13 +27,14 @@ describe("solo «Listo» libera un lugar (S16)", () => {
     expect(estadoDe(carga(viejo, 2).l)).toBe("esperando");
   });
 
-  it("«Listo» sobre el más viejo lo saca de Lavando y entra el que espera hace más, solo en ese local", () => {
+  // Secar es obligatorio (reunión en Alvear): «A secado» y «Listo»; el lugar de lavado se libera al pasar a secado.
+  it("terminar el más viejo («A secado» y «Listo») lo saca de Lavando y entra el que espera hace más, solo en ese local", () => {
     const lleno = cargaVarios(vacio(), 2, 3);
     const a = carga(lleno.e, 2);
     const b = carga(a.e, 2);
     const uno = cargaVarios(b.e, 1, 3);
     const c = carga(uno.e, 1);
-    const r = marcarListo(c.e, lleno.ids[0]);
+    const r = secarYListo(c.e, lleno.ids[0]);
     expect(estados(r, [lleno.ids[0], a.l.id, b.l.id, c.l.id])).toEqual(["listo", "lavando", "esperando", "esperando"]);
     expect(de(r, a.l.id).empezo).toBe(r.ahora);
     expect(lavandoEn(r, 2).map((l) => l.id)).toEqual([lleno.ids[1], lleno.ids[2], a.l.id]);

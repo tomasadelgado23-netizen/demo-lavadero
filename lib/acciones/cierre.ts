@@ -65,7 +65,7 @@ export const terminarTodos = (e: Estado, manda: boolean): Estado =>
 
 /** El reporte del día al dueño, a la hora del estado (las 21). */
 function reportar(cerrado: Estado): Estado {
-  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, paraRecontactarEnTotal(cerrado), cierreDelDia(cerrado));
+  const texto = mensajes.reporte(resumenDelDia(cerrado), cerrado.ahora, paraRecontactarEnTotal(cerrado), cierreDelDia(cerrado), cerrado);
   return escribirDueno(cerrado, { de: "bot", texto });
 }
 

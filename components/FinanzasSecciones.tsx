@@ -58,7 +58,7 @@ export function PorLocal({ estado, periodo }: { estado: Estado; periodo: Periodo
             const f = finanzas(estado, l, periodo);
             return (
               <tr key={l}>
-                <th scope="row" className="py-2.5 font-sans font-normal">{nombreLocal(l)}</th>
+                <th scope="row" className="py-2.5 font-sans font-normal">{nombreLocal(estado, l)}</th>
                 <td className="py-2.5 text-right">{pesos(f.ingresos)}</td>
                 <td className="py-2.5 text-right">{pesos(f.gastos)}</td>
                 <td className={`py-2.5 text-right font-medium ${f.ganancia < 0 ? "text-error" : ""}`}>{pesos(f.ganancia)}</td>

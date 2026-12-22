@@ -23,9 +23,10 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
 
   const avisar = () => {
     const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
+    const r = probar(estado, pedido);
     hacer(pedido, {
       texto: `${lavado.patente} listo. Mandale el aviso desde WhatsApp.`,
-      enlace: enlaceParaMandar(probar(estado, pedido).estado, lavado.local, lavado.clienteId),
+      enlace: r.ok ? enlaceParaMandar(r.estado, lavado.local, lavado.clienteId) : null,
     });
   };
   const sinAvisar = () => hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });

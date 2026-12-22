@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cerrarDia, marcarListo } from "./acciones";
+import { cerrarDia } from "./acciones";
 import { MINUTO } from "./formato";
 import { estadoDe } from "./lugares";
 import type { Estado } from "./tipos";
 import { HOY, vacio } from "./pruebas/locales";
 import { carga, de } from "./pruebas/lugares";
+import { secarYListo } from "./pruebas/listo";
 
 /**
  * «Ir a las 21 hs» con los estados de S13. Cada auto queda listo lo que tarda
@@ -56,7 +57,7 @@ describe("«Ir a las 21 hs» con Esperando (S13, S16)", () => {
   it("el que esperó, ya lavándose, cuenta desde que empezó y no desde que llegó", () => {
     const base = lleno();
     const p = cargaA(base.e, a(17, 20), "premium");
-    const entro = marcarListo({ ...p.e, ahora: a(17, 40) }, base.ids[0]);
+    const entro = secarYListo({ ...p.e, ahora: a(17, 40) }, base.ids[0]);
     expect(de(entro, p.l.id).empezo).toBe(a(17, 40));
     expect(de(cerrarDia(entro, true), p.l.id).listo).toBe(a(18, 30));
   });

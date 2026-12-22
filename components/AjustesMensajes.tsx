@@ -44,7 +44,7 @@ export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; lo
     <section aria-labelledby="ajustes-mensajes">
       <h2 id="ajustes-mensajes" className="text-xl font-medium">Mensajes</h2>
       <p className="mt-1 text-tinta-suave">
-        Lo que le llega al cliente cuando el auto está listo en {nombreLocal(local)}, escrito como lo dirías vos.
+        Lo que le llega al cliente cuando el auto está listo en {nombreLocal(estado, local)}, escrito como lo dirías vos.
       </p>
 
       <form
@@ -85,7 +85,7 @@ export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; lo
         <div>
           <p className="mb-1 text-sm text-tinta-suave">Así le llega, con un auto de ejemplo</p>
           <div className="rounded-lg bg-chat p-3">
-            <Burbuja texto={autoListo(cliente, lavado, texto.trim() || " ", estado.locales[local].catalogo, estado.negocio)} />
+            <Burbuja texto={autoListo(cliente, lavado, texto.trim() || " ", estado.locales[local].catalogo, estado.negocio, nombreLocal(estado, local))} />
           </div>
         </div>
       </form>

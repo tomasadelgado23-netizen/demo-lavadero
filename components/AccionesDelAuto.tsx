@@ -1,19 +1,22 @@
 import { useState } from "react";
 import { probar, type PedidoDe } from "@/lib/comandos";
 import { etapaAnterior, textoAnular } from "@/lib/acciones/anular";
-import type { Estado, Lavado } from "@/lib/tipos";
+import { textoCambioServicio } from "@/lib/acciones/cambiar-servicio";
+import { pesos } from "@/lib/formato";
+import { adicionalesOfrecidos, serviciosOfrecidos } from "@/lib/negocio";
+import type { Estado, ExtraId, Lavado, ServicioId } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
 
 const ACCION = "boton min-h-10 px-3 text-sm whitespace-nowrap";
 
 /**
- * «⋯» en la tarjeta de un auto (QA 23/12, S2): volver a la etapa anterior y
- * anular el lavado cargado por error. Anular pide confirmar acá mismo (no con
+ * «⋯» en la tarjeta de un auto (QA 23/12, S2): volver a la etapa anterior,
+ * cambiar el servicio (reunión en Alvear) y anular el lavado cargado por error. Anular pide confirmar acá mismo (no con
  * `window.confirm`, que en algunos navegadores embebidos da «no» sin mostrar
  * nada). Con la etapa anterior llena, el botón dice cuál y no se toca.
  */
 export function AccionesDelAuto({ lavado, estado, hacer }: { lavado: Lavado; estado: Estado; hacer: Hacer }) {
-  const [modo, setModo] = useState<"cerrado" | "abierto" | "anular">("cerrado");
+  const [modo, setModo] = useState<"cerrado" | "abierto" | "anular" | "servicio">("cerrado");
   const destino = etapaAnterior(lavado);
   const volver: PedidoDe<"volverEtapa"> = { tipo: "volverEtapa", datos: { lavadoId: lavado.id } };
   const prueba = destino ? probar(estado, volver) : null;
@@ -42,6 +45,8 @@ export function AccionesDelAuto({ lavado, estado, hacer }: { lavado: Lavado; est
     );
   }
 
+  if (modo === "servicio") return <CambiarServicio lavado={lavado} estado={estado} hacer={hacer} cerrar={() => setModo("cerrado")} />;
+
   if (modo === "anular") {
     return (
       <div role="group" aria-label={`Anular ${lavado.patente}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-hundido px-3 py-2.5">
@@ -69,6 +74,11 @@ export function AccionesDelAuto({ lavado, estado, hacer }: { lavado: Lavado; est
           {noVuelve ?? `Volver a ${destino}`}
         </button>
       ) : null}
+      {lavado.cobro ? null : (
+        <button type="button" onClick={() => setModo("servicio")} className={`${ACCION} boton-secundario`}>
+          Cambiar servicio
+        </button>
+      )}
       <button type="button" onClick={() => setModo("anular")} className={`${ACCION} boton-secundario`}>
         Anular
       </button>
@@ -80,6 +90,71 @@ export function AccionesDelAuto({ lavado, estado, hacer }: { lavado: Lavado; est
       >
         Cerrar
       </button>
+    </div>
+  );
+}
+
+const ELEGIR = "min-h-10 rounded-[8px] bg-superficie px-2.5 text-sm leading-tight ring-1 ring-inset ring-borde-fuerte hover:bg-hundido aria-pressed:font-medium aria-pressed:ring-2 aria-pressed:ring-tinta";
+
+/**
+ * Otro servicio y adicionales para un auto ya cargado (reunión en Alvear: «lo
+ * coloqué en detailing y lo quiero pasar a lavado normal»). Solo lo que ofrece
+ * el local; el total es el que va a quedar, con el mismo descuento de la carga.
+ * Botones con `aria-pressed` y no radios: puede haber varias tarjetas abiertas.
+ */
+export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lavado; estado: Estado; hacer: Hacer; cerrar: () => void }) {
+  const [servicio, setServicio] = useState<ServicioId>(lavado.servicio);
+  const [extras, setExtras] = useState<ExtraId[]>(lavado.extras);
+  const { catalogo } = estado.locales[lavado.local];
+  const ofrecidos = adicionalesOfrecidos(catalogo);
+  const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras } };
+  const prueba = probar(estado, pedido);
+  const cambio = servicio !== lavado.servicio || extras.length !== lavado.extras.length || extras.some((x) => !lavado.extras.includes(x));
+  const error = prueba.ok ? null : (Object.values(prueba.errores).find(Boolean) ?? null);
+  const total = prueba.ok ? prueba.estado.lavados.find((l) => l.id === lavado.id)?.importe : undefined;
+  const alternar = (id: ExtraId) =>
+    setExtras(extras.includes(id) ? extras.filter((x) => x !== id) : ofrecidos.map((x) => x.id).filter((x) => x === id || extras.includes(x)));
+
+  const guardar = () => {
+    if (!prueba.ok || !cambio) return;
+    cerrar();
+    hacer(pedido, { texto: textoCambioServicio(estado, prueba.estado, lavado.id) });
+  };
+
+  return (
+    <div role="group" aria-label={`Cambiar servicio, ${lavado.patente}`} className="grid gap-2.5 rounded-[10px] bg-hundido px-3 py-2.5">
+      <p className="text-sm font-medium">Servicio</p>
+      <div className="flex flex-wrap gap-1.5">
+        {serviciosOfrecidos(catalogo).map((s) => (
+          <button key={s.id} type="button" aria-pressed={servicio === s.id} onClick={() => setServicio(s.id)} className={ELEGIR}>{s.nombre}</button>
+        ))}
+      </div>
+      {ofrecidos.length ? (
+        <>
+          <p className="text-sm font-medium">Adicionales</p>
+          <div className="flex flex-wrap gap-1.5">
+            {ofrecidos.map((x) => (
+              <button key={x.id} type="button" aria-pressed={extras.includes(x.id)} onClick={() => alternar(x.id)} className={ELEGIR}>{x.nombre}</button>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {error && cambio ? (
+        <p className="text-sm font-medium text-error">{error}</p>
+      ) : (
+        <p className="flex items-baseline gap-2 text-sm">
+          <span className="text-tinta-suave">Total</span>
+          <span className="font-mono font-medium tabular-nums">{pesos(total ?? lavado.importe)}</span>
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={guardar} disabled={!cambio || !prueba.ok} className={`${ACCION} boton-secundario disabled:opacity-60`}>
+          Guardar
+        </button>
+        <button type="button" onClick={cerrar} className={`${ACCION} ml-auto text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido`}>
+          Cancelar
+        </button>
+      </div>
     </div>
   );
 }

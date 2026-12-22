@@ -16,5 +16,5 @@ export function resumenEnNumeros(e: Estado): ResumenEnNumeros {
   const r = resumenDelDia(e);
   const c = cierreDelDia(e);
   const recontactar = paraRecontactarEnTotal(e);
-  return { ...numerosDelResumen(r, e.ahora, recontactar, c), texto: reporte(r, e.ahora, recontactar, c) };
+  return { ...numerosDelResumen(r, e.ahora, recontactar, c), texto: reporte(r, e.ahora, recontactar, c, e) };
 }

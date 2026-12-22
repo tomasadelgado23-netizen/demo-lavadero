@@ -92,13 +92,17 @@ describe("POST /api/comandos", () => {
 
   it("aplica en orden y contesta por comando: aceptada, motivo y seq", async () => {
     const carga = auto(1, "AB123CD");
+    // Secar es obligatorio (reunión en Alvear): «A secado» y después «Listo».
+    const seco = comando("pasarASecado", { lavadoId: carga.id }, 1);
     const listo = comando("marcarListo", { lavadoId: carga.id, avisar: false }, 1);
-    const { status, resultados } = await mandar(enc1, [carga, listo]);
+    const { status, resultados } = await mandar(enc1, [carga, seco, listo]);
     expect(status).toBe(200);
     expect(resultados.map((r) => [r.id, r.aceptada, r.motivo])).toEqual([
       [carga.id, true, null],
+      [seco.id, true, null],
       [listo.id, true, null],
     ]);
+    expect(resultados[2].seq).toBeGreaterThan(resultados[1].seq);
     expect(resultados[1].seq).toBeGreaterThan(resultados[0].seq);
     const lavado = (await estadoDe(dueno)).lavados.find((l) => l.id === carga.id);
     expect(lavado?.listo).not.toBeNull();
@@ -124,12 +128,12 @@ describe("POST /api/comandos", () => {
   it("dos encargados mandando a la vez se ordenan: cada lote ve lo que guardó el otro, sin perder nada", async () => {
     const c1 = auto(1, "AB123CD");
     const c2 = auto(2, "AC456DE");
-    const lote1 = [c1, comando("marcarListo", { lavadoId: c1.id, avisar: false }, 1), comando("cobrar", { lavadoId: c1.id, medio: "efectivo" }, 1)];
-    const lote2 = [c2, comando("marcarListo", { lavadoId: c2.id, avisar: false }, 2), comando("cobrar", { lavadoId: c2.id, medio: "debito" }, 2)];
+    const lote1 = [c1, comando("pasarASecado", { lavadoId: c1.id }, 1), comando("marcarListo", { lavadoId: c1.id, avisar: false }, 1), comando("cobrar", { lavadoId: c1.id, medio: "efectivo" }, 1)];
+    const lote2 = [c2, comando("pasarASecado", { lavadoId: c2.id }, 2), comando("marcarListo", { lavadoId: c2.id, avisar: false }, 2), comando("cobrar", { lavadoId: c2.id, medio: "debito" }, 2)];
     const [r1, r2] = await Promise.all([mandar(enc1, lote1), mandar(enc2, lote2)]);
     expect([...r1.resultados, ...r2.resultados].every((r) => r.aceptada)).toBe(true);
     const seqs = [...r1.resultados, ...r2.resultados].map((r) => r.seq).sort((a, b) => a - b);
-    expect(new Set(seqs).size).toBe(6);
+    expect(new Set(seqs).size).toBe(8);
 
     const e = await estadoDe(dueno);
     expect(e.lavados.find((l) => l.id === c1.id)?.cobro?.medio).toBe("efectivo");
@@ -140,7 +144,7 @@ describe("POST /api/comandos", () => {
 
   it("cobrar el mismo auto desde dos equipos a la vez: uno entra y el otro queda rechazado", async () => {
     const carga = auto(1, "AB123CD");
-    await mandar(enc1, [carga, comando("marcarListo", { lavadoId: carga.id, avisar: false }, 1)]);
+    await mandar(enc1, [carga, comando("pasarASecado", { lavadoId: carga.id }, 1), comando("marcarListo", { lavadoId: carga.id, avisar: false }, 1)]);
     const [a, b] = await Promise.all([
       mandar(enc1, [comando("cobrar", { lavadoId: carga.id, medio: "efectivo" }, 1)]),
       mandar(dueno, [comando("cobrar", { lavadoId: carga.id, medio: "debito" }, 1)]),
@@ -152,7 +156,7 @@ describe("POST /api/comandos", () => {
 
   it("el encargado de L1 no puede cargar, cobrar ni cargar gastos en L2, ni tocar ajustes generales: quedan rechazados y el estado no cambia", async () => {
     const enL2 = auto(2, "AB123CD");
-    await mandar(enc2, [enL2, comando("marcarListo", { lavadoId: enL2.id, avisar: false }, 2)]);
+    await mandar(enc2, [enL2, comando("pasarASecado", { lavadoId: enL2.id }, 2), comando("marcarListo", { lavadoId: enL2.id, avisar: false }, 2)]);
     const antes = await estadoDe(dueno);
     const gasto = { concepto: "Agua", monto: "1.500", medio: "efectivo", categoria: "insumos" };
     const intentos = [

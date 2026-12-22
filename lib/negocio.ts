@@ -1,9 +1,13 @@
-import type { Adicional, AjustesSeguimiento, Catalogo, CategoriaId, Estado, ExtraId, Horario, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
+import type { Adicional, AjustesSeguimiento, Catalogo, CategoriaId, DatosLocal, Estado, ExtraId, Horario, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. El nombre con el que arranca; el dueño lo cambia en Ajustes → Mensajes. */
 export const NEGOCIO = "Lavadero";
 export const LOCALES: readonly LocalId[] = [1, 2];
-export const nombreLocal = (local: LocalId) => `Local ${local}`;
+/** Cómo se llama un local hasta que el dueño le pone nombre (Ajustes → Horario y lugares). */
+export const nombreDeArranque = (local: LocalId) => `Local ${local}`;
+/** El nombre de un local: el que le puso el dueño o, sin nombre, «Local N». */
+export const nombreLocal = (e: { locales: Record<LocalId, Pick<DatosLocal, "nombre">> }, local: LocalId) =>
+  e.locales[local].nombre ?? nombreDeArranque(local);
 /** Cada local tiene su WhatsApp (S32): el mensaje llega al número de un local. Inventados. */
 export const TELEFONOS_LOCAL: Record<LocalId, string> = { 1: "351 555-0101", 2: "351 555-0202" };
 /** Dónde queda cada local. Inventadas: se ven en Ajustes → Horario y lugares. */
@@ -74,7 +78,7 @@ export const DIAS_CERA = 60;
  * de Ajustes: «por el Local 1 de Lavadero Sierras» se lee bien con cualquier nombre.
  */
 export const AVISO_LISTO_ORIGINAL =
-  "{saludo} 🚗 Tu auto {patente} ya está listo.\nPasalo a buscar por el {local} de {negocio}.\n\n{trabajo}: {precio}";
+  "{saludo} 🚗 Tu auto {patente} ya está listo.\nPasalo a buscar por {negocio}, {local}.\n\n{trabajo}: {precio}";
 /** Solo los de arranque, por su id: un servicio creado por el dueño nunca avisa de la cera (S37). */
 export const CON_CERA: readonly ServicioId[] = ["premium", "superPremium"];
 /** La promo que manda el equipo al recontactar, y la que va a los perdidos. */

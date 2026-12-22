@@ -59,8 +59,8 @@ export function PantallaAjustes({ estado, local, hacer, cambiarClave }: { estado
         <ListaCatalogo
           key={`servicios-${local}`}
           tipo="servicios"
-          titulo={`Servicios de ${nombreLocal(local)}`}
-          bajada={`Lo que se ofrece al cargar un auto en ${nombreLocal(local)}. Un precio nuevo vale para los autos que se carguen después: lo ya cargado guarda su importe.`}
+          titulo={`Servicios de ${nombreLocal(estado, local)}`}
+          bajada={`Lo que se ofrece al cargar un auto en ${nombreLocal(estado, local)}. Un precio nuevo vale para los autos que se carguen después: lo ya cargado guarda su importe.`}
           items={servicios}
           estado={estado}
           local={local}
@@ -70,8 +70,8 @@ export function PantallaAjustes({ estado, local, hacer, cambiarClave }: { estado
         <ListaCatalogo
           key={`adicionales-${local}`}
           tipo="adicionales"
-          titulo={`Adicionales de ${nombreLocal(local)}`}
-          bajada={`Se suman a cualquier servicio. Los precios de ${nombreLocal(local)}.`}
+          titulo={`Adicionales de ${nombreLocal(estado, local)}`}
+          bajada={`Se suman a cualquier servicio. Los precios de ${nombreLocal(estado, local)}.`}
           items={extras}
           estado={estado}
           local={local}
@@ -89,7 +89,7 @@ export function PantallaAjustes({ estado, local, hacer, cambiarClave }: { estado
           <AjustesMensajes key={local} estado={estado} local={local} aplicar={aplicar} />
         </>
       ) : pestana === "usuarios" ? (
-        <AjustesUsuarios cambiarClave={cambiarClave} />
+        <AjustesUsuarios estado={estado} cambiarClave={cambiarClave} />
       ) : (
         <AjustesSeguimiento key={local} estado={estado} local={local} hacer={hacer} />
       )}

@@ -50,8 +50,10 @@ const filas = async () => base.db.select().from(acciones);
 async function conFallidas() {
   const { intentar: real } = await vi.importActual<typeof import("@/lib/comandos")>("@/lib/comandos");
   const carga = comando("cargarAuto", { patente: "AB123CD", telefono: "0351 15 555 1234", servicio: "tradicional", local: 1, nombre: "Rita Benítez" });
+  // Secar es obligatorio (reunión en Alvear): «A secado» antes de «Listo».
+  const seco = comando("pasarASecado", { lavadoId: carga.id });
   const listo = comando("marcarListo", { lavadoId: carga.id, avisar: false });
-  await procesarComandos(base.db, dueno, [carga, listo]);
+  await procesarComandos(base.db, dueno, [carga, seco, listo]);
   const cobro = comando("cobrar", { lavadoId: carga.id, medio: "efectivo" });
   const cuenta = comando("agregarCuenta", { nombre: "Cuenta Arreglada" });
   const rotas = new Set([cobro.id, cuenta.id]);

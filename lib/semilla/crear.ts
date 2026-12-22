@@ -49,6 +49,8 @@ export function crearSemilla(hoy: number): Estado {
         importe: precioCon(CATALOGO_INICIAL, servicio, [], null),
         entro,
         modelo: modeloDe(clientes[i].autos[0]),
+        // Secar es obligatorio (reunión en Alvear): pasó por secado antes de quedar listo.
+        secado: entro + 30 * MINUTO,
         listo: entro + 60 * MINUTO,
         cobro: medio === "transferencia" ? { medio, hora: entro + 60 * MINUTO, cuenta: cuentaDe(i + k) } : { medio, hora: entro + 60 * MINUTO },
       } satisfies Lavado;

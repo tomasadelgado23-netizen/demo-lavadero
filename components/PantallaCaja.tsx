@@ -54,7 +54,6 @@ export function PantallaCaja({ estado, local, hacer }: { estado: Estado; local: 
       <HojaCarga
         abierta={hoja.abierta}
         cerrar={cerrar}
-        local={local}
         primerCampo="#campo-concepto"
         titulo={editando ? "Corregir gasto" : "Cargar gasto"}
         cerrarTexto="Cerrar"

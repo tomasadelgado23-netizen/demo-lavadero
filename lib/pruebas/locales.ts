@@ -1,7 +1,8 @@
-import { cargarAuto, marcarListo } from "../acciones";
+import { cargarAuto } from "../acciones";
 import { DIA, MINUTO, inicioDelDia } from "../formato";
 import { crearSemilla } from "../semilla";
 import type { Cliente, Estado, Lavado, LocalId } from "../tipos";
+import { secarYListo } from "./listo";
 
 export const HOY = Date.UTC(2026, 11, 8);
 export const nuevo = () => crearSemilla(HOY);
@@ -35,5 +36,5 @@ export function cargarYTerminar(e: Estado, local: LocalId, datos: { patente: str
   const r = cargarAuto(e, { nombre: "Rita Benítez", ...datos, servicio: "tradicional", local });
   if (!r.ok) throw new Error(JSON.stringify(r.errores));
   const lavado = r.estado.lavados.at(-1) as Lavado;
-  return { e: marcarListo(r.estado, lavado.id), lavado };
+  return { e: secarYListo(r.estado, lavado.id), lavado };
 }

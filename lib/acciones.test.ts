@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, marcarListo } from "./acciones";
+import { cargarAuto } from "./acciones";
 import { chatDe, clientesDormidos, ultimoLavado } from "./consultas";
 import { HOY, nuevo, DATOS, cargar } from "./pruebas/acciones";
+import { secarYListo } from "./pruebas/listo";
 
 describe("semilla (spec §3)", () => {
   it("tiene 40 clientes, 9 que no vienen hace más de 30 días y 25 autos hoy entre los dos locales", () => {
@@ -75,18 +76,18 @@ describe("cargarAuto", () => {
 describe("marcarListo", () => {
   it("manda el WhatsApp con local e importe, sin foto, y actualiza el último lavado", () => {
     const { e, lavado } = cargar(nuevo());
-    const listo = marcarListo(e, lavado.id);
+    const listo = secarYListo(e, lavado.id);
     const mensaje = chatDe(listo, 2, lavado.clienteId).at(-1);
     expect(mensaje).not.toHaveProperty("foto");
     expect(mensaje?.texto).toContain("AB123CD");
-    expect(mensaje?.texto).toContain("por el Local 2 de Lavadero.");
+    expect(mensaje?.texto).toContain("por Lavadero, Local 2.");
     expect(mensaje?.texto).toContain("$30.000");
     expect(ultimoLavado(listo, lavado.clienteId)).toMatchObject({ local: 2, id: lavado.id });
   });
 
   it("tocar dos veces no manda dos mensajes", () => {
     const { e, lavado } = cargar(nuevo());
-    const una = marcarListo(e, lavado.id);
-    expect(marcarListo(una, lavado.id)).toBe(una);
+    const una = secarYListo(e, lavado.id);
+    expect(secarYListo(una, lavado.id)).toBe(una);
   });
 });

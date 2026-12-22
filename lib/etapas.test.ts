@@ -2,13 +2,13 @@
 // cupos por etapa (S4). Por defecto cada local lava 3 a la vez en las pruebas
 // (`lugares`), y sin dato el secado entra 4 y el detailing 1.
 import { describe, expect, it } from "vitest";
-import { marcarListo } from "./acciones";
 import { chatDe, paraRetirar, renglonParaRetirar } from "./consultas";
 import { SIN_LUGAR_SECADO, avisoSecadoLleno, cuposDe, editarCupos, pasarASecado, secadoEn, textoCupo } from "./etapas";
 import { esperandoEn, estadoDe, lavandoEn, lugaresLibres, lugaresOcupados } from "./lugares";
 import { vacio } from "./pruebas/locales";
 import { carga, cargaVarios, de, estados } from "./pruebas/lugares";
 import type { Estado, LocalId } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const conCupoSecado = (e: Estado, local: LocalId, secado: string) => {
   const r = editarCupos(e, local, { secado, detailing: "1" });
@@ -52,7 +52,7 @@ describe("secado (S1)", () => {
 
   it("de Secado a Listo: sale del secado, libera ese lugar y queda para retirar", () => {
     const { e, ids } = cargaVarios(conCupoSecado(vacio(), 2, "1"), 2, 2);
-    const r = marcarListo(pasarASecado(e, ids[0]), ids[0]);
+    const r = secarYListo(pasarASecado(e, ids[0]), ids[0]);
     expect(estadoDe(de(r, ids[0]))).toBe("listo");
     expect(secadoEn(r, 2)).toEqual([]);
     expect(paraRetirar(r, 2).map((l) => l.id)).toEqual([ids[0]]);
@@ -63,7 +63,7 @@ describe("secado (S1)", () => {
     const lleno = cargaVarios(vacio(), 2, 3);
     const a = carga(lleno.e, 2);
     expect(pasarASecado(a.e, a.l.id)).toBe(a.e);
-    const listo = marcarListo(a.e, lleno.ids[0]);
+    const listo = secarYListo(a.e, lleno.ids[0]);
     expect(pasarASecado(listo, lleno.ids[0])).toBe(listo);
   });
 
@@ -80,7 +80,7 @@ describe("secado (S1)", () => {
 describe("«Listo» con o sin WhatsApp (S2)", () => {
   it("«Listo y avisar»: queda avisado y sale el aviso por el WhatsApp del local", () => {
     const { e, l } = carga(vacio(), 1);
-    const r = marcarListo(e, l.id, true);
+    const r = secarYListo(e, l.id, true);
     expect(de(r, l.id).avisado).toBe(true);
     expect(chatDe(r, 1, l.clienteId).at(-1)?.de).toBe("bot");
     expect(renglonParaRetirar(de(r, l.id))).toMatch(/· avisado$/);
@@ -88,7 +88,7 @@ describe("«Listo» con o sin WhatsApp (S2)", () => {
 
   it("sin elegir, avisa como antes", () => {
     const { e, l } = carga(vacio(), 1);
-    expect(de(marcarListo(e, l.id), l.id).avisado).toBe(true);
+    expect(de(secarYListo(e, l.id), l.id).avisado).toBe(true);
   });
 
   it("«Listo sin avisar»: queda listo, no sale ningún mensaje y libera el lugar igual", () => {
@@ -96,7 +96,7 @@ describe("«Listo» con o sin WhatsApp (S2)", () => {
     const a = carga(lleno.e, 1);
     const cliente = de(a.e, lleno.ids[0]).clienteId;
     const antes = chatDe(a.e, 1, cliente);
-    const r = marcarListo(a.e, lleno.ids[0], false);
+    const r = secarYListo(a.e, lleno.ids[0], false);
     expect(de(r, lleno.ids[0]).avisado).toBe(false);
     expect(de(r, lleno.ids[0]).listo).not.toBeNull();
     expect(chatDe(r, 1, cliente)).toEqual(antes);

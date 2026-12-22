@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, cobrar, marcarListo, nombrarCliente } from "./acciones";
+import { cargarAuto, cobrar, nombrarCliente } from "./acciones";
 import { buscarClientes, clientesDe, historial } from "./consultas";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
@@ -85,7 +86,7 @@ describe("historial (S18)", () => {
     const r = cargarAuto(e, { patente: c.autos[1], telefono: c.telefono, servicio: "premium", local: 2, extras: ["matafuego"] });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
-    return { e: cobrar(marcarListo(r.estado, lavado.id), lavado.id, "credito"), c, lavado };
+    return { e: cobrar(secarYListo(r.estado, lavado.id), lavado.id, "credito"), c, lavado };
   }
 
   it("trae cada visita del cliente en el local, la última primero, con servicio, adicionales, importe y cómo pagó", () => {

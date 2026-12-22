@@ -36,10 +36,10 @@ export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: 
   const cuentas = cuentasDe(estado);
 
   return (
-    <div className="mx-auto flex max-w-[90rem] flex-col gap-3.5 lg:h-full">
+    <div className="mx-auto flex max-w-[90rem] flex-col gap-3.5">
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <h2 className="titulo-pantalla">Detailing en {nombreLocal(local)}</h2>
+          <h2 className="titulo-pantalla">Detailing en {nombreLocal(estado, local)}</h2>
           <p className="text-sm text-tinta-suave tabular-nums">
             {textoCupo(adentro.length, cupo)} {cupo === 1 ? "lugar ocupado" : "lugares ocupados"} · puede quedarse varios días
           </p>
@@ -49,7 +49,7 @@ export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: 
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-3 lg:items-start">
         <Carril id="detailing-adentro" titulo="En detailing" cuenta={adentro.length} cupo={cupo}
           detalle={adentro.length ? "el más viejo arriba" : ""}
           vacio="No hay autos en detailing. Tocá «Entra un auto» para cargar uno.">
@@ -69,7 +69,7 @@ export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: 
         </Carril>
       </div>
 
-      <HojaCarga abierta={abierta} cerrar={() => setAbierta(false)} local={local} primerCampo={borrador.primerCampo}
+      <HojaCarga abierta={abierta} cerrar={() => setAbierta(false)} primerCampo={borrador.primerCampo}
         titulo={<>Entra un auto <span className="font-medium text-tinta-tenue">a detailing</span></>}>
         <FormularioAuto estado={estado} hacer={hacer} local={local} borrador={borrador} alCargar={() => setAbierta(false)} />
       </HojaCarga>

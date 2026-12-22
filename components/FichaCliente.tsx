@@ -84,7 +84,7 @@ export function FichaCliente(props: {
 
       <section aria-labelledby="historial" className="mt-8">
         <h3 id="historial" className="text-xl font-medium">
-          Historial en {nombreLocal(local)} <span className="text-tinta-suave">({visitas.length})</span>
+          Historial en {nombreLocal(estado, local)} <span className="text-tinta-suave">({visitas.length})</span>
         </h3>
         {cliente.autos.length > 1 ? (
           <div role="group" aria-label="Qué auto" className="mt-3 flex flex-wrap gap-2">
@@ -108,7 +108,7 @@ export function FichaCliente(props: {
                 <span className="min-w-0 flex-1 basis-48 leading-snug">
                   <span className="block font-medium">{trabajoDe(estado, l)}</span>
                   <span className="text-tinta-suave tabular-nums">
-                    {diaCorto(l.entro)} · {nombreLocal(l.local)}
+                    {diaCorto(l.entro)} · {nombreLocal(estado, l.local)}
                   </span>
                 </span>
                 <span className="text-right leading-snug">

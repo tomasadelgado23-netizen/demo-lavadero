@@ -19,8 +19,8 @@ export function ListaSalidas({ estado, local }: { estado: Estado; local: LocalId
   const lista = porSalida(estado, local).filter((x) => encontrados.has(x.lavado.id));
 
   return (
-    <section aria-labelledby="titulo-salidas" className="flex min-h-0 flex-1 flex-col rounded-2xl bg-lateral shadow-[0_0_0_1px_var(--borde)]">
-      <header className="flex min-h-12 flex-wrap items-center gap-2 border-b border-borde px-3.5 py-2">
+    <section aria-labelledby="titulo-salidas" className="flex flex-col rounded-2xl bg-lateral shadow-[0_0_0_1px_var(--borde)]">
+      <header className="flex min-h-12 flex-wrap items-center gap-2 rounded-t-2xl border-b border-borde bg-lateral px-3.5 py-2 lg:sticky lg:-top-7 lg:z-10 bajita:-top-5">
         <h3 id="titulo-salidas" className="font-titulo text-[1.0625rem] font-semibold">Por hora de salida</h3>
         <span className="text-xs text-tinta-tenue">el que se retira antes arriba; sin hora, al final</span>
         <label htmlFor="buscar-adentro" className="sr-only">Buscar por patente o modelo</label>
@@ -34,7 +34,7 @@ export function ListaSalidas({ estado, local }: { estado: Estado; local: LocalId
           className="campo ml-auto min-h-10! w-48 max-sm:w-full"
         />
       </header>
-      <div className="sin-barra min-h-0 flex-1 overflow-y-auto p-2.5">
+      <div className="p-2.5">
         {lista.length === 0 ? (
           <p className="px-1 py-1.5 text-tinta-suave">
             {buscar.trim() ? `Ningún auto adentro con «${buscar.trim()}».` : "No hay autos adentro."}

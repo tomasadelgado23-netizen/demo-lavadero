@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisarPromo, crearPromo, destinatariosDelLocal, editarAvisoListo, editarNegocio, marcarListo } from "./acciones";
+import { avisarPromo, crearPromo, destinatariosDelLocal, editarAvisoListo, editarNegocio } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { delLocal } from "./cambios";
 import { chatDe } from "./consultas";
@@ -7,6 +7,7 @@ import { AVISO_LISTO_ORIGINAL, NEGOCIO } from "./negocio";
 import { DATOS, cargar, nuevo } from "./pruebas/acciones";
 import { mandarPromoRecontacto } from "./seguimiento";
 import type { Estado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const SIERRAS = "Lavadero Sierras";
 const renombrado = (e = nuevo()) => {
@@ -22,8 +23,8 @@ describe("nombre del negocio (S8)", () => {
     expect(NEGOCIO).toBe("Lavadero");
     expect(e.negocio).toBe("Lavadero");
     const { e: x, lavado } = cargar(e);
-    expect(ultimo(marcarListo(x, lavado.id), 2, lavado.clienteId)).toBe(
-      "¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por el Local 2 de Lavadero.\n\nTradicional: $30.000",
+    expect(ultimo(secarYListo(x, lavado.id), 2, lavado.clienteId)).toBe(
+      "¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por Lavadero, Local 2.\n\nTradicional: $30.000",
     );
   });
 
@@ -31,18 +32,18 @@ describe("nombre del negocio (S8)", () => {
     const e = renombrado();
     expect(e.negocio).toBe(SIERRAS);
     const enDos = cargar(e);
-    expect(ultimo(marcarListo(enDos.e, enDos.lavado.id), 2, enDos.lavado.clienteId)).toBe(
-      "¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por el Local 2 de Lavadero Sierras.\n\nTradicional: $30.000",
+    expect(ultimo(secarYListo(enDos.e, enDos.lavado.id), 2, enDos.lavado.clienteId)).toBe(
+      "¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por Lavadero Sierras, Local 2.\n\nTradicional: $30.000",
     );
     const enUno = cargar(e, { ...DATOS, local: 1 });
-    expect(ultimo(marcarListo(enUno.e, enUno.lavado.id), 1, enUno.lavado.clienteId)).toContain("por el Local 1 de Lavadero Sierras.");
+    expect(ultimo(secarYListo(enUno.e, enUno.lavado.id), 1, enUno.lavado.clienteId)).toContain("por Lavadero Sierras, Local 1.");
   });
 
   it("un aviso propio con {negocio} también lo completa", () => {
     const r = editarAvisoListo(renombrado(), 2, "{saludo} El {patente} ya brilla en {negocio}, {local}.");
     if (!r.ok) throw new Error("no guardó");
     const { e, lavado } = cargar(r.estado);
-    expect(ultimo(marcarListo(e, lavado.id), 2, lavado.clienteId)).toBe("¡Hola, Rita! El AB123CD ya brilla en Lavadero Sierras, Local 2.");
+    expect(ultimo(secarYListo(e, lavado.id), 2, lavado.clienteId)).toBe("¡Hola, Rita! El AB123CD ya brilla en Lavadero Sierras, Local 2.");
     expect(delLocal(r.estado, 1).avisoListo).toBe(AVISO_LISTO_ORIGINAL);
   });
 
@@ -58,7 +59,7 @@ describe("nombre del negocio (S8)", () => {
     expect(ultimo(segundo, 1, destinatariosDelLocal(conPromo.estado, 1)[0]?.id ?? "")).toContain(`En ${SIERRAS}, si traés otro auto`);
 
     const { e: x, lavado } = cargar(e);
-    const a15 = adelantarDias(marcarListo(x, lavado.id), 15);
+    const a15 = adelantarDias(secarYListo(x, lavado.id), 15);
     expect(ultimo(a15, 2, lavado.clienteId)).toContain(`Hace 15 días que no pasás por ${SIERRAS}.`);
     const a30 = adelantarDias(a15, 15);
     const aviso = delLocal(a30, 2).avisos.find((a) => a.clienteId === lavado.clienteId && a.tipo === "recontactar");
