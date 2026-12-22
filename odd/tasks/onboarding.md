@@ -14,8 +14,9 @@ S3 — «Probar la recuperación de la base: confirmar que se puede volver la ba
 | --- | --- | --- | --- |
 | T1 | S1 | worker | |
 | T2 | S2 | worker | |
-| T3 | S3 | inline (neonctl, sin tocar main) | |
+| T3 | S3 | inline (neonctl, sin tocar main) | probado 22/12; procedimiento en interno/recuperar-base.md |
 
 ## Log
 
 L1 — Tomás: «Si dale» a la propuesta de hacer la pantalla de usuarios y cambio de clave, la guía para Marcos y la prueba de recuperación antes de la visita.
+L2 — T3: rama `prueba-restauracion` creada desde `main` al 2026-12-22T14:00:21Z (2 min antes del alta de Ezequiel): 2 usuarios y sin Ezequiel; `main` siguió con 3 usuarios y 3 acciones. Rama borrada.
