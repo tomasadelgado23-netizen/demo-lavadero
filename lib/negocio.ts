@@ -31,7 +31,6 @@ export const CATALOGO_INICIAL: Catalogo = {
     { id: "motor", nombre: "Motor", precio: 20000, activo: true },
     { id: "chasis", nombre: "Chasis", precio: 25000, activo: true },
     { id: "optica", nombre: "Óptica", precio: 25000, activo: true },
-    { id: "detailing", nombre: "Detailing", precio: 60000, activo: true },
     { id: "matafuego", nombre: "Recarga de matafuego", precio: 20000, activo: true },
   ],
 };
