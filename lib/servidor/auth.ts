@@ -24,6 +24,12 @@ export const opcionesAuth = {
     // crear una cuenta nunca deja iniciada la sesión de quien la creó.
     autoSignIn: false,
   },
+  // El equipo del local se usa todos los días: la sesión se renueva sola con el uso
+  // (una vez por día) y solo vuelve a pedir clave tras 30 días sin abrir la app.
+  session: {
+    expiresIn: 60 * 60 * 24 * 30,
+    updateAge: 60 * 60 * 24,
+  },
   advanced: {
     // En producción la cookie de sesión viaja solo por HTTPS.
     useSecureCookies: process.env.NODE_ENV === "production",
