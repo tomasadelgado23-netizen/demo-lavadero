@@ -53,7 +53,11 @@ export type Finanzas = {
 
 export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finanzas {
   const desde = inicioDelPeriodo(e.ahora, periodo);
-  const enPeriodo = (hora: number) => hora >= desde && hora <= e.ahora;
+  // Hasta el fin de hoy, como Caja: un gasto o un cobro recién hecho lleva la hora
+  // del comando, que puede ir unos segundos adelante del reloj de la pantalla
+  // (lo mira cada 15 s). Cortar en `ahora` lo dejaba en $0 hasta recargar (QA 23/12, S10).
+  const hasta = inicioDelDia(e.ahora) + DIA;
+  const enPeriodo = (hora: number) => hora >= desde && hora < hasta;
   const delLocal = (x: { local: LocalId }) => local === "ambos" || x.local === local;
 
   const cobrados = e.lavados.filter((l) => delLocal(l) && l.cobro && enPeriodo(l.cobro.hora));

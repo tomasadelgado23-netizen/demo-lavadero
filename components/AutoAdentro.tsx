@@ -10,6 +10,7 @@ import { Salida, TARJETA } from "./Carril";
 import { ChapaYModelo } from "./Chapa";
 import type { Hacer } from "./tipos-app";
 import { PanelAvisar } from "./PanelAvisar";
+import { AccionesDelAuto } from "./AccionesDelAuto";
 
 /**
  * Un auto en Lavando o en Secado. En Lavando ocupa su lugar hasta pasar a
@@ -93,7 +94,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
           </span>
         ) : null}
       </p>
-      {abierto ? <PanelAvisar patente={lavado.patente} avisar={avisar} sinAvisar={sinAvisar} /> : null}
+      {abierto ? <PanelAvisar patente={lavado.patente} avisar={avisar} sinAvisar={sinAvisar} /> : <AccionesDelAuto lavado={lavado} estado={estado} hacer={hacer} />}
     </li>
   );
 }

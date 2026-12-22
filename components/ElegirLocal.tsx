@@ -1,4 +1,4 @@
-import { avisosAbiertos, clientesDe } from "@/lib/consultas";
+import { clientesDe, pendientesDe } from "@/lib/consultas";
 import { LOCALES, TELEFONOS_LOCAL, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { COLOR_LOCAL } from "./Lateral";
@@ -21,7 +21,8 @@ export function ElegirLocal(props: { estado: Estado; elegir: (l: LocalId) => voi
         </h1>
         <ul className="grid w-full gap-4 sm:grid-cols-2 sm:gap-5">
           {LOCALES.map((l) => {
-            const pendientes = avisosAbiertos(estado, l).length;
+            // Los autos activos sin cobrar (QA 23/12, S4): antes contaba los avisos de Notificaciones.
+            const pendientes = pendientesDe(estado, l);
             const clientes = clientesDe(estado, l).length;
             return (
               <li key={l}>

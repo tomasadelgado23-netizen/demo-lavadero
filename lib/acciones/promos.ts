@@ -17,7 +17,9 @@ export function crearPromo(e: Estado, local: LocalId, nueva: NuevaPromo, origen?
   const numerosBien = entero(nueva.descuento, 5, 90) && (nueva.tipo !== "cadaN" || entero(nueva.cada, 2, 20));
   if (!numerosBien) return { ok: false, errores: { promo: "Revisá los números de la promo." } };
   if (nueva.tipo === "unDia" && nueva.dia < inicioDelDia(e.ahora)) return { ok: false, errores: { promo: "Elegí hoy o un día que venga." } };
-  const promo: Promo = { ...nueva, id: origen ?? `p${e.secuencia}` };
+  // `desde`: lo cargado antes no la tiene; el cobro lo aclara (QA 23/12, S6). Re-crearla el
+  // mismo día lo mueve, pero la nota mira el importe: al que ya tuvo el descuento no se le pone.
+  const promo: Promo = { ...nueva, id: origen ?? `p${e.secuencia}`, desde: e.ahora };
   const conPromo = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, (d) => ({
     promos: [...d.promos.filter((p) => p.tipo !== nueva.tipo), promo],
   }));

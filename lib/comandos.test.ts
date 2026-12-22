@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarASecado, recibirPromos, terminarPromo } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
+import { anularLavado, volverEtapa } from "./acciones/anular";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { TIPO_DESCONOCIDO, aplicar, intentar, probar, type Comando, type DatosDe, type Pedido, type TipoComando } from "./comandos";
@@ -72,6 +73,8 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   cargarAuto: { datos: DATOS, directo: (e, id) => bien(cargarAuto(e, DATOS, id)) },
   pasarASecado: { datos: { lavadoId: lavando.id }, directo: (e) => pasarASecado(e, lavando.id) },
   marcarListo: { datos: { lavadoId: lavando.id, avisar: true }, directo: (e, id) => marcarListo(e, lavando.id, true, id) },
+  anularLavado: { datos: { lavadoId: lavando.id, motivo: "Se cargó por error" }, directo: (e) => bien(anularLavado(e, lavando.id, "Se cargó por error")) },
+  volverEtapa: { datos: { lavadoId: listo.id }, directo: (e) => bien(volverEtapa(e, listo.id)) },
   cobrar: { datos: { lavadoId: listo.id, medio: "transferencia", cuenta: "Santander" }, directo: (e) => cobrar(e, listo.id, "transferencia", "Santander") },
   deshacerCobro: { datos: { lavadoId: cobrado.id }, directo: (e) => deshacerCobro(e, cobrado.id) },
   cargarGasto: { datos: GASTO, directo: (e, id) => bien(cargarGasto(e, GASTO, id)) },
@@ -133,6 +136,8 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
   cargarAuto: DATOS.local,
   pasarASecado: lavando.local,
   marcarListo: lavando.local,
+  anularLavado: lavando.local,
+  volverEtapa: listo.local,
   cobrar: listo.local,
   deshacerCobro: cobrado.local,
   cargarGasto: GASTO.local,
