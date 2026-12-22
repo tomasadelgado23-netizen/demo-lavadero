@@ -56,6 +56,29 @@ describe("cuentas de transferencia (S7)", () => {
     expect(r.estado.lavados.filter((l) => l.cobro?.cuenta === "Mercado Pago")).toEqual(cobrado.lavados.filter((l) => l.cobro?.cuenta === "Mercado Pago"));
   });
 
+  it("no se puede renombrar a la cuenta de cobros viejos de una cuenta quitada: no se mezclan", () => {
+    const { e, lavado } = listo();
+    const cobrado = cobrar(e, lavado.id, "transferencia", "Mercado Pago");
+    const sinMp = quitarCuenta(cobrado, "Mercado Pago");
+    const antes = JSON.stringify(sinMp);
+    expect(editarCuenta(sinMp, "Santander", " mercado pago ")).toEqual({
+      ok: false,
+      errores: { cuenta: "«Mercado Pago» ya tiene cobros de antes. Elegí otro nombre." },
+    });
+    expect(JSON.stringify(sinMp)).toBe(antes);
+  });
+
+  it("deshacer un cambio de nombre deja las cuentas y los cobros como estaban", () => {
+    const { e, lavado } = listo();
+    const cobrado = cobrar(e, lavado.id, "transferencia", "Santander");
+    const ida = editarCuenta(cobrado, "Santander", "Santander Río");
+    if (!ida.ok) throw new Error("no editó");
+    const vuelta = editarCuenta(ida.estado, "Santander Río", "Santander");
+    if (!vuelta.ok) throw new Error("no deshizo");
+    expect(vuelta.estado.cuentas).toEqual(cuentasDe(cobrado));
+    expect(vuelta.estado.lavados).toEqual(cobrado.lavados);
+  });
+
   it("se puede cambiar solo mayúsculas y minúsculas de la misma cuenta", () => {
     const r = editarCuenta(nuevo(), "Mercado Pago", "MERCADO PAGO");
     if (!r.ok) throw new Error("no editó");

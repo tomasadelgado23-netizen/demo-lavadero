@@ -30,6 +30,9 @@ export function editarCuenta(e: Estado, anterior: string, nueva: string): Result
   const v = validarNombre(e, nueva, anterior);
   if ("error" in v) return { ok: false, errores: { cuenta: v.error } };
   if (v.cuenta === anterior) return { ok: false, errores: { cuenta: "Ya se llama así." } };
+  // Una cuenta quitada deja sus cobros a su nombre: renombrar otra a ese nombre mezclaría las dos historias.
+  const usada = e.lavados.find((l) => l.cobro?.cuenta && l.cobro.cuenta !== anterior && l.cobro.cuenta.toLowerCase() === v.cuenta.toLowerCase())?.cobro?.cuenta;
+  if (usada) return { ok: false, errores: { cuenta: `«${usada}» ya tiene cobros de antes. Elegí otro nombre.` } };
   return {
     ok: true,
     estado: {
