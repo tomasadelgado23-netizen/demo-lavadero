@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarASecado, recibirPromos, terminarPromo } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
-import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
+import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { TIPO_DESCONOCIDO, aplicar, intentar, probar, type Comando, type DatosDe, type Pedido, type TipoComando } from "./comandos";
 import { MINUTO, inicioDelDia } from "./formato";
@@ -103,6 +103,7 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
     directo: (e) => bien(editarSeguimiento(e, 2, datosSeguimiento(base, 2, { diasPerdido: "100" }))),
   },
   agregarCuenta: { datos: { nombre: "Galicia" }, directo: (e) => bien(agregarCuenta(e, "Galicia")) },
+  editarCuenta: { datos: { anterior: "Santander", nueva: "Santander Río" }, directo: (e) => bien(editarCuenta(e, "Santander", "Santander Río")) },
   quitarCuenta: { datos: { nombre: "Santander" }, directo: (e) => quitarCuenta(e, "Santander") },
   restaurarCuentas: { datos: { cuentas: ["Galicia"] }, directo: (e) => restaurarCuentas(e, ["Galicia"]) },
   crearPromo: { datos: { local: 1, promo: { tipo: "cadaN", cada: 5, descuento: 30 } }, directo: (e, id) => bien(crearPromo(e, 1, { tipo: "cadaN", cada: 5, descuento: 30 }, id)) },
@@ -152,6 +153,7 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
   editarDiasCera: "dueno",
   editarSeguimiento: "dueno",
   agregarCuenta: "dueno",
+  editarCuenta: "dueno",
   quitarCuenta: "dueno",
   restaurarCuentas: "dueno",
   crearPromo: 1,

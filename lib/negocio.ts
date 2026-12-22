@@ -94,9 +94,11 @@ export const SEGUIMIENTO_INICIAL: AjustesSeguimiento = {
 /** Dormido: más de estos días sin venir. */
 export const DIAS_DORMIDO = 30;
 
-/** Con lo que arranca cada local (S13): de 9 a 19, el domingo cerrado, y 3 autos lavándose a la vez. */
+/** Con lo que arranca cada local (S13): de 9 a 19 y el domingo cerrado. `LUGARES_INICIAL` (3) es el de los datos de prueba; un negocio nuevo en el servidor arranca con `LUGARES_NEGOCIO_NUEVO`. */
 export const HORARIO_INICIAL: Horario = { abre: 9, cierra: 19, cerrados: [0] };
 export const LUGARES_INICIAL = 3;
+/** Un negocio nuevo en el servidor: «cupos de lavado tienen cinco» (secado 4 y detailing 1, en `CUPOS_INICIALES`). */
+export const LUGARES_NEGOCIO_NUEVO = 5;
 /** Horario de arranque, en minutos desde las 0 hs: el gráfico de horas. Cada local guarda el suyo. */
 export const ABRE = 9 * 60;
 export const CIERRA = 19 * 60;
