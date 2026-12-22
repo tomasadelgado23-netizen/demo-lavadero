@@ -1,4 +1,5 @@
 import { inicioDelDia } from "../formato";
+import { precioCon } from "../negocio";
 import { normalizarPatente } from "../patente";
 import { normalizarTelefono } from "../telefono";
 import type { Cliente, Estado, Lavado, LocalId } from "../tipos";
@@ -52,11 +53,21 @@ export const descuentoDeLaCarga = (e: Estado, local: LocalId, patente: string, t
 export const NOTA_PROMO_NUEVOS = "La promo de hoy aplica a los autos cargados desde que se activó.";
 
 /**
- * Hay una promo «Un día» de hoy en el local del lavado y el auto se cargó antes
- * de que se activara: no le tocó. Una promo guardada sin `desde` vale desde el
- * inicio de su día.
+ * Hay una promo «Un día» de hoy en el local del lavado, el auto se cargó antes
+ * de que se activara y no tuvo ese descuento: no le tocó. Re-crear la promo el
+ * mismo día mueve `desde`, así que lo que decide es el importe guardado: si ya
+ * pagaba el precio con ese descuento (o menos), la tuvo. Una promo guardada sin
+ * `desde` vale desde el inicio de su día.
  */
 export function promoNoAplicada(e: Estado, l: Lavado): boolean {
   const hoy = inicioDelDia(e.ahora);
-  return e.locales[l.local].promos.some((p) => p.tipo === "unDia" && p.dia === hoy && l.entro < Math.max(p.desde ?? p.dia, p.dia));
+  const { promos, catalogo } = e.locales[l.local];
+  return promos.some(
+    (p) =>
+      p.tipo === "unDia" &&
+      p.dia === hoy &&
+      // Sin `desde`, el inicio del día; y una creada antes de su día (para mañana) vale recién desde ese día.
+      l.entro < Math.max(p.desde ?? p.dia, p.dia) &&
+      l.importe > precioCon(catalogo, l.servicio, l.extras, p.descuento),
+  );
 }

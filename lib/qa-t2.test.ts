@@ -73,6 +73,19 @@ describe("la promo del día en el cobro (S6)", () => {
     expect(NOTA_PROMO_NUEVOS).toBe("La promo de hoy aplica a los autos cargados desde que se activó.");
   });
 
+  it("re-crear la promo del mismo día no le pone la nota a los que ya tuvieron el descuento", () => {
+    const sinPromo = carga(vacio(), 1);
+    const hoy = inicioDelDia(sinPromo.e.ahora);
+    const primera = bien(crearPromo(masTarde(sinPromo.e, 30), 1, { tipo: "unDia", dia: hoy, descuento: 20 }, "p1"));
+    const conDescuento = carga(masTarde(primera, 5), 1);
+    expect(conDescuento.l.importe).toBeLessThan(sinPromo.l.importe);
+    const segunda = bien(crearPromo(masTarde(conDescuento.e, 30), 1, { tipo: "unDia", dia: hoy, descuento: 20 }, "p2"));
+    expect(segunda.locales[1].promos.map((p) => p.id)).toEqual(["p2"]);
+
+    expect(promoNoAplicada(segunda, de(segunda, conDescuento.l.id))).toBe(false);
+    expect(promoNoAplicada(segunda, de(segunda, sinPromo.l.id))).toBe(true);
+  });
+
   it("no avisa sin promo, con la promo terminada, con la promo de otro día o de otro local, ni con otro tipo de promo", () => {
     const antes = carga(vacio(), 1);
     const hoy = inicioDelDia(antes.e.ahora);

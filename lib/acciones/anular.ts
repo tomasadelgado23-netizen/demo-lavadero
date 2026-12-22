@@ -1,14 +1,16 @@
-import { detailingLibre, hacerLugarDetailing } from "../detailing";
-import { SIN_LUGAR_SECADO, secadoLibre } from "../etapas";
-import { estadoDe, hacerLugar, lugaresLibres } from "../lugares";
-import type { Estado, Lavado } from "../tipos";
-
-/**
+/*
  * QA 23/12, S2: anular un lavado cargado por error (o el cliente se fue) y
  * volver una etapa atrás. Anular no borra: el lavado pasa a `anulados` con la
  * hora y el motivo, y sale de las colas, la caja y Finanzas. Un cobrado no se
  * anula ni vuelve: primero se deshace el cobro.
  */
+import { NO_CORRESPONDE } from "../comandos";
+import { detailingLibre, hacerLugarDetailing } from "../detailing";
+import { SIN_LUGAR_SECADO, secadoLibre } from "../etapas";
+import { estadoDe, hacerLugar, lugaresLibres } from "../lugares";
+import type { Estado, Lavado } from "../tipos";
+
+/** Un lavado que no está (ya anulado, o de otro equipo) o sin etapa anterior: `NO_CORRESPONDE`. */
 export type ResultadoEtapa = { ok: true; estado: Estado } | { ok: false; errores: { lavado?: string } };
 
 export const PRIMERO_DESHACER_COBRO = "Primero deshacé el cobro.";
@@ -16,7 +18,6 @@ export const SIN_LUGAR_LAVANDO = "Lavando lleno";
 export const SIN_LUGAR_DETAILING = "Detailing lleno";
 
 const no = (lavado: string): ResultadoEtapa => ({ ok: false, errores: { lavado } });
-const sinCambios = (e: Estado): ResultadoEtapa => ({ ok: true, estado: e });
 
 /** Lo que pregunta la tarjeta antes de anular. */
 export const textoAnular = (patente: string) => `¿Anular el lavado de ${patente}? Sale de la cola y de la caja.`;
@@ -24,7 +25,7 @@ export const textoAnular = (patente: string) => `¿Anular el lavado de ${patente
 /** Sale de donde estaba y, si ocupaba lugar, entra el que espera (como al tocar «Listo»). */
 export function anularLavado(e: Estado, lavadoId: string, motivo?: string): ResultadoEtapa {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
-  if (!lavado) return sinCambios(e);
+  if (!lavado) return no(NO_CORRESPONDE);
   if (lavado.cobro) return no(PRIMERO_DESHACER_COBRO);
   const texto = motivo?.trim();
   const anulado: Lavado = { ...lavado, anulado: texto ? { hora: e.ahora, motivo: texto } : { hora: e.ahora } };
@@ -52,10 +53,10 @@ export function etapaAnterior(l: Lavado): "Lavando" | "Secado" | "Detailing" | n
  */
 export function volverEtapa(e: Estado, lavadoId: string): ResultadoEtapa {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
-  if (!lavado) return sinCambios(e);
+  if (!lavado) return no(NO_CORRESPONDE);
   if (lavado.cobro) return no(PRIMERO_DESHACER_COBRO);
   const destino = etapaAnterior(lavado);
-  if (destino === null) return sinCambios(e);
+  if (destino === null) return no(NO_CORRESPONDE);
   const { local } = lavado;
   if (destino === "Lavando" && lugaresLibres(e, local) === 0) return no(SIN_LUGAR_LAVANDO);
   if (destino === "Secado" && secadoLibre(e, local) === 0) return no(SIN_LUGAR_SECADO);

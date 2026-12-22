@@ -10,9 +10,9 @@ import { MediosDePago, type AlCobrar } from "./MediosDePago";
 import type { Hacer } from "./tipos-app";
 
 /**
- * Un auto que espera lugar (S13). No lleva acción: entra solo apenas se libera
- * un lugar, primero el que se retira antes (S5). `puesto` es 0 para el próximo.
- * Si el cliente se fue, se anula (QA 23/12, S2).
+ * Un auto que espera lugar (S13). Entra solo apenas se libera un lugar, primero
+ * el que se retira antes (S5). `puesto` es 0 para el próximo. Su única acción es
+ * «⋯ Corregir», para anularlo si el cliente se fue (QA 23/12, S2).
  */
 export function AutoEsperando({ lavado, estado, puesto, hacer }: { lavado: Lavado; estado: Estado; puesto: number; hacer: Hacer }) {
   return (
@@ -46,8 +46,8 @@ export function AutoParaRetirar(props: {
   alAbrir: (ev: MouseEvent) => void;
   alCerrar: () => void;
   alCobrar: AlCobrar;
-  /** Las cuentas de las transferencias (S7). */
-  cuentas?: string[];
+  /** Las cuentas de las transferencias (S7): `cuentasDe(estado)`. */
+  cuentas: string[];
   hacer: Hacer;
 }) {
   const { lavado: l, estado, abierta, alAbrir, alCerrar, alCobrar, cuentas, hacer } = props;

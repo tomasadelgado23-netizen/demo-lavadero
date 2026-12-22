@@ -9,7 +9,7 @@ import { secadoEn } from "./etapas";
 import { finanzas } from "./finanzas";
 import { MINUTO } from "./formato";
 import { esperandoEn, estadoDe, lavandoEn } from "./lugares";
-import { PRIMERO_DESHACER_COBRO, etapaAnterior, textoAnular } from "./acciones/anular";
+import { PRIMERO_DESHACER_COBRO, anularLavado, etapaAnterior, textoAnular, volverEtapa } from "./acciones/anular";
 import { vacio } from "./pruebas/locales";
 import { carga, cargaVarios, de } from "./pruebas/lugares";
 import type { Estado, LocalId } from "./tipos";
@@ -111,6 +111,12 @@ describe("anular un lavado (S2)", () => {
     expect(esperandoDetailing(r, 1)).toEqual([]);
   });
 
+  it("llamada directa con un id que no existe: rechaza con «no corresponde», no devuelve el estado igual", () => {
+    const { e } = carga(vacio(), 2);
+    expect(anularLavado(e, "no-existe")).toEqual({ ok: false, errores: { lavado: NO_CORRESPONDE } });
+    expect(volverEtapa(e, "no-existe")).toEqual({ ok: false, errores: { lavado: NO_CORRESPONDE } });
+  });
+
   it("la patente anulada se puede volver a cargar (ya no está adentro)", () => {
     const { e, l } = carga(vacio(), 2);
     const r = bien(mandar(e, "anularLavado", { lavadoId: l.id }));
@@ -174,6 +180,11 @@ describe("volver una etapa atrás (S2)", () => {
     const espera = carga(lleno.e, 2);
     expect(mandar(espera.e, "volverEtapa", { lavadoId: lleno.ids[0] })).toEqual({ ok: false, motivo: NO_CORRESPONDE });
     expect(mandar(espera.e, "volverEtapa", { lavadoId: espera.l.id })).toEqual({ ok: false, motivo: NO_CORRESPONDE });
+  });
+
+  it("llamada directa sin etapa anterior (lavando): rechaza con «no corresponde»", () => {
+    const { e, l } = carga(vacio(), 2);
+    expect(volverEtapa(e, l.id)).toEqual({ ok: false, errores: { lavado: NO_CORRESPONDE } });
   });
 
   it("un cobrado no vuelve: primero se deshace el cobro", () => {

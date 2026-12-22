@@ -17,7 +17,7 @@ export function AccionesDelAuto({ lavado, estado, hacer }: { lavado: Lavado; est
   const destino = etapaAnterior(lavado);
   const volver: PedidoDe<"volverEtapa"> = { tipo: "volverEtapa", datos: { lavadoId: lavado.id } };
   const prueba = destino ? probar(estado, volver) : null;
-  const lleno = prueba && !prueba.ok ? (prueba.errores.lavado ?? null) : null;
+  const noVuelve = prueba && !prueba.ok ? (prueba.errores.lavado ?? null) : null;
 
   const alVolver = () => {
     setModo("cerrado");
@@ -62,11 +62,11 @@ export function AccionesDelAuto({ lavado, estado, hacer }: { lavado: Lavado; est
         <button
           type="button"
           onClick={alVolver}
-          disabled={lleno !== null}
-          title={lleno ?? undefined}
+          disabled={noVuelve !== null}
+          title={noVuelve ?? undefined}
           className={`${ACCION} boton-secundario disabled:opacity-60`}
         >
-          {lleno ?? `Volver a ${destino}`}
+          {noVuelve ?? `Volver a ${destino}`}
         </button>
       ) : null}
       <button type="button" onClick={() => setModo("anular")} className={`${ACCION} boton-secundario`}>
