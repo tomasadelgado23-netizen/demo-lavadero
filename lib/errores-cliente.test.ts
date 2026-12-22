@@ -71,3 +71,15 @@ describe("crearReportero", () => {
     expect(() => reportar(reporte("a"))).not.toThrow();
   });
 });
+
+describe("dos errores del servidor con el mismo mensaje", () => {
+  it("con digest distinto se mandan los dos", () => {
+    const mandados: string[] = [];
+    const reportar = crearReportero((r) => mandados.push(r.digest ?? ""));
+    expect(reportar({ message: "An error occurred", digest: "uno" } as never)).toBe(true);
+    expect(reportar({ message: "An error occurred", digest: "dos" } as never)).toBe(true);
+    expect(reportar({ message: "An error occurred", digest: "dos" } as never)).toBe(false);
+    expect(mandados).toEqual(["uno", "dos"]);
+  });
+});
+

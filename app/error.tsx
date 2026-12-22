@@ -14,7 +14,8 @@ let ultimoReintento = 0;
  */
 export default function ErrorDeLaPantalla({ error, reset }: { error: unknown; reset: () => void }) {
   useEffect(() => {
-    reportarError(error);
+    // Igual que ReportarErrores: en desarrollo el error ya se ve en la consola.
+    if (process.env.NODE_ENV === "production") reportarError(error);
   }, [error]);
 
   const volver = () => {

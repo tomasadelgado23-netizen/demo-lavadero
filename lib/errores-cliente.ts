@@ -44,7 +44,8 @@ export function armarReporte(error: unknown, entorno: Entorno): ReporteError {
 export function crearReportero(enviar: (r: ReporteError) => void, max = MAX_POR_CARGA) {
   const vistos = new Set<string>();
   return (reporte: ReporteError): boolean => {
-    const clave = `${reporte.message}\n${reporte.stack ?? ""}`;
+    // El digest separa errores distintos del servidor que Next muestra con el mismo mensaje genérico.
+    const clave = `${reporte.message}\n${reporte.stack ?? ""}\n${reporte.digest ?? ""}`;
     if (vistos.has(clave) || vistos.size >= max) return false;
     vistos.add(clave);
     try {
