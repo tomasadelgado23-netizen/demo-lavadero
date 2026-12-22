@@ -10,13 +10,14 @@ import { AjustesHorario } from "./AjustesHorario";
 import { AjustesMensajes } from "./AjustesMensajes";
 import { AjustesNegocio } from "./AjustesNegocio";
 import { AjustesSeguimiento } from "./AjustesSeguimiento";
+import { AjustesUsuarios } from "./AjustesUsuarios";
 import { Pestanas } from "./Pestanas";
 import { ListaCatalogo } from "./ListaCatalogo";
 
-type Pestana = "servicios" | "adicionales" | "horario" | "cupos" | "cuentas" | "mensajes" | "seguimiento";
+type Pestana = "servicios" | "adicionales" | "horario" | "cupos" | "cuentas" | "mensajes" | "seguimiento" | "usuarios";
 
-/** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, el horario y los lugares, las cuentas de transferencia, los mensajes y el seguimiento. */
-export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
+/** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, el horario y los lugares, las cuentas de transferencia, los mensajes, el seguimiento y los usuarios. */
+export function PantallaAjustes({ estado, local, hacer, cambiarClave }: { estado: Estado; local: LocalId; hacer: Hacer; cambiarClave: () => void }) {
   const [pestana, setPestana] = useState<Pestana>("servicios");
   const { servicios, extras } = estado.locales[local].catalogo;
 
@@ -50,6 +51,7 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
           { id: "cuentas", texto: "Cuentas" },
           { id: "mensajes", texto: "Mensajes" },
           { id: "seguimiento", texto: "Seguimiento" },
+          { id: "usuarios", texto: "Usuarios" },
         ]}
       />
 
@@ -86,6 +88,8 @@ export function PantallaAjustes({ estado, local, hacer }: { estado: Estado; loca
           <AjustesNegocio estado={estado} aplicar={aplicar} />
           <AjustesMensajes key={local} estado={estado} local={local} aplicar={aplicar} />
         </>
+      ) : pestana === "usuarios" ? (
+        <AjustesUsuarios cambiarClave={cambiarClave} />
       ) : (
         <AjustesSeguimiento key={local} estado={estado} local={local} hacer={hacer} />
       )}

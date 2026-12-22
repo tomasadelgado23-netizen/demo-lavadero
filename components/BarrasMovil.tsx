@@ -1,12 +1,13 @@
 import { puedeCambiarLocal, puedeVer, seccionesDelMenu } from "@/lib/acceso";
 import { nombreLocal } from "@/lib/negocio";
 import type { LocalId, Rol } from "@/lib/tipos";
+import { IconoClave } from "./CambiarClave";
 import { IconoAjustes, IconoSalir } from "./Iconos";
 import { COLOR_LOCAL, SECCIONES, type Seccion } from "./Lateral";
 
 const ARRIBA = "flex size-11 shrink-0 items-center justify-center rounded-lg text-tinta-suave aria-[current=page]:bg-hundido aria-[current=page]:text-tinta";
 
-/** Arriba, en el celular: el negocio, el local, Ajustes (solo el dueño) y Salir. */
+/** Arriba, en el celular: el negocio, el local, Ajustes (solo el dueño) o «Cambiar mi clave», y Salir. */
 export function CabeceraMovil(props: {
   negocio: string;
   local: LocalId;
@@ -17,8 +18,10 @@ export function CabeceraMovil(props: {
   salir: () => void;
   /** Mientras sale: «Saliendo…» y el botón no se puede tocar. */
   saliendo?: boolean;
+  /** «Cambiar mi clave» (onboarding S1). El dueño la tiene en Ajustes → Usuarios: en 360 px no entra otro botón. */
+  cambiarClave: () => void;
 }) {
-  const { negocio, local, seccion: izquierda, irA, cambiarLocal, rol, salir, saliendo } = props;
+  const { negocio, local, seccion: izquierda, irA, cambiarLocal, rol, salir, saliendo, cambiarClave } = props;
   return (
     <header className="flex items-center gap-x-2.5 max-[400px]:gap-x-1 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
       <h1 className="flex shrink items-center gap-2.5 text-[1.0625rem]">
@@ -48,7 +51,11 @@ export function CabeceraMovil(props: {
           <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={ARRIBA}>
             <IconoAjustes />
           </button>
-        ) : null}
+        ) : (
+          <button type="button" onClick={cambiarClave} aria-label="Cambiar mi clave" title="Cambiar mi clave" className={ARRIBA}>
+            <IconoClave />
+          </button>
+        )}
         <button type="button" onClick={salir} disabled={saliendo} aria-label={saliendo ? "Saliendo…" : "Salir"} title={saliendo ? "Saliendo…" : "Salir"} className={ARRIBA}>
           <IconoSalir />
         </button>

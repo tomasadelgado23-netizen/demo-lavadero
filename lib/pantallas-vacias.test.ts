@@ -21,7 +21,7 @@ import { estadoInicial } from "./servidor/comandos";
  */
 const ahora = Date.UTC(2026, 11, 10, 10, 30);
 const vacio = { ...estadoInicial(), ahora };
-const props = { estado: vacio, local: 1 as const, hacer: () => {}, verClientes: () => {}, verFicha: () => {} };
+const props = { estado: vacio, local: 1 as const, hacer: () => {}, verClientes: () => {}, verFicha: () => {}, cambiarClave: () => {} };
 const texto = (Pantalla: ComponentType<typeof props>) =>
   renderToStaticMarkup(createElement(Pantalla, props))
     .replace(/<[^>]+>/g, " ")

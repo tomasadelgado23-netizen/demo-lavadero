@@ -12,6 +12,7 @@ import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { LocalId } from "@/lib/tipos";
 import { BarraNovedad } from "./BarraNovedad";
+import { CambiarClave } from "./CambiarClave";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
 import { ElegirLocal } from "./ElegirLocal";
 import { EstadoConexion } from "./EstadoConexion";
@@ -46,6 +47,8 @@ export function App() {
   const elegido = useLocalElegido();
   // «Salir»: uno solo aunque se toque dos veces, con plazo para mandar lo pendiente y «Saliendo…» mientras dura.
   const [saliendo, setSaliendo] = useState(false);
+  // «Cambiar mi clave» (onboarding S1): la hoja, abierta o no.
+  const [cambiandoClave, setCambiandoClave] = useState(false);
   // Cerrada la sesión, se borra la caché de la app: en un equipo compartido no queda nada del que se fue.
   const cerrarSesion = () => sync.salir().then(() => limpiarCacheDeLaApp());
   const [salida] = useState(() =>
@@ -146,6 +149,7 @@ export function App() {
   }
 
   const cambiarLocal = () => elegirLocal(null);
+  const cambiarClave = () => setCambiandoClave(true);
 
   const pendientes = avisosAbiertos(estado, local).length;
   // Lo que el rol no ve (Finanzas y Ajustes para el encargado) vuelve a Inicio.
@@ -155,15 +159,15 @@ export function App() {
     <div className="flex h-dvh flex-col">
       {barra}
       <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} />
+        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
         <div className="flex min-h-0 flex-1 flex-col">
-          <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} />
+          <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
           {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
           <main key={`${izquierda}-${local}`} className="@container sin-barra relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
             {izquierda === "finanzas" ? (
               <PantallaFinanzas estado={estado} local={local} verClientes={() => irA("clientes")} />
             ) : izquierda === "ajustes" ? (
-              <PantallaAjustes estado={estado} local={local} hacer={hacer} />
+              <PantallaAjustes estado={estado} local={local} hacer={hacer} cambiarClave={cambiarClave} />
             ) : izquierda === "clientes" ? (
               <PantallaClientes estado={estado} local={local} hacer={hacer} />
             ) : izquierda === "caja" ? (
@@ -182,6 +186,8 @@ export function App() {
       <BarraNovedad novedad={novedad} deshacer={() => novedad?.deshacer && hacer(novedad.deshacer, { texto: "Listo, se deshizo." })} />
 
       <NavegacionMovil vista={izquierda} irA={irA} pendientes={pendientes} rol={rol} />
+
+      <CambiarClave abierta={cambiandoClave} cerrar={() => setCambiandoClave(false)} local={local} />
     </div>
   );
 }
