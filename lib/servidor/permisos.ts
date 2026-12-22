@@ -11,6 +11,7 @@ import type { Estado, LocalDelGasto, LocalId, Rol } from "@/lib/tipos";
 const SOLO_DUENO = new Set<TipoComando>([
   "editarNegocio",
   "agregarCuenta",
+  "editarCuenta",
   "quitarCuenta",
   "restaurarCuentas",
   "crearServicio",
@@ -65,6 +66,7 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   editarDiasCera: suLocal,
   editarSeguimiento: suLocal,
   agregarCuenta: ninguno,
+  editarCuenta: ninguno,
   quitarCuenta: ninguno,
   restaurarCuentas: ninguno,
   crearPromo: suLocal,

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import { esTipoComando, intentar, type Comando } from "@/lib/comandos";
-import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, HORARIO_INICIAL, LUGARES_INICIAL, NEGOCIO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, HORARIO_INICIAL, LUGARES_NEGOCIO_NUEVO, NEGOCIO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
 import { proyeccion } from "@/lib/proyeccion";
 import { MAX_LOTE, type Base as BaseDelEquipo, type Resultado } from "@/lib/sincronizacion/cola";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
@@ -73,7 +73,7 @@ const localInicial = (): DatosLocal => ({
   avisoListo: AVISO_LISTO_ORIGINAL,
   diasCera: DIAS_CERA,
   horario: HORARIO_INICIAL,
-  lugares: LUGARES_INICIAL,
+  lugares: LUGARES_NEGOCIO_NUEVO,
   seguimiento: SEGUIMIENTO_INICIAL,
   promos: [],
   contactos: [],

@@ -164,6 +164,7 @@ describe("POST /api/comandos", () => {
       comando("editarNegocio", { texto: "Otro nombre" }, 1),
       comando("editarDiasCera", { local: 1, texto: "45" }, 1),
       comando("agregarCuenta", { nombre: "Galicia" }, 1),
+      comando("editarCuenta", { anterior: "Santander", nueva: "Galicia" }, 1),
       comando("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio: "9.000" } }, 1),
       comando("editarHorario", { local: 1, datos: { abre: "8", cierra: "20", cerrados: [0], lugares: "3" } }, 1),
       comando("editarCupos", { local: 1, datos: { secado: "5", detailing: "2" } }, 1),
@@ -525,10 +526,23 @@ describe("el local sale de los datos o de lo nombrado, nunca de `comando.local` 
       comando("mandarAPerdidos", { local: 2 }, 1),
       comando("editarNegocio", { texto: "Otro" }, 1),
       comando("quitarCuenta", { nombre: "Santander" }, 1),
+      comando("editarCuenta", { anterior: "Santander", nueva: "Santander Río" }, 1),
     ];
     const { resultados } = await mandar(enc1, intentos);
     expect(resultados.map((r) => r.aceptada)).toEqual(intentos.map(() => false));
     expect(await estadoDe(dueno)).toEqual(semilla);
+  });
+
+  it("el dueño cambia el nombre de una cuenta: se guarda sin local y lo cobrado la sigue", async () => {
+    const editar = comando("editarCuenta", { anterior: "Santander", nueva: "Santander Río" }, 1);
+    const { resultados } = await mandar(dueno, [editar]);
+    expect(resultados[0]).toMatchObject({ aceptada: true, motivo: null });
+    const e = await estadoDe(dueno);
+    expect(e.cuentas).toContain("Santander Río");
+    expect(e.cuentas).not.toContain("Santander");
+    expect(e.lavados.some((l) => l.cobro?.cuenta === "Santander")).toBe(false);
+    const fila = (await base.db.select().from(acciones)).find((f) => f.id === editar.id);
+    expect(fila?.local).toBeNull();
   });
 
   it("un aviso o una promo de L2 nombrados con `local: 1` no se encuentran en L1: no cambia nada", async () => {

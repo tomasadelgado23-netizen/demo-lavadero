@@ -107,6 +107,7 @@ const FORMAS: Record<TipoComando, Regla> = {
   editarDiasCera: deLocal({ texto }),
   editarSeguimiento: deLocal({ datos: seguimiento }),
   agregarCuenta: objeto({ nombre: texto }),
+  editarCuenta: objeto({ anterior: texto, nueva: texto }),
   quitarCuenta: objeto({ nombre: texto }),
   restaurarCuentas: objeto({ cuentas: lista(texto) }),
   crearPromo: deLocal({ promo }),

@@ -36,7 +36,7 @@ import {
   type DatosServicio,
 } from "./acciones";
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
-import { agregarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
+import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
 import type { Estado, ExtraId, LocalId, MedioId, NuevaPromo, ServicioId } from "./tipos";
@@ -84,6 +84,7 @@ const ACCIONES = {
   editarDiasCera: (e: Estado, d: Local & { texto: string }) => editarDiasCera(e, d.local, d.texto),
   editarSeguimiento: (e: Estado, d: Local & { datos: DatosSeguimiento }) => editarSeguimiento(e, d.local, d.datos),
   agregarCuenta: (e: Estado, d: { nombre: string }) => agregarCuenta(e, d.nombre),
+  editarCuenta: (e: Estado, d: { anterior: string; nueva: string }) => editarCuenta(e, d.anterior, d.nueva),
   quitarCuenta: (e: Estado, d: { nombre: string }) => hecho(quitarCuenta(e, d.nombre)),
   restaurarCuentas: (e: Estado, d: { cuentas: string[] }) => hecho(restaurarCuentas(e, d.cuentas)),
   // Promos y mensajes a los clientes
