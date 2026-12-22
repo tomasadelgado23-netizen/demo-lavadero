@@ -11,6 +11,7 @@ import {
   sinCobrar,
   type Movimiento,
 } from "./consultas";
+import { MINUTO } from "./formato";
 import { diaArmado, diaSinContar } from "./pruebas/dia-armado";
 import { vacio } from "./pruebas/locales";
 import type { Estado, LocalId } from "./tipos";
@@ -85,7 +86,7 @@ describe("las cuatro cifras de Caja (S23, S6)", () => {
   });
 
   it("coinciden con el cierre del día en cada local", () => {
-    const e = cerrarDia(diaArmado());
+    const e = cerrarDia(diaArmado(), true);
     for (const c of cierreDelDia(e).locales) {
       const f = cifrasDeCaja(e, c.local);
       expect(f).toMatchObject({ cobrado: c.cobrado, efectivo: c.porMedio.efectivo, porCobrar: c.porCobrar, gastos: c.gastos, gastosEfectivo: c.gastosEfectivo });
@@ -111,7 +112,8 @@ describe("la barra del efectivo en caja (S23, S6)", () => {
 
   it("un cobro en efectivo después de contar pide volver a contar", () => {
     const contada = contar(diaSinContar(), 1, "52000");
-    const cobrado = cobrar(contada, "l-AE105AA", "efectivo");
+    // Un rato después de contar.
+    const cobrado = cobrar({ ...contada, ahora: contada.ahora + MINUTO }, "l-AE105AA", "efectivo");
     expect(estadoDeLaCaja(cobrado, 1)).toEqual({
       enCaja: 102000, estado: "recontar", texto: "cambió el efectivo después de contar", boton: "Volvé a contar", alerta: true,
     });
@@ -126,7 +128,7 @@ describe("la barra del efectivo en caja (S23, S6)", () => {
   });
 
   it("desde las 21, el local que movió efectivo y no contó: «todavía no contó la caja»", () => {
-    expect(estadoDeLaCaja(cerrarDia(diaSinContar()), 1)).toMatchObject({ estado: "faltaContar", texto: "todavía no contó la caja", boton: "Contar la caja", alerta: true });
+    expect(estadoDeLaCaja(cerrarDia(diaSinContar(), true), 1)).toMatchObject({ estado: "faltaContar", texto: "todavía no contó la caja", boton: "Contar la caja", alerta: true });
   });
 
   it("sin efectivo en todo el día no hay nada que contar", () => {

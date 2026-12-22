@@ -1,9 +1,6 @@
-import { MINUTO } from "./formato";
 import type { Aviso, Cliente, DatosLocal, Estado, LocalId, Mensaje } from "./tipos";
 
 /** Cambios chicos que comparten las acciones. Siempre devuelven otro estado. */
-
-export const pasarUnMinuto = (e: Estado): Estado => ({ ...e, ahora: e.ahora + MINUTO });
 
 /** Lo de un local: sus ajustes y su actividad. */
 export const delLocal = (e: Estado, local: LocalId): DatosLocal => e.locales[local];
@@ -21,12 +18,15 @@ export const cambiarLocal = (
 
 type Nuevo = Pick<Mensaje, "de" | "texto">;
 
-const armar = (e: Estado, m: Nuevo): Mensaje => ({ ...m, id: `m${e.secuencia}`, hora: e.ahora });
+const armar = (e: Estado, m: Nuevo, id = `m${e.secuencia}`): Mensaje => ({ ...m, id, hora: e.ahora });
 
-/** Un mensaje en el chat del cliente con el WhatsApp de ese local. */
-export const escribir = (e: Estado, local: LocalId, clienteId: string, m: Nuevo): Estado =>
+/**
+ * Un mensaje en el chat del cliente con el WhatsApp de ese local. `id`: el que
+ * sale de un comando (ver `lib/comandos.ts`); sin él, el de la secuencia.
+ */
+export const escribir = (e: Estado, local: LocalId, clienteId: string, m: Nuevo, id?: string): Estado =>
   cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, (d) => ({
-    chats: { ...d.chats, [clienteId]: [...(d.chats[clienteId] ?? []), armar(e, m)] },
+    chats: { ...d.chats, [clienteId]: [...(d.chats[clienteId] ?? []), armar(e, m, id)] },
   }));
 
 export const escribirDueno = (e: Estado, m: Nuevo): Estado => ({

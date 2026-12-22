@@ -86,7 +86,7 @@ describe("el arqueo llega al dueño (S15)", () => {
     const texto = resumenDeAhora(contado);
     expect(texto).toContain(`Local 1: ${pesos(esperado(e, 0))} en caja · faltan ${pesos(2000)} (Nota de prueba)`);
     expect(texto).not.toContain("todavía no contó");
-    const alCerrar = cerrarDia(contado).chatDueno.at(-1)?.texto ?? "";
+    const alCerrar = cerrarDia(contado, true).chatDueno.at(-1)?.texto ?? "";
     expect(alCerrar).toMatch(/Local 2: [^\n]*· todavía no contó la caja/);
     expect(alCerrar).not.toMatch(/Local 1: [^\n]*todavía no contó la caja/);
   });
@@ -97,7 +97,7 @@ describe("el arqueo llega al dueño (S15)", () => {
   });
 
   it("el reporte de las 21 trae la caja de cada local, igual que la pantalla", () => {
-    const e = cerrarDia(contar(nuevo(), 1, "100000"));
+    const e = cerrarDia(contar(nuevo(), 1, "100000"), true);
     const reporte = e.chatDueno[0].texto.split("\n");
     const [uno, dos] = cierreDelDia(e).locales;
     const diferencia = uno.arqueo?.diferencia ?? 0;

@@ -1,4 +1,4 @@
-import { avisar, buscarCliente, cambiarLocal, delLocal, escribir, pasarUnMinuto } from "./cambios";
+import { avisar, buscarCliente, cambiarLocal, delLocal, escribir } from "./cambios";
 import { recibirPromos } from "./acciones/clientes";
 import { pideBaja } from "./interprete";
 import type { Estado, LocalId } from "./tipos";
@@ -11,7 +11,7 @@ import type { Estado, LocalId } from "./tipos";
 export function recibirDeCliente(e: Estado, local: LocalId, clienteId: string, entrada: string): Estado {
   const texto = entrada.trim();
   if (texto === "") return e;
-  const x = escribir(pasarUnMinuto(e), local, clienteId, { de: "cliente", texto });
+  const x = escribir(e, local, clienteId, { de: "cliente", texto });
   const yaPidio = delLocal(x, local).avisos.some((a) => a.clienteId === clienteId && a.tipo === "baja" && !a.resuelto);
   if (!pideBaja(texto) || yaPidio || buscarCliente(x, clienteId)?.sinPromos) return x;
   return avisar(x, local, { clienteId, tipo: "baja", texto });

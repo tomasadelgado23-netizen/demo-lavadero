@@ -1,4 +1,4 @@
-import { avisar, buscarCliente, cambiarLocal, delLocal, escribir, pasarUnMinuto } from "../cambios";
+import { avisar, buscarCliente, cambiarLocal, delLocal, escribir } from "../cambios";
 import { diasEntre } from "../formato";
 import * as mensajes from "../mensajes";
 import { CON_CERA } from "../negocio";
@@ -31,14 +31,14 @@ export function avisarCerasVencidas(e: Estado, local: LocalId): Estado {
   }, e);
 }
 
-/** El equipo del local toca "Ofrecérselo": sale el WhatsApp de ese local y el aviso queda resuelto. */
-export function ofrecerPremium(e: Estado, local: LocalId, avisoId: string): Estado {
+/** El equipo del local toca "Ofrecérselo": sale el WhatsApp de ese local y el aviso queda resuelto. `origen`: el id del comando, el del mensaje. */
+export function ofrecerPremium(e: Estado, local: LocalId, avisoId: string, origen?: string): Estado {
   const aviso = delLocal(e, local).avisos.find((a) => a.id === avisoId && a.tipo === "premium" && !a.resuelto);
   const cliente = aviso && buscarCliente(e, aviso.clienteId);
   if (!aviso || !cliente) return e;
   const ultimo = e.lavados.filter((l) => l.clienteId === cliente.id && l.local === local && CON_CERA.includes(l.servicio)).at(-1);
   const escrito = anotarContacto(
-    escribir(pasarUnMinuto(e), local, cliente.id, { de: "bot", texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]) }),
+    escribir(e, local, cliente.id, { de: "bot", texto: mensajes.ofertaPremium(cliente, ultimo?.patente ?? cliente.autos[0]) }, origen),
     local,
     cliente.id,
     "premium",

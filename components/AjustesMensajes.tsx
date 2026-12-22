@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { editarAvisoListo, editarDiasCera } from "@/lib/acciones";
+import type { Pedido } from "@/lib/comandos";
 import { autoListo } from "@/lib/mensajes";
 import { AVISO_LISTO_ORIGINAL, nombreLocal, precioCon, serviciosOfrecidos } from "@/lib/negocio";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
 import { FilaAjuste } from "./FilaAjuste";
 
-type Aplicar = (r: { ok: true; estado: Estado } | { ok: false; errores: Record<string, string | undefined> }, texto: string) => string | null;
+/** Prueba el pedido contra el estado de ahora; si está bien, lo manda y avisa. Si no, devuelve el error. */
+type Aplicar = (pedido: Pedido, texto: string) => string | null;
 
 const MARCAS = ["{saludo}", "{patente}", "{local}", "{negocio}", "{trabajo}", "{precio}"];
 
@@ -33,7 +34,7 @@ export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; lo
   const { cliente, lavado } = ejemplo(estado, local);
 
   const guardar = (nuevo: string, aviso: string) => {
-    const problema = aplicar(editarAvisoListo(estado, local, nuevo), aviso);
+    const problema = aplicar({ tipo: "editarAvisoListo", datos: { local, texto: nuevo } }, aviso);
     setError(problema);
     if (problema) document.getElementById("aviso-listo")?.focus();
     else setTexto(nuevo.trim());
@@ -95,7 +96,7 @@ export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; lo
           titulo="Premium"
           detalle="Avisa que venció la cera, para ofrecer otro."
           campos={[{ id: "dias-cera", rotulo: "Días después del lavado", valor: String(diasCera), ancho: "w-48", numerico: true, max: 3 }]}
-          guardar={([dias]) => aplicar(editarDiasCera(estado, local, dias), `El aviso del premium sale a los ${dias.trim()} días.`)}
+          guardar={([dias]) => aplicar({ tipo: "editarDiasCera", datos: { local, texto: dias } }, `El aviso del premium sale a los ${dias.trim()} días.`)}
         />
       </ul>
     </section>

@@ -1,4 +1,5 @@
-import { MAX_NOMBRE_CATALOGO, crearAdicional, crearServicio, editarAdicional, editarServicio, ofrecerAdicional, ofrecerServicio } from "@/lib/acciones";
+import { MAX_NOMBRE_CATALOGO } from "@/lib/acciones";
+import { probar, type Pedido } from "@/lib/comandos";
 import { nombreLocal } from "@/lib/negocio";
 import type { Adicional, Estado, LocalId, Servicio } from "@/lib/tipos";
 import { FilaAjuste, type ErrorFila } from "./FilaAjuste";
@@ -10,7 +11,7 @@ const PRECIO = { rotulo: "Precio", ancho: "w-36", numerico: true, max: 12 };
 const NOMBRE = { rotulo: "Nombre", ancho: "w-full sm:w-52", max: MAX_NOMBRE_CATALOGO };
 const DESCRIPCION = { rotulo: "Qué incluye", max: 120 };
 
-type Aplicar = (r: Resultado, texto: string) => string | null;
+type Aplicar = (pedido: Pedido, texto: string) => string | null;
 type Props = { estado: Estado; local: LocalId; aplicar: Aplicar; titulo: string; bajada: string } & (
   | { tipo: "servicios"; items: Servicio[] }
   | { tipo: "adicionales"; items: Adicional[] }
@@ -48,21 +49,27 @@ export function ListaCatalogo(props: Props) {
   const leer = (valores: string[]) =>
     esServicio ? { nombre: valores[0], descripcion: valores[1], precio: valores[2] } : { nombre: valores[0], precio: valores[1] };
 
+  /** El error va al campo que hay que corregir: por eso se prueba también acá. */
+  const mandar = (pedido: Pedido, texto: string) => enCampo(aplicar(pedido, texto), probar(estado, pedido), claves);
   const editar = (x: Servicio | Adicional, valores: string[]) => {
     const datos = leer(valores);
-    const r = esServicio
-      ? editarServicio(estado, local, x.id, { descripcion: "", ...datos })
-      : editarAdicional(estado, local, x.id, datos);
-    return enCampo(aplicar(r, `${datos.nombre.trim()}: guardado.`), r, claves);
+    const pedido: Pedido = esServicio
+      ? { tipo: "editarServicio", datos: { local, servicio: x.id, datos: { descripcion: "", ...datos } } }
+      : { tipo: "editarAdicional", datos: { local, extra: x.id, datos } };
+    return mandar(pedido, `${datos.nombre.trim()}: guardado.`);
   };
   const crear = (valores: string[]) => {
     const datos = leer(valores);
-    const r = esServicio ? crearServicio(estado, local, { descripcion: "", ...datos }) : crearAdicional(estado, local, datos);
-    return enCampo(aplicar(r, `${datos.nombre.trim()}: se ofrece desde ya en ${en}.`), r, claves);
+    const pedido: Pedido = esServicio
+      ? { tipo: "crearServicio", datos: { local, datos: { descripcion: "", ...datos } } }
+      : { tipo: "crearAdicional", datos: { local, datos } };
+    return mandar(pedido, `${datos.nombre.trim()}: se ofrece desde ya en ${en}.`);
   };
   const ofrecer = (x: Servicio | Adicional, si: boolean) => {
-    const r = esServicio ? ofrecerServicio(estado, local, x.id, si) : ofrecerAdicional(estado, local, x.id, si);
-    return aplicar(r, si ? `${x.nombre}: se ofrece otra vez en ${en}.` : `${x.nombre}: ya no se ofrece en ${en}.`);
+    const pedido: Pedido = esServicio
+      ? { tipo: "ofrecerServicio", datos: { local, servicio: x.id, ofrecer: si } }
+      : { tipo: "ofrecerAdicional", datos: { local, extra: x.id, ofrecer: si } };
+    return aplicar(pedido, si ? `${x.nombre}: se ofrece otra vez en ${en}.` : `${x.nombre}: ya no se ofrece en ${en}.`);
   };
 
   const fila = (x: Servicio | Adicional) => (

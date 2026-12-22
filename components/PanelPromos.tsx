@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { avisarPromo, crearPromo, destinatariosDelLocal, mandarMensajeLibre } from "@/lib/acciones";
+import { destinatariosDelLocal } from "@/lib/acciones";
+import { textoParaTodos } from "@/lib/acciones/promos";
+import { pedir, probar } from "@/lib/comandos";
 import { lavadosDe } from "@/lib/consultas";
 import { DIA, diaCorto, inicioDelDia } from "@/lib/formato";
 import * as mensajes from "@/lib/mensajes";
 import type { Cliente, Estado, LocalId, NuevaPromo } from "@/lib/tipos";
 import { Burbuja } from "./Burbuja";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { Opciones } from "./Opciones";
-import { PromosActivas, clientes, describirPromo } from "./PromosActivas";
+import { PromosActivas, clientes, describirPromo, paraTodos } from "./PromosActivas";
 import { Renglon } from "./Renglon";
 
 export { describirPromo };
@@ -54,26 +56,28 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
 
   const activar = () => {
     if (tipo === "libre") {
-      const r = mandarMensajeLibre(estado, local, libre);
+      const pedido = pedir("mandarMensajeLibre", { local, texto: libre });
+      const r = probar(estado, pedido);
       if (!r.ok) return setError(r.errores.mensaje ?? "Revisá el mensaje.");
       setError(null);
       setLibre("{saludo} ");
-      hacer(() => r.estado, { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer(pedido, paraTodos(destinatarios.length, mensajes.libre(mensajes.PARA_TODOS, libre.trim())));
       return;
     }
     if (!nueva) {
-      hacer((e) => avisarPromo(e, local, "traeTuAuto"), { texto: `Mensaje para ${clientes(destinatarios.length)}.`, persona: "cliente" });
+      hacer({ tipo: "avisarPromo", datos: { local, promoId: "traeTuAuto" } }, paraTodos(destinatarios.length, textoParaTodos(estado, local, "traeTuAuto")));
       return;
     }
-    const r = crearPromo(estado, local, nueva);
+    const pedido = pedir("crearPromo", { local, promo: nueva });
+    const r = probar(estado, pedido);
     if (!r.ok) return setError(r.errores.promo ?? "Revisá la promo.");
     setError(null);
-    hacer(() => r.estado, { texto: `Promo activa: ${describirPromo(nueva)}. Se aplica sola al cargar el auto.` });
+    hacer(pedido, { texto: `Promo activa: ${describirPromo(nueva)}. Se aplica sola al cargar el auto.` });
   };
 
   return (
     <div className="space-y-10 bajita:space-y-8">
-      <PromosActivas promos={promos} local={local} hacer={hacer} destinatarios={destinatarios} />
+      <PromosActivas estado={estado} promos={promos} local={local} hacer={hacer} destinatarios={destinatarios} />
 
       <section aria-labelledby="armar-promo">
         <h2 id="armar-promo" className="text-xl font-medium">Armar una promo</h2>

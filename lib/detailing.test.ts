@@ -2,7 +2,8 @@
 // formulario (servicio «Detailing»), tiene su cupo (1 por defecto), puede
 // quedarse días y se cobra como cualquier lavado. El cierre del día no lo termina.
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, cerrarDia, cobrar, editarCupos, marcarListo, pasarASecado, type DatosAuto } from "./acciones";
+import { cargarAuto, cerrarDia, cobrar, editarCupos, marcarListo, pasarASecado, type DatosAuto } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { chatDe, cierreDelDia, paraRetirar, sinCobrar } from "./consultas";
 import {
   SERVICIO_DETAILING,
@@ -173,7 +174,7 @@ describe("el detailing pasa los días (S3)", () => {
   it("el cierre de las 21 no lo termina: sigue en su sección", () => {
     const a = cargado(vacio());
     const b = cargado(a.e);
-    const cerrado = cerrarDia(b.e);
+    const cerrado = cerrarDia(b.e, true);
     expect(de(cerrado, a.l.id).listo).toBeNull();
     expect(de(cerrado, b.l.id).listo).toBeNull();
     expect(ids(detailingEn(cerrado, 1))).toEqual([a.l.id]);

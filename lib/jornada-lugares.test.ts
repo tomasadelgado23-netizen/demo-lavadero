@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, editarHorario } from "./acciones";
+import { editarHorario } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { MINUTO, inicioDelDia } from "./formato";
 import { esperandoEn, lugaresOcupados } from "./lugares";
 import { LOCALES } from "./negocio";

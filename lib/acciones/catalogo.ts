@@ -60,12 +60,12 @@ const noEsta = (tipo: Tipo, local: LocalId): ResultadoCatalogo => ({
 
 const descripcionDe = (texto: string) => texto.trim().slice(0, 120);
 
-/** Un servicio nuevo, solo en el local donde estás (S37). Se ofrece desde ya, al final de la lista. */
-export function crearServicio(e: Estado, local: LocalId, datos: DatosServicio): ResultadoCatalogo {
+/** Un servicio nuevo, solo en el local donde estás (S37). Se ofrece desde ya, al final de la lista. `origen`: el id del comando, que pasa a ser el suyo. */
+export function crearServicio(e: Estado, local: LocalId, datos: DatosServicio, origen?: string): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
   const leido = leerItem(catalogo, "servicios", local, datos, null);
   if (!leido.ok) return leido;
-  const servicio = { id: `s${e.secuencia}`, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio, activo: true };
+  const servicio = { id: origen ?? `s${e.secuencia}`, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio, activo: true };
   const estado = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, { catalogo: { ...catalogo, servicios: [...catalogo.servicios, servicio] } });
   return { ok: true, estado };
 }
@@ -99,12 +99,12 @@ export function ofrecerServicio(e: Estado, local: LocalId, servicio: ServicioId,
   return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, servicios } }) };
 }
 
-/** Un adicional nuevo, solo en el local donde estás. */
-export function crearAdicional(e: Estado, local: LocalId, datos: DatosAdicional): ResultadoCatalogo {
+/** Un adicional nuevo, solo en el local donde estás. `origen`: el id del comando, que pasa a ser el suyo. */
+export function crearAdicional(e: Estado, local: LocalId, datos: DatosAdicional, origen?: string): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
   const leido = leerItem(catalogo, "extras", local, datos, null);
   if (!leido.ok) return leido;
-  const adicional = { id: `x${e.secuencia}`, nombre: leido.nombre, precio: leido.precio, activo: true };
+  const adicional = { id: origen ?? `x${e.secuencia}`, nombre: leido.nombre, precio: leido.precio, activo: true };
   const estado = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, { catalogo: { ...catalogo, extras: [...catalogo.extras, adicional] } });
   return { ok: true, estado };
 }

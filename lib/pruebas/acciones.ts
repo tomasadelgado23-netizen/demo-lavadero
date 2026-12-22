@@ -1,4 +1,5 @@
-import { adelantarDias, cargarAuto, marcarListo } from "../acciones";
+import { cargarAuto, marcarListo } from "../acciones";
+import { adelantarDias } from "./adelantar";
 import { mandarPromoRecontacto } from "../seguimiento";
 import { delLocal } from "../cambios";
 import { crearSemilla } from "../semilla";

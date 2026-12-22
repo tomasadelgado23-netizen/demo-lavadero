@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { marcarListo, pasarASecado } from "@/lib/acciones";
+import { pedir, probar } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
 import { SIN_LUGAR_SECADO, avisoSecadoLleno } from "@/lib/etapas";
 import { MINUTO, hora, pesos } from "@/lib/formato";
@@ -8,7 +8,7 @@ import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { Salida, TARJETA } from "./Carril";
 import { ChapaYModelo } from "./Chapa";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { PanelAvisar } from "./PanelAvisar";
 
 /**
@@ -19,7 +19,8 @@ import { PanelAvisar } from "./PanelAvisar";
  * local (S2). Un aviso al cliente equivocado no se borra.
  */
 const minutosDesde = (ahora: number, desde: number) => {
-  const n = Math.round((ahora - desde) / MINUTO);
+  // La pantalla mira el reloj cada 15 s: un auto recién cargado puede tener una hora un poco posterior.
+  const n = Math.max(0, Math.round((ahora - desde) / MINUTO));
   return n === 1 ? "1 minuto" : `${n} minutos`;
 };
 
@@ -31,15 +32,16 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
   const secadoLleno = enSecado ? null : avisoSecadoLleno(estado, lavado.local);
   const desde = enSecado ? (lavado.secado ?? lavado.entro) : (lavado.empezo ?? lavado.entro);
 
-  // El aviso «sale» por WhatsApp: la confirmación ofrece abrirlo en el WhatsApp propio (S22).
-  const avisar = () =>
-    hacer((e) => marcarListo(e, lavado.id, true), {
-      texto: `Aviso de listo para el ${lavado.patente}.`,
-      persona: "cliente",
-      enlace: enlaceParaMandar(marcarListo(estado, lavado.id, true), lavado.local, lavado.clienteId),
+  // El aviso se manda desde el WhatsApp del teléfono (S7): la confirmación lo abre con el texto escrito.
+  const avisar = () => {
+    const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
+    hacer(pedido, {
+      texto: `${lavado.patente} listo. Mandale el aviso desde WhatsApp.`,
+      enlace: enlaceParaMandar(probar(estado, pedido).estado, lavado.local, lavado.clienteId),
     });
-  const sinAvisar = () => hacer((e) => marcarListo(e, lavado.id, false), { texto: `${lavado.patente} listo, sin avisar al cliente.` });
-  const aSecado = () => hacer((e) => pasarASecado(e, lavado.id), { texto: `${lavado.patente} pasó a secado.` });
+  };
+  const sinAvisar = () => hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
+  const aSecado = () => hacer({ tipo: "pasarASecado", datos: { lavadoId: lavado.id } }, { texto: `${lavado.patente} pasó a secado.` });
 
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>

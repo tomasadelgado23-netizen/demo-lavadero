@@ -94,9 +94,9 @@ describe("gastos conjuntos (S33)", () => {
   });
 
   it("el reporte de las 21 sigue siendo uno y suma una línea con los gastos conjuntos, después de la caja de cada local", () => {
-    const sin = cerrarDia(nuevo());
+    const sin = cerrarDia(nuevo(), true);
     expect(sin.chatDueno[0].texto).not.toContain("Gastos conjuntos");
-    const con = cerrarDia(conGasto(nuevo()).e);
+    const con = cerrarDia(conGasto(nuevo()).e, true);
     expect(con.chatDueno).toHaveLength(1);
     const lineas = con.chatDueno[0].texto.split("\n");
     const conjunto = lineas.indexOf("Gastos conjuntos: $80.000 (no salen de ninguna caja)");

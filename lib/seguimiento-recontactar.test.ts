@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cerrarDia } from "./acciones";
+import { cerrarDia } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { resolverAviso } from "./bot";
 import { delLocal } from "./cambios";
 import { crearSemilla } from "./semilla";
@@ -57,7 +58,7 @@ describe("sigue sin venir: aviso para recontactar", () => {
     const e = recordado();
     expect(paraRecontactar(e, 1)).toBe(1);
     expect(paraRecontactar(e, 2)).toBe(0);
-    expect(cerrarDia(e).chatDueno.at(-1)?.texto).toContain("Hoy hay 1 cliente para recontactar.");
+    expect(cerrarDia(e, true).chatDueno.at(-1)?.texto).toContain("Hoy hay 1 cliente para recontactar.");
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adelantarDias, cargarAuto, crearAdicional, editarAdicional, editarServicio, marcarListo, ofrecerAdicional, ofrecerServicio } from "./acciones";
+import { cargarAuto, crearAdicional, editarAdicional, editarServicio, marcarListo, ofrecerAdicional, ofrecerServicio } from "./acciones";
+import { adelantarDias } from "./pruebas/adelantar";
 import { delLocal } from "./cambios";
 import { historial } from "./consultas";
 import { adicionalesOfrecidos, trabajoDe } from "./negocio";

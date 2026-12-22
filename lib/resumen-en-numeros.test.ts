@@ -33,7 +33,7 @@ const diaDe = (texto: string) => texto.slice("Así cerró el ".length, texto.ind
 
 describe("el resumen de las 21 en números (S21): las mismas cifras que el mensaje", () => {
   it("el día armado a las 21: total, cobrado, cada local con su caja, el detalle del que falta y los conjuntos", () => {
-    const e = cerrarDia(diaArmado());
+    const e = cerrarDia(diaArmado(), true);
     const n = resumenEnNumeros(e);
     expect(n).toMatchObject({
       salio: true, sale: a(21),
@@ -63,7 +63,7 @@ describe("el resumen de las 21 en números (S21): las mismas cifras que el mensa
   });
 
   it("a las 21 sin contar: «todavía no contó la caja» y el detalle en los dos locales", () => {
-    const n = resumenEnNumeros(cerrarDia(diaSinContar()));
+    const n = resumenEnNumeros(cerrarDia(diaSinContar(), true));
     expect(n.locales.map((l) => l.caja)).toEqual([["todavía no contó la caja"], ["todavía no contó la caja"]]);
     expect(n.locales.every((l) => l.detalle !== null)).toBe(true);
   });
@@ -75,11 +75,11 @@ describe("el resumen de las 21 en números (S21): las mismas cifras que el mensa
   });
 
   const dias: [string, () => Estado][] = [
-    ["el día armado, contado", () => cerrarDia(diaArmado())],
+    ["el día armado, contado", () => cerrarDia(diaArmado(), true)],
     ["el día armado, antes de las 21", diaSinContar],
-    ["el día armado, sin contar a las 21", () => cerrarDia(diaSinContar())],
+    ["el día armado, sin contar a las 21", () => cerrarDia(diaSinContar(), true)],
     ["la semilla, ahora", nuevo],
-    ["la semilla, a las 21", () => cerrarDia(nuevo())],
+    ["la semilla, a las 21", () => cerrarDia(nuevo(), true)],
     ["un día sin nada", vacio],
   ];
   it.each(dias)("%s: el mensaje se arma línea por línea con las cifras de la tarjeta", (_, dia) => {

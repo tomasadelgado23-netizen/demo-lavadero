@@ -15,8 +15,8 @@ import { carga, de } from "./pruebas/lugares";
  */
 const a = (horas: number, minutos = 0) => HOY + (horas * 60 + minutos) * MINUTO;
 const A_LAS_21 = a(21);
-/** Carga a la hora `momento` (cargar pasa un minuto). */
-const cargaA = (e: Estado, momento: number, servicio = "tradicional", local: 1 | 2 = 2) => carga({ ...e, ahora: momento - MINUTO }, local, servicio);
+/** Carga a la hora `momento`. */
+const cargaA = (e: Estado, momento: number, servicio = "tradicional", local: 1 | 2 = 2) => carga({ ...e, ahora: momento }, local, servicio);
 
 /** Local 2: tres tradicionales que entran 17:00, 17:05 y 17:10 (listos 17:30, 17:35 y 17:40). */
 function lleno() {
@@ -31,7 +31,7 @@ describe("«Ir a las 21 hs» con Esperando (S13, S16)", () => {
     const base = lleno();
     const p = cargaA(base.e, a(17, 20), "premium");
     expect(p.esperando).toBe(true);
-    const cerrado = cerrarDia(p.e);
+    const cerrado = cerrarDia(p.e, true);
     expect(de(cerrado, base.ids[0]).listo).toBe(a(17, 30));
     expect(de(cerrado, p.l.id)).toMatchObject({ empezo: a(17, 30), listo: a(18, 20) });
     expect(estadoDe(de(cerrado, p.l.id))).toBe("listo");
@@ -41,7 +41,7 @@ describe("«Ir a las 21 hs» con Esperando (S13, S16)", () => {
     const base = lleno();
     const p = cargaA(base.e, a(17, 20));
     const q = cargaA(p.e, a(17, 22));
-    const cerrado = cerrarDia(q.e);
+    const cerrado = cerrarDia(q.e, true);
     expect(de(cerrado, p.l.id)).toMatchObject({ empezo: a(17, 30), listo: a(18) });
     expect(de(cerrado, q.l.id)).toMatchObject({ empezo: a(17, 35), listo: a(18, 5) });
   });
@@ -49,16 +49,16 @@ describe("«Ir a las 21 hs» con Esperando (S13, S16)", () => {
   it("el que espera no empieza antes de ahora: si los lugares «se liberaron» antes, empieza al cerrar", () => {
     const base = lleno();
     const p = cargaA(base.e, a(17, 20));
-    const cerrado = cerrarDia({ ...p.e, ahora: a(19) });
+    const cerrado = cerrarDia({ ...p.e, ahora: a(19) }, true);
     expect(de(cerrado, p.l.id)).toMatchObject({ empezo: a(19), listo: a(19, 30) });
   });
 
   it("el que esperó, ya lavándose, cuenta desde que empezó y no desde que llegó", () => {
     const base = lleno();
     const p = cargaA(base.e, a(17, 20), "premium");
-    const entro = marcarListo({ ...p.e, ahora: a(17, 39) }, base.ids[0]);
+    const entro = marcarListo({ ...p.e, ahora: a(17, 40) }, base.ids[0]);
     expect(de(entro, p.l.id).empezo).toBe(a(17, 40));
-    expect(de(cerrarDia(entro), p.l.id).listo).toBe(a(18, 30));
+    expect(de(cerrarDia(entro, true), p.l.id).listo).toBe(a(18, 30));
   });
 
   it("con un solo lugar que se libera tarde, el que espera queda listo a las 21 como mucho", () => {
@@ -66,7 +66,7 @@ describe("«Ir a las 21 hs» con Esperando (S13, S16)", () => {
     const conUno = { ...x.e, locales: { ...x.e.locales, 2: { ...x.e.locales[2], lugares: 1 } } };
     const p = cargaA(conUno, a(20, 10), "superPremium");
     expect(p.esperando).toBe(true);
-    const cerrado = cerrarDia(p.e);
+    const cerrado = cerrarDia(p.e, true);
     expect(de(cerrado, x.l.id).listo).toBe(A_LAS_21);
     expect(de(cerrado, p.l.id).listo).toBeLessThanOrEqual(A_LAS_21);
     expect(de(cerrado, p.l.id).listo).toBeGreaterThanOrEqual(de(cerrado, p.l.id).empezo ?? 0);

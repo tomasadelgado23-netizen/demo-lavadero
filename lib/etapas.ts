@@ -1,4 +1,4 @@
-import { cambiarLocal, delLocal, pasarUnMinuto } from "./cambios";
+import { cambiarLocal, delLocal } from "./cambios";
 import { deLocal, estadoDe, hacerLugar } from "./lugares";
 import type { Estado, LocalId } from "./tipos";
 
@@ -39,8 +39,7 @@ export function avisoSecadoLleno(e: Estado, local: LocalId): string | null {
 export function pasarASecado(e: Estado, lavadoId: string): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   if (!lavado || lavado.detailing || estadoDe(lavado) !== "lavando" || secadoLibre(e, lavado.local) === 0) return e;
-  const x = pasarUnMinuto(e);
-  return hacerLugar({ ...x, lavados: x.lavados.map((l) => (l.id === lavadoId ? { ...l, secado: x.ahora } : l)) }, lavado.local);
+  return hacerLugar({ ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? { ...l, secado: e.ahora } : l)) }, lavado.local);
 }
 
 /** Lo que llega de Ajustes → Cupos, como se escribió. Lavando se cambia con los lugares (`editarHorario`). */

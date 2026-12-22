@@ -6,7 +6,7 @@ import { resumenDeAhora } from "./pruebas/caja";
 import { a, diaArmado, diaSinContar } from "./pruebas/dia-armado";
 
 const patentes = (lista: { patente: string }[]) => lista.map((l) => l.patente);
-const cerrado = () => cerrarDia(diaArmado());
+const cerrado = () => cerrarDia(diaArmado(), true);
 
 describe("la caja de un día armado a mano (S6)", () => {
   it("cada número de cada local, a las 21", () => {
@@ -94,7 +94,7 @@ describe("«todavía no contó la caja», solo cuando corresponde (S6)", () => {
   });
 
   it("a las 21, el local que movió efectivo y no contó", () => {
-    const e = cerrarDia(diaSinContar());
+    const e = cerrarDia(diaSinContar(), true);
     expect(cierreDelDia(e).locales.map((l) => l.faltaContar)).toEqual([true, true]);
     const texto = e.chatDueno.at(-1)?.texto ?? "";
     expect(texto).toMatch(/Local 1: [^\n]*· todavía no contó la caja/);
@@ -108,7 +108,7 @@ describe("«todavía no contó la caja», solo cuando corresponde (S6)", () => {
       lavados: base.lavados.map((l) => (l.local === 2 && l.cobro ? { ...l, cobro: { ...l.cobro, medio: "debito" as const } } : l)),
       gastos: base.gastos.filter((g) => !(g.local === 2 && g.medio === "efectivo")),
     };
-    expect(cierreDelDia(cerrarDia(sinEfectivo)).locales.map((l) => l.faltaContar)).toEqual([true, false]);
+    expect(cierreDelDia(cerrarDia(sinEfectivo, true)).locales.map((l) => l.faltaContar)).toEqual([true, false]);
   });
 
   it("«falta cobrar» se dice como pendiente: no es plata que entró", () => {

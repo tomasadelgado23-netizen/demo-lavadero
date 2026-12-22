@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Estado, Gasto, LocalId } from "@/lib/tipos";
 import { BarraCaja } from "./BarraCaja";
 import { BotonGasto, CabeceraCaja, CifrasCaja } from "./CabeceraCaja";
-import type { Hacer } from "./Demo";
+import type { Hacer } from "./tipos-app";
 import { FormularioGasto } from "./FormularioGasto";
 import { HojaCarga } from "./HojaCarga";
 import { HojaImpresion } from "./HojaImpresion";
