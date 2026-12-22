@@ -42,7 +42,8 @@ export function PantallaCaja({ estado, local, hacer }: { estado: Estado; local: 
         </>
       ) : (
         <>
-          {movimientos}
+          {/* Aire al final: el último movimiento no queda pegado a la barra (QA 23/12, S9). */}
+          <div className="pb-3">{movimientos}</div>
           <div className="sticky -bottom-5 -mx-4 mt-auto -mb-5 grid shrink-0 gap-2 border-t border-borde bg-fondo px-3 py-2">
             {barra}
             {cajaAbierta ? null : <BotonGasto abrir={cargar} ancho />}

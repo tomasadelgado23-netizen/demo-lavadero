@@ -18,7 +18,8 @@ export function reporte(r: Resumen, ahora: number, recontactar: number, c: Cierr
   const n = numerosDelResumen(r, ahora, recontactar, c);
   const hayRaro = n.locales.some((l) => l.detalle !== null);
   return [
-    `Así cerró el ${diaCorto(ahora)}: *${pesos(n.total)} · ${autos(n.autos)}* (${n.comparacion})`,
+    // Antes de las 21 el día no cerró: el dueño lo puede mirar a media tarde (QA 23/12, S7).
+    `${n.salio ? "Así cerró" : "Así va"} el ${diaCorto(ahora)}: *${pesos(n.total)} · ${autos(n.autos)}* (${n.comparacion})`,
     // Lo lavado que todavía no se pagó: Finanzas cuenta como ingreso solo lo cobrado.
     ...(n.porCobrar > 0 ? [`Cobrado ${pesos(n.cobrado)} · falta cobrar ${pesos(n.porCobrar)}`] : []),
     ...n.locales.map((l) => `${nombreLocal(l.local)}: ${pesos(l.total)} · ${autos(l.autos)}${l.variacion ? ` (${l.variacion})` : ""}`),

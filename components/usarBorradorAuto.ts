@@ -5,6 +5,19 @@ import { analizarPatente, normalizarPatente } from "@/lib/patente";
 import type { Estado, ExtraId, ServicioId } from "@/lib/tipos";
 
 /**
+ * El teléfono del borrador cuando cambia la patente. Si el auto ya vino, va el
+ * de su cliente. Si la patente dejó de ser la de ese cliente, su teléfono se va
+ * (el aviso le llegaría a otro) y vuelve el que escribió el encargado (`escrito`).
+ */
+export function telefonoAlCambiarPatente(estado: Estado, antes: { patente: string; telefono: string; escrito: string }, nueva: string): string {
+  const cliente = estado.clientes.find((c) => c.autos.includes(normalizarPatente(nueva)));
+  if (cliente) return cliente.telefono;
+  const conocido = estado.clientes.find((c) => c.autos.includes(normalizarPatente(antes.patente)));
+  if (conocido && antes.telefono === conocido.telefono) return antes.escrito;
+  return antes.telefono;
+}
+
+/**
  * Lo que el encargado va escribiendo del auto que entra. Vive en el Mostrador y
  * no en la hoja: cerrar «Entra un auto» no borra lo escrito («Seguir con …»), y
  * la patente rápida de arriba lo puede empezar. `servicioInicial`: el que viene
@@ -13,6 +26,8 @@ import type { Estado, ExtraId, ServicioId } from "@/lib/tipos";
 export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | null = null) {
   const [patente, setPatente] = useState("");
   const [telefono, setTelefono] = useState("");
+  // El teléfono que escribió el encargado (QA 23/12, S5): corregir una patente ajena no lo borra.
+  const [escrito, setEscrito] = useState("");
   const [servicio, setServicio] = useState<ServicioId | null>(servicioInicial);
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
@@ -40,6 +55,7 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   };
   const escribirTelefono = (valor: string) => {
     setTelefono(valor);
+    setEscrito(valor);
     precargar(patente, valor);
   };
   const escribirNombre = (valor: string) => {
@@ -60,17 +76,11 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     setPatente(nueva);
     // El error era de la patente anterior: si se corrige, no puede quedar pegado.
     if (errores.patente) setErrores((previos) => ({ ...previos, patente: undefined }));
-    // Si el auto ya vino, el teléfono no se vuelve a pedir. Si la patente dejó de
-    // ser la de ese cliente, su teléfono se va: el aviso le llegaría a otro.
-    // Lo mismo con su nota.
-    let tel = telefono;
-    if (cliente) {
-      tel = cliente.telefono;
-      setNota(cliente.nota ?? "");
-    } else if (conocido) {
-      if (telefono === conocido.telefono) tel = "";
-      if (nota === (conocido.nota ?? "")) setNota("");
-    }
+    // Si el auto ya vino, el teléfono no se vuelve a pedir; si la patente dejó de
+    // ser la de ese cliente, su teléfono y su nota se van (vuelve lo escrito a mano).
+    const tel = telefonoAlCambiarPatente(estado, { patente, telefono, escrito }, nueva);
+    if (cliente) setNota(cliente.nota ?? "");
+    else if (conocido && nota === (conocido.nota ?? "")) setNota("");
     setTelefono(tel);
     precargar(nueva, tel);
   };
@@ -78,6 +88,7 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const vaciar = () => {
     setPatente("");
     setTelefono("");
+    setEscrito("");
     setServicio(servicioInicial);
     setExtras([]);
     setNota("");

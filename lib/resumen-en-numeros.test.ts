@@ -14,7 +14,7 @@ const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 function mensajeDesde(n: ResumenEnNumeros, dia: string): string[] {
   const hayRaro = n.locales.some((l) => l.detalle !== null);
   return [
-    `Así cerró el ${dia}: *${pesos(n.total)} · ${autos(n.autos)}* (${n.comparacion})`,
+    `${n.salio ? "Así cerró" : "Así va"} el ${dia}: *${pesos(n.total)} · ${autos(n.autos)}* (${n.comparacion})`,
     ...(n.porCobrar > 0 ? [`Cobrado ${pesos(n.cobrado)} · falta cobrar ${pesos(n.porCobrar)}`] : []),
     ...n.locales.map((l) => `${nombreLocal(l.local)}: ${pesos(l.total)} · ${autos(l.autos)}${l.variacion ? ` (${l.variacion})` : ""}`),
     "",
@@ -29,7 +29,7 @@ function mensajeDesde(n: ResumenEnNumeros, dia: string): string[] {
   ];
 }
 
-const diaDe = (texto: string) => texto.slice("Así cerró el ".length, texto.indexOf(":"));
+const diaDe = (texto: string) => texto.slice(texto.indexOf(" el ") + " el ".length, texto.indexOf(":"));
 
 describe("el resumen de las 21 en números (S21): las mismas cifras que el mensaje", () => {
   it("el día armado a las 21: total, cobrado, cada local con su caja, el detalle del que falta y los conjuntos", () => {

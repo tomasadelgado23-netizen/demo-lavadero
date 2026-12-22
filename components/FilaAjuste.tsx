@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-type Campo = { id: string; rotulo: string; valor: string; ancho?: string; numerico?: boolean; max: number; placeholder?: string };
+/** `largo`: un texto que no entra en un renglón («Qué incluye»): se ve entero y el campo crece (QA 23/12, S8). */
+type Campo = { id: string; rotulo: string; valor: string; ancho?: string; numerico?: boolean; largo?: boolean; max: number; placeholder?: string };
 /** El error para mostrar; con `campo`, el índice del campo que hay que corregir (si no, el último). */
 export type ErrorFila = string | { texto: string; campo: number } | null;
 
@@ -51,19 +52,41 @@ export function FilaAjuste(props: {
             <label htmlFor={c.id} className="mb-1 block text-sm text-tinta-suave">
               {c.rotulo}
             </label>
-            <input
-              id={c.id}
-              name={c.id}
-              value={valores[i]}
-              onChange={(e) => setValores(valores.map((v, j) => (j === i ? e.target.value : v)))}
-              inputMode={c.numerico ? "numeric" : undefined}
-              maxLength={c.max}
-              placeholder={c.placeholder}
-              autoComplete="off"
-              aria-invalid={error?.campo === i}
-              aria-describedby={idError}
-              className={`campo ${c.numerico ? "font-mono tabular-nums" : ""}`}
-            />
+            {c.largo ? (
+              // Un solo párrafo: Enter guarda, como en los demás campos, y no quedan saltos de línea.
+              <textarea
+                id={c.id}
+                name={c.id}
+                value={valores[i]}
+                onChange={(e) => setValores(valores.map((v, j) => (j === i ? e.target.value.replace(/\n/g, " ") : v)))}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }}
+                rows={3}
+                maxLength={c.max}
+                placeholder={c.placeholder}
+                autoComplete="off"
+                aria-invalid={error?.campo === i}
+                aria-describedby={idError}
+                className="campo h-auto resize-none py-2.5 leading-snug [field-sizing:content]"
+              />
+            ) : (
+              <input
+                id={c.id}
+                name={c.id}
+                value={valores[i]}
+                onChange={(e) => setValores(valores.map((v, j) => (j === i ? e.target.value : v)))}
+                inputMode={c.numerico ? "numeric" : undefined}
+                maxLength={c.max}
+                placeholder={c.placeholder}
+                autoComplete="off"
+                aria-invalid={error?.campo === i}
+                aria-describedby={idError}
+                className={`campo ${c.numerico ? "font-mono tabular-nums" : ""}`}
+              />
+            )}
           </div>
         ))}
         <button type="submit" disabled={!cambio} className="boton boton-secundario disabled:opacity-40">

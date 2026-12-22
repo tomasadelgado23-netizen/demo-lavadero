@@ -9,7 +9,7 @@ export type Resultado = { ok: true; estado: Estado } | { ok: false; errores: Rec
 const LISTA = "mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde";
 const PRECIO = { rotulo: "Precio", ancho: "w-36", numerico: true, max: 12 };
 const NOMBRE = { rotulo: "Nombre", ancho: "w-full sm:w-52", max: MAX_NOMBRE_CATALOGO };
-const DESCRIPCION = { rotulo: "Qué incluye", max: 120 };
+const DESCRIPCION = { rotulo: "Qué incluye", max: 120, largo: true };
 
 type Aplicar = (pedido: Pedido, texto: string) => string | null;
 type Props = { estado: Estado; local: LocalId; aplicar: Aplicar; titulo: string; bajada: string } & (

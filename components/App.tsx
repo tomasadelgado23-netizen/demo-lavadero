@@ -162,8 +162,9 @@ export function App() {
         <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
         <div className="flex min-h-0 flex-1 flex-col">
           <CabeceraMovil negocio={estado.negocio} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
-          {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
-          <main key={`${izquierda}-${local}`} className="@container sin-barra relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
+          {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido.
+              En Caja, lo que se enfoca o se abre en el celular no queda debajo de la barra fija de abajo (QA 23/12, S9). */}
+          <main key={`${izquierda}-${local}`} className={`@container sin-barra relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5 ${izquierda === "caja" ? "max-lg:scroll-pb-36" : ""}`}>
             {izquierda === "finanzas" ? (
               <PantallaFinanzas estado={estado} local={local} verClientes={() => irA("clientes")} />
             ) : izquierda === "ajustes" ? (
