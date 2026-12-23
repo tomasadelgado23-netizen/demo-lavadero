@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { destinatariosDelLocal, editarAvisoListo, mandarMensajeLibre, marcarListo, nombrarCliente } from "./acciones";
+import { destinatariosDelLocal, editarAvisoListo, mandarMensajeLibre, nombrarCliente } from "./acciones";
 import { delLocal } from "./cambios";
 import { chatDe } from "./consultas";
 import { recortar } from "./formato";
@@ -9,6 +9,7 @@ import { textos } from "./pruebas/seguimiento";
 import { editarSeguimiento } from "./seguimiento";
 import { enlaceParaElegir, enlaceWhatsApp } from "./telefono";
 import type { Cliente } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const RITA: Cliente = {
   id: "x", autos: ["AB123CD"], telefono: "3515551234", nombre: "Rita Benítez", habitual: false, sinPromos: false, descuento: null, promoEn: null, nota: null,
@@ -23,7 +24,7 @@ const textoDe = (enlace: string) => new URL(enlace).searchParams.get("text");
 describe("emoji en el enlace de WhatsApp (S8)", () => {
   const listo = () => {
     const { e, lavado } = cargar(nuevo());
-    return chatDe(marcarListo(e, lavado.id), 2, lavado.clienteId).at(-1)?.texto ?? "";
+    return chatDe(secarYListo(e, lavado.id), 2, lavado.clienteId).at(-1)?.texto ?? "";
   };
   const casos: [string, () => string][] = [
     ["auto listo", listo],

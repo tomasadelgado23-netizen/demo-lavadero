@@ -59,7 +59,9 @@ describe("el reloj es la hora del comando, sin un minuto de más", () => {
   });
 
   it("Listo y avisar: listo y el aviso al cliente a la hora del comando", () => {
-    const e = correr(base, { tipo: "marcarListo", datos: { lavadoId: lavando.id, avisar: true } });
+    // Secar es obligatorio (reunión en Alvear): un minuto antes pasó a secado.
+    const secando = correr(base, { tipo: "pasarASecado", datos: { lavadoId: lavando.id } }, HORA - MINUTO);
+    const e = correr(secando, { tipo: "marcarListo", datos: { lavadoId: lavando.id, avisar: true } });
     expect(e.lavados.find((l) => l.id === lavando.id)!.listo).toBe(HORA);
     expect(nuevosMensajes(base, e, lavando.local).map((m) => m.hora)).toEqual([HORA]);
     expect(e.ahora).toBe(HORA);
@@ -111,7 +113,8 @@ describe("el reloj es la hora del comando, sin un minuto de más", () => {
 
   it("un Listo a las 20:59:30 entra en el cierre de las 21 (no lo pasa para después)", () => {
     const casi21 = inicioDelDia(base.ahora) + 20 * 60 * MINUTO + 59 * MINUTO + 30_000;
-    const e = correr(base, { tipo: "marcarListo", datos: { lavadoId: lavando.id, avisar: false } }, casi21);
+    const secando = correr(base, { tipo: "pasarASecado", datos: { lavadoId: lavando.id } }, casi21 - MINUTO);
+    const e = correr(secando, { tipo: "marcarListo", datos: { lavadoId: lavando.id, avisar: false } }, casi21);
     expect(e.lavados.find((l) => l.id === lavando.id)!.listo).toBe(casi21);
     const cerrado = cerrarDia(e, false);
     expect(cerrado.chatDueno).toHaveLength(e.chatDueno.length + 1);

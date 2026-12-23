@@ -1,8 +1,8 @@
 /** Lo que cambia el estado del negocio. Cada grupo vive en `lib/acciones/`. */
 export { cargarAuto, type DatosAuto, type ErroresAuto, type ResultadoCarga } from "./acciones/carga";
-export { marcarListo } from "./acciones/listo";
+export { PRIMERO_SECADO, marcarListo } from "./acciones/listo";
 export { editarCupos, pasarASecado, type DatosCupos, type ErroresCupos, type ResultadoCupos } from "./etapas";
-export { MAX_NEGOCIO, editarAvisoListo, editarDiasCera, editarNegocio, type ResultadoMensajes } from "./acciones/ajustes-mensajes";
+export { MAX_NEGOCIO, MAX_NOMBRE_LOCAL, editarAvisoListo, editarDiasCera, editarNegocio, nombrarLocal, type ResultadoMensajes } from "./acciones/ajustes-mensajes";
 export { cobrar, deshacerCobro } from "./acciones/cobro";
 export {
   MAX_NOMBRE_CATALOGO,

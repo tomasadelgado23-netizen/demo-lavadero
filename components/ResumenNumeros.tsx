@@ -2,6 +2,7 @@ import { pesos } from "@/lib/formato";
 import { autos } from "@/lib/mensajes/comun";
 import { nombreLocal } from "@/lib/negocio";
 import type { NumerosLocal, ResumenEnNumeros } from "@/lib/resumen-21";
+import type { Estado } from "@/lib/tipos";
 import { COLOR_LOCAL } from "./Lateral";
 
 const MONO = "font-mono tabular-nums";
@@ -17,7 +18,7 @@ const Caja = ({ l }: { l: NumerosLocal }) =>
   );
 
 /** La vista «Números» del resumen de las 21: lo mismo que dice el mensaje, ordenado para leer de un vistazo. */
-export function ResumenNumeros({ n, verClientes }: { n: ResumenEnNumeros; verClientes: () => void }) {
+export function ResumenNumeros({ estado, n, verClientes }: { estado: Estado; n: ResumenEnNumeros; verClientes: () => void }) {
   return (
     <>
       <div className="grid gap-3 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-end @2xl:gap-6">
@@ -53,7 +54,7 @@ export function ResumenNumeros({ n, verClientes }: { n: ResumenEnNumeros; verCli
         <tbody className={`divide-y divide-borde border-t border-borde ${MONO} [&_td]:py-2.5 [&_td]:pl-2 [&_td]:text-right`}>
           {n.locales.map((l) => (
             <tr key={l.local}>
-              <th scope="row" className="py-2.5 font-sans font-normal"><Punto l={l} />{nombreLocal(l.local)}</th>
+              <th scope="row" className="py-2.5 font-sans font-normal"><Punto l={l} />{nombreLocal(estado, l.local)}</th>
               <td>{pesos(l.total)}</td>
               <td>{l.autos}</td>
               <td>{pesos(l.enCaja)}<Caja l={l} /></td>
@@ -65,7 +66,7 @@ export function ResumenNumeros({ n, verClientes }: { n: ResumenEnNumeros; verCli
       <ul className="border-t border-borde @2xl:hidden">
         {n.locales.map((l) => (
           <li key={l.local} className="grid gap-0.5 border-b border-borde py-2.5">
-            <p className="flex justify-between gap-2"><span><Punto l={l} />{nombreLocal(l.local)}</span><span className={`${MONO} font-medium`}>{pesos(l.total)}</span></p>
+            <p className="flex justify-between gap-2"><span><Punto l={l} />{nombreLocal(estado, l.local)}</span><span className={`${MONO} font-medium`}>{pesos(l.total)}</span></p>
             <p className={`flex justify-between gap-2 text-[0.8125rem] text-tinta-suave ${MONO}`}>
               <span>{autos(l.autos)}</span>
               <span><span className="font-sans">Caja</span> {pesos(l.enCaja)}</span>
@@ -80,7 +81,7 @@ export function ResumenNumeros({ n, verClientes }: { n: ResumenEnNumeros; verCli
       {/* El detalle por medio y los gastos, solo del local con algo raro: como en el mensaje. */}
       {n.locales.filter((l) => l.detalle).map((l) => (
         <p key={l.local} className="hidden text-sm text-tinta-suave @2xl:block">
-          <span className="text-tinta">Detalle de {nombreLocal(l.local)}:</span> {l.detalle}
+          <span className="text-tinta">Detalle de {nombreLocal(estado, l.local)}:</span> {l.detalle}
         </p>
       ))}
       {n.conjuntos > 0 ? (

@@ -50,7 +50,7 @@ export function ResumenDeLas21({ estado, verClientes }: { estado: Estado; verCli
       </header>
 
       <div className="grid content-start gap-3 @2xl:min-h-59">
-        {ver === "numeros" ? <ResumenNumeros n={n} verClientes={verClientes} /> : <Mensaje n={n} />}
+        {ver === "numeros" ? <ResumenNumeros estado={estado} n={n} verClientes={verClientes} /> : <Mensaje n={n} />}
       </div>
 
       <div className="@2xl:hidden">

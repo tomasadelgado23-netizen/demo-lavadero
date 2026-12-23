@@ -1,7 +1,7 @@
 // QA de Ezequiel (23/12), S2: anular un lavado cargado por error y volver una etapa atrás.
 // Anular no borra: el lavado queda guardado como anulado y sale de las colas, la caja y Finanzas.
 import { describe, expect, it } from "vitest";
-import { cobrar, editarCupos, editarHorario, marcarListo, pasarASecado } from "./acciones";
+import { cobrar, editarCupos, editarHorario, pasarASecado } from "./acciones";
 import { NO_CORRESPONDE, intentar, type Comando, type DatosDe, type TipoComando } from "./comandos";
 import { cierreDelDia, paraRetirar, pendientesDe, porCobrarDe, resumenDelDia, sinCobrar } from "./consultas";
 import { SERVICIO_DETAILING, detailingEn, esperandoDetailing } from "./detailing";
@@ -13,6 +13,7 @@ import { PRIMERO_DESHACER_COBRO, anularLavado, etapaAnterior, textoAnular, volve
 import { vacio } from "./pruebas/locales";
 import { carga, cargaVarios, de } from "./pruebas/lugares";
 import type { Estado, LocalId } from "./tipos";
+import { listoDeAntes, secarYListo } from "./pruebas/listo";
 
 let n = 0;
 /** Manda un comando un minuto después del reloj del estado, como lo haría la pantalla. */
@@ -68,7 +69,7 @@ describe("anular un lavado (S2)", () => {
 
   it("el que estaba para retirar sale de «Para retirar», de «Falta cobrar», de la caja, de Finanzas y del resumen", () => {
     const { e, ids: [a, b] } = cargaVarios(vacio(), 2, 2);
-    const listos = marcarListo(marcarListo(e, a), b);
+    const listos = secarYListo(secarYListo(e, a), b);
     const importe = de(listos, a).importe;
     expect(porCobrarDe(listos, 2)).toEqual({ autos: 2, total: 2 * importe });
 
@@ -84,7 +85,7 @@ describe("anular un lavado (S2)", () => {
 
   it("un lavado cobrado no se anula: primero se deshace el cobro (no cambia nada)", () => {
     const { e, l } = carga(vacio(), 2);
-    const cobrado = cobrar(marcarListo(e, l.id), l.id, "efectivo");
+    const cobrado = cobrar(secarYListo(e, l.id), l.id, "efectivo");
     expect(mandar(cobrado, "anularLavado", { lavadoId: l.id })).toEqual({ ok: false, motivo: "Primero deshacé el cobro." });
     expect(PRIMERO_DESHACER_COBRO).toBe("Primero deshacé el cobro.");
 
@@ -149,7 +150,7 @@ describe("volver una etapa atrás (S2)", () => {
 
   it("de Listo a Secado si pasó por secado: sale de «Para retirar»", () => {
     const { e, ids: [a] } = cargaVarios(vacio(), 2, 1);
-    const listo = marcarListo(pasarASecado(e, a), a);
+    const listo = secarYListo(pasarASecado(e, a), a);
     const r = bien(mandar(listo, "volverEtapa", { lavadoId: a }));
     expect(estadoDe(de(r, a))).toBe("secado");
     expect(de(r, a).listo).toBeNull();
@@ -159,13 +160,14 @@ describe("volver una etapa atrás (S2)", () => {
 
   it("de Listo a Secado con el secado lleno: dice «Secado lleno»", () => {
     const { e, ids: [a, b] } = cargaVarios(conCupos(vacio(), 2, "1"), 2, 2);
-    const listo = pasarASecado(marcarListo(pasarASecado(e, a), a), b);
+    const listo = pasarASecado(secarYListo(pasarASecado(e, a), a), b);
     expect(mandar(listo, "volverEtapa", { lavadoId: a })).toEqual({ ok: false, motivo: "Secado lleno" });
   });
 
-  it("de Listo a Lavando si nunca pasó por secado; con Lavando lleno, «Lavando lleno»", () => {
+  // Desde la reunión en Alvear todo auto del lavado pasa por secado: esto queda para los listos de antes.
+  it("de Listo a Lavando si nunca pasó por secado (un listo de antes); con Lavando lleno, «Lavando lleno»", () => {
     const { e, ids: [a] } = cargaVarios(conLugares(vacio(), 2, "1"), 2, 1);
-    const listo = marcarListo(e, a);
+    const listo = listoDeAntes(e, a);
     const r = bien(mandar(listo, "volverEtapa", { lavadoId: a }));
     expect(estadoDe(de(r, a))).toBe("lavando");
     expect(de(r, a).avisado).toBeUndefined();
@@ -189,13 +191,13 @@ describe("volver una etapa atrás (S2)", () => {
 
   it("un cobrado no vuelve: primero se deshace el cobro", () => {
     const { e, l } = carga(vacio(), 2);
-    const cobrado = cobrar(marcarListo(e, l.id), l.id, "efectivo");
+    const cobrado = cobrar(secarYListo(e, l.id), l.id, "efectivo");
     expect(mandar(cobrado, "volverEtapa", { lavadoId: l.id })).toEqual({ ok: false, motivo: "Primero deshacé el cobro." });
   });
 
   it("un detailing listo vuelve a Detailing si hay cupo; si no, «Detailing lleno»", () => {
     const uno = carga(vacio(), 1, SERVICIO_DETAILING);
-    const listo = marcarListo(uno.e, uno.l.id);
+    const listo = secarYListo(uno.e, uno.l.id);
     const r = bien(mandar(listo, "volverEtapa", { lavadoId: uno.l.id }));
     expect(ids(detailingEn(r, 1))).toEqual([uno.l.id]);
 
@@ -209,13 +211,13 @@ describe("volver una etapa atrás (S2)", () => {
     const secando = pasarASecado(e, a);
     expect(etapaAnterior(de(secando, b))).toBeNull();
     expect(etapaAnterior(de(secando, a))).toBe("Lavando");
-    expect(etapaAnterior(de(marcarListo(secando, a), a))).toBe("Secado");
-    expect(etapaAnterior(de(marcarListo(secando, b), b))).toBe("Lavando");
-    const cobrado = cobrar(marcarListo(secando, b), b, "efectivo");
+    expect(etapaAnterior(de(secarYListo(secando, a), a))).toBe("Secado");
+    expect(etapaAnterior(de(listoDeAntes(secando, b), b))).toBe("Lavando");
+    const cobrado = cobrar(secarYListo(secando, b), b, "efectivo");
     expect(etapaAnterior(de(cobrado, b))).toBeNull();
     const det = carga(vacio(), 1, SERVICIO_DETAILING);
     expect(etapaAnterior(det.l)).toBeNull();
-    expect(etapaAnterior(de(marcarListo(det.e, det.l.id), det.l.id))).toBe("Detailing");
+    expect(etapaAnterior(de(secarYListo(det.e, det.l.id), det.l.id))).toBe("Detailing");
     const lleno = cargaVarios(vacio(), 2, 3);
     expect(etapaAnterior(carga(lleno.e, 2).l)).toBeNull();
   });

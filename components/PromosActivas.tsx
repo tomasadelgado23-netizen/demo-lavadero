@@ -33,7 +33,7 @@ export function PromosActivas(props: { estado: Estado; promos: Promo[]; local: L
         Promos activas <span className="text-tinta-suave">({promos.length})</span>
       </h2>
       <p className="mt-1 text-tinta-suave">
-        Las de {nombreLocal(local)}: se aplican solas al cargar el auto ahí. Si dos le tocan al mismo auto, va la mejor: no se suman.
+        Las de {nombreLocal(estado, local)}: se aplican solas al cargar el auto ahí. Si dos le tocan al mismo auto, va la mejor: no se suman.
       </p>
       {promos.length === 0 ? (
         <p className="mt-4 border-t-2 border-tinta pt-4 text-tinta-suave">Ninguna. Armá una abajo.</p>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { DatosHorario } from "@/lib/acciones";
+import { MAX_NOMBRE_LOCAL, type DatosHorario } from "@/lib/acciones";
 import type { Pedido } from "@/lib/comandos";
 import { DIRECCIONES, nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
@@ -22,7 +22,7 @@ export function AjustesHorario({ estado, local, aplicar }: { estado: Estado; loc
   const alternar = (dia: number) => {
     const cerrados = horario.cerrados.includes(dia) ? horario.cerrados.filter((d) => d !== dia) : [...horario.cerrados, dia];
     const abre = !cerrados.includes(dia);
-    setErrorDias(guardar({ cerrados }, `${nombreLocal(local)}: ${DIAS[dia].toLowerCase()} ${abre ? "abierto" : "cerrado"}.`));
+    setErrorDias(guardar({ cerrados }, `${nombreLocal(estado, local)}: ${DIAS[dia].toLowerCase()} ${abre ? "abierto" : "cerrado"}.`));
   };
 
   return (
@@ -34,6 +34,15 @@ export function AjustesHorario({ estado, local, aplicar }: { estado: Estado; loc
       </p>
 
       <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
+        <FilaAjuste
+          key={`nombre-${local}-${nombreLocal(estado, local)}`}
+          titulo="Nombre del local"
+          detalle="Se ve arriba, en la caja y en los mensajes."
+          campos={[{ id: "nombre-local", rotulo: "Nombre", valor: nombreLocal(estado, local), max: MAX_NOMBRE_LOCAL, placeholder: "Sucursal Alvear" }]}
+          guardar={([nombre]) =>
+            aplicar({ tipo: "nombrarLocal", datos: { local, nombre } }, `Ahora ${nombreLocal(estado, local)} se llama «${nombre.trim().replace(/\s+/g, " ")}».`)
+          }
+        />
         <li className="grid gap-1 py-4 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-6">
           <p className="font-medium">Dirección</p>
           <p>{DIRECCIONES[local]}</p>
@@ -46,14 +55,14 @@ export function AjustesHorario({ estado, local, aplicar }: { estado: Estado; loc
             { id: "horario-abre", rotulo: "Abre a las", valor: actual.abre, ancho: "w-28", numerico: true, max: 2 },
             { id: "horario-cierra", rotulo: "Cierra a las", valor: actual.cierra, ancho: "w-28", numerico: true, max: 2 },
           ]}
-          guardar={([abre, cierra]) => guardar({ abre, cierra }, `${nombreLocal(local)} atiende de ${abre.trim()} a ${cierra.trim()}.`)}
+          guardar={([abre, cierra]) => guardar({ abre, cierra }, `${nombreLocal(estado, local)} atiende de ${abre.trim()} a ${cierra.trim()}.`)}
         />
         <FilaAjuste
           key={`lugares-${local}-${lugares}`}
           titulo="Lugares"
           detalle="Cuántos autos se lavan a la vez. Bajarlo no saca a nadie de Lavando."
           campos={[{ id: "horario-lugares", rotulo: "Autos a la vez", valor: actual.lugares, ancho: "w-28", numerico: true, max: 2 }]}
-          guardar={([n]) => guardar({ lugares: n }, `${nombreLocal(local)}: ${n.trim()} autos a la vez.`)}
+          guardar={([n]) => guardar({ lugares: n }, `${nombreLocal(estado, local)}: ${n.trim()} autos a la vez.`)}
         />
         <li className="grid gap-3 py-4 lg:grid-cols-[9rem_minmax(0,1fr)] lg:gap-6">
           <p>
@@ -61,7 +70,7 @@ export function AjustesHorario({ estado, local, aplicar }: { estado: Estado; loc
             <span className="block text-sm text-tinta-suave">Tocá un día para abrirlo o cerrarlo.</span>
           </p>
           <div>
-            <div role="group" aria-label={`Días que abre ${nombreLocal(local)}`} className="flex flex-wrap gap-2">
+            <div role="group" aria-label={`Días que abre ${nombreLocal(estado, local)}`} className="flex flex-wrap gap-2">
               {EN_ORDEN.map((dia) => {
                 const abre = !horario.cerrados.includes(dia);
                 return (

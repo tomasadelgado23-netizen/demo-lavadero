@@ -75,7 +75,9 @@ describe("cierre de las 21 que corre tarde (R3-004)", () => {
   it("un Listo después de las 21 (antes de que corra) queda a su hora", () => {
     const cargado = correr(sinNadie(), "cargarAuto", auto("AB 123 CD", "3515550001"), a(17));
     const id = cargado.lavados.at(-1)!.id;
-    const listo = correr(cargado, "marcarListo", { lavadoId: id, avisar: false }, a(21, 10));
+    // Secar es obligatorio (reunión en Alvear): pasa a secado antes de Listo.
+    const secando = correr(cargado, "pasarASecado", { lavadoId: id }, a(21, 5));
+    const listo = correr(secando, "marcarListo", { lavadoId: id, avisar: false }, a(21, 10));
     const cerrado = correr(listo, "cerrarDia", { dia: HOY, manda: false }, a(21, 30));
     expect(cerrado.lavados.find((l) => l.id === id)!.listo).toBe(a(21, 10));
     expect(cerrado.ahora).toBe(a(21, 30));

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, editarAvisoListo, editarDiasCera, marcarListo } from "./acciones";
+import { cargarAuto, editarAvisoListo, editarDiasCera } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { delLocal } from "./cambios";
 import { chatDe } from "./consultas";
 import { AVISO_LISTO_ORIGINAL } from "./negocio";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 
@@ -21,8 +22,8 @@ describe("aviso de auto listo editable (S24)", () => {
     expect(delLocal(e, 1).avisoListo).toBe(AVISO_LISTO_ORIGINAL);
     expect(delLocal(e, 2).avisoListo).toBe(AVISO_LISTO_ORIGINAL);
     const { e: x, lavado } = cargado(e);
-    const texto = chatDe(marcarListo(x, lavado.id), 2, lavado.clienteId).at(-1)?.texto;
-    expect(texto).toBe("¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por el Local 2 de Lavadero.\n\nTradicional: $30.000");
+    const texto = chatDe(secarYListo(x, lavado.id), 2, lavado.clienteId).at(-1)?.texto;
+    expect(texto).toBe("¡Hola, Rita! 🚗 Tu auto AB123CD ya está listo.\nPasalo a buscar por Lavadero, Local 2.\n\nTradicional: $30.000");
   });
 
   it("el dueño lo cambia en un local y las marcas se completan con cada auto; el otro local sigue igual", () => {
@@ -30,7 +31,7 @@ describe("aviso de auto listo editable (S24)", () => {
     if (!r.ok) throw new Error("no guardó");
     expect(delLocal(r.estado, 1).avisoListo).toBe(AVISO_LISTO_ORIGINAL);
     const { e, lavado } = cargado(r.estado);
-    const mensaje = chatDe(marcarListo(e, lavado.id), 2, lavado.clienteId).at(-1);
+    const mensaje = chatDe(secarYListo(e, lavado.id), 2, lavado.clienteId).at(-1);
     expect(mensaje?.texto).toBe("¡Hola, Rita! El AB123CD ya brilla en Local 2. Tradicional, $30.000.");
     expect(mensaje).not.toHaveProperty("foto");
   });
@@ -60,7 +61,7 @@ describe("recordatorio del premium configurable (S25)", () => {
     const base = crearSemilla(HOY);
     expect(delLocal(base, 2).diasCera).toBe(60);
     const { e, lavado } = cargado(base, "premium");
-    const listo = marcarListo(e, lavado.id);
+    const listo = secarYListo(e, lavado.id);
     expect(avisosPremium(adelantarDias(listo, 45), lavado.clienteId)).toHaveLength(0);
 
     // Cambiarlo en el otro local no adelanta este aviso.

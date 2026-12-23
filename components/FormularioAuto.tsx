@@ -40,7 +40,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       else document.getElementById(`campo-${primero}`)?.focus();
       return;
     }
-    const donde = detailing ? `Detailing de ${nombreLocal(local)}` : nombreLocal(local);
+    const donde = detailing ? `Detailing de ${nombreLocal(estado, local)}` : nombreLocal(estado, local);
     const espera = detailing ? " Detailing lleno: queda esperando en Detailing." : ` ${NO_HAY_LUGAR}`;
     hacer(pedido, { texto: `${normalizarPatente(patente)} cargado en ${donde}.${resultado.esperando ? espera : ""}` });
     b.vaciar();
@@ -56,7 +56,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
             patente={b.patente}
             escribirPatente={b.escribirPatente}
             error={b.errores.patente}
-            ayuda={b.conocido && b.ultimo?.listo ? `Ya es cliente. Último lavado ${haceCuanto(b.ultimo.listo, estado.ahora)}, en ${nombreLocal(b.ultimo.local)}.` : null}
+            ayuda={b.conocido && b.ultimo?.listo ? `Ya es cliente. Último lavado ${haceCuanto(b.ultimo.listo, estado.ahora)}, en ${nombreLocal(estado, b.ultimo.local)}.` : null}
           />
           <CampoTelefono
             telefono={b.telefono}
@@ -105,7 +105,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           <div className="min-w-0 flex-1">
             <TotalTrabajo catalogo={catalogo} servicio={b.servicio} extras={b.extras} descuento={descuentoDeLaCarga(estado, local, b.patente, b.telefono || b.conocido?.telefono || "")} />
           </div>
-          <button type="submit" className="boton boton-fuerte shrink-0 text-lg whitespace-nowrap lg:px-8">Cargar en {nombreLocal(local)}</button>
+          <button type="submit" className="boton boton-fuerte shrink-0 text-lg whitespace-nowrap lg:px-8">Cargar en {nombreLocal(estado, local)}</button>
         </div>
         <p className="text-xs text-tinta-tenue max-lg:hidden">Esc o ✕ cierra sin borrar lo escrito.</p>
       </div>

@@ -11,9 +11,9 @@ import { ResumenDeLas21 } from "./ResumenDeLas21";
 type Fila = [nombre: string, monto: number, sub?: boolean];
 const CIFRA = "font-mono text-[1.5rem] leading-9 font-medium tabular-nums sm:text-[2rem] sm:leading-11";
 
-const LOCALES_Y_AMBOS: { valor: LocalOAmbos; texto: string }[] = [
+const localesYAmbos = (estado: Estado): { valor: LocalOAmbos; texto: string }[] => [
   { valor: "ambos", texto: "Los dos" },
-  ...LOCALES.map((l) => ({ valor: l, texto: nombreLocal(l) })),
+  ...LOCALES.map((l) => ({ valor: l, texto: nombreLocal(estado, l) })),
 ];
 const PERIODOS: { valor: Periodo; texto: string }[] = [
   { valor: "hoy", texto: "Hoy" },
@@ -47,11 +47,11 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId; verCli
           <h2 className="titulo-pantalla">Finanzas</h2>
           <p className="text-sm text-tinta-suave">
             {desde} hasta las <span className="font-mono tabular-nums">{hora(estado.ahora)}</span>
-            {local === "ambos" ? ", los dos locales" : `, ${nombreLocal(local)}`}
+            {local === "ambos" ? ", los dos locales" : `, ${nombreLocal(estado, local)}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Opciones nombre="finanzas-local" rotulo="Local" opciones={LOCALES_Y_AMBOS} valor={local} alCambiar={setLocal} />
+          <Opciones nombre="finanzas-local" rotulo="Local" opciones={localesYAmbos(estado)} valor={local} alCambiar={setLocal} />
           <Opciones nombre="finanzas-periodo" rotulo="Período" opciones={PERIODOS} valor={periodo} alCambiar={setPeriodo} />
         </div>
       </div>

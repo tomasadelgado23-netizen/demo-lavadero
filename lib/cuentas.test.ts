@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { cargarAuto } from "./acciones/carga";
 import { cobrar } from "./acciones/cobro";
 import { agregarCuenta, editarCuenta, MAX_CUENTA, quitarCuenta } from "./acciones/cuentas";
-import { marcarListo } from "./acciones/listo";
 import { cierreDelDia } from "./consultas/caja";
 import { cuentasDe, SIN_CUENTA } from "./cuentas";
 import { finanzas } from "./finanzas";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
@@ -17,7 +17,7 @@ function listo(e: Estado = nuevo()) {
   const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1, nombre: "Rita Benítez" });
   if (!r.ok) throw new Error("no cargó");
   const lavado = r.estado.lavados.at(-1) as Lavado;
-  return { e: marcarListo(r.estado, lavado.id), lavado };
+  return { e: secarYListo(r.estado, lavado.id), lavado };
 }
 
 const deCuenta = (lista: { cuenta: string; monto: number }[], cuenta: string) => lista.find((c) => c.cuenta === cuenta)?.monto ?? 0;

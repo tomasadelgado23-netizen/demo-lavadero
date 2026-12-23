@@ -30,7 +30,7 @@ export function hojaDeCaja(e: Estado, local: LocalId): HojaDeCaja {
   const c = cierreDelDia(e).locales.find((l) => l.local === local) ?? cierreDelDia(e).locales[0];
   return {
     negocio: e.negocio,
-    local: nombreLocal(local),
+    local: nombreLocal(e, local),
     fecha: fechaLarga(e.ahora),
     hora: hora(e.ahora),
     autos: resumenDelDia(e).locales.find((l) => l.local === local)?.autos ?? 0,

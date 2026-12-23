@@ -57,7 +57,7 @@ export function Lateral(props: {
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="flex items-center gap-2 font-medium">
             <span aria-hidden className="size-2 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
-            {nombreLocal(local)}
+            {nombreLocal(estado, local)}
           </span>
           <span className="font-mono text-[0.8125rem] text-tinta-tenue tabular-nums">
             <span className="sr-only">WhatsApp </span>
@@ -114,7 +114,7 @@ export function Lateral(props: {
       <button type="button" onClick={salir} disabled={saliendo} className={`${FILA} ${QUIETA}`}>
         <IconoSalir />
         {saliendo ? "Saliendo…" : "Salir"}
-        <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue">{nombreRol(rol)}</span>
+        <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue">{nombreRol(rol, estado)}</span>
       </button>
     </nav>
   );

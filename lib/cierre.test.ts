@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, marcarListo } from "./acciones";
+import { cargarAuto } from "./acciones";
 import { autosPorHora } from "./consultas";
 import { DIA, diaSemana, fechaLarga, inicioDelDia } from "./formato";
 import { ABRE } from "./negocio";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado, LocalId } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
@@ -33,7 +34,7 @@ describe("autosPorHora (S12)", () => {
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
     const antes = autosPorHora(r.estado, 2).at(-1)?.autos ?? 0;
-    expect(autosPorHora(marcarListo(r.estado, lavado.id), 2).at(-1)?.autos).toBe(antes + 1);
+    expect(autosPorHora(secarYListo(r.estado, lavado.id), 2).at(-1)?.autos).toBe(antes + 1);
   });
 
   it("un auto que se está lavando no cuenta", () => {

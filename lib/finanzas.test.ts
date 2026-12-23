@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, cargarGasto, cobrar, marcarListo } from "./acciones";
+import { cargarAuto, cargarGasto, cobrar } from "./acciones";
 import { cierreDelDia, clientesDormidos } from "./consultas";
 import { finanzas, inicioDelPeriodo, type Periodo } from "./finanzas";
 import { DIA, inicioDelDia } from "./formato";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado, LocalId } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 // Martes 8 de diciembre de 2026: la semana arranca el lunes 7 y el mes, el 1.
 const HOY = Date.UTC(2026, 11, 8);
@@ -77,7 +78,7 @@ describe("finanzas (S21)", () => {
     const r = cargarAuto(base, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1, nombre: "Rita Benítez" });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
-    const cobrado = cobrar(marcarListo(r.estado, lavado.id), lavado.id, "efectivo");
+    const cobrado = cobrar(secarYListo(r.estado, lavado.id), lavado.id, "efectivo");
     const g = cargarGasto(cobrado, { local: 1, concepto: "Luz", monto: "5000", medio: "efectivo", categoria: "servicios" });
     if (!g.ok) throw new Error("no cargó el gasto");
     for (const periodo of ["hoy", "semana", "mes"] as const) {

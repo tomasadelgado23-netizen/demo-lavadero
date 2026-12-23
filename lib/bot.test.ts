@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { cargarAuto, marcarListo } from "./acciones";
+import { cargarAuto } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { darDeBaja, recibirDeCliente } from "./bot";
 import { delLocal } from "./cambios";
@@ -7,6 +7,7 @@ import { chatDe } from "./consultas";
 import { seguimientoDe } from "./seguimiento";
 import { crearSemilla } from "./semilla";
 import type { Estado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 let e: Estado;
@@ -20,7 +21,7 @@ beforeEach(() => {
   if (!r.ok) throw new Error("no cargó");
   id = r.estado.lavados.at(-1)?.clienteId ?? "";
   const lavado = r.estado.lavados.at(-1);
-  e = adelantarDias(marcarListo(r.estado, lavado?.id ?? ""), 15);
+  e = adelantarDias(secarYListo(r.estado, lavado?.id ?? ""), 15);
 });
 
 /** Le escribe al WhatsApp del Local 2, donde lavó. */

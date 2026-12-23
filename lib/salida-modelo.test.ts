@@ -1,7 +1,7 @@
 // Reunión del 16/12: hora de salida (S5) y modelo del auto (S6), los dos
 // opcionales al cargar. La demo de prueba arranca a las 17:30.
 import { describe, expect, it } from "vitest";
-import { cargarAuto, marcarListo, type DatosAuto } from "./acciones";
+import { cargarAuto, type DatosAuto } from "./acciones";
 import { cuposDe, pasarASecado, secadoEn } from "./etapas";
 import { MINUTO, inicioDelDia } from "./formato";
 import { esperandoEn, hacerLugar, lavandoEn } from "./lugares";
@@ -10,6 +10,7 @@ import { cargaVarios, de } from "./pruebas/lugares";
 import { crearSemilla } from "./semilla";
 import { ERROR_MODELO, ERROR_SALIDA, buscarAdentro, porSalida, textoSalida } from "./salida";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 let n = 0;
 const datos = (cambio: Partial<DatosAuto> = {}): DatosAuto => {
@@ -70,7 +71,7 @@ describe("hora de salida al cargar (S5)", () => {
 
   it("muestra los de Esperando, Lavando y Secado; no los listos ni los de otro local", () => {
     const { e, ids } = cargaVarios(vacio(), 1, 3);
-    const r = marcarListo(pasarASecado(e, ids[0]), ids[1]);
+    const r = secarYListo(pasarASecado(e, ids[0]), ids[1]);
     const otro = cargado(r, { local: 2, salida: "18:00" });
     expect(porSalida(otro.e, 1).map((x) => [x.lavado.id, x.etapa])).toEqual([[ids[0], "secado"], [ids[2], "lavando"]]);
   });
@@ -82,7 +83,7 @@ describe("hora de salida al cargar (S5)", () => {
     const temprano = cargado(tarde.e, { salida: "19:00" });
     const otroSinHora = cargado(temprano.e);
     expect(esperandoEn(otroSinHora.e, 1).map((l) => l.id)).toEqual([temprano.l.id, tarde.l.id, sinHora.l.id, otroSinHora.l.id]);
-    const r = hacerLugar(marcarListo(otroSinHora.e, lleno.ids[0]), 1);
+    const r = hacerLugar(secarYListo(otroSinHora.e, lleno.ids[0]), 1);
     expect(lavandoEn(r, 1).map((l) => l.id)).toContain(temprano.l.id);
     expect(de(r, sinHora.l.id).esperando).toBe(true);
   });

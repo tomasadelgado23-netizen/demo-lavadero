@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, cargarGasto, cobrar, marcarListo } from "./acciones";
+import { cargarAuto, cargarGasto, cobrar } from "./acciones";
 import { cierreDelDia, sinCobrar } from "./consultas";
 import { MEDIOS, nombreMedio } from "./negocio";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado, MedioId } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
@@ -13,7 +14,7 @@ function listo(e: Estado = nuevo()) {
   const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1, nombre: "Rita Benítez" });
   if (!r.ok) throw new Error("no cargó");
   const lavado = r.estado.lavados.at(-1) as Lavado;
-  return { e: marcarListo(r.estado, lavado.id), lavado };
+  return { e: secarYListo(r.estado, lavado.id), lavado };
 }
 
 describe("medios de pago fijos (S34)", () => {

@@ -56,7 +56,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
         <h2 id="clientes" className="sr-only">
           Tus clientes ({lista.length})
         </h2>
-        <p className="text-tinta-suave">Los de {nombreLocal(local)}. Se arma sola con cada auto que cargás.</p>
+        <p className="text-tinta-suave">Los de {nombreLocal(estado, local)}. Se arma sola con cada auto que cargás.</p>
         <div className="mt-4 md:max-w-md">
           <label htmlFor="buscar-cliente" className="sr-only">
             Buscar cliente
@@ -73,7 +73,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
           />
         </div>
         {todos.length === 0 ? (
-          <p className="mt-5 text-tinta-suave">Todavía no hay clientes en {nombreLocal(local)}. Se suman solos con el primer auto que cargues.</p>
+          <p className="mt-5 text-tinta-suave">Todavía no hay clientes en {nombreLocal(estado, local)}. Se suman solos con el primer auto que cargues.</p>
         ) : lista.length === 0 ? (
           <p className="mt-5 text-tinta-suave">Nadie con «{buscar.trim()}». Probá con la patente o el celular.</p>
         ) : null}

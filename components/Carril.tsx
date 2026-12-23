@@ -24,7 +24,8 @@ const Flecha = () => (
 
 /**
  * Los autos de un paso, el más viejo arriba. En la computadora es una columna
- * (Esperando → Lavando → Secado → Para retirar) que se desplaza sola si son muchos; en el
+ * (Esperando → Lavando → Secado → Para retirar) que crece con sus autos: baja la
+ * página entera y el título de la columna queda arriba mientras se baja; en el
  * celular, la lista de la pestaña elegida (`marco` en falso). Con `cupo`, dice
  * cuántos hay de cuántos entran: «2 de 4» (S4).
  */
@@ -55,8 +56,9 @@ export function Carril(props: {
     );
   }
   return (
-    <section aria-labelledby={id} className="flex min-h-0 flex-col rounded-2xl bg-lateral shadow-[0_0_0_1px_var(--borde)]">
-      <header className="@container flex min-h-12 items-center gap-2 border-b border-borde px-3.5 py-2">
+    <section aria-labelledby={id} className="flex flex-col rounded-2xl bg-lateral shadow-[0_0_0_1px_var(--borde)]">
+      {/* Pegado al borde de arriba de `main`: el tope negativo es su relleno (lg:py-7, bajita:py-5), así no asoman tarjetas encima. */}
+      <header className="@container flex min-h-12 items-center gap-2 rounded-t-2xl border-b border-borde bg-lateral px-3.5 py-2 lg:sticky lg:-top-7 lg:z-10 bajita:-top-5">
         <h3 id={id} className="flex shrink-0 items-baseline gap-2 font-titulo text-[1.0625rem] font-semibold">
           {titulo}
           <span className="font-sans text-[0.9375rem] font-normal whitespace-nowrap text-tinta-tenue tabular-nums">{cupo === undefined ? cuenta : textoCupo(cuenta, cupo)}</span>
@@ -65,7 +67,7 @@ export function Carril(props: {
         <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue tabular-nums @max-[14rem]:invisible">{detalle}</span>
         {sigue ? <Flecha /> : null}
       </header>
-      <div className="sin-barra min-h-0 flex-1 overflow-y-auto p-2.5">{lista}</div>
+      <div className="p-2.5">{lista}</div>
     </section>
   );
 }

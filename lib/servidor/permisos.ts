@@ -7,9 +7,10 @@ import type { Estado, LocalDelGasto, LocalId, Rol } from "@/lib/tipos";
  * `c.local`: ese lo pone el equipo y no prueba nada.
  */
 
-/** Lo que el dueño arma para el negocio: el nombre, las cuentas, el catálogo, los ajustes de cada local y el alta de clientes de la planilla. */
+/** Lo que el dueño arma para el negocio: el nombre (del negocio y de cada local), las cuentas, el catálogo, los ajustes de cada local y el alta de clientes de la planilla. */
 const SOLO_DUENO = new Set<TipoComando>([
   "editarNegocio",
+  "nombrarLocal",
   "agregarCuenta",
   "editarCuenta",
   "quitarCuenta",
@@ -48,6 +49,7 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   marcarListo: (e, d) => delLavado(e, d.lavadoId),
   anularLavado: (e, d) => delLavado(e, d.lavadoId),
   volverEtapa: (e, d) => delLavado(e, d.lavadoId),
+  cambiarServicio: (e, d) => delLavado(e, d.lavadoId),
   cobrar: (e, d) => delLavado(e, d.lavadoId),
   deshacerCobro: (e, d) => delLavado(e, d.lavadoId),
   cargarGasto: (_e, d) => [d.local],
@@ -64,6 +66,7 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   editarHorario: suLocal,
   editarCupos: suLocal,
   editarNegocio: ninguno,
+  nombrarLocal: suLocal,
   editarAvisoListo: suLocal,
   editarDiasCera: suLocal,
   editarSeguimiento: suLocal,

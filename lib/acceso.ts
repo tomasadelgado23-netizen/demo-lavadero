@@ -1,5 +1,5 @@
-import { LOCALES } from "./negocio";
-import type { LocalId, Rol } from "./tipos";
+import { LOCALES, nombreDeArranque, nombreLocal } from "./negocio";
+import type { Estado, LocalId, Rol } from "./tipos";
 
 /*
  * Qué ve cada rol en la pantalla (reunión 16/12, S10). Quién es cada uno lo
@@ -9,7 +9,12 @@ import type { LocalId, Rol } from "./tipos";
 const SECCIONES = ["mostrador", "detailing", "avisos", "clientes", "caja", "finanzas", "ajustes"] as const;
 export type Seccion = (typeof SECCIONES)[number];
 
-export const nombreRol = (rol: Rol) => (rol === "dueno" ? "Dueño" : `Encargado del Local ${rol}`);
+/** «Encargado del Local 1»; con el nombre que le puso el dueño, «Encargado de Sucursal Alvear». */
+export function nombreRol(rol: Rol, e: Pick<Estado, "locales">) {
+  if (rol === "dueno") return "Dueño";
+  const nombre = nombreLocal(e, rol);
+  return nombre === nombreDeArranque(rol) ? `Encargado del ${nombre}` : `Encargado de ${nombre}`;
+}
 
 /** Finanzas y Ajustes son del dueño; lo demás, de cualquiera. */
 export const puedeVer = (rol: Rol, seccion: Seccion) => rol === "dueno" || (seccion !== "finanzas" && seccion !== "ajustes");

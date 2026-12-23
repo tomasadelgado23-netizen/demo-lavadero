@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { cargarAuto, crearServicio, editarServicio, marcarListo, ofrecerServicio } from "./acciones";
+import { cargarAuto, crearServicio, editarServicio, ofrecerServicio } from "./acciones";
 import { delLocal } from "./cambios";
 import { chatDe, sinCobrar } from "./consultas";
 import { pesos } from "./formato";
 import { trabajoDe } from "./negocio";
 import type { Lavado } from "./tipos";
 import { nuevo, bien, AUTO, cargar, ofrecidos, motos, idDe } from "./pruebas/abm-servicios";
+import { secarYListo } from "./pruebas/listo";
 
 // S37: alta, baja («deja de ofrecerse») y modificación de servicios y adicionales, en el local donde estás.
 
@@ -20,8 +21,8 @@ describe("alta de un servicio, en el local donde estás (S37)", () => {
     const { e: cargado, lavado } = cargar(e, { servicio: id, local: 2 });
     expect(lavado.importe).toBe(18000);
     expect(trabajoDe(cargado, lavado)).toBe("Lavado de motos");
-    expect(sinCobrar(marcarListo(cargado, lavado.id), 2).map((l) => l.id)).toContain(lavado.id);
-    const listo = marcarListo(cargado, lavado.id);
+    expect(sinCobrar(secarYListo(cargado, lavado.id), 2).map((l) => l.id)).toContain(lavado.id);
+    const listo = secarYListo(cargado, lavado.id);
     expect(chatDe(listo, 2, lavado.clienteId).at(-1)?.texto).toContain(`Lavado de motos: ${pesos(18000)}`);
   });
 

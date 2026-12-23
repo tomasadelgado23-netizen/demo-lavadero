@@ -33,7 +33,7 @@ export function ElegirLocal(props: { estado: Estado; elegir: (l: LocalId) => voi
                 >
                   <span className="flex items-center gap-2.5 font-titulo text-2xl font-semibold">
                     <span aria-hidden className="size-3 rounded-full" style={{ background: COLOR_LOCAL[l] }} />
-                    {nombreLocal(l)}
+                    {nombreLocal(estado, l)}
                   </span>
                   {/* Dentro de un botón no va un <dl>: los pares van en spans, y se leen «WhatsApp 351 555-0101, …». */}
                   <span className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

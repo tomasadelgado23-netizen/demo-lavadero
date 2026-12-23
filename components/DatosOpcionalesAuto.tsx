@@ -87,7 +87,7 @@ export function CamposModeloYSalida(props: {
           aria-describedby="ayuda-salida error-salida"
           className="campo font-mono tabular-nums"
         />
-        <p id="ayuda-salida" className="mt-1.5 text-sm text-tinta-suave">Si espera, entra antes el que se retira antes.</p>
+        <p id="ayuda-salida" className="mt-1.5 text-sm text-tinta-suave">Si hay que esperar, entra primero el que se lo lleva antes.</p>
         <Error id="error-salida" texto={errorSalida} />
       </Renglon>
     </div>

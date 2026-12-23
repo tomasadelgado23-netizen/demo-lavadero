@@ -21,6 +21,7 @@ import {
   mandarMensajeLibre,
   marcarListo,
   nombrarCliente,
+  nombrarLocal,
   ofrecerAdicional,
   ofrecerPremium,
   ofrecerServicio,
@@ -36,7 +37,9 @@ import {
   type DatosServicio,
 } from "./acciones";
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
+import { primeroSecar } from "./acciones/listo";
 import { anularLavado, volverEtapa } from "./acciones/anular";
+import { cambiarServicio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
@@ -62,10 +65,13 @@ const ACCIONES = {
   // Mostrador y Detailing
   cargarAuto: (e: Estado, d: DatosAuto, id: string) => cargarAuto(e, d, id),
   pasarASecado: (e: Estado, d: { lavadoId: string }) => hecho(pasarASecado(e, d.lavadoId)),
+  // Reunión en Alvear: del lavado, solo desde Secado. Lo frena `admitir` (solo lo nuevo): lo aceptado antes se reaplica igual.
   marcarListo: (e: Estado, d: { lavadoId: string; avisar: boolean }, id: string) => hecho(marcarListo(e, d.lavadoId, d.avisar, id)),
   // QA 23/12, S2: corregir un error de carga o un toque de más.
   anularLavado: (e: Estado, d: { lavadoId: string; motivo?: string }) => anularLavado(e, d.lavadoId, d.motivo),
   volverEtapa: (e: Estado, d: { lavadoId: string }) => volverEtapa(e, d.lavadoId),
+  // Reunión en Alvear: «lo coloqué en detailing y lo quiero pasar a lavado normal».
+  cambiarServicio: (e: Estado, d: { lavadoId: string; servicio: ServicioId; extras: ExtraId[] }) => cambiarServicio(e, d.lavadoId, d.servicio, d.extras),
   // Caja
   cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta)),
   deshacerCobro: (e: Estado, d: { lavadoId: string }) => hecho(deshacerCobro(e, d.lavadoId)),
@@ -84,6 +90,7 @@ const ACCIONES = {
   editarHorario: (e: Estado, d: Local & { datos: DatosHorario }) => editarHorario(e, d.local, d.datos),
   editarCupos: (e: Estado, d: Local & { datos: DatosCupos }) => editarCupos(e, d.local, d.datos),
   editarNegocio: (e: Estado, d: { texto: string }) => editarNegocio(e, d.texto),
+  nombrarLocal: (e: Estado, d: Local & { nombre: string }) => nombrarLocal(e, d.local, d.nombre),
   editarAvisoListo: (e: Estado, d: Local & { texto: string }) => editarAvisoListo(e, d.local, d.texto),
   editarDiasCera: (e: Estado, d: Local & { texto: string }) => editarDiasCera(e, d.local, d.texto),
   editarSeguimiento: (e: Estado, d: Local & { datos: DatosSeguimiento }) => editarSeguimiento(e, d.local, d.datos),
@@ -164,14 +171,38 @@ export function aplicar(e: Estado, c: Comando): Estado {
   return r.ok ? r.estado : e;
 }
 
+/**
+ * Reglas que valen solo para lo NUEVO: las miran el equipo antes de encolar
+ * (`probar`, `hacer`) y el servidor al aceptar (`decidir`), nunca `intentar`.
+ * Así una regla nueva no rompe lo ya aceptado, que se reaplica igual al
+ * rearmar el estado. Cada una dice por qué no entra, o `null`.
+ */
+const REGLAS_NUEVAS = {
+  // Reunión en Alvear: «es obligatorio secar los autos».
+  marcarListo: (e: Estado, d: DatosDe<"marcarListo">) => primeroSecar(e, d.lavadoId),
+} satisfies { [T in TipoComando]?: (e: Estado, d: DatosDe<T>) => string | null };
+/** Lo que da `probar` cuando una regla de lo nuevo no lo deja: solo los tipos que tienen una. */
+type Vetado<T extends TipoComando> = T extends keyof typeof REGLAS_NUEVAS ? { ok: false; errores: { lavado: string } } : never;
+
+/** Por qué un pedido nuevo no entra ahora (`null`: entra). Lo ya aceptado no pasa por acá. */
+export function admitir(e: Estado, p: { tipo: string; datos: unknown }): string | null {
+  if (!esTipoComando(p.tipo)) return null;
+  const regla = (REGLAS_NUEVAS as Partial<Record<TipoComando, (e: Estado, d: unknown) => string | null>>)[p.tipo];
+  return regla ? regla(e, p.datos) : null;
+}
+
 /** El id con que se prueba un pedido antes de mandarlo: lo que crea no se guarda. */
 const ID_PRUEBA = "prueba";
 
 /**
  * Lo que daría el pedido ahora, sin guardarlo: los errores para mostrar antes
  * de mandarlo, o el estado que va a quedar (para el texto de la confirmación).
+ * Un pedido que `admitir` no deja entrar da su motivo (en `errores.lavado`).
  */
-export const probar = <T extends TipoComando>(e: Estado, p: PedidoDe<T>): ResultadoDe<T> => correr(e, { ...p, id: ID_PRUEBA, hora: e.ahora });
+export const probar = <T extends TipoComando>(e: Estado, p: PedidoDe<T>): ResultadoDe<T> | Vetado<T> => {
+  const motivo = admitir(e, p);
+  return motivo ? ({ ok: false, errores: { lavado: motivo } } as Vetado<T>) : correr(e, { ...p, id: ID_PRUEBA, hora: e.ahora });
+};
 
 /** Un pedido con su tipo, para probarlo y después mandarlo. */
 export const pedir = <T extends TipoComando>(tipo: T, datos: DatosDe<T>): PedidoDe<T> => ({ tipo, datos });

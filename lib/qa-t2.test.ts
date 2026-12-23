@@ -1,7 +1,7 @@
 // QA de Ezequiel (23/12): S3 (transferencia sin cuentas), S4 («Pendientes» del selector
 // de locales) y S6 (la promo del día en el cobro). Lo que decide la pantalla, puro.
 import { describe, expect, it } from "vitest";
-import { cobrar, crearPromo, marcarListo, pasarASecado, terminarPromo } from "./acciones";
+import { cobrar, crearPromo, pasarASecado, terminarPromo } from "./acciones";
 import { anularLavado } from "./acciones/anular";
 import { NOTA_PROMO_NUEVOS, pendientesDe, promoNoAplicada } from "./consultas";
 import { AYUDA_SIN_CUENTAS, PREGUNTA_SIN_CUENTAS, pideConfirmarSinCuenta } from "./cuentas";
@@ -11,6 +11,7 @@ import { proyeccion } from "./proyeccion";
 import { vacio } from "./pruebas/locales";
 import { carga, cargaVarios, de } from "./pruebas/lugares";
 import type { Estado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const bien = (r: { ok: true; estado: Estado } | { ok: false; errores: unknown }): Estado => {
   if (!r.ok) throw new Error(JSON.stringify(r.errores));
@@ -36,8 +37,8 @@ describe("«Pendientes» del selector de locales (S4)", () => {
     const { e, ids } = cargaVarios(vacio(), 1, 6);
     const [lavando, secado, listo, cobrado, anulado] = ids;
     let x = pasarASecado(e, secado);
-    x = marcarListo(x, listo);
-    x = cobrar(marcarListo(x, cobrado), cobrado, "efectivo");
+    x = secarYListo(x, listo);
+    x = cobrar(secarYListo(x, cobrado), cobrado, "efectivo");
     x = bien(anularLavado(x, anulado));
     const det = carga(x, 1, SERVICIO_DETAILING);
     const detEspera = carga(det.e, 1, SERVICIO_DETAILING); // espera cupo

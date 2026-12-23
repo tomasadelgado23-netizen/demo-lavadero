@@ -47,8 +47,9 @@ export function etapaAnterior(l: Lavado): "Lavando" | "Secado" | "Detailing" | n
 }
 
 /**
- * Secado → Lavando; Listo (sin cobrar) → Secado si pasó por secado, si no
- * Lavando; un detailing listo vuelve a Detailing. Respeta el cupo de la etapa:
+ * Secado → Lavando; Listo (sin cobrar) → Secado (desde la reunión en Alvear,
+ * todo auto del lavado se termina desde Secado; un listo de antes que no pasó
+ * por secado vuelve a Lavando); un detailing listo vuelve a Detailing. Respeta el cupo de la etapa:
  * lleno, no vuelve y dice cuál. De Lavando a Esperando no se vuelve.
  */
 export function volverEtapa(e: Estado, lavadoId: string): ResultadoEtapa {

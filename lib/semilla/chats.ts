@@ -1,6 +1,6 @@
 import { DIA, MINUTO, diaSemana, inicioDelDia } from "../formato";
 import * as mensajes from "../mensajes";
-import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, HORARIO_INICIAL, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL } from "../negocio";
+import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, HORARIO_INICIAL, LOCALES, NEGOCIO, SEGUIMIENTO_INICIAL, nombreDeArranque } from "../negocio";
 import type { Aviso, Cliente, Contacto, Lavado, LocalId, Mensaje } from "../tipos";
 
 /**
@@ -52,7 +52,7 @@ export function crearActividad(
         .filter((l) => l.local === local && l.clienteId === c.id && l.listo !== null && l.listo <= ahora)
         .sort((x, y) => (x.listo ?? 0) - (y.listo ?? 0))
         .slice(-LISTOS_POR_CHAT);
-      for (const l of listos) decir(local, c.id, "bot", mensajes.autoListo(c, l, AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, NEGOCIO), l.listo ?? 0);
+      for (const l of listos) decir(local, c.id, "bot", mensajes.autoListo(c, l, AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, NEGOCIO, nombreDeArranque(l.local)), l.listo ?? 0);
       // Uno de cada tres agradeció un aviso anterior, unos minutos después. Un «gracias» no necesita respuesta.
       const anterior = listos.at(-2)?.listo;
       if (n(c) % 3 === 1 && anterior) decir(local, c.id, "cliente", GRACIAS[n(c) % 4], anterior + (4 + (n(c) % 9)) * MINUTO);
@@ -78,7 +78,7 @@ export function crearActividad(
     if (!c) return;
     const local: LocalId = n(c) % 2 === 0 ? 1 : 2;
     const hora = hoy - 12 * DIA + (19 * 60 + 5 + k * 16) * MINUTO;
-    decir(local, id, "bot", mensajes.traeTuAuto(c, local, NEGOCIO, HORARIO_INICIAL), hora);
+    decir(local, id, "bot", mensajes.traeTuAuto(c, nombreDeArranque(local), NEGOCIO, HORARIO_INICIAL), hora);
     contactos[local].push({ clienteId: id, tipo: "promo", hora });
   });
 

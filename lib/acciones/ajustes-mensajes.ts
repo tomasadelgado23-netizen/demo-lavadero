@@ -1,8 +1,9 @@
 import { cambiarLocal } from "../cambios";
 import { cuantasLetras, recortar } from "../formato";
+import { LOCALES, nombreLocal } from "../negocio";
 import type { Estado, LocalId } from "../tipos";
 
-export type ResultadoMensajes = { ok: true; estado: Estado } | { ok: false; errores: { aviso?: string; dias?: string; negocio?: string } };
+export type ResultadoMensajes = { ok: true; estado: Estado } | { ok: false; errores: { aviso?: string; dias?: string; negocio?: string; local?: string } };
 
 /** Lo más largo que se acepta: entra arriba en el celular y en una línea del mensaje. */
 export const MAX_NEGOCIO = 40;
@@ -13,6 +14,21 @@ export function editarNegocio(e: Estado, texto: string): ResultadoMensajes {
   if (negocio === "") return { ok: false, errores: { negocio: "Escribí el nombre del negocio, por ejemplo: Lavadero Sierras." } };
   if (cuantasLetras(negocio) > MAX_NEGOCIO) return { ok: false, errores: { negocio: `Usá un nombre más corto: hasta ${MAX_NEGOCIO} letras.` } };
   return { ok: true, estado: { ...e, negocio } };
+}
+
+/** Lo más largo para el nombre de un local: entra arriba en el celular, como el del negocio. */
+export const MAX_NOMBRE_LOCAL = 40;
+
+const comparable = (nombre: string) => nombre.trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
+
+/** El nombre de un local («Sucursal Alvear»), en lugar de «Local N». No puede ser el mismo que el del otro local. */
+export function nombrarLocal(e: Estado, local: LocalId, texto: string): ResultadoMensajes {
+  const nombre = texto.trim().replace(/\s+/g, " ");
+  if (nombre === "") return { ok: false, errores: { local: "Escribí el nombre del local, por ejemplo: Sucursal Alvear." } };
+  if (cuantasLetras(nombre) > MAX_NOMBRE_LOCAL) return { ok: false, errores: { local: `Usá un nombre más corto: hasta ${MAX_NOMBRE_LOCAL} letras.` } };
+  const repetido = LOCALES.some((otro) => otro !== local && comparable(nombreLocal(e, otro)) === comparable(nombre));
+  if (repetido) return { ok: false, errores: { local: "Ese nombre ya lo tiene el otro local." } };
+  return { ok: true, estado: cambiarLocal(e, local, { nombre }) };
 }
 
 /** El dueño cambia el aviso de auto listo. Sin {patente}, el cliente no sabría qué auto: no se guarda. */

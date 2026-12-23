@@ -1,13 +1,14 @@
 // Alta del auto (S1 de la revisión del 14/12): el nombre es dato principal y
 // la patente frena la carga si no es AAA 000 ni AA 000 AA. Datos inventados.
 import { describe, expect, it } from "vitest";
-import { cargarAuto, marcarListo, type DatosAuto } from "./acciones";
+import { cargarAuto, type DatosAuto } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { nombreDeLaCarga } from "./consultas";
 import { analizarPatente } from "./patente";
 import { HOY, nuevo } from "./pruebas/acciones";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const NUEVO: DatosAuto = { patente: "AB 123 CD", telefono: "351 555 1234", servicio: "tradicional", local: 1, nombre: "Rita Benítez" };
 const ERROR_PATENTE = "La patente tiene que ser como AAA 000 o AA 000 AA.";
@@ -99,7 +100,7 @@ describe("la patente tiene que ser AAA 000 o AA 000 AA", () => {
 
   it("los datos de ejemplo usan solo patentes válidas y todos los clientes tienen nombre, también los días siguientes", () => {
     const { e: conNuevo, lavado } = cargado(crearSemilla(HOY), NUEVO);
-    const e = adelantarDias(marcarListo(conNuevo, lavado.id), 3);
+    const e = adelantarDias(secarYListo(conNuevo, lavado.id), 3);
     for (const c of e.clientes) {
       expect(c.nombre).toBeTruthy();
       for (const p of c.autos) expect(analizarPatente(p).error, p).toBeNull();

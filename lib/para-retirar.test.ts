@@ -1,17 +1,18 @@
 // «Para retirar» en el mostrador (S4 de la revisión del 14/12): los autos listos
 // que el cliente todavía no pagó. Se paga al retirar, así que cobrar es la salida.
 import { describe, expect, it } from "vitest";
-import { cobrar, deshacerCobro, marcarListo } from "./acciones";
+import { cobrar, deshacerCobro } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { paraRetirar, renglonParaRetirar } from "./consultas";
 import { MINUTO } from "./formato";
 import { cargar, nuevo } from "./pruebas/acciones";
 import type { Estado, LocalId } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 /** Carga y termina un auto, un minuto después del anterior. */
 function lavar(e: Estado, patente: string, local: LocalId = 1) {
   const { e: x, lavado } = cargar({ ...e, ahora: e.ahora + MINUTO }, { patente, telefono: "351 555 1234", servicio: "tradicional", local, nombre: "Rita Benítez" });
-  return { e: marcarListo(x, lavado.id), id: lavado.id };
+  return { e: secarYListo(x, lavado.id), id: lavado.id };
 }
 
 const patentes = (e: Estado, local: LocalId = 1) => paraRetirar(e, local).map((l) => l.patente);

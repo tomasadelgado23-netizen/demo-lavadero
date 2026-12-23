@@ -1,5 +1,4 @@
 import { puedeCambiarLocal, puedeVer, seccionesDelMenu } from "@/lib/acceso";
-import { nombreLocal } from "@/lib/negocio";
 import type { LocalId, Rol } from "@/lib/tipos";
 import { IconoClave } from "./CambiarClave";
 import { IconoAjustes, IconoSalir } from "./Iconos";
@@ -11,6 +10,8 @@ const ARRIBA = "flex size-11 shrink-0 items-center justify-center rounded-lg tex
 export function CabeceraMovil(props: {
   negocio: string;
   local: LocalId;
+  /** El nombre del local («Local 1» o el que le puso el dueño). */
+  lugar: string;
   seccion: Seccion;
   irA: (v: Seccion) => void;
   cambiarLocal: () => void;
@@ -21,7 +22,7 @@ export function CabeceraMovil(props: {
   /** «Cambiar mi clave» (onboarding S1). El dueño la tiene en Ajustes → Usuarios: en 360 px no entra otro botón. */
   cambiarClave: () => void;
 }) {
-  const { negocio, local, seccion: izquierda, irA, cambiarLocal, rol, salir, saliendo, cambiarClave } = props;
+  const { negocio, local, lugar, seccion: izquierda, irA, cambiarLocal, rol, salir, saliendo, cambiarClave } = props;
   return (
     <header className="flex items-center gap-x-2.5 max-[400px]:gap-x-1 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
       <h1 className="flex shrink items-center gap-2.5 text-[1.0625rem]">
@@ -34,7 +35,7 @@ export function CabeceraMovil(props: {
       {/* El local, en corto: «Local N · Cambiar». El encargado no lo cambia (S10). */}
       <p className="flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap">
         <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
-        {nombreLocal(local)}
+        {lugar}
       </p>
       {puedeCambiarLocal(rol) ? (
         <button

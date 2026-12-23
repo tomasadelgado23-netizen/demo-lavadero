@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { nombreRol } from "@/lib/acceso";
-import type { Rol } from "@/lib/tipos";
+import type { Estado, Rol } from "@/lib/tipos";
 import { agregarUsuario, cambiarRol, darDeBaja, restablecerClave, traerUsuarios, type UsuarioDeLaLista } from "@/lib/usuarios-cliente";
 import { IconoClave } from "./CambiarClave";
 
@@ -20,7 +20,7 @@ type Temporal = { email: string; clave: string };
  * Las claves nuevas son temporales y se ven una sola vez. No pasa por la cola:
  * sin internet no se puede.
  */
-export function AjustesUsuarios({ cambiarClave }: { cambiarClave: () => void }) {
+export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; cambiarClave: () => void }) {
   // «Cambiar mi clave» también acá: en el celular, el dueño no la tiene arriba (no entra al lado de Ajustes).
   // Abre la hoja de la app: una sola en la página, sin ids repetidos.
   const [lista, setLista] = useState<{ usuarios: UsuarioDeLaLista[]; yo: string } | null>(null);
@@ -124,7 +124,7 @@ export function AjustesUsuarios({ cambiarClave }: { cambiarClave: () => void }) 
                     <label htmlFor="rol-editado" className="mb-1 block text-sm text-tinta-suave">Rol de {u.nombre}</label>
                     <select id="rol-editado" value={editando.valor} onChange={(e) => setEditando({ ...editando, valor: e.target.value })} autoFocus className="campo w-full">
                       {ROLES.map((r) => (
-                        <option key={r.valor} value={r.valor}>{nombreRol(r.rol)}</option>
+                        <option key={r.valor} value={r.valor}>{nombreRol(r.rol, estado)}</option>
                       ))}
                     </select>
                   </div>
@@ -139,7 +139,7 @@ export function AjustesUsuarios({ cambiarClave }: { cambiarClave: () => void }) 
                       {soyYo ? <span className="font-normal text-tinta-tenue"> (vos)</span> : null}
                     </p>
                     <p className="text-sm text-tinta-suave wrap-anywhere">
-                      {u.email} · {nombreRol(u.rol)} · desde el {new Date(u.alta).toLocaleDateString("es-AR")}
+                      {u.email} · {nombreRol(u.rol, estado)} · desde el {new Date(u.alta).toLocaleDateString("es-AR")}
                     </p>
                   </div>
                   {/* Para la propia clave está «Cambiar mi clave»; el propio rol y la propia baja no se tocan. */}
@@ -175,7 +175,7 @@ export function AjustesUsuarios({ cambiarClave }: { cambiarClave: () => void }) 
               <label htmlFor="usuario-rol" className="mb-1 block text-sm text-tinta-suave">Rol</label>
               <select id="usuario-rol" value={alta.rol} onChange={(e) => setAlta({ ...alta, rol: e.target.value })} className="campo w-full">
                 {ROLES.map((r) => (
-                  <option key={r.valor} value={r.valor}>{nombreRol(r.rol)}</option>
+                  <option key={r.valor} value={r.valor}>{nombreRol(r.rol, estado)}</option>
                 ))}
               </select>
             </div>

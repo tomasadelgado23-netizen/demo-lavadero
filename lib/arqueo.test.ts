@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { arquear, cargarGasto, cerrarDia, cobrar, marcarListo, cargarAuto } from "./acciones";
+import { arquear, cargarGasto, cerrarDia, cobrar, cargarAuto } from "./acciones";
 import { cierreDelDia } from "./consultas";
 import { pesos } from "./formato";
 import { resumenDeAhora } from "./pruebas/caja";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
@@ -64,7 +65,7 @@ describe("arqueo (S14)", () => {
     const r = cargarAuto(nuevo(), { patente: "AB123CD", telefono: "3515551234", servicio: "premium", local: 1, nombre: "Rita Benítez" });
     if (!r.ok) throw new Error("no cargó");
     const lavado = r.estado.lavados.at(-1) as Lavado;
-    const listo = marcarListo(r.estado, lavado.id);
+    const listo = secarYListo(r.estado, lavado.id);
     const contado = contar(listo, 1, String(esperado(listo, 0)));
     expect(cierreDelDia(contado).locales[0].arqueo?.cambioDespues).toBe(false);
     const cobrado = cobrar({ ...contado, ahora: contado.ahora + 60_000 }, lavado.id, "efectivo");

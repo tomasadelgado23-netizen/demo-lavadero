@@ -44,12 +44,12 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
   const adentro = patente !== "" && e.lavados.find((l) => l.patente === patente && l.listo === null);
 
   const errores: ErroresAuto = { ...delCliente };
-  if (!errores.patente && adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(adentro.local)}.`;
+  if (!errores.patente && adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(e, adentro.local)}.`;
   if (!servicio) errores.servicio = "Elegí un servicio.";
   // Solo lo que ese local ofrece hoy: lo que dejó de ofrecerse o es del otro local no se carga (S37).
   const { catalogo } = delLocal(e, local);
-  if (servicio && !servicioDe(catalogo, servicio)?.activo) errores.servicio = `Ese servicio no se ofrece en ${nombreLocal(local)}.`;
-  if (extras.some((x) => !adicionalDe(catalogo, x)?.activo)) errores.extras = `Ese adicional no se ofrece en ${nombreLocal(local)}.`;
+  if (servicio && !servicioDe(catalogo, servicio)?.activo) errores.servicio = `Ese servicio no se ofrece en ${nombreLocal(e, local)}.`;
+  if (extras.some((x) => !adicionalDe(catalogo, x)?.activo)) errores.extras = `Ese adicional no se ofrece en ${nombreLocal(e, local)}.`;
   const modelo = leerModelo(datos.modelo ?? "");
   const salida = leerSalida(datos.salida ?? "", e.ahora);
   if (modelo === undefined) errores.modelo = ERROR_MODELO;

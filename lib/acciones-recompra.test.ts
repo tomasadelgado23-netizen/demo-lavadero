@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { cerrarDia, marcarListo } from "./acciones";
+import { cerrarDia } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { chatDe, resumenDelDia } from "./consultas";
 import { HOY, nuevo, cargar, recontactado } from "./pruebas/acciones";
+import { secarYListo } from "./pruebas/listo";
 
 describe("reporte (criterio 6)", () => {
   it("suma lo que se cargó en la reunión, recién cuando está listo", () => {
     const { e, lavado } = cargar(nuevo());
     const antes = resumenDelDia(e).locales[1];
-    const despues = resumenDelDia(marcarListo(e, lavado.id)).locales[1];
+    const despues = resumenDelDia(secarYListo(e, lavado.id)).locales[1];
     expect(despues.total - antes.total).toBe(30000);
     expect(despues.autos - antes.autos).toBe(1);
   });
@@ -41,7 +42,7 @@ describe("reporte (criterio 6)", () => {
 describe("recompra (criterio 4)", () => {
   it("a los 15 días le escribe al que no volvió, sin descuento, y no a los que siguen viniendo", () => {
     const { e, lavado } = cargar(nuevo());
-    const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
+    const futuro = adelantarDias(secarYListo(e, lavado.id), 15);
     const texto = chatDe(futuro, 2, lavado.clienteId).at(-1)?.texto ?? "";
     expect(texto).toContain("Hace 15 días que no pasás por Lavadero");
     expect(texto).not.toContain("%");
@@ -52,7 +53,7 @@ describe("recompra (criterio 4)", () => {
 
   it("el recordatorio dice cómo darse de baja, como la promo", () => {
     const { e, lavado } = cargar(nuevo());
-    const futuro = adelantarDias(marcarListo(e, lavado.id), 15);
+    const futuro = adelantarDias(secarYListo(e, lavado.id), 15);
     expect(chatDe(futuro, 2, lavado.clienteId).at(-1)?.texto).toContain("Si no querés recibir promos, respondé BAJA.");
   });
 
@@ -64,7 +65,7 @@ describe("recompra (criterio 4)", () => {
 
   it("no repite el recordatorio si se vuelve a adelantar", () => {
     const { e, lavado } = cargar(nuevo());
-    const uno = adelantarDias(marcarListo(e, lavado.id), 15);
+    const uno = adelantarDias(secarYListo(e, lavado.id), 15);
     const dos = adelantarDias(uno, 10);
     expect(chatDe(dos, 2, lavado.clienteId)).toHaveLength(chatDe(uno, 2, lavado.clienteId).length);
   });
@@ -72,7 +73,7 @@ describe("recompra (criterio 4)", () => {
   it("el descuento prometido se aplica una vez, en el próximo lavado", () => {
     const vuelve = cargar(recontactado());
     expect(vuelve.lavado.importe).toBe(25500);
-    const otra = cargar(marcarListo(vuelve.e, vuelve.lavado.id));
+    const otra = cargar(secarYListo(vuelve.e, vuelve.lavado.id));
     expect(otra.lavado.importe).toBe(30000);
   });
 });

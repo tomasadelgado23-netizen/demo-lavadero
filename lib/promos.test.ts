@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { avisarPromo, cargarAuto, crearPromo, marcarListo, terminarPromo } from "./acciones";
+import { avisarPromo, cargarAuto, crearPromo, terminarPromo } from "./acciones";
 import { mandarAPerdidos } from "./seguimiento";
 import { delLocal } from "./cambios";
 import { chatDe, clientesDe, descuentoPara, nombreDeLaCarga } from "./consultas";
 import { DIA } from "./formato";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 const HOY = Date.UTC(2026, 11, 8);
 const nuevo = () => crearSemilla(HOY);
@@ -50,7 +51,7 @@ describe("promo: cada N lavados (S26)", () => {
     for (let i = 0; i < 4; i++) {
       const r = cargar(e, "AB123CD");
       importes.push(r.lavado.importe);
-      const listo = marcarListo(r.e, r.lavado.id);
+      const listo = secarYListo(r.e, r.lavado.id);
       e = { ...listo, ahora: listo.ahora + DIA };
     }
     expect(importes).toEqual([30000, 30000, 15000, 30000]);

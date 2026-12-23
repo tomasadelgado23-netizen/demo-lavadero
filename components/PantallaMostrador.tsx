@@ -4,6 +4,7 @@ import { cuentasDe } from "@/lib/cuentas";
 import { cuposDe, secadoEn } from "@/lib/etapas";
 import { pesos } from "@/lib/formato";
 import { esperandoEn, lavandoEn, lugaresLibres } from "@/lib/lugares";
+import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { AutoAdentro } from "./AutoAdentro";
 import { AutoEsperando, AutoParaRetirar } from "./AutosQueSalen";
@@ -94,8 +95,8 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
   };
 
   return (
-    // En la computadora todo entra sin bajar y cada carril se desplaza solo; en el celular baja la página y «Entra un auto» queda pegado abajo.
-    <div className="mx-auto flex max-w-[90rem] flex-col gap-3.5 max-lg:min-h-full max-lg:gap-3 lg:h-full">
+    // En la computadora cada columna crece con sus autos y baja la página entera (reunión en Alvear); en el celular baja la página y «Entra un auto» queda pegado abajo.
+    <div className="mx-auto flex max-w-[90rem] flex-col gap-3.5 max-lg:min-h-full max-lg:gap-3">
       <CabeceraMostrador estado={estado} local={local} aMedias={borrador.aMedias} abrir={abrir} escritorio={escritorio} />
       <div className="shrink-0 lg:w-96">
         <Opciones nombre="vista-mostrador" rotulo="Cómo ver los autos" opciones={VISTAS} valor={vista} alCambiar={setVista} />
@@ -110,7 +111,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
           )}
         </>
       ) : escritorio ? (
-        <div className="grid min-h-0 flex-1 grid-cols-4 gap-3">
+        <div className="grid grid-cols-4 items-start gap-3">
           {carriles.esperando}
           {carriles.lavando}
           {carriles.secado}
@@ -130,7 +131,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
           </div>
         </>
       )}
-      <HojaCarga abierta={abierta} cerrar={() => setAbierta(false)} local={local} primerCampo={borrador.primerCampo}>
+      <HojaCarga abierta={abierta} cerrar={() => setAbierta(false)} lugar={nombreLocal(estado, local)} primerCampo={borrador.primerCampo}>
         <FormularioAuto estado={estado} hacer={hacer} local={local} borrador={borrador} alCargar={alCargar} />
       </HojaCarga>
     </div>

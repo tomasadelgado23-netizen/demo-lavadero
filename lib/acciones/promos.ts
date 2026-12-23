@@ -2,6 +2,7 @@ import { cambiarLocal, delLocal, escribir } from "../cambios";
 import { clientesDe, lavadosDe } from "../consultas";
 import { inicioDelDia, recortar } from "../formato";
 import * as mensajes from "../mensajes";
+import { nombreLocal } from "../negocio";
 import { anotarContacto } from "../seguimiento";
 import type { Cliente, Estado, LocalId, NuevaPromo, Promo } from "../tipos";
 
@@ -43,7 +44,7 @@ function textoDePromo(e: Estado, local: LocalId, id: string | "traeTuAuto"): ((c
   const promo = delLocal(e, local).promos.find((p) => p.id === id);
   if (!promo && id !== "traeTuAuto") return undefined;
   return (c: Cliente) => {
-    if (!promo) return mensajes.traeTuAuto(c, local, e.negocio, e.locales[local].horario);
+    if (!promo) return mensajes.traeTuAuto(c, nombreLocal(e, local), e.negocio, e.locales[local].horario);
     if (promo.tipo === "segundoAuto") return mensajes.promoSegundoAuto(c, promo.descuento, e.negocio);
     if (promo.tipo === "unDia") return mensajes.promoUnDia(c, promo.dia, promo.descuento, e.negocio);
     const faltan = c === mensajes.PARA_TODOS ? null : promo.cada - (lavadosDe(e, local, c.id) % promo.cada);

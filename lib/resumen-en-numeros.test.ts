@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cerrarDia } from "./acciones";
 import { pesos } from "./formato";
-import { nombreLocal } from "./negocio";
 import { resumenDeAhora } from "./pruebas/caja";
 import { a, diaArmado, diaSinContar } from "./pruebas/dia-armado";
 import { nuevo, vacio } from "./pruebas/locales";
@@ -16,11 +15,11 @@ function mensajeDesde(n: ResumenEnNumeros, dia: string): string[] {
   return [
     `${n.salio ? "Así cerró" : "Así va"} el ${dia}: *${pesos(n.total)} · ${autos(n.autos)}* (${n.comparacion})`,
     ...(n.porCobrar > 0 ? [`Cobrado ${pesos(n.cobrado)} · falta cobrar ${pesos(n.porCobrar)}`] : []),
-    ...n.locales.map((l) => `${nombreLocal(l.local)}: ${pesos(l.total)} · ${autos(l.autos)}${l.variacion ? ` (${l.variacion})` : ""}`),
+    ...n.locales.map((l) => `Local ${l.local}: ${pesos(l.total)} · ${autos(l.autos)}${l.variacion ? ` (${l.variacion})` : ""}`),
     "",
     "*Caja*, efectivo sin el fondo:",
     ...n.locales.flatMap((l) => [
-      [`${nombreLocal(l.local)}: ${pesos(l.enCaja)} en caja`, ...l.caja].join(" · "),
+      [`Local ${l.local}: ${pesos(l.enCaja)} en caja`, ...l.caja].join(" · "),
       ...(l.detalle ? [`↳ ${l.detalle}`] : []),
     ]),
     ...(n.conjuntos > 0 ? [`Gastos conjuntos: ${pesos(n.conjuntos)} (no salen de ninguna caja)`] : []),

@@ -8,6 +8,7 @@ import { AjustesUsuarios } from "@/components/AjustesUsuarios";
 import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
 import { sinEntornoDeAuth } from "@/test/entorno-de-auth";
 import { SIN_PERFIL, accesoA, type Base, type Contexto } from "./acceso";
+import { estadoInicial } from "./comandos";
 import { armarAuth } from "./auth";
 import * as esquema from "./esquema";
 import { account, acciones, perfiles, user } from "./esquema";
@@ -502,7 +503,7 @@ describe("de a uno por vez", () => {
 
 describe("Ajustes › Usuarios", () => {
   it("«Cambiar mi clave» abre la hoja de la app: la pestaña no monta otra (ids repetidos)", () => {
-    const html = renderToStaticMarkup(createElement(AjustesUsuarios, { cambiarClave: () => {} }));
+    const html = renderToStaticMarkup(createElement(AjustesUsuarios, { estado: estadoInicial(), cambiarClave: () => {} }));
     expect(html).toContain("Cambiar mi clave");
     expect(html).not.toContain("<dialog");
     expect(html).not.toContain('id="titulo-entra"');

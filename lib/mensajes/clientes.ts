@@ -1,15 +1,15 @@
 import { pesos } from "../formato";
-import { nombreLocal, nombreTrabajo, servicioDe } from "../negocio";
+import { nombreTrabajo, servicioDe } from "../negocio";
 import type { Catalogo, Cliente, Lavado } from "../tipos";
 import { BAJA, completar, hola, quien } from "./comun";
 
-/** El aviso con el texto que eligió el dueño: cada marca se cambia por lo de este auto, con los nombres del catálogo de su local. */
-export const autoListo = (c: Cliente, l: Lavado, plantilla: string, catalogo: Catalogo, negocio: string) =>
+/** El aviso con el texto que eligió el dueño: cada marca se cambia por lo de este auto, con los nombres del catálogo de su local. `local`: el nombre del local. */
+export const autoListo = (c: Cliente, l: Lavado, plantilla: string, catalogo: Catalogo, negocio: string, local: string) =>
   completar(plantilla, {
     saludo: hola(c),
     negocio,
     patente: l.patente,
-    local: nombreLocal(l.local),
+    local,
     trabajo: nombreTrabajo(catalogo, l.servicio, l.extras),
     precio: pesos(l.importe),
   });

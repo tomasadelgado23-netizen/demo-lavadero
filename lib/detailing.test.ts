@@ -2,7 +2,7 @@
 // formulario (servicio «Detailing»), tiene su cupo (1 por defecto), puede
 // quedarse días y se cobra como cualquier lavado. El cierre del día no lo termina.
 import { describe, expect, it } from "vitest";
-import { cargarAuto, cerrarDia, cobrar, editarCupos, marcarListo, pasarASecado, type DatosAuto } from "./acciones";
+import { cargarAuto, cerrarDia, cobrar, editarCupos, pasarASecado, type DatosAuto } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { chatDe, cierreDelDia, paraRetirar, sinCobrar } from "./consultas";
 import {
@@ -23,6 +23,7 @@ import { HOY, vacio } from "./pruebas/locales";
 import { cargaVarios, de } from "./pruebas/lugares";
 import { crearSemilla } from "./semilla";
 import type { Estado, Lavado } from "./tipos";
+import { secarYListo } from "./pruebas/listo";
 
 let n = 0;
 function cargado(e: Estado, cambio: Partial<DatosAuto> = {}) {
@@ -113,7 +114,7 @@ describe("cupo de detailing (S3, S4)", () => {
     const a = cargado(vacio());
     const sinHora = cargado(a.e);
     const conHora = cargado(sinHora.e, { salida: "19:00" });
-    const r = marcarListo(conHora.e, a.l.id);
+    const r = secarYListo(conHora.e, a.l.id);
     expect(estadoDe(de(r, conHora.l.id))).toBe("lavando");
     expect(de(r, conHora.l.id).empezo).toBe(r.ahora);
     expect(ids(detailingEn(r, 1))).toEqual([conHora.l.id]);
@@ -123,7 +124,7 @@ describe("cupo de detailing (S3, S4)", () => {
   it("al que espera no se le toca Listo, y el de detailing no pasa a secado", () => {
     const a = cargado(vacio());
     const b = cargado(a.e);
-    expect(marcarListo(b.e, b.l.id)).toBe(b.e);
+    expect(secarYListo(b.e, b.l.id)).toBe(b.e);
     expect(pasarASecado(b.e, a.l.id)).toBe(b.e);
   });
 });
@@ -146,7 +147,7 @@ describe("fecha de ingreso y días transcurridos (S3)", () => {
 describe("listo, aviso y cobro del detailing (S2, S3)", () => {
   it("«Listo y avisar»: sale el WhatsApp y queda para retirar", () => {
     const { e, l } = cargado(vacio());
-    const r = marcarListo(e, l.id, true);
+    const r = secarYListo(e, l.id, true);
     expect(de(r, l.id).avisado).toBe(true);
     expect(chatDe(r, 1, l.clienteId).at(-1)?.de).toBe("bot");
     expect(detailingEn(r, 1)).toEqual([]);
@@ -155,14 +156,14 @@ describe("listo, aviso y cobro del detailing (S2, S3)", () => {
 
   it("«Listo sin avisar»: no sale ningún mensaje", () => {
     const { e, l } = cargado(vacio());
-    const r = marcarListo(e, l.id, false);
+    const r = secarYListo(e, l.id, false);
     expect(de(r, l.id).avisado).toBe(false);
     expect(chatDe(r, 1, l.clienteId)).toEqual(chatDe(e, 1, l.clienteId));
   });
 
   it("se cobra como cualquier lavado y suma en la caja", () => {
     const { e, l } = cargado(vacio());
-    const listo = marcarListo(e, l.id);
+    const listo = secarYListo(e, l.id);
     expect(ids(sinCobrar(listo, 1))).toEqual([l.id]);
     const r = cobrar(listo, l.id, "efectivo");
     expect(de(r, l.id).cobro?.medio).toBe("efectivo");

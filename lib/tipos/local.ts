@@ -42,6 +42,8 @@ export type Horario = {
  * persona (el teléfono) puede ir a cualquiera.
  */
 export type DatosLocal = {
+  /** El nombre que le puso el dueño («Sucursal Alvear»). Sin dato: «Local N» (ver `nombreLocal`). */
+  nombre?: string;
   /** Los precios de hoy. Cada lavado guarda su importe: cambiar un precio no cambia el pasado. */
   catalogo: Catalogo;
   /** El aviso de auto listo, con marcas como {patente} y {negocio}. */

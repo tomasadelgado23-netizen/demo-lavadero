@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { LocalId } from "@/lib/tipos";
 import { cambiarMiClave } from "@/lib/usuarios-cliente";
 import { HojaCarga } from "./HojaCarga";
 
@@ -15,7 +14,7 @@ export const IconoClave = () => (
  * «Cambiar mi clave» (onboarding S1), para cualquiera: la de ahora y la nueva
  * dos veces. Las otras sesiones se cierran; este equipo sigue adentro.
  */
-export function CambiarClave({ abierta, cerrar, local }: { abierta: boolean; cerrar: () => void; local: LocalId }) {
+export function CambiarClave({ abierta, cerrar }: { abierta: boolean; cerrar: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -46,7 +45,7 @@ export function CambiarClave({ abierta, cerrar, local }: { abierta: boolean; cer
   };
 
   return (
-    <HojaCarga abierta={abierta} cerrar={alCerrar} local={local} primerCampo="#clave-actual" titulo="Cambiar mi clave" cerrarTexto="Cerrar">
+    <HojaCarga abierta={abierta} cerrar={alCerrar} primerCampo="#clave-actual" titulo="Cambiar mi clave" cerrarTexto="Cerrar">
       <div className="sin-barra min-h-0 flex-1 overflow-y-auto px-5 py-5 max-lg:px-4">
         {listo ? (
           <div className="grid gap-4">

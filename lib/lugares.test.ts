@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { marcarListo } from "./acciones";
 import { NO_HAY_LUGAR, esperandoEn, estadoDe, lavandoEn, lugaresLibres, lugaresOcupados, textoLugares } from "./lugares";
 import { vacio } from "./pruebas/locales";
 import { carga, cargaVarios, estados } from "./pruebas/lugares";
+import { secarYListo } from "./pruebas/listo";
 
 /**
  * El cupo es cuántos autos se lavan a la vez en cada local (S13): 3 de arranque.
@@ -44,11 +44,12 @@ describe("cargar un auto (S13)", () => {
 });
 
 describe("«Listo» libera el lugar (S13, S16)", () => {
-  it("sobre uno que se está lavando, entra el que espera hace más en ese local", () => {
+  // Secar es obligatorio (reunión en Alvear): se termina con «A secado» y «Listo»; el lugar lo libera el secado.
+  it("terminando uno que se está lavando, entra el que espera hace más en ese local", () => {
     const lleno = cargaVarios(vacio(), 2, 3);
     const a = carga(lleno.e, 2);
     const b = carga(a.e, 2);
-    const r = marcarListo(b.e, lleno.ids[2]);
+    const r = secarYListo(b.e, lleno.ids[2]);
     expect(estados(r, [lleno.ids[2], a.l.id, b.l.id])).toEqual(["listo", "lavando", "esperando"]);
     expect(lugaresOcupados(r, 2)).toBe(3);
   });
@@ -56,6 +57,6 @@ describe("«Listo» libera el lugar (S13, S16)", () => {
   it("a uno que espera no se le toca Listo: no hace nada", () => {
     const lleno = cargaVarios(vacio(), 2, 3);
     const a = carga(lleno.e, 2);
-    expect(marcarListo(a.e, a.l.id)).toBe(a.e);
+    expect(secarYListo(a.e, a.l.id)).toBe(a.e);
   });
 });

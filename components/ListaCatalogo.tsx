@@ -37,7 +37,7 @@ export function ListaCatalogo(props: Props) {
   const items: (Servicio | Adicional)[] = props.items;
   const ofrecidos = items.filter((x) => x.activo);
   const apagados = items.filter((x) => !x.activo);
-  const en = nombreLocal(local);
+  const en = nombreLocal(estado, local);
 
   const campos = (id: string, x: Partial<Servicio> | null) => [
     { id: `${prefijo}-${id}-nombre`, valor: x?.nombre ?? "", ...NOMBRE },
