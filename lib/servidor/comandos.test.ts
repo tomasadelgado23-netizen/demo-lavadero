@@ -216,6 +216,18 @@ describe("POST /api/comandos", () => {
     expect(resultados[0].motivo).toMatch(/patente/i);
   });
 
+  it("cargar de nuevo una patente que está para retirar queda rechazado con su motivo, guardado, y el estado no cambia", async () => {
+    const carga = auto(1, "AB123CD");
+    await mandar(enc1, [carga, comando("pasarASecado", { lavadoId: carga.id }, 1), comando("marcarListo", { lavadoId: carga.id, avisar: false }, 1)]);
+    const antes = await estadoDe(dueno);
+    const otra = auto(1, "ab 123 cd");
+    const { resultados } = await mandar(enc1, [otra]);
+    expect(resultados.map((r) => [r.aceptada, r.motivo])).toEqual([[false, "Ese auto ya está para retirar: cobralo antes de cargarlo de nuevo."]]);
+    expect(await estadoDe(dueno)).toEqual(antes);
+    const fila = (await base.db.select().from(acciones)).find((f) => f.id === otra.id);
+    expect(fila?.aceptada).toBe(false);
+  });
+
   it("un id que ya es de otro local es 403 y no se guarda nada", async () => {
     const c = auto(2, "AB123CD");
     await mandar(enc2, [c]);

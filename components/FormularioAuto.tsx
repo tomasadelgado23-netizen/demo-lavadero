@@ -1,6 +1,6 @@
 import { cargarAuto, type DatosAuto, type ErroresAuto } from "@/lib/acciones";
 import { pedir, probar } from "@/lib/comandos";
-import { descuentoDeLaCarga } from "@/lib/consultas";
+import { YA_PARA_RETIRAR, descuentoDeLaCarga, yaParaRetirar } from "@/lib/consultas";
 import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
 import { useState } from "react";
 import { ERROR_HORA_OBLIGATORIA, horasRapidas, puedeEstar, ultimaHora } from "@/lib/estimacion";
@@ -26,12 +26,13 @@ function erroresDeCampos(estado: Estado, datos: DatosAuto): ErroresAuto {
 /**
  * Dónde va un rechazo. Sin hora (`ERROR_HORA_OBLIGATORIA`), `admitir` no deja
  * probar el resto: va al campo de hora junto con los demás errores, para
- * corregir todo de una vez. Otra regla de lo nuevo es un `motivo` aparte, nunca
- * en el campo de hora.
+ * corregir todo de una vez. La patente que ya está para retirar va al campo de
+ * patente. Otra regla de lo nuevo es un `motivo` aparte, nunca en un campo.
  */
 export function erroresDelRechazo(estado: Estado, datos: DatosAuto, errores: ErroresAuto | { lavado: string }): { campos: ErroresAuto; motivo: string | null } {
   if (!("lavado" in errores)) return { campos: errores, motivo: null };
   if (errores.lavado === ERROR_HORA_OBLIGATORIA) return { campos: { ...erroresDeCampos(estado, datos), salida: errores.lavado }, motivo: null };
+  if (errores.lavado === YA_PARA_RETIRAR) return { campos: { ...erroresDeCampos(estado, datos), patente: errores.lavado }, motivo: null };
   return { campos: {}, motivo: errores.lavado };
 }
 
@@ -88,7 +89,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           <CampoPatente
             patente={b.patente}
             escribirPatente={b.escribirPatente}
-            error={b.errores.patente}
+            // Apenas se escribe: si ya está para retirar, no espera a «Cargar».
+            error={b.errores.patente ?? yaParaRetirar(estado, local, b.patente) ?? undefined}
             ayuda={b.conocido && b.ultimo?.listo ? `Ya es cliente. Último lavado ${haceCuanto(b.ultimo.listo, estado.ahora)}, en ${nombreLocal(estado, b.ultimo.local)}.` : null}
           />
           <CampoTelefono
