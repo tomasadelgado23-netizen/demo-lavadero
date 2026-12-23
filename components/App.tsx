@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { localQueVe, vistaQueVe } from "@/lib/acceso";
-import type { Comando } from "@/lib/comandos";
+import { admitir, type Comando } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import { NEGOCIO, nombreLocal } from "@/lib/negocio";
@@ -118,6 +118,9 @@ export function App() {
   // El encargado ve siempre su local; el dueño, el que eligió. `null`: todavía no eligió.
   const local = localQueVe(rol, elegido);
   const hacer: Hacer = (pedido, nueva) => {
+    // Lo que una regla de lo nuevo no deja (por ejemplo, Listo sin pasar por secado) no se encola: lo dice, como un rechazo.
+    const motivo = admitir(estado, pedido);
+    if (motivo) return setNovedad({ texto: `No se guardó: ${motivo}` });
     // La hora la pone el equipo: sin internet el comando espera en la cola con la hora en que se hizo.
     sync.hacer({ ...pedido, id: nuevoId(), hora: horaDePared(new Date()), local } as Comando);
     setNovedad(nueva ?? null);

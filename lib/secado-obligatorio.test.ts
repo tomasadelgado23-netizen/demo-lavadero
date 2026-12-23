@@ -1,17 +1,20 @@
 // Reunión en Alvear: «ACÁ SÍ O SÍ debe decir A secado — es obligatorio secar los autos».
 // Un auto del lavado se termina solo desde Secado; el detailing sigue terminándose directo.
+// La regla vale para lo NUEVO (el equipo antes de encolar y el servidor al aceptar): lo ya aceptado se reaplica igual.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AutoAdentro } from "@/components/AutoAdentro";
+import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
 import { cargarAuto, cerrarDia, marcarListo, pasarASecado, type DatosAuto } from "./acciones";
 import { etapaAnterior, volverEtapa } from "./acciones/anular";
 import { cambiarServicio } from "./acciones/cambiar-servicio";
-import { aplicar, intentar, type Comando } from "./comandos";
+import { admitir, intentar, pedir, probar, type Comando } from "./comandos";
 import { SERVICIO_DETAILING } from "./detailing";
 import { estadoDe } from "./lugares";
 import { vacio } from "./pruebas/locales";
-import { aplicarGuardado } from "./servidor/comandos";
+import { accesoA } from "./servidor/acceso";
+import { cargarEstado, procesarComandos } from "./servidor/comandos";
 import type { Estado, Lavado } from "./tipos";
 
 const PRIMERO_SECADO = "Primero pasalo a secado.";
@@ -27,13 +30,20 @@ const de = (e: Estado, id: string) => e.lavados.find((l) => l.id === id)!;
 const texto = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("secar es obligatorio", () => {
-  it("un auto en Lavando no se termina: lo dice y el estado queda igual (en el equipo y en el servidor)", () => {
+  it("en el equipo, un Listo nuevo de un auto en Lavando no se encola: lo dice", () => {
     const { e, l } = cargado(vacio());
-    const c = { ...listo(l), hora: e.ahora };
-    expect(intentar(e, c)).toEqual({ ok: false, motivo: PRIMERO_SECADO });
-    expect(aplicar(e, c)).toBe(e);
-    expect(aplicarGuardado(e, c)).toEqual({ ok: false, motivo: PRIMERO_SECADO });
-    expect(marcarListo(e, l.id, false)).toBe(e);
+    const pedido = pedir("marcarListo", { lavadoId: l.id, avisar: false });
+    expect(admitir(e, pedido)).toBe(PRIMERO_SECADO);
+    expect(probar(e, pedido)).toEqual({ ok: false, errores: { lavado: PRIMERO_SECADO } });
+    expect(admitir(pasarASecado(e, l.id), pedido)).toBeNull();
+  });
+
+  it("lo ya aceptado (un Listo desde Lavando de antes) se reaplica igual: el reductor no lo frena", () => {
+    const { e, l } = cargado(vacio());
+    const r = intentar(e, { ...listo(l), hora: e.ahora });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(estadoDe(de(r.estado, l.id))).toBe("listo");
+    expect(estadoDe(de(marcarListo(e, l.id, false), l.id))).toBe("listo");
   });
 
   it("desde Secado se termina, con aviso o sin aviso", () => {
@@ -68,7 +78,7 @@ describe("secar es obligatorio", () => {
     const r = cambiarServicio(e, l.id, "tradicional", []);
     if (!r.ok) throw new Error("no cambió");
     expect(estadoDe(de(r.estado, l.id))).toBe("lavando");
-    expect(intentar(r.estado, { ...listo(l), hora: r.estado.ahora })).toEqual({ ok: false, motivo: PRIMERO_SECADO });
+    expect(admitir(r.estado, listo(l))).toBe(PRIMERO_SECADO);
   });
 
   it("el cierre de las 21 termina igual los que quedaron en Lavando y en Secado", () => {
@@ -111,5 +121,34 @@ describe("la tarjeta del auto", () => {
     const t = tarjeta(s, de(s, l.id));
     expect(t).toContain(" Listo ");
     expect(t).not.toContain("A secado");
+  });
+});
+
+describe("en el servidor (PGlite), al aceptar", () => {
+  let base: BaseDePrueba;
+  let n = 0;
+  const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
+  const HORA = Date.UTC(2026, 11, 10, 12);
+  beforeAll(async () => {
+    base = await crearBaseDePrueba();
+  });
+  afterAll(async () => {
+    await base.cerrar();
+  });
+
+  it("un Listo nuevo desde Lavando queda rechazado con «Primero pasalo a secado.» y el estado no cambia", async () => {
+    const id = await crearUsuarioDePrueba(base.db, "enc@secado.test", { rol: "encargado", local: 1 });
+    const ctx = (await accesoA(base.db).contextoDe({ user: { id } }))!;
+    const carga = { id: uuid(), tipo: "cargarAuto", datos: { patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1, nombre: "Rita" }, hora: HORA };
+    await procesarComandos(base.db, ctx, [carga]);
+    const antes = (await cargarEstado(accesoA(base.db))).estado;
+    const nuevo = { id: uuid(), tipo: "marcarListo", datos: { lavadoId: carga.id, avisar: false }, hora: HORA + 60_000 };
+    const [r] = await procesarComandos(base.db, ctx, [nuevo]);
+    expect(r).toMatchObject({ id: nuevo.id, aceptada: false, motivo: PRIMERO_SECADO });
+    const despues = await cargarEstado(accesoA(base.db));
+    expect(despues.estado.lavados).toEqual(antes.lavados);
+    expect(despues.estado.fallidas).toBeUndefined();
+    // Reenviarlo da lo mismo (quedó guardado como rechazado).
+    expect((await procesarComandos(base.db, ctx, [nuevo]))[0]).toEqual(r);
   });
 });

@@ -3,7 +3,7 @@ import { probar, type PedidoDe } from "@/lib/comandos";
 import { etapaAnterior, textoAnular } from "@/lib/acciones/anular";
 import { textoCambioServicio } from "@/lib/acciones/cambiar-servicio";
 import { pesos } from "@/lib/formato";
-import { adicionalesOfrecidos, serviciosOfrecidos } from "@/lib/negocio";
+import { adicionalDe, adicionalesOfrecidos, serviciosOfrecidos } from "@/lib/negocio";
 import type { Estado, ExtraId, Lavado, ServicioId } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
 
@@ -103,10 +103,12 @@ const ELEGIR = "min-h-10 rounded-[8px] bg-superficie px-2.5 text-sm leading-tigh
  * Botones con `aria-pressed` y no radios: puede haber varias tarjetas abiertas.
  */
 export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lavado; estado: Estado; hacer: Hacer; cerrar: () => void }) {
-  const [servicio, setServicio] = useState<ServicioId>(lavado.servicio);
-  const [extras, setExtras] = useState<ExtraId[]>(lavado.extras);
   const { catalogo } = estado.locales[lavado.local];
   const ofrecidos = adicionalesOfrecidos(catalogo);
+  // Arranca con los adicionales del auto que todavía se ofrecen: uno que ya no, trabaría Guardar. Se avisa y se saca al guardar.
+  const sinOfrecer = lavado.extras.filter((x) => !ofrecidos.some((o) => o.id === x));
+  const [servicio, setServicio] = useState<ServicioId>(lavado.servicio);
+  const [extras, setExtras] = useState<ExtraId[]>(() => lavado.extras.filter((x) => !sinOfrecer.includes(x)));
   const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras } };
   const prueba = probar(estado, pedido);
   const cambio = servicio !== lavado.servicio || extras.length !== lavado.extras.length || extras.some((x) => !lavado.extras.includes(x));
@@ -138,6 +140,9 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
             ))}
           </div>
         </>
+      ) : null}
+      {sinOfrecer.length ? (
+        <p className="text-sm text-tinta-suave">Ya no se ofrece: {sinOfrecer.map((x) => adicionalDe(catalogo, x)?.nombre ?? x).join(", ")}. Se saca al guardar.</p>
       ) : null}
       {error && cambio ? (
         <p className="text-sm font-medium text-error">{error}</p>

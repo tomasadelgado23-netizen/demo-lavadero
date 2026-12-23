@@ -29,23 +29,27 @@ export const PRIMERO_SECADO = "Primero pasalo a secado.";
 const faltaSecar = (l: Lavado) => !l.detailing && estadoDe(l) === "lavando";
 
 /**
+ * Por qué un Listo NUEVO no entra (`null`: entra). Lo miran el equipo antes de
+ * encolarlo y el servidor al aceptarlo, nunca el reductor: un Listo desde
+ * Lavando aceptado antes de la regla se tiene que seguir reaplicando igual.
+ */
+export function primeroSecar(e: Estado, lavadoId: string): string | null {
+  const lavado = e.lavados.find((l) => l.id === lavadoId);
+  return lavado && faltaSecar(lavado) ? PRIMERO_SECADO : null;
+}
+
+/**
  * El encargado toca Listo en Secado (o en Detailing): «Listo y avisar» manda el
  * WhatsApp; «Listo sin avisar» no (reunión 16/12, S2). Si ocupaba lugar, entra
- * el que espera (S13). Al que espera no se le toca Listo: todavía no se lavó; al
- * que sigue en Lavando tampoco: primero se seca (reunión en Alvear).
+ * el que espera (S13). Al que espera no se le toca Listo: todavía no se lavó.
+ * Que el del lavado pase primero por secado (reunión en Alvear) lo frena
+ * `primeroSecar` al aceptar lo nuevo, no acá: esto también reaplica lo de antes.
  * `origen`: el id del comando; el aviso al cliente lleva ese id.
  */
 export function marcarListo(e: Estado, lavadoId: string, avisar = true, origen?: string): Estado {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
-  if (!lavado || lavado.listo !== null || lavado.esperando || faltaSecar(lavado)) return e;
+  if (!lavado || lavado.listo !== null || lavado.esperando) return e;
   // El de detailing libera su cupo: entra el que espera en detailing (S3).
   const liberar = lavado.detailing ? hacerLugarDetailing : hacerLugar;
   return liberar(terminar(e, lavadoId, undefined, avisar, origen), lavado.local);
-}
-
-/** Lo que aplica el comando «Listo»: como `marcarListo`, pero si sigue en Lavando dice por qué no. */
-export function tocarListo(e: Estado, lavadoId: string, avisar: boolean, origen?: string): { ok: true; estado: Estado } | { ok: false; errores: { lavado: string } } {
-  const lavado = e.lavados.find((l) => l.id === lavadoId);
-  if (lavado && faltaSecar(lavado)) return { ok: false, errores: { lavado: PRIMERO_SECADO } };
-  return { ok: true, estado: marcarListo(e, lavadoId, avisar, origen) };
 }

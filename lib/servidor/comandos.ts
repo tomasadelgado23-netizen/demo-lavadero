@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 
-import { esTipoComando, intentar, type Comando } from "@/lib/comandos";
+import { admitir, esTipoComando, intentar, type Comando } from "@/lib/comandos";
 import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, HORARIO_INICIAL, LUGARES_NEGOCIO_NUEVO, NEGOCIO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
 import { proyeccion } from "@/lib/proyeccion";
 import { MAX_LOTE, type Base as BaseDelEquipo, type Resultado } from "@/lib/sincronizacion/cola";
@@ -194,6 +194,9 @@ function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
   const prohibido = autorizar(ctx.sistema ? "sistema" : ctx.rol, estado, comandoConLocal);
   if (prohibido) return { ok: false, motivo: prohibido };
   try {
+    // Las reglas de lo nuevo (`admitir`) se miran solo acá: al rearmar el estado, lo aceptado se reaplica igual.
+    const motivo = admitir(estado, comandoConLocal);
+    if (motivo) return { ok: false, motivo };
     const r = intentar(estado, comandoConLocal);
     return r.ok ? { ok: true, estado: r.estado, comando: comandoConLocal } : r;
   } catch {

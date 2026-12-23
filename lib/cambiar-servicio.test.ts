@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CambiarServicio } from "@/components/AccionesDelAuto";
-import { cargarAuto, cobrar, crearPromo, pasarASecado, type DatosAuto } from "./acciones";
+import { cargarAuto, cobrar, crearPromo, ofrecerAdicional, pasarASecado, type DatosAuto } from "./acciones";
 import { secarYListo } from "./pruebas/listo";
 import { anularLavado } from "./acciones/anular";
 import { textoCambioServicio } from "./acciones/cambiar-servicio";
@@ -124,6 +124,15 @@ describe("cambiar el servicio de un auto cargado", () => {
     expect(aplicar(antes, c)).toBe(antes);
   });
 
+  it("guarda el descuento de la carga de 1 a 99 %: tradicional + chasis → premium + chasis", () => {
+    for (let d = 1; d <= 99; d++) {
+      const { e, l } = cargado(vacio(), { extras: ["chasis"] });
+      const conDescuento = { ...l, importe: precio("tradicional", ["chasis"], d) };
+      const antes = { ...e, lavados: e.lavados.map((x) => (x.id === l.id ? conDescuento : x)) };
+      expect([d, de(hecho(antes, cambiar(l, "premium", ["chasis"])), l.id).importe]).toEqual([d, precio("premium", ["chasis"], d)]);
+    }
+  });
+
   it("un adicional que no se ofrece no entra", () => {
     const { e, l } = cargado(vacio());
     expect(intentar(e, cambiar(l, "premium", ["nada"]))).toEqual({ ok: false, motivo: "Ese adicional no se ofrece en Local 1." });
@@ -169,5 +178,23 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
     expect(textoCambioServicio(e, x, l.id)).toBe(`${l.patente}: ahora Tradicional + motor, ${pesos(precio("tradicional", ["motor"]))}. Pasó a Lavando.`);
     const mismo = hecho(x, cambiar(l, "premium"));
     expect(textoCambioServicio(x, mismo, l.id)).toBe(`${l.patente}: ahora Premium, ${pesos(precio("premium"))}.`);
+  });
+  it("un adicional del auto que ya no se ofrece: arranca sin él, lo avisa y Guardar queda habilitado para sacarlo", () => {
+    const { e, l } = cargado(vacio(), { extras: ["chasis", "motor"] });
+    const r = ofrecerAdicional(e, 1, "chasis", false);
+    if (!r.ok) throw new Error("no dejó de ofrecerlo");
+    const h = html(r.estado, l);
+    expect(h).not.toContain(">Chasis<");
+    expect(h).toContain("Ya no se ofrece: Chasis. Se saca al guardar.");
+    expect(h).toMatch(/aria-pressed="true"[^>]*>Motor</);
+    expect(h).not.toMatch(/disabled=""[^>]*>Guardar</);
+    expect(h).toContain(pesos(precio("tradicional", ["motor"])));
+  });
+
+  it("con todos sus adicionales ofrecidos, sin cambios Guardar sigue deshabilitado y no hay aviso", () => {
+    const { e, l } = cargado(vacio(), { extras: ["motor"] });
+    const h = html(e, l);
+    expect(h).toMatch(/disabled=""[^>]*>Guardar</);
+    expect(h).not.toContain("Ya no se ofrece");
   });
 });
