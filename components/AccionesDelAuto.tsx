@@ -109,7 +109,9 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
   const sinOfrecer = lavado.extras.filter((x) => !ofrecidos.some((o) => o.id === x));
   const [servicio, setServicio] = useState<ServicioId>(lavado.servicio);
   const [extras, setExtras] = useState<ExtraId[]>(() => lavado.extras.filter((x) => !sinOfrecer.includes(x)));
-  const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras } };
+  // Si otro equipo deja de ofrecer un adicional con la tarjeta abierta, se saca al guardar (como dice el aviso).
+  const extrasOfrecidos = extras.filter((x) => ofrecidos.some((o) => o.id === x));
+  const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras: extrasOfrecidos } };
   const prueba = probar(estado, pedido);
   const cambio = servicio !== lavado.servicio || extras.length !== lavado.extras.length || extras.some((x) => !lavado.extras.includes(x));
   const error = prueba.ok ? null : (Object.values(prueba.errores).find(Boolean) ?? null);
