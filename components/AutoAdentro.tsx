@@ -49,9 +49,9 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
 
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>
-      {/* En una columna angosta, los botones bajan a su propia fila en vez de cortarse. */}
+      {/* En una columna angosta, el modelo baja abajo de la patente y el botón queda al lado (05); si ni así entra, baja a su propia fila. */}
       <div className="flex flex-wrap items-center gap-2">
-        <ChapaYModelo patente={lavado.patente} modelo={lavado.modelo} />
+        <div className="min-w-0 flex-1 basis-28"><ChapaYModelo patente={lavado.patente} modelo={lavado.modelo} /></div>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {abierto ? (
             <button key="todavia" type="button" onClick={() => setAbierto(false)} className="boton min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">

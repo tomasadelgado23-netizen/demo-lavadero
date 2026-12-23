@@ -110,7 +110,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
         <>
           <ListaSalidas estado={estado} local={local} />
           {escritorio ? null : (
-            <div className="sticky bottom-0 -mx-4 -mb-5 shrink-0 border-t border-borde bg-fondo px-4 py-2">
+            <div className="sticky -bottom-5 -mx-4 -mb-5 shrink-0 border-t border-borde bg-fondo px-4 py-2">
               <BotonEntra aMedias={borrador.aMedias} abrir={() => abrir()} ancho />
             </div>
           )}
@@ -131,7 +131,8 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
             cupos={{ lavando: cupos.lavando, secado: cupos.secado }}
           />
           {carriles[paso]}
-          <div className="sticky bottom-0 -mx-4 -mb-5 shrink-0 border-t border-borde bg-fondo px-4 py-2">
+          {/* Pegado al borde de abajo de `main`: el tope negativo es su relleno (py-5), así no asoman tarjetas debajo. */}
+          <div className="sticky -bottom-5 -mx-4 -mb-5 shrink-0 border-t border-borde bg-fondo px-4 py-2">
             <BotonEntra aMedias={borrador.aMedias} abrir={() => abrir()} ancho />
           </div>
         </>

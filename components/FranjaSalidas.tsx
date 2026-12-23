@@ -20,7 +20,8 @@ export function FranjaSalidas({ estado, local, verTodas }: { estado: Estado; loc
   return (
     <section aria-label="Próximas salidas" className="flex min-w-0 items-center gap-2.5 max-sm:flex-wrap">
       <h3 className="text-sm font-medium whitespace-nowrap text-tinta-suave">Próximas salidas</h3>
-      <ol className="sin-barra flex min-w-0 gap-2 overflow-x-auto px-0.5 py-1 max-sm:order-last max-sm:w-full">
+      {/* En el celular se desliza de borde a borde (04): las fichas no se cortan contra el margen. */}
+      <ol className="sin-barra flex min-w-0 gap-2 overflow-x-auto px-0.5 py-1 max-sm:order-last max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:px-4">
         {lista.slice(0, EN_LA_FRANJA).map(({ lavado, listo, semaforo }) => (
           <li
             key={lavado.id}
@@ -64,7 +65,8 @@ export function AvisoSalida({ estado, local, hacer, verTodas }: { estado: Estado
         <path d="M10 8.5v3.5M10 14.3v.01" />
       </svg>
       <p className="min-w-0 flex-1 font-semibold sm:truncate">{textoAlerta(primera)}</p>
-      <span className="flex shrink-0 flex-wrap items-center gap-2">
+      {/* En el celular las acciones bajan debajo del texto, en vez de apretarlo en una columna (04). */}
+      <span className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-8">
         {enlace ? (
           <a href={enlace} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center px-1 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-3 hover:text-tinta">
             Avisar por WhatsApp
