@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AutoAdentro } from "@/components/AutoAdentro";
 import { AjustesCupos } from "@/components/AjustesCupos";
-import { FormularioAuto } from "@/components/FormularioAuto";
+import { FormularioAuto, erroresDelRechazo } from "@/components/FormularioAuto";
 import { PantallaMostrador } from "@/components/PantallaMostrador";
 import { cargarAuto, pasarASecado, type DatosAuto } from "./acciones";
 import { admitir, intentar, pedir, probar, type Comando } from "./comandos";
@@ -98,6 +98,12 @@ describe("estimación: a qué hora queda listo cada auto (S2)", () => {
   it("da lo mismo con el mismo estado: sale de `ahora`, nunca del reloj de la máquina", () => {
     const { e } = cargado(base());
     expect([...listosEstimados(e, 1)]).toEqual([...listosEstimados(structuredClone(e), 1)]);
+  });
+
+  it("se calcula una vez por estado y local: todas las tarjetas del tablero usan la misma cuenta", () => {
+    const { e } = cargado(base());
+    expect(listosEstimados(e, 1)).toBe(listosEstimados(e, 1));
+    expect(listosEstimados(reloj(e, 10, 5), 1)).not.toBe(listosEstimados(e, 1));
   });
 });
 
@@ -260,6 +266,17 @@ describe("al cargar: «Puede estar» y horas rápidas (S4)", () => {
     // No pasa de hoy.
     expect(horasRapidas(aLas(e, 22, 30)).map((h) => hora(h.valor))).toEqual(["23:00", "23:30"]);
   });
+  it("no pasa de hoy: si no llega antes de medianoche, sugiere 23:59 y el formulario lo dice", () => {
+    const e = reloj(base(), 23, 30);
+    const tope = aLas(e, 23, 59);
+    expect(puedeEstar(e, 1, "tradicional")).toBe(tope); // 23:30 + 30 + 15 = 00:15 de mañana
+    expect(puedeEstar(reloj(base(), 23, 57), 1, null)).toBe(aLas(e, 23, 59)); // redondear no salta a mañana
+    const html = renderToStaticMarkup(createElement(FormularioAuto, { estado: e, hacer: () => {}, local: 1, borrador: borrador({ servicio: "tradicional" }), alCargar: () => {} }));
+    expect(texto(html)).toContain("Hoy no llega antes de medianoche: la sugerencia queda en 23:59.");
+    // Más temprano no aparece.
+    const temprano = renderToStaticMarkup(createElement(FormularioAuto, { estado: base(), hacer: () => {}, local: 1, borrador: borrador({ servicio: "tradicional" }), alCargar: () => {} }));
+    expect(texto(temprano)).not.toContain("medianoche");
+  });
   it("el formulario pregunta la hora abajo de Servicio, con la sugerencia, las rápidas y «Espera en el local»", () => {
     const e = base();
     const b = borrador({ servicio: "tradicional" });
@@ -284,11 +301,28 @@ describe("hora obligatoria (S6): solo para lo nuevo", () => {
     expect(probar(e, sinHora())).toEqual({ ok: false, errores: { lavado: ERROR_HORA_OBLIGATORIA } });
     expect(admitir(e, pedir("cargarAuto", datos({ salida: "  " })))).toBe(ERROR_HORA_OBLIGATORIA);
   });
-  it("con hora, o esperando en el local, entra", () => {
+  it("con hora entra, también esperando en el local (va con la hora sugerida)", () => {
     const e = base();
     expect(admitir(e, pedir("cargarAuto", datos({ salida: "18:00" })))).toBeNull();
     expect(admitir(e, pedir("cargarAuto", datos({ salida: "10:45", esperaEnLocal: true })))).toBeNull();
-    expect(admitir(e, pedir("cargarAuto", datos({ esperaEnLocal: true })))).toBeNull();
+  });
+  it("«Espera en el local» sin hora no entra: quedaría sin semáforo ni aviso", () => {
+    const e = base();
+    const p = pedir("cargarAuto", datos({ esperaEnLocal: true }));
+    expect(admitir(e, p)).toBe(ERROR_HORA_OBLIGATORIA);
+    expect(probar(e, p)).toEqual({ ok: false, errores: { lavado: ERROR_HORA_OBLIGATORIA } });
+    expect(admitir(e, pedir("cargarAuto", datos({ esperaEnLocal: true, salida: " " })))).toBe(ERROR_HORA_OBLIGATORIA);
+  });
+  it("en el formulario, solo la falta de hora va al campo de hora; otro motivo se muestra aparte", () => {
+    const e = base();
+    const d = datos({ patente: "" });
+    const sinHora = erroresDelRechazo(e, d, { lavado: ERROR_HORA_OBLIGATORIA });
+    expect(sinHora.motivo).toBeNull();
+    expect(sinHora.campos.salida).toBe(ERROR_HORA_OBLIGATORIA);
+    expect(sinHora.campos.patente).toBeTruthy();
+    const otra = erroresDelRechazo(e, d, { lavado: "Otra regla." });
+    expect(otra).toEqual({ campos: {}, motivo: "Otra regla." });
+    expect(erroresDelRechazo(e, d, { patente: "Mal." })).toEqual({ campos: { patente: "Mal." }, motivo: null });
   });
   it("el detailing (puede quedarse días) no la pide", () => {
     expect(admitir(base(), pedir("cargarAuto", datos({ servicio: SERVICIO_DETAILING })))).toBeNull();

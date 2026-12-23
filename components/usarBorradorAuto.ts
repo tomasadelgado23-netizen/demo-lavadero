@@ -32,8 +32,9 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
   const [nombre, setNombre] = useState("");
-  // Opcionales (reunión 16/12): el modelo, como lo reconoce el equipo, y a qué hora lo retira («18:30»).
+  // Opcional (reunión 16/12): el modelo, como lo reconoce el equipo.
   const [modelo, setModelo] = useState("");
+  // A qué hora lo retira («18:30»): obligatoria en las cargas nuevas de lavado (hora de salida, S6).
   const [salida, setSalida] = useState("");
   // «Espera en el local» (hora de salida, S6): la salida es la hora sugerida al cargar.
   const [esperaEnLocal, setEsperaEnLocal] = useState(false);

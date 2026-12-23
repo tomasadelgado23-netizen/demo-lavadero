@@ -2,11 +2,10 @@ import { PALABRA_SEMAFORO, listoDe, semaforo, type Semaforo } from "@/lib/estima
 import { hora } from "@/lib/formato";
 import type { Estado, Lavado } from "@/lib/tipos";
 
-/**
- * El semáforo de la hora de salida (S2), en la «franja simple»: un chip con
- * ícono + hora. Nunca solo color: cada estado tiene su forma de ícono (tilde,
- * reloj, cruz) y su palabra para el lector de pantalla y en el título.
- */
+// El semáforo de la hora de salida (S2), en la «franja simple»: un chip con
+// ícono + hora. Nunca solo color: cada estado tiene su forma de ícono (tilde,
+// reloj, cruz) y su palabra para el lector de pantalla y en el título.
+
 const Icono = ({ children }: { children: React.ReactNode }) => (
   <svg aria-hidden width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
     {children}

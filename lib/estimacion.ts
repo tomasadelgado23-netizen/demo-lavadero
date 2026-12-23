@@ -56,7 +56,16 @@ function simular(e: Estado, local: LocalId, nuevo?: ServicioId): { listos: Map<s
   return { listos, nuevo: nuevo === undefined ? null : entra(nuevo) };
 }
 
-export const listosEstimados = (e: Estado, local: LocalId) => simular(e, local).listos;
+// El estado no se modifica (cada comando da uno nuevo): la cuenta se hace una vez por estado y local, y todas las
+// tarjetas del tablero la comparten.
+const calculados = new WeakMap<Estado, Map<LocalId, Map<string, number>>>();
+export function listosEstimados(e: Estado, local: LocalId): ReadonlyMap<string, number> {
+  const porLocal = calculados.get(e) ?? new Map<LocalId, Map<string, number>>();
+  calculados.set(e, porLocal);
+  const listos = porLocal.get(local) ?? simular(e, local).listos;
+  porLocal.set(local, listos);
+  return listos;
+}
 
 /** El listo estimado de un auto que sigue adentro; `null` si ya está listo o es de detailing. */
 export const listoDe = (e: Estado, l: Lavado) => listosEstimados(e, l.local).get(l.id) ?? null;
@@ -65,9 +74,13 @@ const CINCO = 5 * MINUTO;
 /**
  * «Puede estar 17:40»: un auto nuevo de ese servicio, al final de la fila de hoy,
  * redondeado a 5 min. Sin servicio elegido, ahora (redondeado): de ahí salen las horas rápidas.
+ * Nunca pasa de hoy: si no llega antes de medianoche, `ULTIMA_HORA` (23:59).
  */
 export const puedeEstar = (e: Estado, local: LocalId, servicio: ServicioId | null) =>
-  Math.ceil((servicio === null ? e.ahora : (simular(e, local, servicio).nuevo ?? e.ahora)) / CINCO) * CINCO;
+  Math.min(Math.ceil((servicio === null ? e.ahora : (simular(e, local, servicio).nuevo ?? e.ahora)) / CINCO) * CINCO, ultimaHora(e.ahora));
+
+/** 23:59 del día de `t`: la última hora de salida que se puede cargar hoy. */
+export const ultimaHora = (t: number) => inicioDelDia(t) + DIA - MINUTO;
 
 const HORA = 60 * MINUTO;
 /**
@@ -160,11 +173,12 @@ export function editarMinutosSecado(e: Estado, local: LocalId, texto: string): R
 export const ERROR_HORA_OBLIGATORIA = 'Poné a qué hora lo retira, o tocá "Espera en el local".';
 
 /**
- * Hora obligatoria (S6): una carga NUEVA sin hora y sin «Espera en el local» no
- * entra. La miran `admitir` (el equipo y el servidor), nunca el reductor: lo
+ * Hora obligatoria (S6): una carga NUEVA sin hora no entra, tampoco con «Espera
+ * en el local» (el formulario manda la hora sugerida; sin ella no habría semáforo
+ * ni aviso). La miran `admitir` (el equipo y el servidor), nunca el reductor: lo
  * cargado antes sin hora se sigue reaplicando. El detailing no la pide: puede quedarse días.
  */
 export function faltaHora(d: DatosAuto): string | null {
   if (d.detailing === true || d.servicio === SERVICIO_DETAILING) return null;
-  return (d.salida ?? "").trim() === "" && d.esperaEnLocal !== true ? ERROR_HORA_OBLIGATORIA : null;
+  return (d.salida ?? "").trim() === "" ? ERROR_HORA_OBLIGATORIA : null;
 }
