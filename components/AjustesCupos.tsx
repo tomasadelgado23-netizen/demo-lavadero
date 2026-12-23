@@ -1,4 +1,5 @@
 import type { Pedido } from "@/lib/comandos";
+import { minutosSecadoDe } from "@/lib/estimacion";
 import { cuposDe } from "@/lib/etapas";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId } from "@/lib/tipos";
@@ -10,10 +11,12 @@ type Aplicar = (pedido: Pedido, texto: string) => string | null;
 /**
  * Cuántos autos entran en cada etapa de ese local (reunión 16/12, S4). Lavando
  * son los lugares del local (los mismos de «Horario y lugares»); con secado
- * lleno, el auto sigue en Lavando. Bajar un cupo no saca a nadie.
+ * lleno, el auto sigue en Lavando. Bajar un cupo no saca a nadie. «Minutos de
+ * secado»: con lo que tarda cada servicio, da a qué hora queda listo cada auto.
  */
 export function AjustesCupos({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: Aplicar }) {
   const cupos = cuposDe(estado, local);
+  const minutosSecado = minutosSecadoDe(estado, local);
   const { horario } = estado.locales[local];
   const lavando = (n: string) =>
     aplicar(
@@ -44,6 +47,15 @@ export function AjustesCupos({ estado, local, aplicar }: { estado: Estado; local
           detalle="Pasar a secado libera el lugar de lavado."
           campos={[{ id: "cupo-secado", rotulo: "Autos a la vez", valor: String(cupos.secado), ancho: "w-28", numerico: true, max: 2 }]}
           guardar={([n]) => otro({ secado: n }, `${nombreLocal(estado, local)}: ${n.trim()} autos en secado.`)}
+        />
+        <FilaAjuste
+          key={`minutos-secado-${local}-${minutosSecado}`}
+          titulo="Minutos de secado"
+          detalle="Para calcular a qué hora queda listo cada auto."
+          campos={[{ id: "minutos-secado", rotulo: "Minutos", valor: String(minutosSecado), ancho: "w-28", numerico: true, max: 3 }]}
+          guardar={([n]) =>
+            aplicar({ tipo: "editarMinutosSecado", datos: { local, minutos: n } }, `${nombreLocal(estado, local)}: el secado tarda ${n.trim()} minutos.`)
+          }
         />
         <FilaAjuste
           key={`cupo-detailing-${local}-${cupos.detailing}`}

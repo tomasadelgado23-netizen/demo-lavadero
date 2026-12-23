@@ -28,7 +28,8 @@ let numero = 0;
 const nuevoId = () => `00000000-0000-4000-8000-${String(++numero).padStart(12, "0")}`;
 const comando = (tipo: string, datos: unknown) => ({ id: nuevoId(), tipo, datos, hora: QUINCE + numero * 60_000 });
 const auto = (patente: string, servicio: string) =>
-  comando("cargarAuto", { patente, telefono: "0351 15 555 1234", servicio, local: 1, nombre: "Rita Benítez" });
+  // Con hora de salida: una carga nueva sin hora no entra (hora de salida, S6).
+  comando("cargarAuto", { patente, telefono: "0351 15 555 1234", servicio, local: 1, nombre: "Rita Benítez", salida: "18:00" });
 
 const mandar = async (ctx: Contexto, comandos: unknown[]) => {
   const r = await atenderComandos(base.db, ctx, { comandos });

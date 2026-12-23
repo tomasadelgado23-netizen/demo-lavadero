@@ -38,6 +38,7 @@ import {
 } from "./acciones";
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { primeroSecar } from "./acciones/listo";
+import { editarMinutosSecado, faltaHora } from "./estimacion";
 import { anularLavado, volverEtapa } from "./acciones/anular";
 import { cambiarServicio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
@@ -89,6 +90,7 @@ const ACCIONES = {
   // Ajustes → horario, cupos, mensajes, seguimiento y cuentas
   editarHorario: (e: Estado, d: Local & { datos: DatosHorario }) => editarHorario(e, d.local, d.datos),
   editarCupos: (e: Estado, d: Local & { datos: DatosCupos }) => editarCupos(e, d.local, d.datos),
+  editarMinutosSecado: (e: Estado, d: Local & { minutos: string }) => editarMinutosSecado(e, d.local, d.minutos),
   editarNegocio: (e: Estado, d: { texto: string }) => editarNegocio(e, d.texto),
   nombrarLocal: (e: Estado, d: Local & { nombre: string }) => nombrarLocal(e, d.local, d.nombre),
   editarAvisoListo: (e: Estado, d: Local & { texto: string }) => editarAvisoListo(e, d.local, d.texto),
@@ -180,6 +182,8 @@ export function aplicar(e: Estado, c: Comando): Estado {
 const REGLAS_NUEVAS = {
   // Reunión en Alvear: «es obligatorio secar los autos».
   marcarListo: (e: Estado, d: DatosDe<"marcarListo">) => primeroSecar(e, d.lavadoId),
+  // Hora de salida (S6): «hora obligatoria, con botón Espera en el local». Lo cargado antes sin hora se reaplica igual.
+  cargarAuto: (_e: Estado, d: DatosDe<"cargarAuto">) => faltaHora(d),
 } satisfies { [T in TipoComando]?: (e: Estado, d: DatosDe<T>) => string | null };
 /** Lo que da `probar` cuando una regla de lo nuevo no lo deja: solo los tipos que tienen una. */
 type Vetado<T extends TipoComando> = T extends keyof typeof REGLAS_NUEVAS ? { ok: false; errores: { lavado: string } } : never;

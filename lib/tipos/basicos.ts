@@ -69,8 +69,10 @@ export type Lavado = {
   empezo?: number;
   /** Modelo del auto en texto libre («Mobi», «Gol»): el equipo los reconoce así. */
   modelo?: string;
-  /** Hora a la que el cliente lo quiere retirar. Opcional: sin hora va al final. */
+  /** Hora a la que el cliente lo quiere retirar. Obligatoria al cargar desde la hora de salida (S6); los de antes pueden no tenerla: sin hora va al final. */
   salida?: number;
+  /** «Espera en el local»: el cliente se queda esperando; su salida es la hora sugerida al cargar. */
+  esperaEnLocal?: true;
   /** Cuándo pasó a secado: ahí libera su lugar de lavado y ocupa uno de secado. */
   secado?: number;
   /** Trabajo de detailing: va en su pestaña, puede quedarse días y tiene su propio cupo. */

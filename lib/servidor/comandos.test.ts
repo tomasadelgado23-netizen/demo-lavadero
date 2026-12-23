@@ -33,7 +33,8 @@ const nuevoId = () => `00000000-0000-4000-8000-${String(++numero).padStart(12, "
 type Crudo = { id: string; tipo: string; datos: unknown; hora: number; local: LocalId | null };
 const comando = (tipo: string, datos: unknown, local: LocalId | null = null): Crudo => ({ id: nuevoId(), tipo, datos, hora: HORA + numero * MINUTO, local });
 const auto = (local: LocalId, patente: string) =>
-  comando("cargarAuto", { patente, telefono: "0351 15 555 1234", servicio: "tradicional", local, nombre: "Rita Benítez" }, local);
+  // Con hora de salida: una carga nueva sin hora no entra (hora de salida, S6).
+  comando("cargarAuto", { patente, telefono: "0351 15 555 1234", servicio: "tradicional", local, nombre: "Rita Benítez", salida: "18:00" }, local);
 
 type Resultado = { id: string; aceptada: boolean; motivo: string | null; seq: number };
 async function mandar(ctx: Contexto | null, comandos: unknown): Promise<{ status: number; resultados: Resultado[] }> {
@@ -210,7 +211,7 @@ describe("POST /api/comandos", () => {
   });
 
   it("un comando con errores de validación queda rechazado con el error como motivo", async () => {
-    const { resultados } = await mandar(enc1, [comando("cargarAuto", { patente: "", telefono: "0351 15 555 1234", servicio: "tradicional", local: 1, nombre: "Rita" }, 1)]);
+    const { resultados } = await mandar(enc1, [comando("cargarAuto", { patente: "", telefono: "0351 15 555 1234", servicio: "tradicional", local: 1, nombre: "Rita", salida: "18:00" }, 1)]);
     expect(resultados[0].aceptada).toBe(false);
     expect(resultados[0].motivo).toMatch(/patente/i);
   });

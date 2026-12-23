@@ -35,6 +35,8 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   // Opcionales (reunión 16/12): el modelo, como lo reconoce el equipo, y a qué hora lo retira («18:30»).
   const [modelo, setModelo] = useState("");
   const [salida, setSalida] = useState("");
+  // «Espera en el local» (hora de salida, S6): la salida es la hora sugerida al cargar.
+  const [esperaEnLocal, setEsperaEnLocal] = useState(false);
   // El último nombre que precargamos: si el encargado no lo tocó, se puede reemplazar.
   const [precargado, setPrecargado] = useState("");
   // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
@@ -95,6 +97,7 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     setNombre("");
     setModelo("");
     setSalida("");
+    setEsperaEnLocal(false);
     setPrecargado("");
     setErrores({});
     setMasAbierto(false);
@@ -104,14 +107,14 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const p = analizarPatente(patente);
   const aMedias = p.error === null
     ? (p.normalizada.match(/[A-Z]+|\d+/g) ?? []).join(" ")
-    : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || servicio !== servicioInicial ? "la carga" : "");
+    : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || esperaEnLocal || servicio !== servicioInicial ? "la carga" : "");
   // Al abrir, el cursor va a lo que falta: la patente, el teléfono o, si ya vino, el servicio.
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 
   return {
-    patente, telefono, servicio, extras, nota, nombre, modelo, salida, masAbierto, errores,
+    patente, telefono, servicio, extras, nota, nombre, modelo, salida, esperaEnLocal, masAbierto, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar,
   };
 }
 

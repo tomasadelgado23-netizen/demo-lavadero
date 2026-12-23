@@ -2,7 +2,7 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Carril } from "@/components/Carril";
-import { CamposModeloYSalida } from "@/components/DatosOpcionalesAuto";
+import { CampoHoraSalida } from "@/components/DatosOpcionalesAuto";
 import { PantallaDetailing } from "@/components/PantallaDetailing";
 import { PantallaMostrador } from "@/components/PantallaMostrador";
 import { estadoInicial } from "./servidor/comandos";
@@ -41,11 +41,13 @@ describe("tablero en la computadora: baja la página, no cada columna", () => {
   });
 });
 
-describe("«Lo retira a las»", () => {
-  it("explica en corto quién entra primero", () => {
+// Hora de salida (S6, «franja simple»): la hora pasó abajo de Servicio y es obligatoria; la explicación larga se fue.
+describe("«¿A qué hora lo retira?»", () => {
+  it("dice que es obligatoria y, sin servicio, que falta elegirlo para sugerir la hora", () => {
     const html = renderToStaticMarkup(
-      createElement(CamposModeloYSalida, { modelo: "", setModelo: () => {}, salida: "", setSalida: () => {} }),
+      createElement(CampoHoraSalida, { sugerida: null, rapidas: [], salida: "", setSalida: () => {}, esperaEnLocal: false, setEsperaEnLocal: () => {} }),
     );
-    expect(html).toContain("Si hay que esperar, entra primero el que se lo lleva antes.");
+    expect(html).toContain("obligatorio");
+    expect(html).toContain("Elegí un servicio para ver a qué hora puede estar.");
   });
 });

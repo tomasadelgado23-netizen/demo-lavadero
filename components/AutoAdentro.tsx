@@ -6,7 +6,8 @@ import { MINUTO, hora, pesos } from "@/lib/formato";
 import { estadoDe } from "@/lib/lugares";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
-import { Salida, TARJETA } from "./Carril";
+import { TARJETA } from "./Carril";
+import { SalidaDelAuto } from "./Semaforo";
 import { ChapaYModelo } from "./Chapa";
 import type { Hacer } from "./tipos-app";
 import { PanelAvisar } from "./PanelAvisar";
@@ -86,7 +87,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
           {pesos(lavado.importe)} · {enSecado ? "a secado" : "entró"} {hora(desde)}
           <span className="sr-only">, hace {minutosDesde(estado.ahora, desde)}</span>
         </span>
-        <span className="block text-tinta-suave tabular-nums empty:hidden"><Salida lavado={lavado} ahora={estado.ahora} /></span>
+        <span className="mt-1 block empty:hidden"><SalidaDelAuto lavado={lavado} estado={estado} /></span>
         {cliente.nota ? (
           <span className="mt-1 flex w-fit items-center gap-1.5 rounded-md bg-ambar-suave px-2 py-0.5 text-ambar-texto">
             <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

@@ -4,9 +4,11 @@ import { normalizarPatente } from "./patente";
 import type { Estado, Lavado, LocalId } from "./tipos";
 
 /**
- * Hora de salida y modelo (reunión 16/12, S5 y S6). Los dos son opcionales al
- * cargar. La hora de salida ordena la fila de espera y la vista «Por salida»;
- * el modelo es como el equipo reconoce los autos.
+ * Hora de salida y modelo (reunión 16/12, S5 y S6). El modelo es opcional; la
+ * hora, obligatoria para las cargas nuevas (`faltaHora` en `lib/estimacion.ts`,
+ * en la aceptación: lo guardado sin hora se sigue reaplicando). La hora de
+ * salida ordena la fila de espera y la vista «Por salida»; el modelo es como el
+ * equipo reconoce los autos.
  */
 export const ERROR_SALIDA = "La hora de salida tiene que ser como 18:30.";
 export const MAX_MODELO = 30;

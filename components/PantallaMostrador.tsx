@@ -12,6 +12,7 @@ import { BotonEntra, CabeceraMostrador } from "./CabeceraMostrador";
 import { Carril } from "./Carril";
 import type { Hacer } from "./tipos-app";
 import { FormularioAuto } from "./FormularioAuto";
+import { AvisoSalida, FranjaSalidas } from "./FranjaSalidas";
 import { HojaCarga } from "./HojaCarga";
 import { ListaSalidas } from "./ListaSalidas";
 import { Opciones } from "./Opciones";
@@ -30,8 +31,10 @@ const VISTAS = [
  * El tablero del día (S12, opción 2; S13): Esperando → Lavando → Secado → Para
  * retirar (reunión 16/12, S1), el más viejo arriba en cada paso, cada etapa con
  * su cupo (S4), y la carga en una hoja aparte. «Por hora de salida» ordena los
- * que siguen adentro por la hora en que los retiran (S5). En el celular, un
- * paso por vez con pestañas y «Entra un auto» fijo abajo.
+ * que siguen adentro por la hora en que los retiran (S5). Arriba, el aviso de
+ * la salida que se viene encima y la franja «Próximas salidas» (hora de salida,
+ * la «franja simple»). En el celular, un paso por vez con pestañas y «Entra un
+ * auto» fijo abajo.
  */
 export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId }) {
   const { estado, hacer, local } = props;
@@ -98,6 +101,8 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
     // En la computadora cada columna crece con sus autos y baja la página entera (reunión en Alvear); en el celular baja la página y «Entra un auto» queda pegado abajo.
     <div className="mx-auto flex max-w-[90rem] flex-col gap-3.5 max-lg:min-h-full max-lg:gap-3">
       <CabeceraMostrador estado={estado} local={local} aMedias={borrador.aMedias} abrir={abrir} escritorio={escritorio} />
+      <AvisoSalida estado={estado} local={local} hacer={hacer} verTodas={() => setVista("salida")} />
+      {vista === "tablero" ? <FranjaSalidas estado={estado} local={local} verTodas={() => setVista("salida")} /> : null}
       <div className="shrink-0 lg:w-96">
         <Opciones nombre="vista-mostrador" rotulo="Cómo ver los autos" opciones={VISTAS} valor={vista} alCambiar={setVista} />
       </div>

@@ -3,7 +3,8 @@ import { NOTA_PROMO_NUEVOS, promoNoAplicada, renglonParaRetirar } from "@/lib/co
 import { hora, pesos } from "@/lib/formato";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
-import { Salida, TARJETA } from "./Carril";
+import { TARJETA } from "./Carril";
+import { SalidaDelAuto } from "./Semaforo";
 import { ChapaYModelo } from "./Chapa";
 import { AccionesDelAuto } from "./AccionesDelAuto";
 import { MediosDePago, type AlCobrar } from "./MediosDePago";
@@ -26,7 +27,7 @@ export function AutoEsperando({ lavado, estado, puesto, hacer }: { lavado: Lavad
       <p className="text-sm leading-snug">
         <span className="block font-medium">{trabajoDe(estado, lavado)}</span>
         <span className="text-tinta-suave tabular-nums">{pesos(lavado.importe)} · llegó {hora(lavado.entro)}</span>
-        <span className="block text-tinta-suave tabular-nums empty:hidden"><Salida lavado={lavado} ahora={estado.ahora} /></span>
+        <span className="mt-1 block empty:hidden"><SalidaDelAuto lavado={lavado} estado={estado} /></span>
       </p>
       <AccionesDelAuto lavado={lavado} estado={estado} hacer={hacer} />
     </li>

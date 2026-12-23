@@ -1,20 +1,7 @@
 import { textoCupo } from "@/lib/etapas";
-import { estaAtrasado, textoSalida } from "@/lib/salida";
-import type { Lavado } from "@/lib/tipos";
 
 /** Una tarjeta de auto en un carril del Mostrador: una lectura y su acción. */
 export const TARJETA = "grid min-w-0 grid-cols-1 gap-2 rounded-xl bg-superficie p-3 shadow-[0_0_0_1px_var(--borde)]";
-
-/** «sale 18:30», en ámbar si ya pasó la hora (reunión 16/12, S5). Nada si no dijo a qué hora lo retira. */
-export function Salida({ lavado, ahora }: { lavado: Lavado; ahora: number }) {
-  const texto = textoSalida(lavado, ahora);
-  if (!texto) return null;
-  return estaAtrasado(lavado, ahora) ? (
-    <span className="rounded-md bg-ambar-suave px-1.5 py-0.5 font-medium text-ambar-texto">{texto}</span>
-  ) : (
-    <span className="font-medium">{texto}</span>
-  );
-}
 
 const Flecha = () => (
   <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-tinta-tenue">

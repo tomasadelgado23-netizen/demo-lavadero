@@ -1,7 +1,9 @@
+import { cargarAuto, type DatosAuto, type ErroresAuto } from "@/lib/acciones";
 import { pedir, probar } from "@/lib/comandos";
 import { descuentoDeLaCarga } from "@/lib/consultas";
 import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
-import { haceCuanto } from "@/lib/formato";
+import { horasRapidas, puedeEstar } from "@/lib/estimacion";
+import { haceCuanto, hora } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
 import { NO_HAY_LUGAR, avisoSinLugar } from "@/lib/lugares";
@@ -10,7 +12,7 @@ import type { Hacer } from "./tipos-app";
 import { CampoNombre } from "./CampoNombre";
 import { CampoPatente } from "./CampoPatente";
 import { CampoTelefono } from "./CampoTelefono";
-import { CamposModeloYSalida, DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
+import { CampoHoraSalida, CampoModelo, DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
 import { ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
 import type { BorradorAuto } from "./usarBorradorAuto";
 
@@ -19,6 +21,12 @@ import type { BorradorAuto } from "./usarBorradorAuto";
  * abajo quedan siempre a la vista el total y «Cargar». `alCargar` corre después
  * de cargar y dice si quedó esperando (S13).
  */
+/** Los errores de los campos, sin las reglas de lo nuevo (`admitir`). */
+function erroresDeCampos(estado: Estado, datos: DatosAuto): ErroresAuto {
+  const r = cargarAuto(estado, datos);
+  return r.ok ? {} : r.errores;
+}
+
 export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; borrador: BorradorAuto; alCargar: (esperando: boolean) => void }) {
   const { estado, hacer, local, borrador: b, alCargar } = props;
   // Los precios y las promos son los del local donde se carga.
@@ -26,15 +34,22 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   // Con todos los lugares ocupados se carga igual, pero queda esperando (S13). El detailing mira su cupo (S3).
   const detailing = b.servicio === SERVICIO_DETAILING;
   const sinLugar = detailing ? avisoDetailingLleno(estado, local) : avisoSinLugar(estado, local);
+  // Hora de salida (S4): la hora posible con el tablero de ahora, y las rápidas a partir de ella.
+  const desde = puedeEstar(estado, local, b.servicio);
+  // «Espera en el local» (S6): lo retira a la hora sugerida. El detailing no pide hora: puede quedarse días.
+  const esperaEnLocal = b.esperaEnLocal && !detailing;
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const { patente, telefono, servicio, extras, nota, nombre, modelo, salida } = b;
-    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida });
+    const { patente, telefono, servicio, extras, nota, nombre, modelo } = b;
+    const salida = esperaEnLocal ? hora(desde) : b.salida;
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida, ...(esperaEnLocal ? { esperaEnLocal } : {}) });
     const resultado = probar(estado, pedido);
     if (!resultado.ok) {
-      b.setErrores(resultado.errores);
-      const primero = (["patente", "telefono", "nombre", "modelo", "salida", "servicio", "extras"] as const).find((c) => resultado.errores[c]);
+      // Sin hora, `admitir` no deja probar el resto: los demás errores salen igual, para corregir todo de una vez.
+      const errores: ErroresAuto = "lavado" in resultado.errores ? { ...erroresDeCampos(estado, pedido.datos), salida: resultado.errores.lavado } : resultado.errores;
+      b.setErrores(errores);
+      const primero = (["patente", "telefono", "nombre", "modelo", "servicio", "salida", "extras"] as const).find((c) => errores[c]);
       if (primero === "servicio") document.querySelector<HTMLInputElement>('input[name="servicio"]')?.focus();
       else if (primero === "extras") document.querySelector<HTMLInputElement>('input[name="adicionales"]')?.focus();
       else document.getElementById(`campo-${primero}`)?.focus();
@@ -71,21 +86,24 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           </div>
         </div>
 
-        <CamposModeloYSalida
-          modelo={b.modelo}
-          setModelo={b.setModelo}
-          salida={b.salida}
-          setSalida={b.setSalida}
-          errorModelo={b.errores.modelo}
-          errorSalida={b.errores.salida}
-        />
+        <CampoModelo modelo={b.modelo} setModelo={b.setModelo} errorModelo={b.errores.modelo} />
 
         <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />
         {detailing ? (
           <p className="mt-2 rounded-lg bg-hundido px-3 py-2 text-sm text-tinta-suave">
             Va a la pestaña Detailing: tiene su propio cupo y puede quedarse varios días.
           </p>
-        ) : null}
+        ) : (
+          <CampoHoraSalida
+            sugerida={b.servicio ? desde : null}
+            rapidas={horasRapidas(desde)}
+            salida={b.salida}
+            setSalida={b.setSalida}
+            esperaEnLocal={b.esperaEnLocal}
+            setEsperaEnLocal={b.setEsperaEnLocal}
+            error={b.errores.salida}
+          />
+        )}
 
         <DatosOpcionalesAuto
           catalogo={catalogo}
