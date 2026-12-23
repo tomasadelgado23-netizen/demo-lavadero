@@ -32,6 +32,7 @@ import { formaValida } from "./servidor/forma";
 import { SOLO_EL_DUENO, autorizar } from "./servidor/permisos";
 import { cargarEstado } from "./servidor/comandos";
 import { marcarListo } from "./acciones";
+import { paraRetirar } from "./consultas";
 import type { Estado, Lavado } from "./tipos";
 
 let n = 0;
@@ -121,6 +122,16 @@ describe("semáforo contra la hora de salida", () => {
   it("sin hora de salida, sin semáforo", () => {
     expect(semaforo(undefined, listo)).toBeNull();
   });
+  // El «listo ~» lleva los segundos de la carga; la tarjeta muestra minutos: «20:20 · listo ~20:20» es justo.
+  it.each([
+    [0, 30, "justo"],
+    [1, 0, "noLlega"],
+    [-10, 30, "llega"],
+    [-9, 30, "justo"],
+  ] as const)("con el listo %i min y %i s después de la salida, por minutos a la vista: %s", (min, seg, esperado) => {
+    const salida = Date.UTC(2026, 0, 1, 20, 20);
+    expect(semaforo(salida, salida + min * MINUTO + seg * 1000)).toBe(esperado);
+  });
 });
 
 describe("Ajustes → Cupos: «Minutos de secado» (solo el dueño)", () => {
@@ -173,6 +184,13 @@ describe("franja «Próximas salidas» (S3, 05)", () => {
     expect(proximasSalidas(cobrado, 1)).toEqual([]);
     const anulado = intentar(a.e, { id: "an", tipo: "anularLavado", datos: { lavadoId: a.l.id }, hora: a.e.ahora, local: 1 } as Comando);
     expect(anulado.ok && proximasSalidas(anulado.estado, 1)).toEqual([]);
+  });
+  it("un listo de otro día sin cobrar no está, como en «Para retirar»", () => {
+    const a = cargado(base(), { salida: "17:00" });
+    const terminado = marcarListo(pasarASecado(a.e, a.l.id), a.l.id, false);
+    const otroDia = { ...terminado, ahora: terminado.ahora + 24 * 60 * MINUTO };
+    expect(paraRetirar(otroDia, 1)).toEqual([]);
+    expect(proximasSalidas(otroDia, 1)).toEqual([]);
   });
   it("en el tablero: hasta 5 con ícono + hora, patente y modelo, y «+N más»", () => {
     let e = base();

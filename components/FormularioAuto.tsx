@@ -141,7 +141,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       <div className="grid gap-y-2 border-t border-borde px-5 pt-3 pb-4 max-lg:px-4 max-lg:pb-3">
         <p role="status" className="text-sm text-tinta-suave empty:hidden">{sinLugar}</p>
         {motivo ? <p role="alert" className="text-sm text-error">{motivo}</p> : null}
-        <div className="flex items-center gap-4">
+        {/* En un celular angosto (320 px), «Cargar» baja abajo del total en vez de salirse de la hoja. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 flex-1">
             <TotalTrabajo catalogo={catalogo} servicio={b.servicio} extras={b.extras} descuento={descuentoDeLaCarga(estado, local, b.patente, b.telefono || b.conocido?.telefono || "")} />
           </div>

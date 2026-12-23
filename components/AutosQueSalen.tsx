@@ -56,7 +56,7 @@ export function AutoParaRetirar(props: {
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && abierta && alCerrar()}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <ChapaYModelo patente={l.patente} modelo={l.modelo} />
+        <div className="min-w-0 flex-1 basis-28"><ChapaYModelo patente={l.patente} modelo={l.modelo} /></div>
         <button
           type="button"
           onClick={alAbrir}

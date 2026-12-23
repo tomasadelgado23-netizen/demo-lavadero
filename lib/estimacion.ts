@@ -1,5 +1,6 @@
 import type { DatosAuto } from "./acciones/carga";
 import { buscarCliente, cambiarLocal, delLocal } from "./cambios";
+import { sinCobrar } from "./consultas/caja";
 import { SERVICIO_DETAILING } from "./detailing";
 import { secadoLibre } from "./etapas";
 import { DIA, MINUTO, hora, inicioDelDia } from "./formato";
@@ -104,7 +105,8 @@ export const PALABRA_SEMAFORO: Record<Semaforo, string> = { llega: "Llega", just
 /** Llega con 10 min o más de margen; justo, de 0 a 9; no llega si no le da el tiempo. Sin hora, nada. */
 export function semaforo(salida: number | undefined, listo: number): Semaforo | null {
   if (salida === undefined) return null;
-  const margen = Math.floor((salida - listo) / MINUTO);
+  // En minutos enteros, los que se ven: «listo ~» lleva los segundos de la carga y la salida no.
+  const margen = Math.floor(salida / MINUTO) - Math.floor(listo / MINUTO);
   return margen >= 10 ? "llega" : margen >= 0 ? "justo" : "noLlega";
 }
 
@@ -112,11 +114,16 @@ export function semaforo(salida: number | undefined, listo: number): Semaforo | 
 export type ConSalida = Lavado & { salida: number };
 export type ProximaSalida = { lavado: ConSalida; etapa: EstadoLavado; listo: number | null; semaforo: Semaforo | null };
 
-/** Las salidas que faltan (sin cobrar; lo anulado ya no está en `lavados`), de la que sale antes a la que más tarde. El listo no lleva semáforo. */
+/**
+ * Las salidas que faltan: las de adentro y las de «Para retirar» (listo hoy, sin cobrar; un listo de otro día no
+ * está, como en «Para retirar»; lo anulado ya no está en `lavados`), de la que sale antes a la que más tarde. El
+ * listo no lleva semáforo.
+ */
 export function proximasSalidas(e: Estado, local: LocalId): ProximaSalida[] {
   const listos = listosEstimados(e, local);
+  const retirar = new Set(sinCobrar(e, local).map((l) => l.id));
   return deLocal(e, local)
-    .filter((l): l is ConSalida => l.salida !== undefined && l.cobro === null)
+    .filter((l): l is ConSalida => l.salida !== undefined && l.cobro === null && (l.listo === null || retirar.has(l.id)))
     .sort((a, b) => a.salida - b.salida || a.entro - b.entro)
     .map((lavado) => {
       const listo = listos.get(lavado.id) ?? null;
