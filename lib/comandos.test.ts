@@ -10,6 +10,7 @@ import { TIPO_DESCONOCIDO, aplicar, intentar, probar, type Comando, type DatosDe
 import { MINUTO, inicioDelDia } from "./formato";
 import { estadoDe } from "./lugares";
 import { DATOS, nuevo } from "./pruebas/acciones";
+import { editarMinutosSecado } from "./estimacion";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
 import { SOLO_EL_SISTEMA, autorizar, localQueToca } from "./servidor/permisos";
 import { formaValida } from "./servidor/forma";
@@ -102,6 +103,7 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
     directo: (e) => bien(editarHorario(e, 1, { abre: "8", cierra: "20", cerrados: [0], lugares: "3" })),
   },
   editarCupos: { datos: { local: 1, datos: { secado: "5", detailing: "2" } }, directo: (e) => bien(editarCupos(e, 1, { secado: "5", detailing: "2" })) },
+  editarMinutosSecado: { datos: { local: 1, minutos: "20" }, directo: (e) => bien(editarMinutosSecado(e, 1, "20")) },
   editarNegocio: { datos: { texto: "Lavadero Sierras" }, directo: (e) => bien(editarNegocio(e, "Lavadero Sierras")) },
   nombrarLocal: { datos: { local: 1, nombre: "Sucursal Alvear" }, directo: (e) => bien(nombrarLocal(e, 1, "Sucursal Alvear")) },
   editarAvisoListo: { datos: { local: 1, texto: "Tu auto {patente} está listo." }, directo: (e) => bien(editarAvisoListo(e, 1, "Tu auto {patente} está listo.")) },
@@ -159,6 +161,7 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
   ofrecerAdicional: "dueno",
   editarHorario: "dueno",
   editarCupos: "dueno",
+  editarMinutosSecado: "dueno",
   editarNegocio: "dueno",
   nombrarLocal: "dueno",
   editarAvisoListo: "dueno",
@@ -298,9 +301,10 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
   it("un comando que no vale deja el estado como estaba, y `probar` dice por qué antes de mandarlo", () => {
     const sinPatente: Pedido = { tipo: "cargarAuto", datos: { ...DATOS, patente: "" } };
     expect(aplicar(base, { ...sinPatente, id: "malo", hora: HORA, local: 2 } as Comando)).toBe(base);
-    const r = probar(base, { tipo: "cargarAuto", datos: { ...DATOS, patente: "" } });
+    // Con hora de salida: sin hora, `probar` frena antes por la hora obligatoria (S6, ver hora-salida.test.ts).
+    const r = probar(base, { tipo: "cargarAuto", datos: { ...DATOS, patente: "", salida: "18:00" } });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errores.patente).toBeTruthy();
+    if (!r.ok) expect(r.errores).toMatchObject({ patente: expect.any(String) });
 
     const sinNombre = comando("editarNegocio", { texto: "  " });
     expect(aplicar(base, sinNombre)).toBe(base);
@@ -316,7 +320,7 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
   });
 
   it("`probar` da el estado que va a quedar: el formulario lo usa para avisar (por ejemplo, si el auto queda esperando)", () => {
-    const r = probar(base, { tipo: "cargarAuto", datos: DATOS });
+    const r = probar(base, { tipo: "cargarAuto", datos: { ...DATOS, salida: "18:00" } });
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(typeof r.esperando).toBe("boolean");

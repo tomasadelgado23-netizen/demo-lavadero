@@ -139,7 +139,7 @@ describe("en el servidor (PGlite), al aceptar", () => {
   it("un Listo nuevo desde Lavando queda rechazado con «Primero pasalo a secado.» y el estado no cambia", async () => {
     const id = await crearUsuarioDePrueba(base.db, "enc@secado.test", { rol: "encargado", local: 1 });
     const ctx = (await accesoA(base.db).contextoDe({ user: { id } }))!;
-    const carga = { id: uuid(), tipo: "cargarAuto", datos: { patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1, nombre: "Rita" }, hora: HORA };
+    const carga = { id: uuid(), tipo: "cargarAuto", datos: { patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1, nombre: "Rita", salida: "18:00" }, hora: HORA };
     await procesarComandos(base.db, ctx, [carga]);
     const antes = (await cargarEstado(accesoA(base.db))).estado;
     const nuevo = { id: uuid(), tipo: "marcarListo", datos: { lavadoId: carga.id, avisar: false }, hora: HORA + 60_000 };

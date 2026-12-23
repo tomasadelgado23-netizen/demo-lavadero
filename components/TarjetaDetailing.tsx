@@ -5,7 +5,8 @@ import { diaDeDetailing, textoDias, textoIngreso } from "@/lib/detailing";
 import { pesos } from "@/lib/formato";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
-import { Salida, TARJETA } from "./Carril";
+import { TARJETA } from "./Carril";
+import { SalidaDelAuto } from "./Semaforo";
 import { ChapaYModelo } from "./Chapa";
 import type { Hacer } from "./tipos-app";
 import { PanelAvisar } from "./PanelAvisar";
@@ -58,7 +59,7 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
         <span className="text-tinta-suave tabular-nums">
           {pesos(lavado.importe)} · {textoIngreso(lavado)}
         </span>
-        <span className="block text-tinta-suave tabular-nums empty:hidden"><Salida lavado={lavado} ahora={estado.ahora} /></span>
+        <span className="mt-1 block empty:hidden"><SalidaDelAuto lavado={lavado} estado={estado} /></span>
       </p>
       {abierto ? <PanelAvisar patente={lavado.patente} avisar={avisar} sinAvisar={sinAvisar} /> : <AccionesDelAuto lavado={lavado} estado={estado} hacer={hacer} />}
     </li>

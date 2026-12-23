@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { EstadoLavado } from "@/lib/lugares";
 import { buscarAdentro, porSalida } from "@/lib/salida";
 import type { Estado, LocalId } from "@/lib/tipos";
-import { Salida, TARJETA } from "./Carril";
+import { TARJETA } from "./Carril";
+import { SalidaDelAuto } from "./Semaforo";
 import { ChapaYModelo } from "./Chapa";
 
 const ETAPA: Partial<Record<EstadoLavado, string>> = { esperando: "Esperando", lavando: "Lavando", secado: "Secado" };
@@ -10,7 +11,7 @@ const ETAPA: Partial<Record<EstadoLavado, string>> = { esperando: "Esperando", l
 /**
  * «Por salida» (reunión 16/12, S5): los autos que siguen adentro, del que se
  * retira antes al que más tarde, con su modelo. Los que no dijeron hora van al
- * final, por llegada; los que ya pasaron su hora se marcan atrasados. Se busca
+ * final, por llegada; cada uno con su semáforo (hora de salida, S2). Se busca
  * por patente o por modelo (S6).
  */
 export function ListaSalidas({ estado, local }: { estado: Estado; local: LocalId }) {
@@ -45,10 +46,9 @@ export function ListaSalidas({ estado, local }: { estado: Estado; local: LocalId
               <li key={lavado.id} className={TARJETA}>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <ChapaYModelo patente={lavado.patente} modelo={lavado.modelo} />
-                  <span className="ml-auto text-sm text-tinta-suave tabular-nums">
-                    {lavado.salida === undefined ? "sin hora de salida" : <Salida lavado={lavado} ahora={estado.ahora} />}
-                    {" · "}
-                    {ETAPA[etapa]}
+                  <span className="ml-auto flex flex-wrap items-center gap-2 text-sm text-tinta-suave tabular-nums">
+                    {lavado.salida === undefined && !lavado.esperaEnLocal ? "sin hora de salida" : <SalidaDelAuto lavado={lavado} estado={estado} />}
+                    <span>{ETAPA[etapa]}</span>
                   </span>
                 </div>
               </li>

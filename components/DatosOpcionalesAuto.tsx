@@ -1,8 +1,10 @@
+import { hora } from "@/lib/formato";
 import { MAX_MODELO } from "@/lib/salida";
 import type { Catalogo, ExtraId } from "@/lib/tipos";
 import { ElegirAdicionales } from "./ElegirTrabajo";
 import { Error } from "./ErrorDeCampo";
 import { Renglon } from "./Renglon";
+import { IconoEspera } from "./Semaforo";
 
 /** Adicionales y nota, plegados para que la carga entre sin bajar. El nombre va arriba, con la patente (S1). */
 export function DatosOpcionalesAuto(props: {
@@ -48,19 +50,9 @@ export function DatosOpcionalesAuto(props: {
   );
 }
 
-/**
- * El modelo («Mobi», «Gol») y la hora a la que lo retira, los dos opcionales
- * (reunión 16/12, S5 y S6). Con hora, entra antes si tiene que esperar.
- */
-export function CamposModeloYSalida(props: {
-  modelo: string;
-  setModelo: (valor: string) => void;
-  salida: string;
-  setSalida: (valor: string) => void;
-  errorModelo?: string;
-  errorSalida?: string;
-}) {
-  const { modelo, setModelo, salida, setSalida, errorModelo, errorSalida } = props;
+/** El modelo («Mobi», «Gol»), opcional (reunión 16/12, S6): el equipo reconoce los autos así. */
+export function CampoModelo(props: { modelo: string; setModelo: (valor: string) => void; errorModelo?: string }) {
+  const { modelo, setModelo, errorModelo } = props;
   return (
     <div className="grid @sm:grid-cols-2 @sm:gap-x-4">
       <Renglon rotulo="Modelo" detalle="Opcional" para="campo-modelo">
@@ -77,19 +69,90 @@ export function CamposModeloYSalida(props: {
         />
         <Error id="error-modelo" texto={errorModelo} />
       </Renglon>
-      <Renglon rotulo="Lo retira a las" detalle="Opcional" para="campo-salida">
+    </div>
+  );
+}
+
+const RAPIDA = "boton min-h-12 px-3.5 font-mono tabular-nums bg-hundido shadow-[inset_0_0_0_1px_var(--borde-fuerte)] hover:bg-hundido-hover aria-pressed:bg-tinta aria-pressed:text-lateral aria-pressed:shadow-none";
+
+/**
+ * «¿A qué hora lo retira?» (hora de salida, S4 y S6), abajo de Servicio y
+ * obligatoria: la hora posible con el tablero de ahora («Puede estar 17:40 ·
+ * Usar»), horas rápidas y «Espera en el local», que deja la hora sugerida.
+ * `sugerida`: `puedeEstar` del servicio elegido; `null` sin servicio.
+ */
+export function CampoHoraSalida(props: {
+  sugerida: number | null;
+  rapidas: { valor: number; texto: string }[];
+  salida: string;
+  setSalida: (valor: string) => void;
+  esperaEnLocal: boolean;
+  setEsperaEnLocal: (espera: boolean) => void;
+  error?: string;
+}) {
+  const { sugerida, rapidas, salida, setSalida, esperaEnLocal, setEsperaEnLocal, error } = props;
+  const elegir = (valor: string) => {
+    setEsperaEnLocal(false);
+    setSalida(valor);
+  };
+  return (
+    <fieldset
+      aria-describedby="sugerencia-salida error-salida"
+      className={`mt-3 mb-1 grid min-w-0 gap-2.5 rounded-xl bg-fondo p-3 ${error ? "shadow-[inset_0_0_0_1px_var(--error)]" : "shadow-[inset_0_0_0_1px_var(--borde-fuerte)]"}`}
+    >
+      <legend className="float-left mb-0.5 flex w-full items-baseline gap-2 font-semibold">
+        ¿A qué hora lo retira? <span className="text-xs font-normal text-tinta-tenue">obligatorio</span>
+      </legend>
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="campo-salida" className="sr-only">Lo retira a las</label>
         <input
           id="campo-salida"
           type="time"
-          value={salida}
-          onChange={(e) => setSalida(e.target.value)}
-          aria-invalid={Boolean(errorSalida)}
-          aria-describedby="ayuda-salida error-salida"
-          className="campo font-mono tabular-nums"
+          value={esperaEnLocal && sugerida !== null ? hora(sugerida) : salida}
+          onChange={(e) => elegir(e.target.value)}
+          disabled={esperaEnLocal}
+          aria-invalid={Boolean(error)}
+          className="campo w-32! min-h-12 font-mono tabular-nums disabled:opacity-50"
         />
-        <p id="ayuda-salida" className="mt-1.5 text-sm text-tinta-suave">Si hay que esperar, entra primero el que se lo lleva antes.</p>
-        <Error id="error-salida" texto={errorSalida} />
-      </Renglon>
-    </div>
+        <div role="group" aria-label="Horas rápidas" className="flex flex-wrap gap-1.5">
+          {rapidas.map((h) => (
+            <button
+              key={h.valor}
+              type="button"
+              onClick={() => elegir(hora(h.valor))}
+              aria-pressed={!esperaEnLocal && salida === hora(h.valor)}
+              aria-label={h.texto === hora(h.valor) ? undefined : `${h.texto}, ${hora(h.valor)}`}
+              title={h.texto === hora(h.valor) ? undefined : hora(h.valor)}
+              className={RAPIDA}
+            >
+              {h.texto}
+            </button>
+          ))}
+        </div>
+      </div>
+      {sugerida === null ? (
+        <p id="sugerencia-salida" className="text-sm text-tinta-suave">Elegí un servicio para ver a qué hora puede estar.</p>
+      ) : (
+        <p id="sugerencia-salida" className="flex items-center gap-2 text-sm text-tinta-suave">
+          Puede estar <b className="font-mono font-semibold text-tinta tabular-nums">{hora(sugerida)}</b>
+          <button type="button" onClick={() => elegir(hora(sugerida))} className="inline-flex min-h-8 items-center px-1 underline decoration-borde-fuerte underline-offset-3 hover:text-tinta">
+            Usar
+          </button>
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={() => setEsperaEnLocal(!esperaEnLocal)}
+        aria-pressed={esperaEnLocal}
+        className="flex min-h-12 w-full items-center gap-2.5 rounded-[10px] px-3 text-left shadow-[inset_0_0_0_1px_var(--borde-fuerte)] hover:bg-hundido aria-pressed:bg-hundido aria-pressed:shadow-[inset_0_0_0_2px_var(--tinta)]"
+      >
+        <IconoEspera />
+        <span className="font-medium">Espera en el local</span>
+        <span aria-hidden className={`ml-auto grid size-5 place-items-center rounded-md text-sm ${esperaEnLocal ? "bg-tinta text-lateral" : "shadow-[inset_0_0_0_1.5px_var(--borde-fuerte)] text-transparent"}`}>
+          ✓
+        </span>
+      </button>
+      <Error id="error-salida" texto={error} />
+    </fieldset>
   );
 }

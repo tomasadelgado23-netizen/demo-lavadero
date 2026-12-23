@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Franja simple — Hora de salida</title>
+<style>
+:root{color-scheme:dark;--fondo:#141415;--lateral:#0f0f10;--superficie:#19191b;--hundido:#232325;--hundido-hover:#2c2c2f;--borde:rgb(237 237 237/.08);--borde-fuerte:rgb(237 237 237/.16);--tinta:#ededed;--tinta-hover:#ffffff;--tinta-suave:#a1a1a6;--tinta-tenue:#8e8e94;--ambar:#f2b200;--ambar-hover:#ffc21a;--ambar-suave:rgb(242 178 0/.1);--ambar-texto:#f2b200;--sobre-ambar:#141415;--error:#f0806f;--listo:#4cc38a;--listo-hover:#62cf9a;--sobre-listo:#141415;--chapa:oklch(0.985 0.002 250);--chapa-banda:oklch(0.42 0.14 262);--chapa-negra:oklch(0.22 0.008 250);--ease-salida:cubic-bezier(0.23,1,0.32,1);
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--titulo:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--cartel:"Arial Narrow","Roboto Condensed",ui-sans-serif,sans-serif;
+--s-llega:var(--listo);--s-justo:var(--ambar-texto);--s-nollega:var(--error);
+--t-llega:color-mix(in srgb,var(--listo) 13%,transparent);--t-justo:var(--ambar-suave);--t-nollega:color-mix(in srgb,var(--error) 14%,transparent)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--lateral);color:var(--tinta);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--titulo);font-weight:600;letter-spacing:-.01em;margin:0}p{margin:0}ul,ol{list-style:none;margin:0;padding:0}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation;text-align:inherit}
+:focus-visible{outline:2px solid var(--tinta);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.sub{color:var(--tinta-suave)}.tenue{color:var(--tinta-tenue)}
+.ic{width:18px;height:18px;flex:none}
+/* escenas del artboard */
+.escena{display:grid;gap:0}
+.esc-tit{display:flex;align-items:baseline;gap:12px;height:44px;padding:12px 24px 0;font-size:13px;color:var(--tinta-tenue)}
+.esc-tit b{color:var(--tinta);font-weight:600;font-size:14px}
+.pantalla{position:relative;width:1440px;height:900px;overflow:hidden;background:var(--fondo);box-shadow:0 0 0 1px var(--borde-fuerte)}
+/* marco */
+.app{display:grid;grid-template-columns:13.5rem minmax(0,1fr);height:100%}
+.lat{display:flex;flex-direction:column;gap:2px;min-height:0;background:var(--lateral);border-right:1px solid var(--borde);padding:16px 12px}
+.marca{display:flex;align-items:center;gap:10px;padding:0 8px 12px;font-size:19px;line-height:1.2}
+.logo{width:22px;height:22px;border-radius:6px;background:var(--tinta);display:grid;place-items:center;flex:none}.logo span{width:10px;height:4px;border-radius:9px;background:var(--ambar)}
+.local{display:grid;gap:8px;padding:8px 12px;margin-bottom:12px;background:var(--superficie);border-radius:12px;box-shadow:inset 0 0 0 1px var(--borde)}
+.local p{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}.local-n{display:flex;align-items:center;gap:8px;font-weight:500}.wa{font-size:13px}
+.punto{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}.l1{background:var(--ambar)}
+.cambiar{min-height:32px;border-radius:7px;background:var(--hundido);color:var(--tinta-suave);box-shadow:inset 0 0 0 1px var(--borde-fuerte);font-size:14px;padding:0 10px;text-align:center}
+.item{min-height:36px;width:100%;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:8px;color:var(--tinta-suave)}
+.item:hover{background:var(--superficie);color:var(--tinta)}
+.item[aria-current=page]{background:var(--hundido);color:var(--tinta);font-weight:500;box-shadow:inset 0 1px 0 rgb(255 255 255/.08)}
+.item .cuenta{margin-left:auto;font-size:12px;color:var(--ambar-texto)}
+.ajustes{margin-top:auto}
+.prin{min-width:0;min-height:0;position:relative;padding:16px 24px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+/* botones */
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:10px;font-weight:500;text-align:center;white-space:nowrap;transition:transform 140ms var(--ease-salida),background-color 140ms ease}
+.boton:active{transform:scale(.97)}
+.fuerte{background:var(--tinta);color:var(--lateral)}
+.secundario{background:var(--hundido);box-shadow:inset 0 0 0 1px var(--borde-fuerte)}
+.listo{background:var(--listo);color:var(--sobre-listo)}
+.principal{background:var(--ambar);color:var(--sobre-ambar)}
+.quieto{color:var(--tinta-suave);box-shadow:inset 0 0 0 1px var(--borde)}
+@media (hover:hover){.fuerte:hover{background:var(--tinta-hover)}.secundario:hover{background:var(--hundido-hover)}.listo:hover{background:var(--listo-hover)}.principal:hover{background:var(--ambar-hover)}.quieto:hover{color:var(--tinta);background:var(--hundido)}}
+.boton.chico{min-height:40px;padding:0 14px;font-size:14px}
+.icono-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:8px;background:var(--hundido);box-shadow:inset 0 0 0 1px var(--borde-fuerte);flex:none}
+.seg{display:inline-flex;padding:4px;border-radius:10px;background:var(--lateral);box-shadow:inset 0 0 0 1px var(--borde)}
+.seg button{min-height:36px;padding:0 12px;border-radius:6px;color:var(--tinta-suave);font-weight:500;white-space:nowrap;text-align:center}
+.seg button[aria-pressed=true]{background:var(--hundido);color:var(--tinta);box-shadow:inset 0 1px 0 rgb(255 255 255/.08)}
+.link{color:var(--tinta-suave);text-decoration:underline;text-decoration-color:var(--borde-fuerte);text-underline-offset:3px;min-height:24px;font-size:14px}
+.cnt{font:400 15px var(--sans);color:var(--tinta-tenue);font-variant-numeric:tabular-nums}
+.nuevo-tag{display:inline-block;border:1px dashed var(--borde-fuerte);border-radius:999px;color:var(--tinta-tenue);padding:0 6px;font:400 11px/16px var(--sans);vertical-align:2px;font-weight:400;letter-spacing:0}
+/* patente */
+.chapa{display:inline-flex;flex-direction:column;flex:none;border-radius:5px;overflow:hidden;text-align:center;font:700 19px/1 var(--cartel);font-stretch:condensed;letter-spacing:.03em;white-space:nowrap;min-width:100px}
+.chapa.nueva{background:var(--chapa);color:var(--chapa-negra);border:1px solid rgb(0 0 0/.3)}.chapa.nueva::before{content:"";height:5px;background:var(--chapa-banda)}
+.chapa.vieja{background:var(--chapa-negra);color:var(--chapa);border:1px solid rgb(255 255 255/.3)}.chapa.vieja::before{content:"";height:4px}
+.chapa>span:last-child{padding:4px 6px 5px}
+.chapa.mini{min-width:76px;font-size:14px}.chapa.mini::before{height:3px}.chapa.mini>span:last-child{padding:2px 4px 3px}
+.mod{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* semáforo: nunca solo color — forma del ícono + palabra */
+.sem{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:0 9px 0 6px;font-size:13px;line-height:24px;font-weight:600;white-space:nowrap}
+.sem .ic{width:15px;height:15px}
+.sem.llega{color:var(--s-llega);background:var(--t-llega)}
+.sem.justo{color:var(--s-justo);background:var(--t-justo)}
+.sem.nollega{color:var(--s-nollega);background:var(--t-nollega)}
+.sem.espera{color:var(--tinta);background:var(--hundido);box-shadow:inset 0 0 0 1px var(--borde-fuerte)}
+.sem.sin{color:var(--tinta-suave);background:none;box-shadow:inset 0 0 0 1px var(--borde-fuerte)}
+/* aviso 30 min */
+.aviso{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-radius:12px;background:var(--ambar-suave);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ambar) 45%,transparent)}
+.aviso>.ic{color:var(--ambar-texto);width:20px;height:20px}
+.aviso .a-txt{flex:1;min-width:0;line-height:1.35}
+.aviso .a-txt b{font-weight:600}
+.aviso .a-txt .sub{font-size:13px;display:block}
+.aviso .a-acc{display:flex;gap:8px;flex:none}
+.aviso[hidden]{display:none}
+.x-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:8px;color:var(--tinta-suave)}.x-btn:hover{background:var(--hundido);color:var(--tinta)}
+/* carriles */
+.vistas{display:flex;align-items:center;gap:12px}
+.flujo{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.carril{min-height:0;display:flex;flex-direction:column;border-radius:16px;background:var(--lateral);box-shadow:0 0 0 1px var(--borde)}
+.car-cab{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 14px;border-bottom:1px solid var(--borde)}
+.car-cab h3{font-size:17px;line-height:1.2;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.car-cab .orden{margin-left:auto;font-size:12px;color:var(--tinta-tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.car-cuerpo{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.tarjeta{display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--superficie);box-shadow:0 0 0 1px var(--borde)}
+.tarjeta.con-aviso{box-shadow:0 0 0 1px var(--ambar),0 0 0 4px var(--ambar-suave)}
+.t-arriba{display:flex;align-items:center;gap:8px;min-width:0}
+.cym{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex:1;min-width:0}.cym .mod{white-space:normal}
+.num{font-variant-numeric:tabular-nums}
+.puesto{display:block;font-size:13px;font-weight:600;color:var(--tinta);margin-bottom:2px}
+.t-arriba .acc{margin-left:auto}
+.t-arriba .boton{min-height:44px;min-width:84px;padding:0 14px}
+.t-txt{font-size:14px;line-height:1.35}.t-txt b{display:block;font-weight:500}.t-txt .sub{font-variant-numeric:tabular-nums}
+.semlinea{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--tinta-suave)}
+.t-aviso{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--ambar-texto)}.t-aviso .ic{width:15px;height:15px}
+/* hoja de carga */
+.velo{position:absolute;inset:0;background:var(--lateral);opacity:.6;z-index:9}
+.hoja{position:absolute;top:0;right:0;bottom:0;width:520px;z-index:10;display:flex;flex-direction:column;background:var(--superficie);box-shadow:-1px 0 0 var(--borde-fuerte)}
+.h-cab{display:flex;align-items:center;gap:12px;padding:12px 16px 10px 20px;border-bottom:1px solid var(--borde)}
+.h-cab h2{font-size:20px}.h-cab h2 .tenue{font-weight:500}.h-cab .icono-btn{margin-left:auto}
+.form{flex:1;min-height:0;display:flex;flex-direction:column}
+.h-cuerpo{flex:1;min-height:0;overflow:auto;padding:12px 20px;display:grid;gap:10px;align-content:start}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.fld{display:grid;gap:4px;align-content:start;min-width:0}
+.rot{font-size:13px;color:var(--tinta-suave);font-weight:500}.rot .tenue{font-weight:400}
+.campo{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--borde-fuerte);border-radius:10px;background:var(--fondo);color:var(--tinta);font-size:17px}
+.campo[aria-invalid=true]{border-color:var(--error)}.campo:disabled{opacity:.5}
+.campo.pat{font:700 22px var(--cartel);font-stretch:condensed;letter-spacing:.05em;text-transform:uppercase}
+.campo.tel,.campo.mono{font-family:var(--mono);font-size:16px}
+.ayuda{font-size:13px;line-height:1.35;color:var(--tinta-suave)}
+.fs{border:0;margin:0;padding:0;min-width:0;display:grid;gap:6px}.fs legend{padding:0;float:left;width:100%;margin-bottom:6px}
+.ops{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.op{position:relative;display:grid;align-content:center;min-height:48px;padding:4px 10px;border-radius:10px;background:var(--superficie);box-shadow:inset 0 0 0 1px var(--borde-fuerte);cursor:pointer;line-height:1.2}
+.op input{position:absolute;opacity:0;pointer-events:none}
+.op b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op .mono{font-size:12px;color:var(--tinta-suave)}
+.op:hover{background:var(--hundido)}
+.op:has(input:checked){background:var(--hundido);box-shadow:inset 0 0 0 2px var(--tinta)}
+.op:has(input:focus-visible){outline:2px solid var(--tinta);outline-offset:2px}
+.mas>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;font-weight:500;font-size:14px;border-top:1px solid var(--borde)}
+.mas>summary::-webkit-details-marker{display:none}.mas>summary .ic{width:16px;height:16px;color:var(--tinta-suave)}
+.mas>summary .mas-n{margin-left:auto;font-weight:400;color:var(--tinta-suave);font-size:13px}
+.mas>p{font-size:13px;color:var(--tinta-suave);padding-bottom:8px}
+.h-pie{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 16px;padding:12px 20px 14px;border-top:1px solid var(--borde);background:var(--superficie)}
+.h-pie .sobre{grid-column:1/-1;font-size:13px;color:var(--tinta-suave)}
+.t-tot{display:flex;align-items:baseline;gap:10px}.t-tot>span{color:var(--tinta-suave);font-size:14px}.t-tot b{font:500 20px var(--mono);font-variant-numeric:tabular-nums}
+.cargar{min-width:200px;font-size:16px}
+.h-nota{grid-column:1/-1;font-size:12px;color:var(--tinta-tenue)}
+/* bloque «Lo retira a las» */
+.f-hora{display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--fondo);box-shadow:inset 0 0 0 1px var(--borde-fuerte)}
+.f-hora.err{box-shadow:inset 0 0 0 1px var(--error)}
+.f-hora legend{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--tinta);font-weight:600;margin-bottom:2px}
+.oblig{font-size:12px;font-weight:400;color:var(--tinta-tenue)}
+.sug{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sug .ic{color:var(--tinta-suave)}
+.sug-t{flex:1;min-width:180px;line-height:1.3}
+.sug-t b{font-size:17px;font-weight:600}.sug-t b .mono{font-weight:600}
+.sug-t .sub{display:block;font-size:13px}
+.h-fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.h-fila .campo{width:118px;flex:none;min-height:48px}
+.rapidos{display:flex;gap:6px;flex-wrap:wrap}
+.chip{text-align:center;min-height:48px;padding:0 14px;border-radius:10px;background:var(--hundido);box-shadow:inset 0 0 0 1px var(--borde-fuerte);font-weight:500;white-space:nowrap}
+.chip .mono{font-weight:500}.chip .tenue{font-weight:400;font-size:13px}
+.chip:hover{background:var(--hundido-hover)}
+.chip[aria-pressed=true]{background:var(--tinta);color:var(--lateral);box-shadow:none}.chip[aria-pressed=true] .tenue{color:var(--lateral);opacity:.75}
+.espera-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--borde-fuerte);text-align:left}
+.espera-btn:hover{background:var(--hundido)}
+.espera-btn .e-t{display:grid;line-height:1.25}.espera-btn b{font-weight:500}.espera-btn .sub{font-size:13px}
+.espera-btn .caja{margin-left:auto;width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--borde-fuerte);display:grid;place-items:center;color:transparent}
+.espera-btn[aria-pressed=true]{background:var(--hundido);box-shadow:inset 0 0 0 2px var(--tinta)}
+.espera-btn[aria-pressed=true] .caja{background:var(--tinta);color:var(--lateral);box-shadow:none}
+.espera-btn .caja .ic{width:14px;height:14px}
+.previa{display:grid;gap:4px;font-size:14px;line-height:1.4}
+.previa .p-l{display:flex;gap:8px;align-items:flex-start}.previa .sem{flex:none}
+.previa .p-x{font-size:13px;color:var(--tinta-suave);padding-left:2px}
+.previa.err{color:var(--error);font-weight:500}
+.o-line{display:flex;align-items:center;gap:8px;color:var(--tinta-tenue);font-size:12px}.o-line::before,.o-line::after{content:"";flex:1;height:1px;background:var(--borde)}
+/* toast */
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:4px 16px;min-height:44px;border-radius:12px;background:var(--hundido);box-shadow:inset 0 0 0 1px var(--borde-fuerte);z-index:50;max-width:min(640px,calc(100% - 24px));font-size:14px}
+.toast[hidden]{display:none}
+.toast.llega{animation:llega 260ms var(--ease-salida) both}
+@keyframes llega{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.97)}}
+/* notas de diseño */
+.notas{max-width:1440px;padding:20px 24px 28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;font-size:14px;color:var(--tinta-suave)}
+.notas h4{font-size:14px;color:var(--tinta);margin-bottom:6px}
+.notas li{padding-left:14px;position:relative;margin-bottom:4px}.notas li::before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:var(--tinta-tenue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation-duration:1ms!important}.boton:active{transform:none!important}@keyframes llega{from{opacity:0}}}
+
+[tabindex="-1"]:focus{outline:none}
+/* 05/06 · más livianas */
+.cab{display:flex;align-items:center;gap:16px;min-height:48px}
+.cab .tit{display:grid;min-width:0}.cab h2{font-size:24px;line-height:1.15}.cab .sub{font-size:13px}
+.rapida{margin-left:auto;display:flex;align-items:center;gap:8px}
+.rapida .campo{width:190px;min-height:48px}
+.sem.chs{padding:0 9px 0 6px;font-size:14px;line-height:26px}
+.sem.chs .mono{font-weight:600}
+.t-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.t-sem{display:inline-flex;align-items:center;gap:6px}
+.aviso.linea{padding:4px 4px 4px 14px;gap:14px}
+.aviso.linea .a-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-link{display:inline-flex;align-items:center;min-height:40px;padding:0 4px;white-space:nowrap}
+.a-link:hover,.link:hover{color:var(--tinta)}
+.f-hora{gap:10px}
+.h-fila .campo{width:104px}
+.hint{font-size:14px;color:var(--tinta-suave);display:flex;align-items:center;gap:8px}
+.hint b{color:var(--tinta);font-weight:600}
+.hint .link{display:inline-flex;align-items:center;min-height:32px;padding:0 4px}
+.espera-btn{min-height:48px}
+.previa .p-l{align-items:center}
+.lista-hora{flex:1;min-height:0;overflow:auto;border-radius:16px;background:var(--lateral);box-shadow:0 0 0 1px var(--borde);padding:10px;display:grid;gap:6px;align-content:start}
+.lh{display:grid;grid-template-columns:auto auto minmax(0,1fr) 110px;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:var(--superficie);box-shadow:0 0 0 1px var(--borde)}
+.notas b{color:var(--tinta);font-weight:500}
+/* 05 · franja simple */
+.franja{display:flex;align-items:center;gap:10px;min-width:0}
+.fr-tit{font-size:14px;font-weight:500;color:var(--tinta-suave);white-space:nowrap}
+.fr-lista{display:flex;gap:8px;min-width:0;overflow-x:auto;padding:4px 2px}
+.ft{flex:0 0 auto;display:grid;gap:6px;padding:8px 10px;border-radius:12px;background:var(--superficie);box-shadow:0 0 0 1px var(--borde)}
+.ft.con-aviso{box-shadow:0 0 0 1px var(--ambar),0 0 0 4px var(--ambar-suave)}
+.ft-a{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px}
+.ft-a .mod{max-width:92px}
+.ft .sem.chs{justify-self:start}
+.mas-btn{flex:none;min-height:44px;padding:0 14px;border-radius:10px;color:var(--tinta-suave);box-shadow:inset 0 0 0 1px var(--borde-fuerte);white-space:nowrap;font-weight:500}
+.mas-btn:hover{background:var(--hundido);color:var(--tinta)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+"use strict";
+/* ===== datos de la demo: Local 1, martes 16:50 ===== */
+const AHORA=16*60+50,LOCAL="Local 1",LUGARES=3,CUPO_SECADO=4;
+/* Minutos de lavado por servicio: lib/negocio.ts (minutosDeLavado). El secado no tiene dato en la app: supuesto 15 min. */
+const SECADO=15;
+const SERV={tradicional:{n:"Tradicional",p:30000,m:30},intermedio:{n:"Intermedio",p:36000,m:40},premium:{n:"Premium",p:58000,m:50},superPremium:{n:"Super premium",p:75000,m:60}};
+let AUTOS=[
+{id:"a1",pat:"AF964WP",mod:"Corolla",serv:"superPremium",etapa:"lavando",entro:16*60+2,desde:16*60+5,sale:17*60+15,nota:"sin siliconas"},
+{id:"a2",pat:"AC762RZ",mod:"Gol Trend",serv:"intermedio",etapa:"lavando",entro:16*60+30,desde:16*60+30,sale:17*60+30},
+{id:"a3",pat:"AD215MK",mod:"Mobi",serv:"tradicional",etapa:"lavando",entro:16*60+35,desde:16*60+35,sale:18*60+30},
+{id:"a4",pat:"AE951SS",mod:"Onix",serv:"premium",etapa:"secado",entro:15*60+48,desde:16*60+42,sale:17*60},
+{id:"a5",pat:"KJT482",mod:"Fiesta",serv:"tradicional",etapa:"secado",entro:16*60+8,desde:16*60+45,espera:true},
+{id:"a6",pat:"AG219YH",mod:"Peugeot 208",serv:"premium",etapa:"esperando",entro:16*60+38,sale:18*60},
+{id:"a7",pat:"AB123CD",mod:"Mobi",serv:"tradicional",etapa:"esperando",entro:16*60+44,sale:19*60}];
+const RETIRAR=[
+{id:"r1",pat:"AB507KC",mod:"Cronos",serv:"tradicional",importe:30000,listo:16*60+38,sale:17*60},
+{id:"r2",pat:"AH330QT",mod:"Kangoo",serv:"intermedio",importe:36000,listo:16*60+47,sale:17*60+45}];
+/* el auto que se está cargando: cliente conocido */
+const NUEVO={id:"nuevo",pat:"AB742FN",mod:"Gol",nombre:"Gustavo Molina",tel:"351 555-4471",entro:AHORA};
+const F={serv:"tradicional",hora:"",espera:false,err:false};
+/* ===== formato ===== */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pesos=n=>"$"+Math.round(n).toLocaleString("es-AR");
+const hh=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const leerHora=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(t).trim());return m?+m[1]*60+ +m[2]:null};
+const fmtPat=p=>{let m=p.match(/^([A-Z]{2})(\d{3})([A-Z]{2})$/);if(m)return m.slice(1).join(" ");m=p.match(/^([A-Z]{3})(\d{3})$/);return m?m[1]+" "+m[2]:p};
+const vieja=p=>/^[A-Z]{3}\d{3}$/.test(p);
+const chapa=(p,mini)=>`<span class="chapa ${vieja(p)?"vieja":"nueva"}${mini?" mini":""}"><span class="sr">Patente </span><span>${fmtPat(p)}</span></span>`;
+const minTxt=n=>n===1?"1 min":n+" min";
+/* ===== iconos ===== */
+const sv=p=>`<svg class="ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICON={
+auto:sv('<path d="M3 12.5 4.6 8a2 2 0 0 1 1.9-1.3h7a2 2 0 0 1 1.9 1.3l1.6 4.5v3H3z"/><path d="M5.5 15.5V17M14.5 15.5V17M6 12.5h.01M14 12.5h.01"/>'),
+agenda:sv('<rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/>'),
+avisos:sv('<path d="M5 13.5V9a5 5 0 0 1 10 0v4.5l1.5 1.5h-13z"/><path d="M8.5 17.5h3"/>'),
+clientes:sv('<circle cx="10" cy="7" r="3"/><path d="M4 17a6 6 0 0 1 12 0"/>'),
+caja:sv('<rect x="3" y="6" width="14" height="10" rx="2"/><path d="M3 9.5h14M12.5 13H14"/>'),
+finanzas:sv('<path d="M3 16.5h14M5.5 13v-3M10 13V6M14.5 13V9"/>'),
+ajustes:sv('<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'),
+der:sv('<path d="M7.5 4.5 13 10l-5.5 5.5"/>'),x:sv('<path d="M5 5l10 10M15 5 5 15"/>'),mas:sv('<path d="M10 4.5v11M4.5 10h11"/>'),
+check:sv('<path d="M4.5 10.5l3.5 3.5 7.5-8"/>'),
+alerta:sv('<path d="M10 3 2.5 16.5h15z"/><path d="M10 8.5v3.5M10 14.3v.01"/>'),
+reloj:sv('<circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/>'),
+/* semáforo: círculo con tilde / reloj / círculo con cruz / persona sentada */
+sLlega:sv('<circle cx="10" cy="10" r="7"/><path d="M6.8 10.2l2.2 2.2 4.2-4.6"/>'),
+sJusto:sv('<circle cx="10" cy="10" r="7"/><path d="M10 6.2V10l2.6 1.6"/>'),
+sNollega:sv('<circle cx="10" cy="10" r="7"/><path d="M7.4 7.4l5.2 5.2M12.6 7.4l-5.2 5.2"/>'),
+sEspera:sv('<circle cx="10" cy="5.5" r="2.2"/><path d="M6.5 17v-4.5a3.5 3.5 0 0 1 7 0V17M4.5 17h11"/>')};
+/* ===== la estimación: lo que tarda cada servicio + en qué etapa está ===== */
+const prio=a=>a.espera?-1:(a.sale??1e9);
+/** Hora estimada en que cada auto queda listo. Con `nuevo`, lo mete en la fila de espera en su lugar (el que sale antes entra antes; «Espera en el local», primero). */
+function proyectar(nuevo){const r={};const slots=[];
+for(const a of AUTOS){const m=SERV[a.serv].m;
+if(a.etapa==="lavando"){const fin=a.desde+m;slots.push(fin);r[a.id]={entra:a.desde,lava:fin,listo:fin+SECADO}}
+else if(a.etapa==="secado")r[a.id]={entra:a.desde-m,lava:a.desde,listo:a.desde+SECADO}}
+while(slots.length<LUGARES)slots.push(AHORA);
+const cola=AUTOS.filter(a=>a.etapa==="esperando").concat(nuevo?[nuevo]:[]).sort((a,b)=>prio(a)-prio(b)||a.entro-b.entro);
+cola.forEach((a,i)=>{slots.sort((x,y)=>x-y);const t=Math.max(slots.shift(),AHORA);const fin=t+SERV[a.serv].m;slots.push(fin);r[a.id]={entra:t,lava:fin,listo:fin+SECADO,puesto:i}});
+return r}
+/** 🟢 llega (10 min o más de margen) · 🟡 justo (0 a 9) · 🔴 no llega. */
+function semaforo(listo,a){if(a.espera)return{k:"espera",t:"Espera en el local"};if(a.sale==null)return{k:"sin",t:"Sin hora"};const m=a.sale-listo;return m>=10?{k:"llega",t:"Llega",m}:m>=0?{k:"justo",t:"Justo",m}:{k:"nollega",t:"No llega",m}}
+const SEMIC={llega:"sLlega",justo:"sJusto",nollega:"sNollega",espera:"sEspera",sin:"reloj"};
+const pill=(s,corto)=>`<span class="sem ${s.k}">${ICON[SEMIC[s.k]]}${corto&&s.k==="espera"?"Espera":s.t}</span>`;
+const ETAPA={esperando:"Esperando",lavando:"Lavando",secado:"Secado"};
+/** El aviso de 30 min: sale en 30 min o menos y todavía no llegó a Secado. */
+const avisos=()=>AUTOS.filter(a=>!a.espera&&a.sale!=null&&a.sale>AHORA&&a.sale-AHORA<=30&&(a.etapa==="lavando"||a.etapa==="esperando")&&!a.visto);
+const ordenSalida=()=>AUTOS.slice().sort((a,b)=>prio(a)-prio(b)||a.entro-b.entro);
+function detalleSem(a,p){const s=semaforo(p.listo,a);
+if(s.k==="espera")return`listo ~${hh(p.listo)}`;
+if(s.k==="nollega")return`sale ${hh(a.sale)} · listo ~${hh(p.listo)}, ${minTxt(-s.m)} tarde`;
+return`sale ${hh(a.sale)} · listo ~${hh(p.listo)}`}
+function textoAviso(a){const f=a.sale-AHORA;return{tit:`${fmtPat(a.pat)} · ${a.mod} sale ${hh(a.sale)} y sigue en ${ETAPA[a.etapa]}`,sub:`Faltan ${minTxt(f)}. Si pasa a secado ahora, queda listo ~${hh(AHORA+SECADO)}.`}}
+/* ===== barra lateral de escritorio ===== */
+const SECC=[["Mostrador","auto"],["Agenda","agenda"],["Notificaciones","avisos"],["Clientes","clientes"],["Caja","caja"],["Finanzas","finanzas"]];
+const lateral=()=>`<nav class="lat" aria-label="Secciones"><p class="marca"><span class="logo" aria-hidden="true"><span></span></span>Lavadero</p><div class="local"><p><span class="local-n"><span class="punto l1" aria-hidden="true"></span>Local 1</span><span class="mono tenue wa"><span class="sr">WhatsApp </span>351 555-0101</span></p><button type="button" class="cambiar" data-toast="En la app, «Cambiar de local» vuelve a «¿En qué local estás?».">Cambiar de local</button></div>${SECC.map(([n,i])=>`<button type="button" class="item" ${n==="Mostrador"?'aria-current="page"':`data-toast="Este artboard muestra solo el Mostrador."`}>${ICON[i]}${n}${n==="Notificaciones"?'<span class="cuenta mono">3<span class="sr"> pendientes</span></span>':""}</button>`).join("")}<button type="button" class="item ajustes" data-toast="Este artboard muestra solo el Mostrador.">${ICON.ajustes}Ajustes</button></nav>`;
+/* ===== tarjetas del tablero ===== */
+/** Chip único del semáforo: ícono (forma) + hora de salida. El detalle va en el title y en texto para lector. */
+function chipSem(a,p){const s=semaforo(p.listo,a);const lab={llega:"llega",justo:"justo",nollega:"no llega"}[s.k];
+const tip=s.k==="espera"?`Espera en el local · listo ~${hh(p.listo)}`:s.k==="sin"?"Sin hora":`Sale ${hh(a.sale)} · listo ~${hh(p.listo)}`;
+const txt=s.k==="espera"?"Espera":s.k==="sin"?"Sin hora":`<span class="sr">Sale </span><span class="mono">${hh(a.sale)}</span><span class="sr">, ${lab}</span>`;
+return`<span class="sem ${s.k} chs" title="${tip}">${ICON[SEMIC[s.k]]}${txt}</span>`}
+function tarjeta(a,p,o={}){const s=semaforo(p.listo,a),av=avisos().includes(a),borde=ART.alertaBorde&&av,abierto=borde&&ART.alAbierto===a.id;
+let acc="";if(a.etapa==="lavando")acc=`<button type="button" class="boton secundario acc" data-asecado="${a.id}" aria-label="A secado, ${fmtPat(a.pat)}">A secado</button>`;
+else if(a.etapa==="secado")acc=`<button type="button" class="boton listo acc" data-toast="«Listo» pregunta si se avisa al cliente, como hoy." aria-label="Listo, ${fmtPat(a.pat)}">Listo</button>`;
+const p2=proyectar()[a.id];
+return`<li class="tarjeta${av?(ART.alertaBorde?" con-borde":" con-aviso"):""}" data-k="${s.k}"><div class="t-arriba"><span class="cym">${chapa(a.pat,o.mini)}<span class="mod">${esc(a.mod)}</span></span>${acc}</div><p class="t-pie"><span class="sub">${SERV[a.serv].n}</span><span class="t-sem">${borde?`<button type="button" class="al-btn" data-al="${a.id}" aria-expanded="${abierto}" aria-label="Aviso: sale ${hh(a.sale)} y sigue en ${ETAPA[a.etapa]}" title="Sale ${hh(a.sale)} y sigue en ${ETAPA[a.etapa]}">${ICON.alerta}</button>`:""}${chipSem(a,p)}</span></p>${abierto?`<p class="t-aviso">Faltan ${minTxt(a.sale-AHORA)} y sigue en ${ETAPA[a.etapa]} · <button type="button" class="link" data-toast="Abre WhatsApp: «Hola Sofía, tu ${esc(a.mod)} va a estar a las ${hh(p2.listo)}. Te avisamos apenas esté.»">Avisar por WhatsApp</button></p>`:""}</li>`}
+function tarjetaRet(r,o={}){return`<li class="tarjeta" data-k="ret"><div class="t-arriba"><span class="cym">${chapa(r.pat,o.mini)}<span class="mod">${esc(r.mod)}</span></span><button type="button" class="boton secundario acc" data-toast="«Cobrar» abre los medios, como hoy.">Cobrar</button></div><p class="t-pie"><span class="sub num">${pesos(r.importe)}</span><span class="sem sin chs" title="Lo retiran ${hh(r.sale)}">${ICON.reloj}<span class="sr">Lo retiran </span><span class="mono">${hh(r.sale)}</span></span></p></li>`}
+function carriles(o={}){const p=proyectar();const de=e=>AUTOS.filter(a=>a.etapa===e).sort((a,b)=>e==="esperando"?(p[a.id].puesto-p[b.id].puesto):a.desde-b.desde);
+const pre=o.pre||"";const car=(id,tit,cnt,det,items,vacio)=>`<section class="carril" aria-labelledby="${pre}h-${id}"><header class="car-cab"><h3 id="${pre}h-${id}">${tit} <span class="cnt">${cnt}</span></h3><span class="orden">${o.compacto?(id==="esp"&&ART.ordenEsp?ART.ordenEsp:""):det}</span></header><ul class="car-cuerpo" aria-labelledby="${pre}h-${id}">${items||`<li class="sub" style="font-size:14px;padding:6px 4px">${vacio}</li>`}</ul></section>`;
+const esp=de("esperando"),lav=de("lavando"),sec=de("secado");
+return`<div class="flujo">${car("esp","Esperando",esp.length,"entra antes el que sale antes",esp.map(a=>tarjeta(a,p[a.id],o)).join(""),"Nadie espera.")}${car("lav","Lavando",`${lav.length} de ${LUGARES}`,"el más viejo arriba",lav.map(a=>tarjeta(a,p[a.id],o)).join(""),"No hay autos adentro.")}${car("sec","Secado",`${sec.length} de ${CUPO_SECADO}`,"el más viejo arriba",sec.map(a=>tarjeta(a,p[a.id],o)).join(""),"Nadie en secado.")}${car("ret","Para retirar",RETIRAR.length,`${pesos(RETIRAR.reduce((x,r)=>x+r.importe,0))} por cobrar`,RETIRAR.map(r=>tarjetaRet(r,o)).join(""),"Nadie para retirar.")}</div>`}
+/* ===== el aviso de 30 min ===== */
+/** El aviso de 30 min en una sola línea: «A secado» es la acción; WhatsApp queda como link. */
+function avisoHTML(){const a=avisos()[0];if(!a)return"";const p=proyectar()[a.id];
+return`<div class="aviso linea" role="alert"><span>${ICON.alerta}</span><p class="a-txt"><b>${fmtPat(a.pat)} · ${esc(a.mod)}</b> sale ${hh(a.sale)} y sigue en ${ETAPA[a.etapa]}</p><button type="button" class="link a-link" data-toast="Abre WhatsApp: «Hola Sofía, tu ${esc(a.mod)} va a estar a las ${hh(p.listo)}. Te avisamos apenas esté.»">Avisar por WhatsApp</button><button type="button" class="boton principal chico" data-asecado="${a.id}">A secado</button><button type="button" class="x-btn" data-visto="${a.id}" aria-label="Ocultar el aviso del ${fmtPat(a.pat)}">${ICON.x}</button></div>`}
+/* ===== el formulario de carga ===== */
+const nuevoCon=()=>({...NUEVO,serv:F.serv,espera:F.espera,sale:F.espera?undefined:leerHora(F.hora)??undefined});
+function sugerida(){const p=proyectar({...NUEVO,serv:F.serv});return p.nuevo}
+function ofrecer(listo){let t=Math.ceil((listo+10)/30)*30;return t}
+const RAPIDOS=()=>[["17:00",""],["18:00",""],[hh(AHORA+60),"+1 h"]];
+function previaHTML(){if(F.err)return{cls:"err",html:`Poné la hora o tocá «Espera en el local».`};
+const n=nuevoCon();if(!F.espera&&n.sale==null)return{cls:"",html:""};
+const antes=proyectar(),p=proyectar(n),q=p.nuevo,s=semaforo(q.listo,n);
+const t={espera:`Entra primero · listo ~${hh(q.listo)}`,llega:`Listo ~${hh(q.listo)}`,justo:`Listo ~${hh(q.listo)}, sin margen`,nollega:`Listo ~${hh(q.listo)} · ofrecé ${hh(ofrecer(q.listo))}`}[s.k];
+const corre=AUTOS.filter(a=>a.etapa==="esperando"&&semaforo(antes[a.id].listo,a).k!=="nollega"&&semaforo(p[a.id].listo,a).k==="nollega");
+return{cls:"",html:`<p class="p-l">${pill(s)}<span class="num">${t}</span></p>${corre.map(a=>`<p class="p-x">El ${fmtPat(a.pat)} (${esc(a.mod)}) deja de llegar.</p>`).join("")}`}}
+/** Hora obligatoria: la sugerencia es el placeholder y una pista con «Usar»; horas rápidas en una fila. */
+function horaHTML(o={}){const sg=sugerida(),pv=previaHTML();
+return`<fieldset class="fs f-hora${F.err?" err":""}" id="f-hora"><legend>¿A qué hora lo retira? <span class="oblig">obligatorio</span></legend>
+<div class="h-fila"><label class="sr" for="c-hora">Lo retira a las</label><input id="c-hora" class="campo mono" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="${hh(sg.listo)}" value="${esc(F.hora)}" ${F.espera?"disabled":""} aria-invalid="${F.err}" aria-describedby="h-sug a-hora"><div class="rapidos" role="group" aria-label="Horas rápidas">${RAPIDOS().map(([h,l])=>`<button type="button" class="chip" data-hora="${h}" aria-pressed="${!F.espera&&F.hora===h}"${l?` aria-label="${l}, ${h}" title="${h}"`:""}>${l||`<span class="mono">${h}</span>`}</button>`).join("")}</div></div>
+<p class="hint" id="h-sug">Puede estar <b class="mono">${hh(sg.listo)}</b> <button type="button" class="link" data-usar="${hh(sg.listo)}">Usar</button></p>
+<button type="button" class="espera-btn" data-espera aria-pressed="${F.espera}">${ICON.sEspera}<b>Espera en el local</b><span class="caja">${ICON.check}</span></button>
+<div id="a-hora" class="previa${pv.cls?" err":""}" aria-live="polite">${pv.html}</div></fieldset>`}
+function formHTML(o={}){const sv=SERV[F.serv];
+return`<form id="form-auto" class="form" novalidate aria-labelledby="t-entra"><div class="h-cuerpo">
+<div class="dos"><div class="fld"><label class="rot" for="c-pat">Patente</label><input id="c-pat" class="campo pat" value="${fmtPat(NUEVO.pat)}" autocomplete="off"><p class="ayuda">Ya es cliente. Último lavado hace 21 días, en Local 1.</p></div><div class="fld"><label class="rot" for="c-tel">WhatsApp</label><input id="c-tel" class="campo tel" value="${NUEVO.tel}" autocomplete="off"></div></div>
+<div class="dos"><div class="fld"><label class="rot" for="c-nom">Nombre</label><input id="c-nom" class="campo" value="${NUEVO.nombre}" autocomplete="off"></div><div class="fld"><label class="rot" for="c-mod">Modelo <span class="tenue">· opcional</span></label><input id="c-mod" class="campo" value="${NUEVO.mod}" autocomplete="off"></div></div>
+<fieldset class="fs"><legend class="rot">Servicio</legend><div class="ops"${o.cols?` style="grid-template-columns:repeat(${o.cols},minmax(0,1fr))"`:""}>${Object.entries(SERV).map(([id,s])=>`<label class="op"><input type="radio" name="serv" value="${id}" ${F.serv===id?"checked":""}><b>${s.n}</b><span class="mono">${pesos(s.p)} · ${s.m} min</span></label>`).join("")}</div></fieldset>
+<div id="hora-wrap">${horaHTML(o)}</div>
+<details class="mas"><summary>${ICON.der}Adicionales y nota<span class="mas-n">Opcional</span></summary><p>Motor, chasis, óptica, recarga de matafuego y la nota, como hoy.</p></details>
+</div><div class="h-pie"><p class="sobre" role="status">3 de 3 lugares ocupados: el que cargues queda esperando.</p><p class="t-tot"><span>Total</span><b>${pesos(sv.p)}</b></p><button type="submit" class="boton fuerte cargar">Cargar en ${LOCAL}</button>${o.nota===false?"":`<p class="h-nota">Esc o ✕ cierra sin borrar lo escrito.</p>`}</div></form>`}
+function refrescarForm(){const w=document.getElementById("hora-wrap");if(w)w.innerHTML=horaHTML(ART.formOpts||{});const t=document.querySelector(".t-tot b");if(t)t.textContent=pesos(SERV[F.serv].p);if(ART.alCambiarForm)ART.alCambiarForm()}
+/* ===== toast ===== */
+let toastT;function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.hidden=false;el.classList.remove("llega");void el.offsetWidth;el.classList.add("llega");clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
+/* ===== eventos ===== */
+function focoEn(sel){const x=document.querySelector(sel);if(x)x.focus()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const ds=b.dataset;
+if(ART.click&&ART.click(b))return;
+if(ds.toast){toast(ds.toast);return}
+if(ds.hora){F.hora=ds.hora;F.espera=false;F.err=false;refrescarForm();focoEn(`#f-hora [data-hora="${ds.hora}"]`);return}
+if(ds.espera!==undefined){F.espera=!F.espera;F.err=false;if(F.espera)F.hora="";refrescarForm();focoEn("[data-espera]");return}
+if(ds.asecado){const a=AUTOS.find(x=>x.id===ds.asecado);if(a){a.etapa="secado";a.desde=AHORA;const s=AUTOS.filter(x=>x.etapa==="esperando").sort((x,y)=>prio(x)-prio(y)||x.entro-y.entro)[0];if(s){s.etapa="lavando";s.desde=AHORA}toast(`${fmtPat(a.pat)} pasó a secado.${s?` Entra el ${fmtPat(s.pat)} (${s.mod}) al lugar libre.`:""}`);ART.render();focoEn("#p1 h2")}return}
+if(ds.visto){const a=AUTOS.find(x=>x.id===ds.visto);if(a)a.visto=true;ART.render();return}});
+document.addEventListener("input",e=>{if(e.target.id==="c-hora"){F.hora=e.target.value;F.err=false;const w=document.getElementById("a-hora");const pv=previaHTML();w.innerHTML=pv.html;w.className="previa"+(pv.cls?" err":"");document.getElementById("f-hora").classList.remove("err");e.target.setAttribute("aria-invalid","false");document.querySelectorAll("#f-hora [data-hora]").forEach(c=>c.setAttribute("aria-pressed",c.dataset.hora===F.hora));if(ART.alCambiarForm)ART.alCambiarForm()}});
+document.addEventListener("change",e=>{if(e.target.name==="serv"){F.serv=e.target.value;refrescarForm()}});
+document.addEventListener("submit",e=>{if(e.target.id!=="form-auto")return;e.preventDefault();
+if(!F.espera&&leerHora(F.hora)==null){F.err=true;refrescarForm();focoEn("#c-hora");return}
+const p=proyectar(nuevoCon()).nuevo;toast(`${fmtPat(NUEVO.pat)} cargado en ${LOCAL}. Queda esperando: entra ~${hh(p.entra)}, puede estar ${hh(p.listo)}.`)});
+
+/* ===== 05 · Franja simple ===== */
+const ART={vista:"etapa",todas:false,formOpts:{cols:2},
+render(){document.getElementById("app").innerHTML=pagina()},
+click(b){if(b.dataset.todas!==undefined){ART.todas=!ART.todas;ART.render();focoEn("#p1 [data-todas]");return true}return clickComun(b)}};
+F.hora="";
+function cabecera(pre="",extra=""){return`<header class="cab"><div class="tit"><h2 ${pre?"":'tabindex="-1"'}>Hoy en ${LOCAL}</h2><p class="sub mono">Martes 16/12 · 16:50</p></div>${extra}<div class="rapida"><label class="sr" for="${pre}c-rapida">Patente del auto que entra</label><input id="${pre}c-rapida" class="campo pat" placeholder="Patente…" autocomplete="off"><button type="button" class="boton fuerte" data-toast="Abre la hoja de carga: ver la escena 2.">${ICON.mas}Entra un auto</button></div></header>`}
+function listaHora(){const p=proyectar();return`<ol class="lista-hora" aria-label="Por hora de salida">${ordenSalida().map(a=>`<li class="lh" data-k="${semaforo(p[a.id].listo,a).k}">${chipSem(a,p[a.id])}${chapa(a.pat,true)}<span class="mod">${esc(a.mod)}</span><span class="sub">${ETAPA[a.etapa]}</span></li>`).join("")}</ol>`}
+function vistas(){return`<div class="vistas"><div class="seg" role="group" aria-label="Cómo ver los autos"><button type="button" data-vista="etapa" aria-pressed="${ART.vista==="etapa"}">Por etapa</button><button type="button" data-vista="hora" aria-pressed="${ART.vista==="hora"}">Por hora de salida</button></div></div>`}
+function tablero(pre=""){return`${vistas()}${ART.vista==="etapa"?carriles({pre,compacto:true}):listaHora()}`}
+function hoja(){return`<div class="velo" aria-hidden="true"></div><aside class="hoja" role="dialog" aria-modal="true" aria-labelledby="t-entra"><header class="h-cab"><h2 id="t-entra">Entra un auto <span class="tenue">a ${LOCAL}</span></h2><button type="button" class="icono-btn" data-toast="Cierra sin borrar lo escrito." aria-label="Cerrar; lo escrito queda">${ICON.x}</button></header>${formHTML({cols:2})}</aside>`}
+function clickComun(b){const d=b.dataset;
+if(d.usar){F.hora=d.usar;F.espera=false;F.err=false;refrescarForm();focoEn("#c-hora");return true}
+return false}
+const MAX_FRANJA=5;
+function franja(pre=""){const p=proyectar(),l=ordenSalida(),av=avisos(),ver=ART.todas?l:l.slice(0,MAX_FRANJA),resto=l.length-MAX_FRANJA;
+return`<section class="franja" aria-labelledby="${pre}h-fr"><h3 id="${pre}h-fr" class="fr-tit">Próximas salidas</h3><ol class="fr-lista" aria-labelledby="${pre}h-fr">${ver.map(a=>`<li class="ft${av.includes(a)?" con-aviso":""}">${chipSem(a,p[a.id])}<p class="ft-a">${chapa(a.pat,true)}<span class="mod">${esc(a.mod)}</span></p></li>`).join("")}</ol>${resto>0?`<button type="button" class="mas-btn" data-todas aria-expanded="${ART.todas}">${ART.todas?"Ver menos":`+${resto} más`}</button>`:""}</section>`}
+function pantalla1(){return`<div class="app">${lateral()}<main class="prin" id="p1">${cabecera()}${avisoHTML()}${franja()}${tablero()}</main></div>`}
+function pantalla2(){return`<div class="app" inert>${lateral()}<div class="prin">${cabecera("b-")}${avisoHTML()}${franja("b-")}${tablero("b-")}</div></div>${hoja()}`}
+function pagina(){return`<section class="escena" aria-label="Escena 1"><p class="esc-tit"><b>1 · El tablero a las 16:50</b>La 01 con menos texto: franja de 5, un chip por tarjeta y el aviso en una línea.</p><div class="pantalla">${pantalla1()}</div></section>
+<section class="escena" aria-label="Escena 2"><p class="esc-tit"><b>2 · Entra un auto</b>La sugerencia es el placeholder de la hora; las horas rápidas van en una fila.</p><div class="pantalla">${pantalla2()}</div></section>
+<section class="notas" aria-label="Notas de diseño"><div><h4>Qué se sacó de la 01</h4><ul><li>De la franja: la etapa, el «listo ~», la leyenda y la bajada. Quedan hora, semáforo, patente y modelo; máximo 5 y «+N más».</li><li>De las tarjetas: precio, «entró», el puesto en la fila y la línea larga del semáforo. Queda un chip <b>ícono + hora</b>; el «listo ~» va en el tooltip.</li><li>Del aviso: la segunda línea. «A secado» es el botón; WhatsApp, un link.</li></ul></div><div><h4>Siguen las cinco ideas</h4><ul><li><b>Semáforo</b> en el chip: la forma del ícono distingue llega / justo / no llega sin depender del color.</li><li><b>Franja</b> en orden de salida.</li><li><b>Sugerencia</b> como placeholder y «Puede estar 17:55 · Usar».</li><li><b>Aviso</b> de 30 min en una línea.</li><li><b>Hora obligatoria</b> o «Espera en el local».</li></ul></div><div><h4>Lo que se pierde</h4><ul><li>Para saber la etapa de una salida hay que mirar la columna: la franja ya no la dice.</li><li>El «listo ~17:20» queda en el tooltip, que en el celular no existe.</li><li>Supuesto: secado 15 min. Margen: llega con 10 min o más, justo de 0 a 9.</li></ul></div></section>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-vista]");if(b){ART.vista=b.dataset.vista;ART.render();focoEn(`#p1 [data-vista="${ART.vista}"]`)}});
+ART.render();
+</script>
+</body>
+</html>

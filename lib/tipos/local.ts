@@ -58,6 +58,8 @@ export type DatosLocal = {
   lugares: number;
   /** Cupos de secado y de detailing. Sin dato: 4 y 1. Lavando usa `lugares`. */
   cupos?: { secado: number; detailing: number };
+  /** Cuánto tarda el secado, para estimar a qué hora queda listo cada auto. Sin dato: 15 (`MINUTOS_SECADO`). */
+  minutosSecado?: number;
   /** Las promos que arma el dueño. Una por tipo. */
   promos: Promo[];
   /** Cada mensaje de venta que salió de este local: para no mandarle de todo y para medir si vuelve. */

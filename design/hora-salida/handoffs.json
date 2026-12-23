@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "05-franja-simple.html",
+  "handoffs": {
+    "05-franja-simple.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-23T17:35:22.588Z",
+      "startedAt": "2026-12-23T17:35:33.567Z",
+      "implementedAt": null,
+      "note": "Construyendo en la rama tomas/hora-salida"
+    }
+  }
+}
