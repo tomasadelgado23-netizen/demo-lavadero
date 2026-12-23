@@ -1,4 +1,5 @@
 import { hora } from "../formato";
+import { normalizarPatente } from "../patente";
 import { sinCobrar } from "./caja";
 import type { Estado, Lavado, LocalId } from "../tipos";
 
@@ -20,6 +21,18 @@ export const ultimoLavado = (e: Estado, clienteId: string) => ultimosLavados(e).
  * que lo saca de la lista: son los mismos de «Falta cobrar» en Caja.
  */
 export const paraRetirar = (e: Estado, local: LocalId) => sinCobrar(e, local);
+
+export const YA_PARA_RETIRAR = "Ese auto ya está para retirar: cobralo antes de cargarlo de nuevo.";
+
+/**
+ * Si esa patente ya está en «Para retirar» de ese local (lavado o detailing):
+ * otra carga lo duplicaría. Es una regla de lo nuevo (`admitir`) y el aviso del
+ * formulario; la carga misma (`cargarAuto`) no la mira.
+ */
+export function yaParaRetirar(e: Estado, local: LocalId, patente: string): string | null {
+  const p = normalizarPatente(patente);
+  return p !== "" && paraRetirar(e, local).some((l) => l.patente === p) ? YA_PARA_RETIRAR : null;
+}
 
 /**
  * «Pendientes» del selector de locales (QA 23/12, S4): los autos activos del
