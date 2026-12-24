@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { pesos } from "@/lib/formato";
 import { hojaDeCaja } from "@/lib/imprimir-caja";
+import { autos } from "@/lib/mensajes/comun";
 import type { Estado, LocalId } from "@/lib/tipos";
 
 const FILA = "flex justify-between gap-4 border-b border-black/20 py-1";
@@ -41,6 +42,7 @@ export function HojaImpresion({ estado, local }: { estado: Estado; local: LocalI
           </div>
         ))}
         <Linea texto="Total cobrado" monto={pesos(h.cobrado)} fuerte />
+        <Linea texto={`Falta cobrar (${autos(h.faltaCobrar.autos)})`} monto={pesos(h.faltaCobrar.total)} />
       </dl>
       <h2 className="mb-1 font-semibold">Gastos</h2>
       <dl className="mb-4">

@@ -1,11 +1,15 @@
+import type { EstadoReloj } from "./reloj";
+
 /**
  * Lo que se muestra de la conexión: nada si está todo guardado en el servidor (S4).
  * Si no se pudo guardar la cola en el equipo, eso primero: al recargar se perdería.
- * Con conexión, un cambio que el servidor no puede guardar todavía (`trabados`) se avisa.
+ * Con conexión, el reloj del equipo corrido respecto del servidor (`reloj`, prueba profunda D1) y
+ * un cambio que el servidor no puede guardar todavía (`trabados`) se avisan.
  */
-export function textoDeConexion(f: { conectado: boolean; guardando: boolean; pendientes: number; trabados?: number; sinGuardarEnEquipo?: boolean }): string | null {
+export function textoDeConexion(f: { conectado: boolean; guardando: boolean; pendientes: number; trabados?: number; sinGuardarEnEquipo?: boolean; reloj?: EstadoReloj }): string | null {
   if (f.sinGuardarEnEquipo) return "No se pudo guardar en este equipo";
   if (!f.conectado) return f.pendientes === 0 ? "Sin conexión" : `Sin conexión · ${f.pendientes} ${f.pendientes === 1 ? "pendiente" : "pendientes"}`;
+  if (f.reloj) return `El reloj de este equipo está ${f.reloj}. Corregí la fecha y hora de la compu.`;
   const trabados = f.trabados ?? 0;
   if (trabados === 1) return "Un cambio no se pudo guardar todavía. Se sigue intentando.";
   if (trabados > 1) return `${trabados} cambios no se pudieron guardar todavía. Se sigue intentando.`;

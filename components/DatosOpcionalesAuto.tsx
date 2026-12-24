@@ -79,7 +79,9 @@ const RAPIDA = "boton min-h-12 px-3.5 font-mono tabular-nums bg-hundido shadow-[
  * «¿A qué hora lo retira?» (hora de salida, S4 y S6), abajo de Servicio y
  * obligatoria: la hora posible con el tablero de ahora («Puede estar 17:40 ·
  * Usar»), horas rápidas y «Espera en el local», que deja la hora sugerida.
- * `sugerida`: `puedeEstar` del servicio elegido; `null` sin servicio.
+ * `sugerida`: `puedeEstar` del servicio elegido; `null` sin servicio. Elegir
+ * una hora o «Espera en el local» saca el error (`limpiarError`). `id`: para los
+ * ids de los campos, si hay más de uno en la pantalla (por defecto «salida»).
  */
 export function CampoHoraSalida(props: {
   sugerida: number | null;
@@ -89,15 +91,25 @@ export function CampoHoraSalida(props: {
   esperaEnLocal: boolean;
   setEsperaEnLocal: (espera: boolean) => void;
   error?: string;
+  limpiarError?: () => void;
+  id?: string;
 }) {
-  const { sugerida, rapidas, salida, setSalida, esperaEnLocal, setEsperaEnLocal, error } = props;
+  const { sugerida, rapidas, salida, setSalida, esperaEnLocal, setEsperaEnLocal, error, limpiarError, id = "salida" } = props;
+  const limpiar = () => {
+    if (error) limpiarError?.();
+  };
   const elegir = (valor: string) => {
     setEsperaEnLocal(false);
     setSalida(valor);
+    limpiar();
+  };
+  const esperar = () => {
+    setEsperaEnLocal(!esperaEnLocal);
+    limpiar();
   };
   return (
     <fieldset
-      aria-describedby="sugerencia-salida error-salida"
+      aria-describedby={`sugerencia-${id} error-${id}`}
       className={`mt-3 mb-1 min-w-0 rounded-xl bg-fondo p-3 ${error ? "shadow-[inset_0_0_0_1px_var(--error)]" : "shadow-[inset_0_0_0_1px_var(--borde-fuerte)]"}`}
     >
       {/* El fieldset no es grid: en WebKit, un legend flotante dentro de un grid queda sobre el borde de arriba. */}
@@ -106,9 +118,9 @@ export function CampoHoraSalida(props: {
       </legend>
       <div className="clear-both grid gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="campo-salida" className="sr-only">Lo retira a las</label>
+          <label htmlFor={`campo-${id}`} className="sr-only">Lo retira a las</label>
           <input
-            id="campo-salida"
+            id={`campo-${id}`}
             type="time"
             value={esperaEnLocal && sugerida !== null ? hora(sugerida) : salida}
             onChange={(e) => elegir(e.target.value)}
@@ -133,9 +145,9 @@ export function CampoHoraSalida(props: {
           </div>
         </div>
         {sugerida === null ? (
-          <p id="sugerencia-salida" className="text-sm text-tinta-suave">Elegí un servicio para ver a qué hora puede estar.</p>
+          <p id={`sugerencia-${id}`} className="text-sm text-tinta-suave">Elegí un servicio para ver a qué hora puede estar.</p>
         ) : (
-          <p id="sugerencia-salida" className="flex items-center gap-2 text-sm text-tinta-suave">
+          <p id={`sugerencia-${id}`} className="flex items-center gap-2 text-sm text-tinta-suave">
             Puede estar <b className="font-mono font-semibold text-tinta tabular-nums">{hora(sugerida)}</b>
             <button type="button" onClick={() => elegir(hora(sugerida))} className="inline-flex min-h-8 items-center px-1 underline decoration-borde-fuerte underline-offset-3 hover:text-tinta">
               Usar
@@ -144,7 +156,7 @@ export function CampoHoraSalida(props: {
         )}
         <button
           type="button"
-          onClick={() => setEsperaEnLocal(!esperaEnLocal)}
+          onClick={esperar}
           aria-pressed={esperaEnLocal}
           className="flex min-h-12 w-full items-center gap-2.5 rounded-[10px] px-3 text-left shadow-[inset_0_0_0_1px_var(--borde-fuerte)] hover:bg-hundido aria-pressed:bg-hundido aria-pressed:shadow-[inset_0_0_0_2px_var(--tinta)]"
         >
@@ -154,7 +166,7 @@ export function CampoHoraSalida(props: {
             ✓
           </span>
         </button>
-        <Error id="error-salida" texto={error} />
+        <Error id={`error-${id}`} texto={error} />
       </div>
     </fieldset>
   );

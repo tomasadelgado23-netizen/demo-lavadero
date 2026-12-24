@@ -189,3 +189,14 @@ export function faltaHora(d: DatosAuto): string | null {
   if (d.detailing === true || d.servicio === SERVICIO_DETAILING) return null;
   return (d.salida ?? "").trim() === "" ? ERROR_HORA_OBLIGATORIA : null;
 }
+
+/**
+ * Prueba profunda, DEF-B2: un auto que pasa de Detailing al lavado entra al
+ * tablero de hoy y necesita la hora de retiro, como una carga nueva. Solo en
+ * `admitir`: un cambio guardado antes sin hora se sigue reaplicando.
+ */
+export function faltaHoraAlCambiar(e: Estado, d: { lavadoId: string; servicio: ServicioId; salida?: string }): string | null {
+  const lavado = e.lavados.find((l) => l.id === d.lavadoId);
+  if (!lavado?.detailing || d.servicio === SERVICIO_DETAILING) return null;
+  return (d.salida ?? "").trim() === "" ? ERROR_HORA_OBLIGATORIA : null;
+}

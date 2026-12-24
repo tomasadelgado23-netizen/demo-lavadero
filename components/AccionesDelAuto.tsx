@@ -2,10 +2,13 @@ import { useState } from "react";
 import { probar, type PedidoDe } from "@/lib/comandos";
 import { etapaAnterior, textoAnular } from "@/lib/acciones/anular";
 import { textoCambioServicio } from "@/lib/acciones/cambiar-servicio";
-import { pesos } from "@/lib/formato";
+import { SERVICIO_DETAILING } from "@/lib/detailing";
+import { ERROR_HORA_OBLIGATORIA, horasRapidas, puedeEstar } from "@/lib/estimacion";
+import { hora, pesos } from "@/lib/formato";
 import { adicionalDe, adicionalesOfrecidos, serviciosOfrecidos } from "@/lib/negocio";
 import type { Estado, ExtraId, Lavado, ServicioId } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
+import { CampoHoraSalida } from "./DatosOpcionalesAuto";
 
 const ACCION = "boton min-h-10 px-3 text-sm whitespace-nowrap";
 
@@ -101,6 +104,8 @@ const ELEGIR = "min-h-10 rounded-[8px] bg-superficie px-2.5 text-sm leading-tigh
  * coloqué en detailing y lo quiero pasar a lavado normal»). Solo lo que ofrece
  * el local; el total es el que va a quedar, con el mismo descuento de la carga.
  * Botones con `aria-pressed` y no radios: puede haber varias tarjetas abiertas.
+ * De Detailing al lavado pide la hora de retiro, como la carga (prueba
+ * profunda, DEF-B2): la sugerida, las rápidas y «Espera en el local».
  */
 export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lavado; estado: Estado; hacer: Hacer; cerrar: () => void }) {
   const { catalogo } = estado.locales[lavado.local];
@@ -111,15 +116,25 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
   const [extras, setExtras] = useState<ExtraId[]>(() => lavado.extras.filter((x) => !sinOfrecer.includes(x)));
   // Si otro equipo deja de ofrecer un adicional con la tarjeta abierta, se saca al guardar (como dice el aviso).
   const extrasOfrecidos = extras.filter((x) => ofrecidos.some((o) => o.id === x));
-  const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras: extrasOfrecidos } };
+  const [salida, setSalida] = useState("");
+  const [esperaEnLocal, setEsperaEnLocal] = useState(false);
+  const [faltaHora, setFaltaHora] = useState(false);
+  const aLavado = Boolean(lavado.detailing) && servicio !== SERVICIO_DETAILING;
+  const sugerida = puedeEstar(estado, lavado.local, servicio);
+  const conHora = aLavado ? { salida: esperaEnLocal ? hora(sugerida) : salida, ...(esperaEnLocal ? { esperaEnLocal } : {}) } : {};
+  const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras: extrasOfrecidos, ...conHora } };
   const prueba = probar(estado, pedido);
+  // Sin hora todavía: el total se ve igual (con la sugerida) y la hora se pide al guardar.
+  const sinHora = !prueba.ok && prueba.errores.lavado === ERROR_HORA_OBLIGATORIA;
+  const conSugerida = sinHora ? probar(estado, { ...pedido, datos: { ...pedido.datos, salida: hora(sugerida) } }) : prueba;
   const cambio = servicio !== lavado.servicio || extras.length !== lavado.extras.length || extras.some((x) => !lavado.extras.includes(x));
-  const error = prueba.ok ? null : (Object.values(prueba.errores).find(Boolean) ?? null);
-  const total = prueba.ok ? prueba.estado.lavados.find((l) => l.id === lavado.id)?.importe : undefined;
+  const error = conSugerida.ok ? null : (Object.values(conSugerida.errores).find(Boolean) ?? null);
+  const total = conSugerida.ok ? conSugerida.estado.lavados.find((l) => l.id === lavado.id)?.importe : undefined;
   const alternar = (id: ExtraId) =>
     setExtras(extras.includes(id) ? extras.filter((x) => x !== id) : ofrecidos.map((x) => x.id).filter((x) => x === id || extras.includes(x)));
 
   const guardar = () => {
+    if (sinHora && cambio) setFaltaHora(true);
     if (!prueba.ok || !cambio) return;
     cerrar();
     hacer(pedido, { texto: textoCambioServicio(estado, prueba.estado, lavado.id) });
@@ -143,6 +158,19 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
           </div>
         </>
       ) : null}
+      {aLavado ? (
+        <CampoHoraSalida
+          id={`salida-${lavado.id}`}
+          sugerida={sugerida}
+          rapidas={horasRapidas(sugerida)}
+          salida={salida}
+          setSalida={setSalida}
+          esperaEnLocal={esperaEnLocal}
+          setEsperaEnLocal={setEsperaEnLocal}
+          error={faltaHora && sinHora ? ERROR_HORA_OBLIGATORIA : undefined}
+          limpiarError={() => setFaltaHora(false)}
+        />
+      ) : null}
       {sinOfrecer.length ? (
         <p className="text-sm text-tinta-suave">Ya no se ofrece: {sinOfrecer.map((x) => adicionalDe(catalogo, x)?.nombre ?? x).join(", ")}. Se saca al guardar.</p>
       ) : null}
@@ -155,7 +183,7 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={guardar} disabled={!cambio || !prueba.ok} className={`${ACCION} boton-secundario disabled:opacity-60`}>
+        <button type="button" onClick={guardar} disabled={!cambio || (!prueba.ok && !sinHora)} className={`${ACCION} boton-secundario disabled:opacity-60`}>
           Guardar
         </button>
         <button type="button" onClick={cerrar} className={`${ACCION} ml-auto text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido`}>

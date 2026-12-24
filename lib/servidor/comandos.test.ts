@@ -6,7 +6,7 @@ import type { Estado, LocalId } from "@/lib/tipos";
 import { accesoA, type Contexto } from "./acceso";
 import { DrizzleQueryError } from "drizzle-orm";
 import { SIN_PERFIL } from "./acceso";
-import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, estadoInicial, procesarComandos } from "./comandos";
+import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, RELOJ_ADELANTADO, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, estadoInicial, procesarComandos } from "./comandos";
 import { cerrarElDia } from "./cierre";
 import { acciones, instantaneas } from "./esquema";
 import { TIPO_DESCONOCIDO, intentar } from "@/lib/comandos";
@@ -310,6 +310,45 @@ describe("POST /api/comandos", () => {
     expect((await estadoDe(dueno)).lavados.map((l) => l.id)).toEqual([antes.id, despues.id]);
     // Reenviado: la misma respuesta.
     expect((await mandar(enc1, [malas[0]])).resultados[0]).toMatchObject({ aceptada: false, motivo: HORA_MALA });
+  });
+
+  // Prueba profunda, D1: un equipo con el reloj adelantado cargaba autos «de mañana» y corría el reloj del negocio.
+  describe("la hora del comando contra el reloj del servidor (hora de pared de Córdoba)", () => {
+    // El servidor a las 17:00 de Córdoba (20:00 UTC) del día de `HORA`.
+    const PARED = Date.UTC(2026, 11, 10, 17);
+    const REAL = new Date(PARED + 3 * 60 * MINUTO);
+    const conHora = (patente: string, hora: number) => ({ ...auto(1, patente), hora });
+
+    it("más de 10 min adelantada queda rechazada con su motivo, guardada, y el estado no cambia; hasta 10 min entra", async () => {
+      const adelantada = conHora("AB123CD", PARED + 11 * MINUTO);
+      const justo = conHora("AC456DE", PARED + 10 * MINUTO);
+      const resultados = await procesarComandos(base.db, enc1, [adelantada, justo], REAL);
+      expect(resultados.map((r) => [r.id, r.aceptada, r.motivo])).toEqual([
+        [adelantada.id, false, RELOJ_ADELANTADO],
+        [justo.id, true, null],
+      ]);
+      expect(RELOJ_ADELANTADO).toBe("El reloj de este equipo está adelantado. Corregí la fecha y hora de la compu.");
+      const guardada = (await base.db.select().from(acciones)).find((f) => f.id === adelantada.id);
+      expect(guardada).toMatchObject({ aceptada: false, motivo: RELOJ_ADELANTADO, local: 1 });
+      expect((await estadoDe(dueno)).lavados.map((l) => l.id)).toEqual([justo.id]);
+      // Reenviado: la misma respuesta.
+      expect((await procesarComandos(base.db, enc1, [adelantada], REAL))[0]).toMatchObject({ aceptada: false, motivo: RELOJ_ADELANTADO });
+    });
+
+    it("una hora del pasado (la cola sin internet que llega 3 h después) entra", async () => {
+      const vieja = conHora("AD789FG", PARED - 3 * 60 * MINUTO);
+      const [r] = await procesarComandos(base.db, enc1, [vieja], REAL);
+      expect(r).toMatchObject({ aceptada: true, motivo: null });
+      expect((await estadoDe(dueno)).lavados.map((l) => [l.id, l.entro])).toEqual([[vieja.id, vieja.hora]]);
+    });
+
+    it("lo ya aceptado con una hora adelantada se reaplica igual al rearmar el estado", async () => {
+      const vieja = conHora("AE111AA", PARED + 3 * 60 * MINUTO);
+      await accesoA(base.db).guardarAccion(enc1, { ...vieja, hora: new Date(vieja.hora), local: 1 }, { aceptada: true, motivo: null });
+      const e = await estadoDe(dueno);
+      expect(e.lavados.map((l) => [l.id, l.entro])).toEqual([[vieja.id, vieja.hora]]);
+      expect(e.fallidas).toBeUndefined();
+    });
   });
 
   it("si una aceptada ya no se puede volver a aplicar: la instantánea se escribe igual, la acción queda en `acciones` y en `fallidas` (solo para el dueño) y se avisa una sola vez, al cargar", async () => {

@@ -9,11 +9,14 @@ import { NO_CORRESPONDE } from "../comandos";
 import { SERVICIO_DETAILING, hacerLugarDetailing } from "../detailing";
 import { estadoDe, hacerLugar } from "../lugares";
 import { pesos } from "../formato";
+import { ERROR_SALIDA, leerSalida } from "../salida";
 import { adicionalDe, nombreLocal, nombreTrabajo, precioCon, servicioDe } from "../negocio";
 import type { Catalogo, Estado, ExtraId, Lavado, ServicioId } from "../tipos";
 import { PRIMERO_DESHACER_COBRO } from "./anular";
 
-export type ResultadoCambioServicio = { ok: true; estado: Estado } | { ok: false; errores: { lavado?: string; servicio?: string; extras?: string } };
+export type ResultadoCambioServicio = { ok: true; estado: Estado } | { ok: false; errores: { lavado?: string; servicio?: string; extras?: string; salida?: string } };
+/** Al pasar de Detailing al lavado, la hora de retiro (prueba profunda, DEF-B2): como en la carga. Que sea obligatoria lo mira `admitir`. */
+export type SalidaDelCambio = { salida?: string; esperaEnLocal?: boolean };
 
 export const VOLVER_ANTES = "Volvelo a una etapa anterior primero.";
 
@@ -32,7 +35,7 @@ function descuentoDeLaCarga(catalogo: Catalogo, l: Lavado): number | null {
 /** Lavando o Detailing, para saber si el cambio lo pasa al otro tablero. */
 const esDetailing = (servicio: ServicioId) => servicio === SERVICIO_DETAILING;
 
-export function cambiarServicio(e: Estado, lavadoId: string, servicio: ServicioId, extras: ExtraId[]): ResultadoCambioServicio {
+export function cambiarServicio(e: Estado, lavadoId: string, servicio: ServicioId, extras: ExtraId[], hora: SalidaDelCambio = {}): ResultadoCambioServicio {
   const lavado = e.lavados.find((l) => l.id === lavadoId);
   if (!lavado) return { ok: false, errores: { lavado: NO_CORRESPONDE } };
   if (lavado.cobro) return { ok: false, errores: { lavado: PRIMERO_DESHACER_COBRO } };
@@ -42,11 +45,18 @@ export function cambiarServicio(e: Estado, lavadoId: string, servicio: ServicioI
   if (extras.some((x) => !adicionalDe(catalogo, x)?.activo)) return { ok: false, errores: { extras: `Ese adicional no se ofrece en ${nombreLocal(e, local)}.` } };
   const cruza = esDetailing(servicio) !== Boolean(lavado.detailing);
   if (cruza && estadoDe(lavado) === "listo") return { ok: false, errores: { lavado: VOLVER_ANTES } };
+  const salida = leerSalida(hora.salida ?? "", e.ahora);
+  if (Number.isNaN(salida)) return { ok: false, errores: { salida: ERROR_SALIDA } };
   if (servicio === lavado.servicio && extras.length === lavado.extras.length && extras.every((x) => lavado.extras.includes(x))) {
     return { ok: true, estado: e };
   }
 
-  const cambiado: Lavado = { ...lavado, servicio, extras, importe: precioCon(catalogo, servicio, extras, descuentoDeLaCarga(catalogo, lavado)) };
+  // `entro` (cuándo llegó) no cambia: el que venía de Detailing llegó cuando se cargó.
+  const cambiado: Lavado = {
+    ...lavado, servicio, extras, importe: precioCon(catalogo, servicio, extras, descuentoDeLaCarga(catalogo, lavado)),
+    ...(salida !== null ? { salida } : {}),
+    ...(hora.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),
+  };
   if (cruza) {
     // Pasa a la fila del otro tablero y entra solo si hay lugar, como cualquiera que espera.
     delete cambiado.secado;

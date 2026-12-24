@@ -65,7 +65,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
 
   const carriles = {
     esperando: (
-      <Carril key="esperando" id="paso-esperando" titulo="Esperando" cuenta={esperan.length} marco={escritorio} sigue
+      <Carril key="esperando" id="paso-esperando" titulo="En cola" cuenta={esperan.length} marco={escritorio} sigue
         detalle={esperan.length ? "entra antes el que sale antes" : ""}
         vacio={libres > 0 ? `Nadie espera. ${libres === 1 ? "Queda 1 lugar libre." : `Quedan ${libres} lugares libres.`}` : "Nadie espera. El próximo que cargues queda acá."}>
         {esperan.map((l, i) => <AutoEsperando key={l.id} lavado={l} estado={estado} puesto={i} hacer={hacer} />)}

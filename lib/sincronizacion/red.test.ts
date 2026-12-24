@@ -18,7 +18,7 @@ vi.mock("@/lib/auth-cliente", () => ({
     signOut: (...a: unknown[]) => signOut(...a),
   },
 }));
-const { redHttp } = await import("./red");
+const { redHttp, relojDelEquipo } = await import("./red");
 
 const fetchFalso = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 beforeEach(() => {
@@ -32,6 +32,23 @@ afterEach(() => {
 
 const responder = (status: number, cuerpo?: unknown) => fetchFalso.mockResolvedValueOnce(new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status }));
 const comando = { id: "00000000-0000-4000-8000-000000000001", tipo: "agregarCuenta", datos: { nombre: "Galicia" }, hora: 0, local: null } as never;
+
+describe("el reloj del equipo contra el del servidor (prueba profunda, D1)", () => {
+  const conFecha = (status: number, desfase: number, cuerpo?: unknown) =>
+    fetchFalso.mockResolvedValueOnce(new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status, headers: { date: new Date(Date.now() - desfase).toUTCString() } }));
+
+  it("cada respuesta de /api/estado o /api/comandos anota si el reloj del equipo está corrido más de 10 min", async () => {
+    conFecha(204, 20 * 60_000);
+    await redHttp.traer(null);
+    expect(relojDelEquipo()).toBe("adelantado");
+    conFecha(200, -20 * 60_000, { resultados: [] });
+    await redHttp.enviar([comando]);
+    expect(relojDelEquipo()).toBe("atrasado");
+    conFecha(204, 60_000);
+    await redHttp.traer(null);
+    expect(relojDelEquipo()).toBeNull();
+  });
+});
 
 describe("traer (GET /api/estado)", () => {
   it("manda de quién es la base (seq, rol y usuario); 204 es `null` y 200 es la base", async () => {

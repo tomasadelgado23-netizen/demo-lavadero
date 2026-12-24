@@ -56,7 +56,7 @@ export async function cerrarElDia(db: Base, real: Date): Promise<{ dia: string; 
   const ctx = await acceso.contextoDelSistema();
   const manda = whatsappManda();
   const dias = diasACerrar(dia, await acceso.ultimoDiaCerrado());
-  const resultados = await procesarComandos(db, ctx, dias.map((d) => ({ id: idDelCierre(d), tipo: "cerrarDia", datos: { dia: d, manda }, hora })));
+  const resultados = await procesarComandos(db, ctx, dias.map((d) => ({ id: idDelCierre(d), tipo: "cerrarDia", datos: { dia: d, manda }, hora })), real);
   return { dia: fecha(dia), resultado: resultados.at(-1)! };
 }
 
