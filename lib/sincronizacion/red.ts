@@ -33,7 +33,8 @@ async function conPlazo<T>(ms: number, pedir: (signal: AbortSignal) => Promise<T
 /*
  * El reloj del equipo contra el del servidor (prueba profunda, D1): cada
  * respuesta trae el header `Date`. Si difieren más de 10 min, la conexión lo
- * avisa: con la fecha mal, el servidor rechaza lo adelantado y lo atrasado cae en otro día.
+ * avisa: con la fecha mal, lo adelantado entra con la hora del servidor y lo
+ * atrasado cae en otro día.
  */
 let reloj: EstadoReloj = null;
 const oyentesDelReloj = new Set<() => void>();

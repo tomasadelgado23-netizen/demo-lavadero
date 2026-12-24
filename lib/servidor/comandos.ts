@@ -38,10 +38,10 @@ export const NO_SE_PUDO_GUARDAR = "No se pudo guardar este cambio.";
 export const HORA_MALA = "La hora del equipo está mal.";
 /**
  * Prueba profunda, D1: un comando más de `ADELANTO_MAXIMO` adelante del reloj
- * del servidor (hora de pared de Córdoba) es de un equipo con la fecha mal. Una
- * hora del pasado sí entra: la cola sin internet llega después.
+ * del servidor (hora de pared de Córdoba) es de un equipo con la fecha mal:
+ * entra con la hora del servidor (ver `procesarComandos`). Una hora del pasado
+ * no se toca: la cola sin internet llega después.
  */
-export const RELOJ_ADELANTADO = "El reloj de este equipo está adelantado. Corregí la fecha y hora de la compu.";
 export const ADELANTO_MAXIMO = 10 * 60_000;
 /** Con sesión pero sin perfil: el que entró no tiene rol ni local (403). */
 export const SIN_LOCAL_ASIGNADO = "Tu usuario no tiene un local asignado. Pedile al dueño que te lo asigne.";
@@ -192,10 +192,8 @@ const demasiadoGrande = (datos: unknown) => (JSON.stringify(datos) ?? "").length
 type Veredicto = { ok: true; estado: Estado; comando: Comando } | { ok: false; motivo: string };
 
 /** Si el comando entra: forma, permiso del rol y que se pueda aplicar ahora. */
-function decidir(ctx: Contexto, estado: Estado, c: Crudo, real: Date): Veredicto {
+function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
   if (c.hora === null) return { ok: false, motivo: HORA_MALA };
-  // Solo al aceptar: lo guardado se reaplica con su hora, sin mirar el reloj.
-  if (c.hora > horaDePared(real) + ADELANTO_MAXIMO) return { ok: false, motivo: RELOJ_ADELANTADO };
   if (demasiadoGrande(c.datos)) return { ok: false, motivo: DATOS_GRANDES };
   if (!esTipoComando(c.tipo) || !formaValida(c.tipo, c.datos)) return { ok: false, motivo: FORMA_INVALIDA };
   const comando = { ...c, local: null } as Comando;
@@ -224,7 +222,9 @@ function decidir(ctx: Contexto, estado: Estado, c: Crudo, real: Date): Veredicto
  * sigue: reenviarlo daría lo mismo. Cualquier otro (lock timeout, sin código, del
  * driver…) tira (500) y no guarda nada: el equipo reenvía el lote entero y en
  * orden, esperando cada vez más, sin perder el comando que falla. `real`: el
- * reloj del servidor, para frenar la hora de un equipo adelantado.
+ * reloj del servidor. Un comando nuevo más de `ADELANTO_MAXIMO` adelante de su
+ * hora de pared se decide y se guarda con esa hora de pared: nunca traba la cola
+ * y lo guardado se reaplica igual.
  */
 export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[], real: Date = new Date()): Promise<Resultado[]> {
   return db.transaction(async (tx) => {
@@ -233,13 +233,16 @@ export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[], r
     let { estado, seq, sinFoto } = await cargarEstado(acceso);
     const resultados: Resultado[] = [];
 
-    for (const c of lote) {
-      const existente = await acceso.accionPorId(ctx, c.id);
+    for (const crudo of lote) {
+      const existente = await acceso.accionPorId(ctx, crudo.id);
       if (existente) {
         resultados.push({ id: existente.id, aceptada: existente.aceptada, motivo: existente.motivo, seq: existente.seq });
         continue;
       }
-      const v = decidir(ctx, estado, c, real);
+      // Solo lo nuevo: lo guardado se reaplica con su hora, sin mirar el reloj.
+      const pared = horaDePared(real);
+      const c = crudo.hora !== null && crudo.hora > pared + ADELANTO_MAXIMO ? { ...crudo, hora: pared } : crudo;
+      const v = decidir(ctx, estado, c);
       // Lo rechazado queda en el local de quien lo mandó (el dueño: sin local); nunca en uno ajeno.
       const local = v.ok ? v.comando.local : ctx.rol === "dueno" ? null : ctx.rol;
       // Sin datos se guarda el JSON `null` (la columna no acepta NULL). Los demasiado grandes, tampoco se guardan.

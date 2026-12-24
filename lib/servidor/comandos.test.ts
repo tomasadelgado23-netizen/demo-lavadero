@@ -6,7 +6,9 @@ import type { Estado, LocalId } from "@/lib/tipos";
 import { accesoA, type Contexto } from "./acceso";
 import { DrizzleQueryError } from "drizzle-orm";
 import { SIN_PERFIL } from "./acceso";
-import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, RELOJ_ADELANTADO, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, estadoInicial, procesarComandos } from "./comandos";
+import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, estadoInicial, leerLote, procesarComandos, traerEstado } from "./comandos";
+import { crearSincronizador, type Red } from "@/lib/sincronizacion/sincronizador";
+import type { Rechazo } from "@/lib/sincronizacion/cola";
 import { cerrarElDia } from "./cierre";
 import { acciones, instantaneas } from "./esquema";
 import { TIPO_DESCONOCIDO, intentar } from "@/lib/comandos";
@@ -321,20 +323,52 @@ describe("POST /api/comandos", () => {
     const REAL = new Date(PARED + 3 * 60 * MINUTO);
     const conHora = (patente: string, hora: number) => ({ ...auto(1, patente), hora });
 
-    it("más de 10 min adelantada queda rechazada con su motivo, guardada, y el estado no cambia; hasta 10 min entra", async () => {
-      const adelantada = conHora("AB123CD", PARED + 11 * MINUTO);
-      const justo = conHora("AC456DE", PARED + 10 * MINUTO);
-      const resultados = await procesarComandos(base.db, enc1, [adelantada, justo], REAL);
+    const guardadas = async () => (await base.db.select().from(acciones)).sort((a, b) => a.seq - b.seq).map((f) => [f.id, f.aceptada, f.hora.getTime()]);
+
+    it("3 h adelantada entra con la hora de pared del servidor (guardada así), lo de atrás entra en orden, y rearmar da lo mismo; hasta 10 min entra con la suya", async () => {
+      const justo = conHora("AB123CD", PARED + 10 * MINUTO);
+      const adelantada = conHora("AC456DE", PARED + 3 * 60 * MINUTO);
+      const detras = conHora("AD789FG", PARED - MINUTO);
+      const resultados = await procesarComandos(base.db, enc1, [justo, adelantada, detras], REAL);
       expect(resultados.map((r) => [r.id, r.aceptada, r.motivo])).toEqual([
-        [adelantada.id, false, RELOJ_ADELANTADO],
         [justo.id, true, null],
+        [adelantada.id, true, null],
+        [detras.id, true, null],
       ]);
-      expect(RELOJ_ADELANTADO).toBe("El reloj de este equipo está adelantado. Corregí la fecha y hora de la compu.");
-      const guardada = (await base.db.select().from(acciones)).find((f) => f.id === adelantada.id);
-      expect(guardada).toMatchObject({ aceptada: false, motivo: RELOJ_ADELANTADO, local: 1 });
-      expect((await estadoDe(dueno)).lavados.map((l) => l.id)).toEqual([justo.id]);
-      // Reenviado: la misma respuesta.
-      expect((await procesarComandos(base.db, enc1, [adelantada], REAL))[0]).toMatchObject({ aceptada: false, motivo: RELOJ_ADELANTADO });
+      const esperado = [
+        [justo.id, true, justo.hora],
+        [adelantada.id, true, PARED],
+        [detras.id, true, detras.hora],
+      ];
+      expect(await guardadas()).toEqual(esperado);
+      const entro = [[justo.id, justo.hora], [adelantada.id, PARED], [detras.id, detras.hora]];
+      expect((await estadoDe(dueno)).lavados.map((l) => [l.id, l.entro])).toEqual(entro);
+      // Reenviada, más tarde: la misma respuesta, sin otra fila ni otra hora.
+      expect(await procesarComandos(base.db, enc1, [adelantada], new Date(REAL.getTime() + 60 * MINUTO))).toEqual([resultados[1]]);
+      expect(await guardadas()).toEqual(esperado);
+      // Rearmar desde las filas guardadas (sin mirar el reloj) da el mismo estado.
+      expect((await estadoDe(dueno)).lavados.map((l) => [l.id, l.entro])).toEqual(entro);
+    });
+
+    it("el equipo con el reloj adelantado no se traba: sale todo en una vuelta, sin rechazos", async () => {
+      const red: Red = {
+        quien: async () => enc1.usuarioId,
+        entrar: async () => null,
+        salir: async () => {},
+        enviar: async (cs) => procesarComandos(base.db, enc1, leerLote({ comandos: cs })!, REAL),
+        traer: async (desde) => traerEstado(base.db, enc1, desde && { seq: desde.seq, rol: String(desde.rol), usuario: desde.usuario }),
+      };
+      const rechazos: Rechazo[] = [];
+      const sync = crearSincronizador({ red, guardado: { leer: async () => null, guardar: async () => {}, borrar: async () => {} }, alRechazar: (rs) => rechazos.push(...rs), programar: () => {} });
+      await sync.iniciar();
+      const antes = conHora("AE111AA", PARED);
+      const adelantada = conHora("AF222BB", PARED + 3 * 60 * MINUTO);
+      const detras = conHora("AG333CC", PARED + 3 * 60 * MINUTO + MINUTO);
+      for (const c of [antes, adelantada, detras]) sync.hacer(c as never);
+      await sync.sincronizar();
+      expect(rechazos).toEqual([]);
+      expect(sync.foto()).toMatchObject({ pendientes: 0, trabados: 0 });
+      expect(await guardadas()).toEqual([[antes.id, true, PARED], [adelantada.id, true, PARED], [detras.id, true, PARED]]);
     });
 
     it("una hora del pasado (la cola sin internet que llega 3 h después) entra", async () => {

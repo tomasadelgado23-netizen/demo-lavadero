@@ -5,6 +5,7 @@ import { accesoA, type Contexto } from "@/lib/servidor/acceso";
 import { traerEstado } from "@/lib/servidor/comandos";
 import { acciones } from "@/lib/servidor/esquema";
 import { SOLO_EL_DUENO } from "@/lib/servidor/permisos";
+import { horaDePared } from "@/lib/sincronizacion/reloj";
 import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
 import { comandosDeAlta, contextoDelDueno, idDeAlta, importarClientes, patentesDeOtro, simularAltas } from "./aplicar";
 import type { DatosAltaCliente } from "@/lib/acciones/alta-cliente";
@@ -105,6 +106,24 @@ describe("importar los clientes de la planilla", () => {
     const r = await importarClientes(base.db, enc1, CLIENTES, HORA, SERVIDOR);
     expect(r.map((x) => [x.aceptada, x.motivo])).toEqual(CLIENTES.map(() => [false, SOLO_EL_DUENO]));
     expect((await traerEstado(base.db, enc1, null))!.estado.clientes).toEqual([]);
+  });
+
+  it("con la hora que manda el CLI (hora de pared de Córdoba) y el reloj del servidor por defecto, entra todo con esa hora; la hora UTC cruda (3 h adelante) entra con la del servidor", async () => {
+    const dueno = await contextoDelDueno(base.db);
+    // `scripts/importar-planilla.ts` manda `horaDePared(new Date())`.
+    const hora = horaDePared(new Date());
+    const r = await importarClientes(base.db, dueno, CLIENTES, hora);
+    expect(r.map((x) => x.aceptada)).toEqual([true, true, true]);
+    expect((await base.db.select().from(acciones)).map((f) => f.hora.getTime())).toEqual([hora, hora, hora]);
+    // Córdoba es UTC−3: la hora UTC como hora de pared va 3 h adelante; el servidor la baja a la suya.
+    const otros: DatosAltaCliente[] = [{ nombre: "Hora UTC", telefono: "3515550004" }];
+    const antes = horaDePared(new Date());
+    const [utc] = await importarClientes(base.db, dueno, otros, Date.now());
+    const despues = horaDePared(new Date());
+    expect(utc).toMatchObject({ aceptada: true, motivo: null });
+    const fila = (await base.db.select().from(acciones)).find((f) => f.id === utc.id)!;
+    expect(fila.hora.getTime()).toBeGreaterThanOrEqual(antes);
+    expect(fila.hora.getTime()).toBeLessThanOrEqual(despues);
   });
 
   it("sin un usuario dueño en la base, no hay con quién importar", async () => {

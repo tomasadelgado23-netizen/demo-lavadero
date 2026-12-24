@@ -67,6 +67,14 @@ describe("D1 en el equipo: el reloj corrido se avisa en la conexión", () => {
     expect(textoDeConexion({ ...base, reloj: null })).toBeNull();
     expect(textoDeConexion({ ...base, pendientes: 1, reloj: null })).toBe("Guardando…");
   });
+
+  it("con el reloj corrido y cambios trabados, dice las dos cosas", () => {
+    const base = { conectado: true, guardando: false, pendientes: 3, reloj: "adelantado" as const };
+    const reloj = "El reloj de este equipo está adelantado. Corregí la fecha y hora de la compu.";
+    expect(textoDeConexion({ ...base, trabados: 3 })).toBe(`${reloj} 3 cambios no se pudieron guardar todavía. Se sigue intentando.`);
+    expect(textoDeConexion({ ...base, trabados: 1 })).toBe(`${reloj} Un cambio no se pudo guardar todavía. Se sigue intentando.`);
+    expect(textoDeConexion({ ...base, trabados: 0 })).toBe(reloj);
+  });
 });
 
 describe("DEF-B2: de Detailing a un lavado pide la hora de retiro", () => {
