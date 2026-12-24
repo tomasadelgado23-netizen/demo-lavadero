@@ -28,6 +28,8 @@ let enc1: Contexto;
 let enc2: Contexto;
 
 const HORA = Date.UTC(2026, 11, 10, 12);
+/** El reloj del servidor, días después de `HORA`: ningún comando de prueba queda «adelantado», sin importar la fecha de la máquina. */
+const SERVIDOR = new Date(Date.UTC(2026, 11, 20));
 let numero = 0;
 const nuevoId = () => `00000000-0000-4000-8000-${String(++numero).padStart(12, "0")}`;
 type Crudo = { id: string; tipo: string; datos: unknown; hora: number; local: LocalId | null };
@@ -38,7 +40,7 @@ const auto = (local: LocalId, patente: string) =>
 
 type Resultado = { id: string; aceptada: boolean; motivo: string | null; seq: number };
 async function mandar(ctx: Contexto | null, comandos: unknown): Promise<{ status: number; resultados: Resultado[] }> {
-  const r = await atenderComandos(base.db, ctx, { comandos });
+  const r = await atenderComandos(base.db, ctx, { comandos }, SERVIDOR);
   return { status: r.status, resultados: r.status === 200 ? ((await r.json()) as { resultados: Resultado[] }).resultados : [] };
 }
 /** `de`: de quién es la base del equipo que pregunta (por defecto, del mismo que pregunta). */
@@ -482,8 +484,8 @@ describe("POST /api/comandos", () => {
         Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }),
       ];
       for (const causa of reintentables) {
-        await expect(procesarComandos(conInsertQueFalla(causa), dueno, [auto(1, "AB123CD"), auto(1, "AC456DE")])).rejects.toThrow();
-        await expect(atenderComandos(conInsertQueFalla(causa), dueno, { comandos: [auto(1, "AD789FG")] })).rejects.toThrow();
+        await expect(procesarComandos(conInsertQueFalla(causa), dueno, [auto(1, "AB123CD"), auto(1, "AC456DE")], SERVIDOR)).rejects.toThrow();
+        await expect(atenderComandos(conInsertQueFalla(causa), dueno, { comandos: [auto(1, "AD789FG")] }, SERVIDOR)).rejects.toThrow();
       }
       expect(await filas()).toBe(0);
     } finally {
@@ -498,7 +500,7 @@ describe("POST /api/comandos", () => {
       try {
         const malo = auto(1, "AB123CD");
         const bueno = auto(1, "AC456DE");
-        const r = await procesarComandos(conInsertQueFalla(causa, 1), dueno, [malo, bueno]);
+        const r = await procesarComandos(conInsertQueFalla(causa, 1), dueno, [malo, bueno], SERVIDOR);
         expect(r).toEqual([expect.objectContaining({ id: malo.id, aceptada: false, motivo: NO_SE_PUDO_GUARDAR }), expect.objectContaining({ id: bueno.id, aceptada: true, motivo: null })]);
         expect((await base.db.select().from(acciones)).map((f) => [f.id, f.aceptada, f.motivo])).toEqual(
           expect.arrayContaining([

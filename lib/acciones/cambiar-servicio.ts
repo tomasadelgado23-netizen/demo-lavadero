@@ -77,6 +77,6 @@ export function textoCambioServicio(antes: Estado, despues: Estado, lavadoId: st
   if (!era || !es) return "";
   const trabajo = nombreTrabajo(despues.locales[es.local].catalogo, es.servicio, es.extras);
   const tablero = es.detailing ? "Detailing" : "Lavando";
-  const donde = Boolean(era.detailing) === Boolean(es.detailing) ? "" : es.esperando ? (es.detailing ? " Quedó esperando en Detailing." : " Quedó en Esperando.") : ` Pasó a ${tablero}.`;
+  const donde = Boolean(era.detailing) === Boolean(es.detailing) ? "" : es.esperando ? (es.detailing ? " Quedó esperando en Detailing." : " Quedó en cola.") : ` Pasó a ${tablero}.`;
   return `${es.patente}: ahora ${trabajo}, ${pesos(es.importe)}.${donde}`;
 }

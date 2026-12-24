@@ -312,13 +312,13 @@ const sinPerfil = () => Response.json({ error: SIN_LOCAL_ASIGNADO, codigo: SIN_P
  * `POST /api/comandos`. 401 sin sesión, 403 sin perfil o si toca un id ajeno, 400 si el lote no se puede leer.
  * Más de `MAX_LOTE`: atiende los primeros y contesta solo por esos; el equipo reenvía el resto.
  */
-export async function atenderComandos(db: Base, ctx: Contexto | SinPerfil | null, cuerpo: unknown): Promise<Response> {
+export async function atenderComandos(db: Base, ctx: Contexto | SinPerfil | null, cuerpo: unknown, real: Date = new Date()): Promise<Response> {
   if (!ctx) return error(401, "Hay que entrar.");
   if (ctx === SIN_PERFIL) return sinPerfil();
   const lote = leerLote(cuerpo);
   if (!lote) return error(400, "El pedido no tiene la forma esperada.");
   try {
-    return Response.json({ resultados: await procesarComandos(db, ctx, lote.slice(0, MAX_LOTE)) });
+    return Response.json({ resultados: await procesarComandos(db, ctx, lote.slice(0, MAX_LOTE), real) });
   } catch (e) {
     if (e instanceof AccesoDenegado) return error(403, e.message);
     throw e;

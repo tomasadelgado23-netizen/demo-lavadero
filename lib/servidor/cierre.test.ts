@@ -32,7 +32,7 @@ const auto = (patente: string, servicio: string) =>
   comando("cargarAuto", { patente, telefono: "0351 15 555 1234", servicio, local: 1, nombre: "Rita Benítez", salida: "18:00" });
 
 const mandar = async (ctx: Contexto, comandos: unknown[]) => {
-  const r = await atenderComandos(base.db, ctx, { comandos });
+  const r = await atenderComandos(base.db, ctx, { comandos }, A_LAS_21);
   return { status: r.status, cuerpo: r.status === 200 ? ((await r.json()) as { resultados: { aceptada: boolean; motivo: string | null }[] }) : null };
 };
 const estadoDel = async (ctx: Contexto) => ((await (await atenderEstado(base.db, ctx, new URLSearchParams())).json()) as { estado: Estado }).estado;

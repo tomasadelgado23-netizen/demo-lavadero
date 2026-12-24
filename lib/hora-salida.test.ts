@@ -225,7 +225,7 @@ describe("tarjeta: un chip con ícono + hora; el «listo ~» en el título y a l
 });
 
 describe("aviso de 30 min (S5)", () => {
-  it("sale en 30 min o menos (o ya pasó) y sigue en Esperando o Lavando; el más urgente primero", () => {
+  it("sale en 30 min o menos (o ya pasó) y sigue en cola o en Lavando; el más urgente primero", () => {
     const secando = cargado(base(), { salida: "10:10" });
     const a = cargado(pasarASecado(secando.e, secando.l.id), { salida: "10:30", modelo: "Corolla", patente: "AF964WP" });
     const b = cargado(a.e, { salida: "10:20" });
@@ -238,7 +238,7 @@ describe("aviso de 30 min (S5)", () => {
     // Atrasado también avisa.
     expect(alertasSalida(reloj(e, 10, 35), 1).map((x) => x.lavado.id)).toEqual([b.l.id, a.l.id, lejos.l.id]);
   });
-  it("con el secado lleno o en Esperando, no ofrece «A secado»", () => {
+  it("con el secado lleno o en cola, no ofrece «A secado»", () => {
     let e: Estado = { ...base(), locales: { ...base().locales, 1: { ...base().locales[1], lugares: 1, cupos: { secado: 1, detailing: 1 } } } };
     const enSecado = cargado(e);
     e = pasarASecado(enSecado.e, enSecado.l.id);
@@ -246,7 +246,8 @@ describe("aviso de 30 min (S5)", () => {
     const espera = cargado(lavando.e, { salida: "10:15" });
     const alertas = alertasSalida(espera.e, 1);
     expect(alertas.map((x) => [x.etapa, x.aSecado])).toEqual([["esperando", false], ["lavando", false]]);
-    expect(textoAlerta(alertas[0])).toContain("sigue en Esperando");
+    expect(textoAlerta(alertas[0])).toBe(`${espera.l.patente} sale 10:15 y sigue en cola`);
+    expect(textoAlerta(alertas[1])).toBe(`${lavando.l.patente} sale 10:20 y sigue en Lavando`);
   });
   it("el WhatsApp al cliente dice a qué hora va a estar", () => {
     const a = cargado(base(), { salida: "10:30", nombre: "Sofía Paz", telefono: "3514441234" });

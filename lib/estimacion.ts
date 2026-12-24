@@ -149,10 +149,10 @@ export function alertasSalida(e: Estado, local: LocalId): AlertaSalida[] {
     .sort((a, b) => a.lavado.salida - b.lavado.salida || a.lavado.entro - b.lavado.entro);
 }
 
-const ETAPA: Record<AlertaSalida["etapa"], string> = { esperando: "Esperando", lavando: "Lavando" };
-/** «AF964WP Corolla sale 17:15 y sigue en Lavando». */
+const ETAPA: Record<AlertaSalida["etapa"], string> = { esperando: "en cola", lavando: "en Lavando" };
+/** «AF964WP Corolla sale 17:15 y sigue en Lavando» (o «sigue en cola»). */
 export const textoAlerta = ({ lavado: l, etapa }: AlertaSalida) =>
-  `${[l.patente, l.modelo].filter(Boolean).join(" ")} sale ${hora(l.salida)} y sigue en ${ETAPA[etapa]}`;
+  `${[l.patente, l.modelo].filter(Boolean).join(" ")} sale ${hora(l.salida)} y sigue ${ETAPA[etapa]}`;
 
 /** El WhatsApp corto al cliente cuando se atrasa. Texto fijo por ahora (se podrá editar después). */
 export function textoDemora(e: Estado, { lavado, listo }: AlertaSalida): string {
