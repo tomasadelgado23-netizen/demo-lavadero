@@ -39,9 +39,9 @@ import {
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { primeroSecar } from "./acciones/listo";
 import { yaParaRetirar } from "./consultas/lavados";
-import { editarMinutosSecado, faltaHora } from "./estimacion";
+import { editarMinutosSecado, faltaHora, faltaHoraAlCambiar } from "./estimacion";
 import { anularLavado, volverEtapa } from "./acciones/anular";
-import { cambiarServicio } from "./acciones/cambiar-servicio";
+import { cambiarServicio, type SalidaDelCambio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
 import { aprobarRecordatorio, editarSeguimiento, escribirle, mandarAPerdidos, mandarPromoRecontacto, type DatosSeguimiento } from "./seguimiento";
@@ -73,7 +73,9 @@ const ACCIONES = {
   anularLavado: (e: Estado, d: { lavadoId: string; motivo?: string }) => anularLavado(e, d.lavadoId, d.motivo),
   volverEtapa: (e: Estado, d: { lavadoId: string }) => volverEtapa(e, d.lavadoId),
   // Reunión en Alvear: «lo coloqué en detailing y lo quiero pasar a lavado normal».
-  cambiarServicio: (e: Estado, d: { lavadoId: string; servicio: ServicioId; extras: ExtraId[] }) => cambiarServicio(e, d.lavadoId, d.servicio, d.extras),
+  // Prueba profunda, DEF-B2: de Detailing al lavado lleva la hora de retiro (la pide `admitir`; lo guardado sin ella se reaplica).
+  cambiarServicio: (e: Estado, d: { lavadoId: string; servicio: ServicioId; extras: ExtraId[] } & SalidaDelCambio) =>
+    cambiarServicio(e, d.lavadoId, d.servicio, d.extras, { salida: d.salida, esperaEnLocal: d.esperaEnLocal }),
   // Caja
   cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta)),
   deshacerCobro: (e: Estado, d: { lavadoId: string }) => hecho(deshacerCobro(e, d.lavadoId)),
@@ -186,6 +188,8 @@ const REGLAS_NUEVAS = {
   // Hora de salida (S6): «hora obligatoria, con botón Espera en el local». Lo cargado antes sin hora se reaplica igual.
   // «Si bloqueala» (Tomás): la patente que está en «Para retirar» no se carga de nuevo hasta cobrarla.
   cargarAuto: (e: Estado, d: DatosDe<"cargarAuto">) => yaParaRetirar(e, d.local, d.patente) ?? faltaHora(d),
+  // Prueba profunda, DEF-B2: el que pasa de Detailing al lavado necesita la hora, como una carga nueva.
+  cambiarServicio: (e: Estado, d: DatosDe<"cambiarServicio">) => faltaHoraAlCambiar(e, d),
 } satisfies { [T in TipoComando]?: (e: Estado, d: DatosDe<T>) => string | null };
 /** Lo que da `probar` cuando una regla de lo nuevo no lo deja: solo los tipos que tienen una. */
 type Vetado<T extends TipoComando> = T extends keyof typeof REGLAS_NUEVAS ? { ok: false; errores: { lavado: string } } : never;

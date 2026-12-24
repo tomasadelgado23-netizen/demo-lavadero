@@ -6,7 +6,7 @@ import { TARJETA } from "./Carril";
 import { SalidaDelAuto } from "./Semaforo";
 import { ChapaYModelo } from "./Chapa";
 
-const ETAPA: Partial<Record<EstadoLavado, string>> = { esperando: "Esperando", lavando: "Lavando", secado: "Secado" };
+const ETAPA: Partial<Record<EstadoLavado, string>> = { esperando: "En cola", lavando: "Lavando", secado: "Secado" };
 
 /**
  * «Por salida» (reunión 16/12, S5): los autos que siguen adentro, del que se

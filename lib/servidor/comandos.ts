@@ -36,6 +36,13 @@ export const DATOS_GRANDES = "Los datos de este cambio son demasiado grandes.";
 export const NO_SE_PUDO_GUARDAR = "No se pudo guardar este cambio.";
 /** Un comando con una hora que no puede ser: se rechaza solo, sin trabar el lote. */
 export const HORA_MALA = "La hora del equipo está mal.";
+/**
+ * Prueba profunda, D1: un comando más de `ADELANTO_MAXIMO` adelante del reloj
+ * del servidor (hora de pared de Córdoba) es de un equipo con la fecha mal:
+ * entra con la hora del servidor (ver `procesarComandos`). Una hora del pasado
+ * no se toca: la cola sin internet llega después.
+ */
+export const ADELANTO_MAXIMO = 10 * 60_000;
 /** Con sesión pero sin perfil: el que entró no tiene rol ni local (403). */
 export const SIN_LOCAL_ASIGNADO = "Tu usuario no tiene un local asignado. Pedile al dueño que te lo asigne.";
 /** Las horas que se aceptan: un timestamp de Postgres más allá falla al guardar. */
@@ -214,21 +221,27 @@ function decidir(ctx: Contexto, estado: Estado, c: Crudo): Veredicto {
  * restricciones, límites) deja el comando rechazado (sin sus datos) y el lote
  * sigue: reenviarlo daría lo mismo. Cualquier otro (lock timeout, sin código, del
  * driver…) tira (500) y no guarda nada: el equipo reenvía el lote entero y en
- * orden, esperando cada vez más, sin perder el comando que falla.
+ * orden, esperando cada vez más, sin perder el comando que falla. `real`: el
+ * reloj del servidor. Un comando nuevo más de `ADELANTO_MAXIMO` adelante de su
+ * hora de pared se decide y se guarda con esa hora de pared: nunca traba la cola
+ * y lo guardado se reaplica igual.
  */
-export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[]): Promise<Resultado[]> {
+export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[], real: Date = new Date()): Promise<Resultado[]> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${CANDADO})`);
     const acceso = accesoA(tx);
     let { estado, seq, sinFoto } = await cargarEstado(acceso);
     const resultados: Resultado[] = [];
 
-    for (const c of lote) {
-      const existente = await acceso.accionPorId(ctx, c.id);
+    for (const crudo of lote) {
+      const existente = await acceso.accionPorId(ctx, crudo.id);
       if (existente) {
         resultados.push({ id: existente.id, aceptada: existente.aceptada, motivo: existente.motivo, seq: existente.seq });
         continue;
       }
+      // Solo lo nuevo: lo guardado se reaplica con su hora, sin mirar el reloj.
+      const pared = horaDePared(real);
+      const c = crudo.hora !== null && crudo.hora > pared + ADELANTO_MAXIMO ? { ...crudo, hora: pared } : crudo;
       const v = decidir(ctx, estado, c);
       // Lo rechazado queda en el local de quien lo mandó (el dueño: sin local); nunca en uno ajeno.
       const local = v.ok ? v.comando.local : ctx.rol === "dueno" ? null : ctx.rol;
@@ -302,13 +315,13 @@ const sinPerfil = () => Response.json({ error: SIN_LOCAL_ASIGNADO, codigo: SIN_P
  * `POST /api/comandos`. 401 sin sesión, 403 sin perfil o si toca un id ajeno, 400 si el lote no se puede leer.
  * Más de `MAX_LOTE`: atiende los primeros y contesta solo por esos; el equipo reenvía el resto.
  */
-export async function atenderComandos(db: Base, ctx: Contexto | SinPerfil | null, cuerpo: unknown): Promise<Response> {
+export async function atenderComandos(db: Base, ctx: Contexto | SinPerfil | null, cuerpo: unknown, real: Date = new Date()): Promise<Response> {
   if (!ctx) return error(401, "Hay que entrar.");
   if (ctx === SIN_PERFIL) return sinPerfil();
   const lote = leerLote(cuerpo);
   if (!lote) return error(400, "El pedido no tiene la forma esperada.");
   try {
-    return Response.json({ resultados: await procesarComandos(db, ctx, lote.slice(0, MAX_LOTE)) });
+    return Response.json({ resultados: await procesarComandos(db, ctx, lote.slice(0, MAX_LOTE), real) });
   } catch (e) {
     if (e instanceof AccesoDenegado) return error(403, e.message);
     throw e;

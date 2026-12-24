@@ -14,7 +14,7 @@ export function CampoNombre(props: { nombre: string; setNombre: (valor: string) 
       ? `Queda cambiado en su ficha; antes era «${guardado}».`
       : `Vacío, sigue como «${guardado}».`;
   return (
-    <Renglon rotulo="Nombre" para="campo-nombre">
+    <Renglon rotulo="Nombre" detalle="obligatorio" para="campo-nombre">
       <input
         id="campo-nombre"
         value={nombre}

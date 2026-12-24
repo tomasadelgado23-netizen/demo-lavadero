@@ -1,6 +1,7 @@
 import { authCliente } from "@/lib/auth-cliente";
 import type { Comando } from "@/lib/comandos";
 import type { Base, Desde, Resultado } from "./cola";
+import { desfaseConServidor, estadoDelReloj, type EstadoReloj } from "./reloj";
 import { DemasiadosIntentos, FallaDelServidor, LoteRechazado, SinPerfil, SinSesion, TiempoAgotado, type Red } from "./sincronizador";
 
 /** Cuánto se espera a `/api/comandos` y `/api/estado`, y a Better Auth. */
@@ -27,6 +28,29 @@ async function conPlazo<T>(ms: number, pedir: (signal: AbortSignal) => Promise<T
   } finally {
     clearTimeout(plazo);
   }
+}
+
+/*
+ * El reloj del equipo contra el del servidor (prueba profunda, D1): cada
+ * respuesta trae el header `Date`. Si difieren más de 10 min, la conexión lo
+ * avisa: con la fecha mal, lo adelantado entra con la hora del servidor y lo
+ * atrasado cae en otro día.
+ */
+let reloj: EstadoReloj = null;
+const oyentesDelReloj = new Set<() => void>();
+function anotarReloj(r: Response) {
+  const desfase = desfaseConServidor(r.headers.get("date"), Date.now());
+  if (desfase === null) return;
+  const nuevo = estadoDelReloj(desfase);
+  if (nuevo === reloj) return;
+  reloj = nuevo;
+  oyentesDelReloj.forEach((o) => o());
+}
+/** Cómo está el reloj del equipo según la última respuesta del servidor. */
+export const relojDelEquipo = () => reloj;
+export function suscribirReloj(oyente: () => void) {
+  oyentesDelReloj.add(oyente);
+  return () => void oyentesDelReloj.delete(oyente);
 }
 
 /**
@@ -79,6 +103,7 @@ export const redHttp: Red = {
         body: JSON.stringify({ comandos }),
         signal,
       });
+      anotarReloj(r);
       await revisar(r);
       return ((await r.json()) as { resultados: Resultado[] }).resultados;
     });
@@ -87,6 +112,7 @@ export const redHttp: Red = {
     const consulta = desde === null ? "" : `?${new URLSearchParams({ desde: String(desde.seq), rol: String(desde.rol), usuario: desde.usuario })}`;
     return conPlazo(PLAZO_SERVIDOR_MS, async (signal) => {
       const r = await fetch(`/api/estado${consulta}`, { cache: "no-store", signal });
+      anotarReloj(r);
       if (r.status === 204) return null;
       await revisar(r);
       return (await r.json()) as Base;

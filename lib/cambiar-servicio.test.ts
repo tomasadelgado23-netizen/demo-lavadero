@@ -1,10 +1,12 @@
 // Reunión en Alvear: «lo coloqué en detailing y lo quiero pasar a lavado normal, ¿cómo hago? no se puede».
 // «⋯ Corregir» → «Cambiar servicio»: otro servicio y adicionales, el importe de nuevo y, si cruza
 // entre Detailing y el lavado, el auto pasa al tablero que corresponde.
-import { createElement } from "react";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CambiarServicio } from "@/components/AccionesDelAuto";
+import { CampoHoraSalida } from "@/components/DatosOpcionalesAuto";
+import { ERROR_HORA_OBLIGATORIA } from "./estimacion";
 import { cargarAuto, cobrar, crearPromo, ofrecerAdicional, pasarASecado, type DatosAuto } from "./acciones";
 import { secarYListo } from "./pruebas/listo";
 import { anularLavado } from "./acciones/anular";
@@ -18,6 +20,38 @@ import { vacio } from "./pruebas/locales";
 import { formaValida } from "./servidor/forma";
 import { DE_OTRO_LOCAL, autorizar } from "./servidor/permisos";
 import type { Estado, Lavado } from "./tipos";
+
+/*
+ * Sin DOM: para tocar botones, `CambiarServicio` se llama como función con un
+ * `useState` a mano (`manual.activo`); fuera de eso, el de React de siempre.
+ */
+const manual = vi.hoisted(() => ({ activo: false, valores: [] as unknown[], i: 0 }));
+vi.mock("react", async (original) => {
+  const real = await original<typeof import("react")>();
+  const useState = (inicial: unknown) => {
+    if (!manual.activo) return real.useState(inicial);
+    const i = manual.i++;
+    if (!(i in manual.valores)) manual.valores[i] = typeof inicial === "function" ? (inicial as () => unknown)() : inicial;
+    const poner = (v: unknown) => void (manual.valores[i] = typeof v === "function" ? (v as (x: unknown) => unknown)(manual.valores[i]) : v);
+    return [manual.valores[i], poner];
+  };
+  return { ...real, useState };
+});
+
+/** Los elementos de un árbol ya armado (sin renderizar los componentes de adentro). */
+function elementos(nodo: ReactNode): ReactElement<Record<string, unknown>>[] {
+  if (Array.isArray(nodo)) return nodo.flatMap(elementos);
+  if (!isValidElement(nodo)) return [];
+  const el = nodo as ReactElement<{ children?: ReactNode }>;
+  return [el as ReactElement<Record<string, unknown>>, ...elementos(el.props.children)];
+}
+const texto = (x: unknown): string =>
+  typeof x === "string" || typeof x === "number" ? String(x) : Array.isArray(x) ? x.map(texto).join("") : isValidElement(x) ? texto((x.props as { children?: unknown }).children) : "";
+const boton = (arbol: ReactNode, nombre: string) => {
+  const b = elementos(arbol).find((e) => e.type === "button" && texto(e.props.children) === nombre);
+  if (!b) throw new Error(`Sin botón «${nombre}»`);
+  return b.props as { onClick: () => void; disabled?: boolean };
+};
 
 let k = 0;
 function cargado(e: Estado, cambio: Partial<DatosAuto> = {}) {
@@ -78,7 +112,7 @@ describe("cambiar el servicio de un auto cargado", () => {
     expect(esperandoDetailing(x, 1)).toEqual([]);
   });
 
-  it("de Detailing a un lavado sin lugar: queda en Esperando", () => {
+  it("de Detailing a un lavado sin lugar: queda En cola, y la confirmación lo dice así", () => {
     let e = vacio();
     for (let i = 0; i < 3; i++) e = cargado(e).e;
     expect(lugaresLibres(e, 1)).toBe(0);
@@ -86,6 +120,7 @@ describe("cambiar el servicio de un auto cargado", () => {
     const x = hecho(d.e, cambiar(d.l, "tradicional"));
     expect(ids(esperandoEn(x, 1))).toEqual([d.l.id]);
     expect(detailingEn(x, 1)).toEqual([]);
+    expect(textoCambioServicio(d.e, x, d.l.id)).toBe(`${d.l.patente}: ahora Tradicional, ${pesos(precio("tradicional"))}. Quedó en cola.`);
   });
 
   it("de un lavado a Detailing: entra si hay cupo (y en Lavando entra el que esperaba); si no, espera en Detailing", () => {
@@ -189,6 +224,41 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
     expect(h).toMatch(/aria-pressed="true"[^>]*>Motor</);
     expect(h).not.toMatch(/disabled=""[^>]*>Guardar</);
     expect(h).toContain(pesos(precio("tradicional", ["motor"])));
+  });
+
+  it("de Detailing a lavado, Guardar sin hora no hace nada y pide la hora; con hora, guarda con su salida", () => {
+    const { e, l } = cargado(vacio(), { servicio: SERVICIO_DETAILING });
+    const hacer = vi.fn();
+    const cerrar = vi.fn();
+    manual.activo = true;
+    manual.valores = [];
+    try {
+      const armar = () => {
+        manual.i = 0;
+        return CambiarServicio({ lavado: l, estado: e, hacer, cerrar });
+      };
+      boton(armar(), "Tradicional").onClick();
+      const sinHora = armar();
+      expect(boton(sinHora, "Guardar").disabled).toBe(false);
+      boton(sinHora, "Guardar").onClick();
+      expect(hacer).not.toHaveBeenCalled();
+      expect(cerrar).not.toHaveBeenCalled();
+      const elCampo = () => elementos(armar()).find((x) => x.type === CampoHoraSalida)!;
+      const campo = () => elCampo().props as { error?: string; setSalida: (v: string) => void };
+      expect(campo().error).toBe(ERROR_HORA_OBLIGATORIA);
+      const el = elCampo();
+      manual.activo = false;
+      expect(renderToStaticMarkup(el)).toContain(ERROR_HORA_OBLIGATORIA.replaceAll('"', "&quot;"));
+      manual.activo = true;
+
+      campo().setSalida("18:30");
+      boton(armar(), "Guardar").onClick();
+      expect(hacer).toHaveBeenCalledTimes(1);
+      expect(hacer.mock.calls[0][0]).toEqual({ tipo: "cambiarServicio", datos: { lavadoId: l.id, servicio: "tradicional", extras: [], salida: "18:30" } });
+      expect(cerrar).toHaveBeenCalledTimes(1);
+    } finally {
+      manual.activo = false;
+    }
   });
 
   it("con todos sus adicionales ofrecidos, sin cambios Guardar sigue deshabilitado y no hay aviso", () => {

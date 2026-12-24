@@ -149,10 +149,10 @@ export function alertasSalida(e: Estado, local: LocalId): AlertaSalida[] {
     .sort((a, b) => a.lavado.salida - b.lavado.salida || a.lavado.entro - b.lavado.entro);
 }
 
-const ETAPA: Record<AlertaSalida["etapa"], string> = { esperando: "Esperando", lavando: "Lavando" };
-/** «AF964WP Corolla sale 17:15 y sigue en Lavando». */
+const ETAPA: Record<AlertaSalida["etapa"], string> = { esperando: "en cola", lavando: "en Lavando" };
+/** «AF964WP Corolla sale 17:15 y sigue en Lavando» (o «sigue en cola»). */
 export const textoAlerta = ({ lavado: l, etapa }: AlertaSalida) =>
-  `${[l.patente, l.modelo].filter(Boolean).join(" ")} sale ${hora(l.salida)} y sigue en ${ETAPA[etapa]}`;
+  `${[l.patente, l.modelo].filter(Boolean).join(" ")} sale ${hora(l.salida)} y sigue ${ETAPA[etapa]}`;
 
 /** El WhatsApp corto al cliente cuando se atrasa. Texto fijo por ahora (se podrá editar después). */
 export function textoDemora(e: Estado, { lavado, listo }: AlertaSalida): string {
@@ -187,5 +187,16 @@ export const ERROR_HORA_OBLIGATORIA = 'Poné a qué hora lo retira, o tocá "Esp
  */
 export function faltaHora(d: DatosAuto): string | null {
   if (d.detailing === true || d.servicio === SERVICIO_DETAILING) return null;
+  return (d.salida ?? "").trim() === "" ? ERROR_HORA_OBLIGATORIA : null;
+}
+
+/**
+ * Prueba profunda, DEF-B2: un auto que pasa de Detailing al lavado entra al
+ * tablero de hoy y necesita la hora de retiro, como una carga nueva. Solo en
+ * `admitir`: un cambio guardado antes sin hora se sigue reaplicando.
+ */
+export function faltaHoraAlCambiar(e: Estado, d: { lavadoId: string; servicio: ServicioId; salida?: string }): string | null {
+  const lavado = e.lavados.find((l) => l.id === d.lavadoId);
+  if (!lavado?.detailing || d.servicio === SERVICIO_DETAILING) return null;
   return (d.salida ?? "").trim() === "" ? ERROR_HORA_OBLIGATORIA : null;
 }

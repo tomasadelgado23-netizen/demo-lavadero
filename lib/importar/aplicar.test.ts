@@ -5,6 +5,7 @@ import { accesoA, type Contexto } from "@/lib/servidor/acceso";
 import { traerEstado } from "@/lib/servidor/comandos";
 import { acciones } from "@/lib/servidor/esquema";
 import { SOLO_EL_DUENO } from "@/lib/servidor/permisos";
+import { horaDePared } from "@/lib/sincronizacion/reloj";
 import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
 import { comandosDeAlta, contextoDelDueno, idDeAlta, importarClientes, patentesDeOtro, simularAltas } from "./aplicar";
 import type { DatosAltaCliente } from "@/lib/acciones/alta-cliente";
@@ -14,6 +15,8 @@ import type { DatosAltaCliente } from "@/lib/acciones/alta-cliente";
 let base: BaseDePrueba;
 let enc1: Contexto;
 const HORA = Date.UTC(2026, 11, 10, 12);
+/** El reloj del servidor, días después de `HORA`: ningún comando de prueba queda «adelantado», sin importar la fecha de la máquina. */
+const SERVIDOR = new Date(Date.UTC(2026, 11, 20));
 
 const CLIENTES: DatosAltaCliente[] = [
   { nombre: "Cliente Prueba", telefono: "3515550001", patente: "AB123CD", modelo: "FIAT MOBI" },
@@ -51,12 +54,12 @@ describe("importar los clientes de la planilla", () => {
 
   it("correrlo de nuevo con la planilla corregida aplica lo nuevo sin pisar lo que ya tiene el cliente", async () => {
     const dueno = await contextoDelDueno(base.db);
-    await importarClientes(base.db, dueno, [{ nombre: null, telefono: "3515550001" }, { nombre: "Otra Prueba", telefono: "3515550002", modelo: "GOL" }], HORA);
+    await importarClientes(base.db, dueno, [{ nombre: null, telefono: "3515550001" }, { nombre: "Otra Prueba", telefono: "3515550002", modelo: "GOL" }], HORA, SERVIDOR);
     const corregida = [
       { nombre: "Cliente Prueba", telefono: "3515550001", patente: "AB123CD", modelo: "FIAT MOBI" },
       { nombre: "Otro Nombre", telefono: "3515550002", modelo: "FORD KA" },
     ];
-    const r = await importarClientes(base.db, dueno, corregida, HORA + MINUTO);
+    const r = await importarClientes(base.db, dueno, corregida, HORA + MINUTO, SERVIDOR);
     expect(r[0]).toMatchObject({ aceptada: true });
     const clientes = (await traerEstado(base.db, dueno, null))!.estado.clientes;
     expect(clientes).toEqual([
@@ -75,15 +78,15 @@ describe("importar los clientes de la planilla", () => {
     expect(patentesDeOtro(simularAltas(planilla), planilla)).toBe(1);
 
     const dueno = await contextoDelDueno(base.db);
-    await importarClientes(base.db, dueno, [{ nombre: "Ya estaba", telefono: "3515550009", patente: "AC456DE" }], HORA);
-    await importarClientes(base.db, dueno, planilla, HORA + MINUTO);
+    await importarClientes(base.db, dueno, [{ nombre: "Ya estaba", telefono: "3515550009", patente: "AC456DE" }], HORA, SERVIDOR);
+    await importarClientes(base.db, dueno, planilla, HORA + MINUTO, SERVIDOR);
     expect(patentesDeOtro((await traerEstado(base.db, dueno, null))!.estado, planilla)).toBe(2);
     expect(patentesDeOtro(simularAltas([]), [])).toBe(0);
   });
 
   it("con el dueño, crea un cliente por teléfono; correrlo de nuevo no duplica nada", async () => {
     const dueno = await contextoDelDueno(base.db);
-    const primera = await importarClientes(base.db, dueno, CLIENTES, HORA);
+    const primera = await importarClientes(base.db, dueno, CLIENTES, HORA, SERVIDOR);
     expect(primera.map((r) => r.aceptada)).toEqual([true, true, true]);
     const estado = (await traerEstado(base.db, dueno, null))!.estado;
     expect(estado.clientes).toEqual([
@@ -93,16 +96,34 @@ describe("importar los clientes de la planilla", () => {
     ]);
     const filas = (await base.db.select().from(acciones)).length;
 
-    const segunda = await importarClientes(base.db, dueno, CLIENTES, HORA + 60 * MINUTO);
+    const segunda = await importarClientes(base.db, dueno, CLIENTES, HORA + 60 * MINUTO, SERVIDOR);
     expect(segunda).toEqual(primera);
     expect((await base.db.select().from(acciones)).length).toBe(filas);
     expect((await traerEstado(base.db, dueno, null))!.estado).toEqual(estado);
   });
 
   it("un encargado no puede dar de alta clientes: quedan rechazados y no se crea ninguno", async () => {
-    const r = await importarClientes(base.db, enc1, CLIENTES, HORA);
+    const r = await importarClientes(base.db, enc1, CLIENTES, HORA, SERVIDOR);
     expect(r.map((x) => [x.aceptada, x.motivo])).toEqual(CLIENTES.map(() => [false, SOLO_EL_DUENO]));
     expect((await traerEstado(base.db, enc1, null))!.estado.clientes).toEqual([]);
+  });
+
+  it("con la hora que manda el CLI (hora de pared de Córdoba) y el reloj del servidor por defecto, entra todo con esa hora; la hora UTC cruda (3 h adelante) entra con la del servidor", async () => {
+    const dueno = await contextoDelDueno(base.db);
+    // `scripts/importar-planilla.ts` manda `horaDePared(new Date())`.
+    const hora = horaDePared(new Date());
+    const r = await importarClientes(base.db, dueno, CLIENTES, hora);
+    expect(r.map((x) => x.aceptada)).toEqual([true, true, true]);
+    expect((await base.db.select().from(acciones)).map((f) => f.hora.getTime())).toEqual([hora, hora, hora]);
+    // Córdoba es UTC−3: la hora UTC como hora de pared va 3 h adelante; el servidor la baja a la suya.
+    const otros: DatosAltaCliente[] = [{ nombre: "Hora UTC", telefono: "3515550004" }];
+    const antes = horaDePared(new Date());
+    const [utc] = await importarClientes(base.db, dueno, otros, Date.now());
+    const despues = horaDePared(new Date());
+    expect(utc).toMatchObject({ aceptada: true, motivo: null });
+    const fila = (await base.db.select().from(acciones)).find((f) => f.id === utc.id)!;
+    expect(fila.hora.getTime()).toBeGreaterThanOrEqual(antes);
+    expect(fila.hora.getTime()).toBeLessThanOrEqual(despues);
   });
 
   it("sin un usuario dueño en la base, no hay con quién importar", async () => {

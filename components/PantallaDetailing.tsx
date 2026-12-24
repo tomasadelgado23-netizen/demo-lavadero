@@ -55,7 +55,7 @@ export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: 
           vacio="No hay autos en detailing. Tocá «Entra un auto» para cargar uno.">
           {adentro.map((l) => <TarjetaDetailing key={l.id} lavado={l} estado={estado} hacer={hacer} />)}
         </Carril>
-        <Carril id="detailing-esperando" titulo="Esperando" cuenta={esperan.length}
+        <Carril id="detailing-esperando" titulo="En cola" cuenta={esperan.length}
           detalle={esperan.length ? "entra antes el que sale antes" : ""}
           vacio="Nadie espera. Si el cupo está lleno, el que cargues queda acá.">
           {esperan.map((l, i) => <TarjetaDetailing key={l.id} lavado={l} estado={estado} hacer={hacer} puesto={i} />)}

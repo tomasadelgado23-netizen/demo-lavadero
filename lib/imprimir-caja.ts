@@ -1,4 +1,4 @@
-import { cierreDelDia } from "./consultas/caja";
+import { cierreDelDia, porCobrarDe } from "./consultas/caja";
 import { resumenDelDia } from "./consultas/resumen";
 import type { MontoCuenta } from "./cuentas";
 import { fechaLarga, hora } from "./formato";
@@ -15,6 +15,8 @@ export type HojaDeCaja = {
   /** Los cuatro medios; la transferencia, con sus cuentas (S7). */
   ingresos: { id: MedioId; nombre: string; monto: number; cuentas: MontoCuenta[] }[];
   cobrado: number;
+  /** Terminados hoy sin cobrar (prueba profunda, DEF-B4): así los autos lavados y lo cobrado cuadran en el papel. */
+  faltaCobrar: { autos: number; total: number };
   gastosDelDia: number;
   costosFijos: number;
   /** El efectivo que tiene que haber en la caja. */
@@ -36,6 +38,7 @@ export function hojaDeCaja(e: Estado, local: LocalId): HojaDeCaja {
     autos: resumenDelDia(e).locales.find((l) => l.local === local)?.autos ?? 0,
     ingresos: c.medios.map((m) => ({ ...m, monto: c.porMedio[m.id], cuentas: m.id === "transferencia" ? c.porCuenta : [] })),
     cobrado: c.cobrado,
+    faltaCobrar: porCobrarDe(e, local),
     gastosDelDia: c.porTipo.diario,
     costosFijos: c.porTipo.fijo,
     esperado: c.enCaja,

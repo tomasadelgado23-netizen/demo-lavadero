@@ -24,6 +24,8 @@ vi.mock("@/lib/comandos", async (original) => {
 let base: BaseDePrueba;
 let dueno: Contexto;
 const HORA = Date.UTC(2026, 11, 10, 12);
+/** El reloj del servidor, días después de `HORA`: ningún comando de prueba queda «adelantado», sin importar la fecha de la máquina. */
+const SERVIDOR = new Date(Date.UTC(2026, 11, 20));
 let numero = 0;
 const nuevoId = () => `00000000-0000-4000-8000-${String(++numero).padStart(12, "0")}`;
 const comando = (tipo: string, datos: unknown) => ({ id: nuevoId(), tipo, datos, hora: HORA + numero * MINUTO });
@@ -53,7 +55,7 @@ async function conFallidas() {
   // Secar es obligatorio (reunión en Alvear): «A secado» antes de «Listo».
   const seco = comando("pasarASecado", { lavadoId: carga.id });
   const listo = comando("marcarListo", { lavadoId: carga.id, avisar: false });
-  await procesarComandos(base.db, dueno, [carga, seco, listo]);
+  await procesarComandos(base.db, dueno, [carga, seco, listo], SERVIDOR);
   const cobro = comando("cobrar", { lavadoId: carga.id, medio: "efectivo" });
   const cuenta = comando("agregarCuenta", { nombre: "Cuenta Arreglada" });
   const rotas = new Set([cobro.id, cuenta.id]);
@@ -61,12 +63,13 @@ async function conFallidas() {
   const acceso = accesoA(base.db);
   await acceso.guardarAccion(dueno, { ...cobro, hora: new Date(cobro.hora), local: 1 });
   const debito = comando("cobrar", { lavadoId: carga.id, medio: "debito" });
-  await procesarComandos(base.db, dueno, [debito]);
+  await procesarComandos(base.db, dueno, [debito], SERVIDOR);
   await acceso.guardarAccion(dueno, { ...cuenta, hora: new Date(cuenta.hora), local: null });
   await procesarComandos(
     base.db,
     dueno,
     Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Cuenta ${i}` })),
+    SERVIDOR,
   );
   expect(await base.db.select().from(instantaneas)).toHaveLength(1);
   // El deploy que arregla la regla: igual no se aplican solas.
@@ -120,7 +123,7 @@ describe("reaplicar fallidas (a mano, con el script)", () => {
       expect((await filas()).length).toBe(cuantas);
 
       // La próxima instantánea la lleva aplicada y sin `fallidas` para ella.
-      await procesarComandos(base.db, dueno, Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Otra ${i}` })));
+      await procesarComandos(base.db, dueno, Array.from({ length: CADA_INSTANTANEA }, (_, i) => comando("agregarCuenta", { nombre: `Otra ${i}` })), SERVIDOR);
       expect(await base.db.select().from(instantaneas)).toHaveLength(2);
       e = await estado();
       expect((e.cuentas ?? []).filter((c) => c === "Cuenta Arreglada")).toHaveLength(1);

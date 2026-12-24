@@ -129,6 +129,8 @@ describe("en el servidor (PGlite), al aceptar", () => {
   let n = 0;
   const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
   const HORA = Date.UTC(2026, 11, 10, 12);
+  /** El reloj del servidor a las 13 de Córdoba de ese día: no depende de la fecha de la máquina. */
+  const SERVIDOR = new Date(HORA + 4 * 60 * 60_000);
   beforeAll(async () => {
     base = await crearBaseDePrueba();
   });
@@ -140,15 +142,15 @@ describe("en el servidor (PGlite), al aceptar", () => {
     const id = await crearUsuarioDePrueba(base.db, "enc@secado.test", { rol: "encargado", local: 1 });
     const ctx = (await accesoA(base.db).contextoDe({ user: { id } }))!;
     const carga = { id: uuid(), tipo: "cargarAuto", datos: { patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1, nombre: "Rita", salida: "18:00" }, hora: HORA };
-    await procesarComandos(base.db, ctx, [carga]);
+    await procesarComandos(base.db, ctx, [carga], SERVIDOR);
     const antes = (await cargarEstado(accesoA(base.db))).estado;
     const nuevo = { id: uuid(), tipo: "marcarListo", datos: { lavadoId: carga.id, avisar: false }, hora: HORA + 60_000 };
-    const [r] = await procesarComandos(base.db, ctx, [nuevo]);
+    const [r] = await procesarComandos(base.db, ctx, [nuevo], SERVIDOR);
     expect(r).toMatchObject({ id: nuevo.id, aceptada: false, motivo: PRIMERO_SECADO });
     const despues = await cargarEstado(accesoA(base.db));
     expect(despues.estado.lavados).toEqual(antes.lavados);
     expect(despues.estado.fallidas).toBeUndefined();
     // Reenviarlo da lo mismo (quedó guardado como rechazado).
-    expect((await procesarComandos(base.db, ctx, [nuevo]))[0]).toEqual(r);
+    expect((await procesarComandos(base.db, ctx, [nuevo], SERVIDOR))[0]).toEqual(r);
   });
 });

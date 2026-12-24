@@ -36,8 +36,9 @@ export async function contextoDelDueno(db: Base): Promise<Contexto> {
   return ctx;
 }
 
-export const importarClientes = (db: Base, ctx: Contexto, clientes: DatosAltaCliente[], hora: number) =>
-  procesarComandos(db, ctx, comandosDeAlta(clientes, hora));
+/** `real`: el reloj del servidor (ver `procesarComandos`). */
+export const importarClientes = (db: Base, ctx: Contexto, clientes: DatosAltaCliente[], hora: number, real: Date = new Date()) =>
+  procesarComandos(db, ctx, comandosDeAlta(clientes, hora), real);
 
 /** Las altas sobre un negocio vacío, con la misma regla que el servidor: para `--simular` sin la base. */
 export const simularAltas = (clientes: DatosAltaCliente[]): Estado =>

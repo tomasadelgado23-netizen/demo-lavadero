@@ -122,6 +122,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
             esperaEnLocal={b.esperaEnLocal}
             setEsperaEnLocal={b.setEsperaEnLocal}
             error={b.errores.salida}
+            limpiarError={() => b.setErrores((previos) => ({ ...previos, salida: undefined }))}
           />
         )}
         {tope && !detailing ? (

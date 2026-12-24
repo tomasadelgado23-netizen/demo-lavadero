@@ -6,7 +6,9 @@ import type { Estado, LocalId } from "@/lib/tipos";
 import { accesoA, type Contexto } from "./acceso";
 import { DrizzleQueryError } from "drizzle-orm";
 import { SIN_PERFIL } from "./acceso";
-import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, estadoInicial, procesarComandos } from "./comandos";
+import { CADA_INSTANTANEA, DATOS_GRANDES, HORA_MALA, MAX_DATOS, MAX_LOTE, NO_SE_PUDO_GUARDAR, SIN_LOCAL_ASIGNADO, atenderComandos, atenderEstado, estadoInicial, leerLote, procesarComandos, traerEstado } from "./comandos";
+import { crearSincronizador, type Red } from "@/lib/sincronizacion/sincronizador";
+import type { Rechazo } from "@/lib/sincronizacion/cola";
 import { cerrarElDia } from "./cierre";
 import { acciones, instantaneas } from "./esquema";
 import { TIPO_DESCONOCIDO, intentar } from "@/lib/comandos";
@@ -28,6 +30,8 @@ let enc1: Contexto;
 let enc2: Contexto;
 
 const HORA = Date.UTC(2026, 11, 10, 12);
+/** El reloj del servidor, días después de `HORA`: ningún comando de prueba queda «adelantado», sin importar la fecha de la máquina. */
+const SERVIDOR = new Date(Date.UTC(2026, 11, 20));
 let numero = 0;
 const nuevoId = () => `00000000-0000-4000-8000-${String(++numero).padStart(12, "0")}`;
 type Crudo = { id: string; tipo: string; datos: unknown; hora: number; local: LocalId | null };
@@ -38,7 +42,7 @@ const auto = (local: LocalId, patente: string) =>
 
 type Resultado = { id: string; aceptada: boolean; motivo: string | null; seq: number };
 async function mandar(ctx: Contexto | null, comandos: unknown): Promise<{ status: number; resultados: Resultado[] }> {
-  const r = await atenderComandos(base.db, ctx, { comandos });
+  const r = await atenderComandos(base.db, ctx, { comandos }, SERVIDOR);
   return { status: r.status, resultados: r.status === 200 ? ((await r.json()) as { resultados: Resultado[] }).resultados : [] };
 }
 /** `de`: de quién es la base del equipo que pregunta (por defecto, del mismo que pregunta). */
@@ -312,6 +316,77 @@ describe("POST /api/comandos", () => {
     expect((await mandar(enc1, [malas[0]])).resultados[0]).toMatchObject({ aceptada: false, motivo: HORA_MALA });
   });
 
+  // Prueba profunda, D1: un equipo con el reloj adelantado cargaba autos «de mañana» y corría el reloj del negocio.
+  describe("la hora del comando contra el reloj del servidor (hora de pared de Córdoba)", () => {
+    // El servidor a las 17:00 de Córdoba (20:00 UTC) del día de `HORA`.
+    const PARED = Date.UTC(2026, 11, 10, 17);
+    const REAL = new Date(PARED + 3 * 60 * MINUTO);
+    const conHora = (patente: string, hora: number) => ({ ...auto(1, patente), hora });
+
+    const guardadas = async () => (await base.db.select().from(acciones)).sort((a, b) => a.seq - b.seq).map((f) => [f.id, f.aceptada, f.hora.getTime()]);
+
+    it("3 h adelantada entra con la hora de pared del servidor (guardada así), lo de atrás entra en orden, y rearmar da lo mismo; hasta 10 min entra con la suya", async () => {
+      const justo = conHora("AB123CD", PARED + 10 * MINUTO);
+      const adelantada = conHora("AC456DE", PARED + 3 * 60 * MINUTO);
+      const detras = conHora("AD789FG", PARED - MINUTO);
+      const resultados = await procesarComandos(base.db, enc1, [justo, adelantada, detras], REAL);
+      expect(resultados.map((r) => [r.id, r.aceptada, r.motivo])).toEqual([
+        [justo.id, true, null],
+        [adelantada.id, true, null],
+        [detras.id, true, null],
+      ]);
+      const esperado = [
+        [justo.id, true, justo.hora],
+        [adelantada.id, true, PARED],
+        [detras.id, true, detras.hora],
+      ];
+      expect(await guardadas()).toEqual(esperado);
+      const entro = [[justo.id, justo.hora], [adelantada.id, PARED], [detras.id, detras.hora]];
+      expect((await estadoDe(dueno)).lavados.map((l) => [l.id, l.entro])).toEqual(entro);
+      // Reenviada, más tarde: la misma respuesta, sin otra fila ni otra hora.
+      expect(await procesarComandos(base.db, enc1, [adelantada], new Date(REAL.getTime() + 60 * MINUTO))).toEqual([resultados[1]]);
+      expect(await guardadas()).toEqual(esperado);
+      // Rearmar desde las filas guardadas (sin mirar el reloj) da el mismo estado.
+      expect((await estadoDe(dueno)).lavados.map((l) => [l.id, l.entro])).toEqual(entro);
+    });
+
+    it("el equipo con el reloj adelantado no se traba: sale todo en una vuelta, sin rechazos", async () => {
+      const red: Red = {
+        quien: async () => enc1.usuarioId,
+        entrar: async () => null,
+        salir: async () => {},
+        enviar: async (cs) => procesarComandos(base.db, enc1, leerLote({ comandos: cs })!, REAL),
+        traer: async (desde) => traerEstado(base.db, enc1, desde && { seq: desde.seq, rol: String(desde.rol), usuario: desde.usuario }),
+      };
+      const rechazos: Rechazo[] = [];
+      const sync = crearSincronizador({ red, guardado: { leer: async () => null, guardar: async () => {}, borrar: async () => {} }, alRechazar: (rs) => rechazos.push(...rs), programar: () => {} });
+      await sync.iniciar();
+      const antes = conHora("AE111AA", PARED);
+      const adelantada = conHora("AF222BB", PARED + 3 * 60 * MINUTO);
+      const detras = conHora("AG333CC", PARED + 3 * 60 * MINUTO + MINUTO);
+      for (const c of [antes, adelantada, detras]) sync.hacer(c as never);
+      await sync.sincronizar();
+      expect(rechazos).toEqual([]);
+      expect(sync.foto()).toMatchObject({ pendientes: 0, trabados: 0 });
+      expect(await guardadas()).toEqual([[antes.id, true, PARED], [adelantada.id, true, PARED], [detras.id, true, PARED]]);
+    });
+
+    it("una hora del pasado (la cola sin internet que llega 3 h después) entra", async () => {
+      const vieja = conHora("AD789FG", PARED - 3 * 60 * MINUTO);
+      const [r] = await procesarComandos(base.db, enc1, [vieja], REAL);
+      expect(r).toMatchObject({ aceptada: true, motivo: null });
+      expect((await estadoDe(dueno)).lavados.map((l) => [l.id, l.entro])).toEqual([[vieja.id, vieja.hora]]);
+    });
+
+    it("lo ya aceptado con una hora adelantada se reaplica igual al rearmar el estado", async () => {
+      const vieja = conHora("AE111AA", PARED + 3 * 60 * MINUTO);
+      await accesoA(base.db).guardarAccion(enc1, { ...vieja, hora: new Date(vieja.hora), local: 1 }, { aceptada: true, motivo: null });
+      const e = await estadoDe(dueno);
+      expect(e.lavados.map((l) => [l.id, l.entro])).toEqual([[vieja.id, vieja.hora]]);
+      expect(e.fallidas).toBeUndefined();
+    });
+  });
+
   it("si una aceptada ya no se puede volver a aplicar: la instantánea se escribe igual, la acción queda en `acciones` y en `fallidas` (solo para el dueño) y se avisa una sola vez, al cargar", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -443,8 +518,8 @@ describe("POST /api/comandos", () => {
         Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }),
       ];
       for (const causa of reintentables) {
-        await expect(procesarComandos(conInsertQueFalla(causa), dueno, [auto(1, "AB123CD"), auto(1, "AC456DE")])).rejects.toThrow();
-        await expect(atenderComandos(conInsertQueFalla(causa), dueno, { comandos: [auto(1, "AD789FG")] })).rejects.toThrow();
+        await expect(procesarComandos(conInsertQueFalla(causa), dueno, [auto(1, "AB123CD"), auto(1, "AC456DE")], SERVIDOR)).rejects.toThrow();
+        await expect(atenderComandos(conInsertQueFalla(causa), dueno, { comandos: [auto(1, "AD789FG")] }, SERVIDOR)).rejects.toThrow();
       }
       expect(await filas()).toBe(0);
     } finally {
@@ -459,7 +534,7 @@ describe("POST /api/comandos", () => {
       try {
         const malo = auto(1, "AB123CD");
         const bueno = auto(1, "AC456DE");
-        const r = await procesarComandos(conInsertQueFalla(causa, 1), dueno, [malo, bueno]);
+        const r = await procesarComandos(conInsertQueFalla(causa, 1), dueno, [malo, bueno], SERVIDOR);
         expect(r).toEqual([expect.objectContaining({ id: malo.id, aceptada: false, motivo: NO_SE_PUDO_GUARDAR }), expect.objectContaining({ id: bueno.id, aceptada: true, motivo: null })]);
         expect((await base.db.select().from(acciones)).map((f) => [f.id, f.aceptada, f.motivo])).toEqual(
           expect.arrayContaining([

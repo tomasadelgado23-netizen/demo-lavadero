@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { pedir, probar } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
+import { textoIngreso } from "@/lib/detailing";
 import { SIN_LUGAR_SECADO, avisoSecadoLleno } from "@/lib/etapas";
-import { MINUTO, hora, pesos } from "@/lib/formato";
-import { estadoDe } from "@/lib/lugares";
+import { MINUTO, hora, inicioDelDia, pesos } from "@/lib/formato";
+import { empezoA, estadoDe } from "@/lib/lugares";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { TARJETA } from "./Carril";
@@ -33,7 +34,12 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
   if (!cliente) return null;
   const enSecado = estadoDe(lavado) === "secado";
   const secadoLleno = enSecado ? null : avisoSecadoLleno(estado, lavado.local);
-  const desde = enSecado ? (lavado.secado ?? lavado.entro) : (lavado.empezo ?? lavado.entro);
+  const empezo = empezoA(lavado);
+  const desde = enSecado ? (lavado.secado ?? lavado.entro) : empezo;
+  // «entró» es la llegada del auto; si esperó (en la cola o en Detailing), también desde cuándo se lava.
+  const otroDia = inicioDelDia(lavado.entro) !== inicioDelDia(empezo);
+  const llegada = otroDia ? textoIngreso(lavado) : `entró ${hora(lavado.entro)}`;
+  const lavandoDesde = otroDia || hora(empezo) !== hora(lavado.entro) ? ` · lavando desde ${hora(empezo)}` : "";
 
   // El aviso se manda desde el WhatsApp del teléfono (S7): la confirmación lo abre con el texto escrito.
   const avisar = () => {
@@ -84,7 +90,7 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
       <p className="min-w-0 text-sm leading-snug">
         <span className="block font-medium">{trabajoDe(estado, lavado)}</span>
         <span className="text-tinta-suave tabular-nums">
-          {pesos(lavado.importe)} · {enSecado ? "a secado" : "entró"} {hora(desde)}
+          {pesos(lavado.importe)} · {enSecado ? `a secado ${hora(desde)}` : `${llegada}${lavandoDesde}`}
           <span className="sr-only">, hace {minutosDesde(estado.ahora, desde)}</span>
         </span>
         <span className="mt-1 block empty:hidden"><SalidaDelAuto lavado={lavado} estado={estado} /></span>
