@@ -76,7 +76,9 @@ export function AutoParaRetirar(props: {
       </p>
       {abierta ? (
         // Abajo de un carril largo, los medios quedarían fuera de la vista: se acercan solos.
-        <div ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="grid gap-2 rounded-[10px] bg-hundido px-3 py-2.5 max-lg:scroll-mb-20">
+        <div ref={(el) => {
+          el?.scrollIntoView({ block: "nearest" });
+        }} className="grid gap-2 rounded-[10px] bg-hundido px-3 py-2.5 max-lg:scroll-mb-20">
           <p className="text-sm text-tinta-suave">
             ¿Cómo pagó el <span className="font-cartel text-base tracking-wide text-tinta">{l.patente}</span>? <span className="font-mono tabular-nums text-tinta">{pesos(l.importe)}</span>
           </p>

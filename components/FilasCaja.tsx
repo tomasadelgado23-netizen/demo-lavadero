@@ -66,7 +66,9 @@ export function FilaPendiente(props: {
         </span>
       </div>
       {abierta ? (
-        <div ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="mr-3 mb-2.5 ml-4 grid gap-2 rounded-[10px] bg-hundido px-3 py-2.5 lg:ml-5">
+        <div ref={(el) => {
+          el?.scrollIntoView({ block: "nearest" });
+        }} className="mr-3 mb-2.5 ml-4 grid gap-2 rounded-[10px] bg-hundido px-3 py-2.5 lg:ml-5">
           <p className="text-sm text-tinta-suave">
             ¿Cómo pagó el <span className="font-cartel text-base tracking-wide text-tinta">{l.patente}</span>?{" "}
             <span className="font-mono text-tinta tabular-nums">{pesos(l.importe)}</span>

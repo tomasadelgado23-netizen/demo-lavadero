@@ -8,7 +8,9 @@ export function PanelAvisar({ patente, avisar, sinAvisar }: { patente: string; a
   const panel = useRef<HTMLDivElement>(null);
   // Abajo de un carril largo o en el celular, la pregunta quedaría tapada: se acerca sola (como «Cobrar»).
   // Solo al abrirse: si se moviera en cada cambio de la tarjeta, la vista volvería acá.
-  useEffect(() => panel.current?.scrollIntoView({ block: "nearest" }), []);
+  useEffect(() => {
+    panel.current?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   return (
     <div
