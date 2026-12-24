@@ -129,6 +129,29 @@
   }
 }
 
+/* Barra para bajar a la vista, del color de la app (la página principal en la computadora). */
+@utility barra-visible {
+  scrollbar-width: auto;
+  scrollbar-color: var(--borde-fuerte) transparent;
+  &::-webkit-scrollbar {
+    display: block;
+    width: 12px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--borde-fuerte);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--tinta-tenue, var(--borde-fuerte));
+    background-clip: padding-box;
+  }
+}
+
 /* El mensaje que llega: el único movimiento con protagonismo. */
 @utility llega {
   animation: llega 260ms var(--ease-salida) both;
