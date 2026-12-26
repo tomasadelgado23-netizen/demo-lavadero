@@ -1,7 +1,7 @@
 import { delLocal, escribirDueno } from "../cambios";
 import { cierreDelDia, resumenDelDia } from "../consultas";
-import { MINUTO, inicioDelDia } from "../formato";
-import { deLocal, empezoA, esperandoEn, estadoDe } from "../lugares";
+import { DIA, MINUTO, inicioDelDia } from "../formato";
+import { deLocal, empezoA, esperandoEn, estadoDe, hacerLugar } from "../lugares";
 import * as mensajes from "../mensajes";
 import { HORA_REPORTE, LOCALES, minutosDeLavado } from "../negocio";
 import { paraRecontactarEnTotal, seguir } from "../seguimiento";
@@ -33,7 +33,7 @@ function finesDelLocal(e: Estado, local: LocalId): Fin[] {
   const ocupan = fines.filter((f) => lavando.has(f.id)).map((f) => f.listo);
   const lugares = delLocal(e, local).lugares;
   const libres = [...ocupan.sort((a, b) => a - b).slice(Math.max(0, ocupan.length - lugares)), ...Array<number>(Math.max(0, lugares - ocupan.length)).fill(0)];
-  for (const l of esperandoEn(e, local)) {
+  for (const l of esperandoEn(e, local).filter((x) => x.entro <= e.ahora)) {
     libres.sort((a, b) => a - b);
     const desde = Math.min(Math.max(l.entro, libres.shift() ?? 0, e.ahora), tope(l));
     const listo = fin(l, desde);
@@ -85,8 +85,9 @@ export function cerrarDia(e: Estado, manda: boolean): Estado {
  * `dia` (su inicio, hora de pared), a las 21 de ese día aunque el cron corra
  * más tarde. Termina lo que entró hasta las 21 y quedó adentro (menos el
  * detailing), deja el resumen del dueño y, a las 21, las ceras vencidas y el
- * seguimiento de cada local. Lo que llegó después de las 21 queda como está y
- * el reloj no vuelve atrás. `manda`: si el WhatsApp sale solo (lo trae el
+ * seguimiento de cada local. Lo que llegó después de las 21 no se termina; si
+ * esperaba y el cierre liberó un lugar, entra a la hora en que corre (QA final,
+ * S9). El reloj no vuelve atrás. `manda`: si el WhatsApp sale solo (lo trae el
  * comando, ver `whatsappManda`); si no, nada se avisa solo y los recordatorios
  * esperan en Notificaciones. Un día ya cerrado (o uno anterior) no cambia nada:
  * el servidor cierra los días en orden (ver `cerrarElDia`).
@@ -98,5 +99,7 @@ export function cerrarDiaDelSistema(e: Estado, dia: number, manda: boolean): Est
   const cerrado = reportar(terminarTodos({ ...e, ahora: alas21 }, manda));
   const conCeras = LOCALES.reduce(avisarCerasVencidas, cerrado);
   const seguido = LOCALES.reduce((x, local) => seguir(x, local, manda), conCeras);
-  return { ...seguido, ahora: Math.max(e.ahora, alas21), ultimoCierre: inicio };
+  const fin: Estado = { ...seguido, ahora: Math.max(e.ahora, alas21), ultimoCierre: inicio };
+  // Con varios días para cerrar, solo el último hace lugar: antes, el cierre siguiente termina al que espera a su hora.
+  return fin.ahora < alas21 + DIA ? LOCALES.reduce(hacerLugar, fin) : fin;
 }

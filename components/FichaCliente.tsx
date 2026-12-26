@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { pedir, probar } from "@/lib/comandos";
 import { historial } from "@/lib/consultas";
 import { diaCorto, pesos } from "@/lib/formato";
 import { nombreLocal, nombreMedio, trabajoDe } from "@/lib/negocio";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
-import { enlaceChat } from "@/lib/telefono";
+import { enlaceChat, normalizarTelefono } from "@/lib/telefono";
 import { Chapa } from "./Chapa";
+import { Error } from "./ErrorDeCampo";
 import type { Hacer } from "./tipos-app";
 import { RecibePromos } from "./RecibePromos";
 
@@ -15,7 +17,7 @@ const filtro = (elegido: boolean) =>
 
 /**
  * Lo que se sabe de una persona: sus autos y lo que se les hizo en el local,
- * con cuánto y cómo pagó. El nombre y la nota son de la persona, en los dos locales.
+ * con cuánto y cómo pagó. El nombre, el WhatsApp (se corrige acá: QA final, S8) y la nota son de la persona, en los dos locales.
  */
 export function FichaCliente(props: {
   estado: Estado;
@@ -26,15 +28,34 @@ export function FichaCliente(props: {
 }) {
   const { estado, local, hacer, cliente, volver } = props;
   const [nombre, setNombre] = useState(cliente.nombre ?? "");
+  const [telefono, setTelefono] = useState(cliente.telefono);
+  const [errorTelefono, setErrorTelefono] = useState<string | undefined>(undefined);
   const [auto, setAuto] = useState<string | undefined>(undefined);
   const visitas = historial(estado, local, cliente.id, auto);
   const cambioNombre = nombre.trim() !== (cliente.nombre ?? "");
+  const cambioTelefono = telefono.trim() !== "" && normalizarTelefono(telefono) !== cliente.telefono;
   // Sin chats en pantalla (S22): se le escribe desde el WhatsApp propio. Nunca a un teléfono de ejemplo.
   const chat = enlaceChat(cliente.telefono);
 
   const guardarNombre = (evento: React.FormEvent) => {
     evento.preventDefault();
     hacer({ tipo: "nombrarCliente", datos: { clienteId: cliente.id, nombre } }, { texto: nombre.trim() ? `Guardado: ${nombre.trim()}.` : "Nombre borrado." });
+  };
+
+  const guardarTelefono = (evento: React.FormEvent) => {
+    evento.preventDefault();
+    if (!cambioTelefono) return;
+    const pedido = pedir("corregirTelefono", { clienteId: cliente.id, telefono });
+    const r = probar(estado, pedido);
+    if (!r.ok) {
+      setErrorTelefono(r.errores.telefono);
+      document.getElementById("ficha-telefono")?.focus();
+      return;
+    }
+    const nuevo = normalizarTelefono(telefono) ?? telefono;
+    setErrorTelefono(undefined);
+    setTelefono(nuevo);
+    hacer(pedido, { texto: `WhatsApp corregido: ${nuevo}.` });
   };
 
   return (
@@ -78,6 +99,35 @@ export function FichaCliente(props: {
         <button type="submit" disabled={!cambioNombre} className="boton boton-secundario disabled:opacity-40">
           Guardar nombre
         </button>
+      </form>
+
+      <form onSubmit={guardarTelefono} noValidate className="mt-4 flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 sm:max-w-sm">
+          <label htmlFor="ficha-telefono" className="mb-1 block text-sm text-tinta-suave">
+            WhatsApp
+          </label>
+          <input
+            id="ficha-telefono"
+            type="tel"
+            inputMode="tel"
+            value={telefono}
+            onChange={(e) => {
+              setTelefono(e.target.value);
+              setErrorTelefono(undefined);
+            }}
+            maxLength={24}
+            autoComplete="off"
+            aria-invalid={Boolean(errorTelefono)}
+            aria-describedby="error-ficha-telefono"
+            className="campo font-mono tabular-nums"
+          />
+        </div>
+        <button type="submit" disabled={!cambioTelefono} className="boton boton-secundario disabled:opacity-40">
+          Guardar WhatsApp
+        </button>
+        <div className="basis-full empty:hidden">
+          <Error id="error-ficha-telefono" texto={errorTelefono} />
+        </div>
       </form>
 
       <RecibePromos cliente={cliente} hacer={hacer} />

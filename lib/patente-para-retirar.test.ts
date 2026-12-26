@@ -41,14 +41,14 @@ describe("cargar una patente que ya está para retirar", () => {
     const { e } = paraRetirar(vacio());
     expect(admitir(e, pedir("cargarAuto", datos({ salida: "" })))).toBe(MENSAJE);
   });
-  it("cobrado, anulado, en el otro local o terminado otro día (no está en «Para retirar»), entra", () => {
+  it("cobrado, anulado o en el otro local (no está en «Para retirar»), entra; terminado otro día sin cobrar, no (QA final, S1)", () => {
     const { e, l } = paraRetirar(vacio());
     expect(admitir(cobrar(e, l.id, "efectivo"), pedir("cargarAuto", datos()))).toBeNull();
     const anulado = anularLavado(e, l.id);
     if (!anulado.ok) throw new Error("no se anuló");
     expect(admitir(anulado.estado, pedir("cargarAuto", datos()))).toBeNull();
     expect(admitir(e, pedir("cargarAuto", datos({ local: 2 })))).toBeNull();
-    expect(admitir({ ...e, ahora: e.ahora + DIA }, pedir("cargarAuto", datos()))).toBeNull();
+    expect(admitir({ ...e, ahora: e.ahora + DIA }, pedir("cargarAuto", datos()))).toBe(MENSAJE);
     expect(admitir(e, pedir("cargarAuto", datos({ patente: "AC456DE", telefono: "3515559999" })))).toBeNull();
   });
   it("detailing: uno de detailing listo sin cobrar frena otra carga de esa patente (detailing o lavado)", () => {

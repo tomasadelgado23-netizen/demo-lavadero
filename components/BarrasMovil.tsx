@@ -32,16 +32,16 @@ export function CabeceraMovil(props: {
         </span>
         <span className="line-clamp-2 leading-tight">{negocio}</span>
       </h1>
-      {/* El local, en corto: «Local N · Cambiar». El encargado no lo cambia (S10). */}
-      <p className="flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap">
+      {/* El local, en corto: «Local N · Cambiar». El encargado no lo cambia (S10). Un nombre largo se corta con «…» y no empuja «Salir» afuera (QA final, S5). */}
+      <p className="flex min-w-0 items-center gap-1.5 text-sm whitespace-nowrap">
         <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
-        {lugar}
+        <span className="truncate" title={lugar}>{lugar}</span>
       </p>
       {puedeCambiarLocal(rol) ? (
         <button
           type="button"
           onClick={cambiarLocal}
-          className="flex min-h-11 items-center px-1 max-[400px]:px-0.5 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
+          className="flex min-h-11 shrink-0 items-center px-1 max-[400px]:px-0.5 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
         >
           Cambiar<span className="sr-only"> de local</span>
         </button>

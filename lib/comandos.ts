@@ -6,6 +6,7 @@ import {
   cargarGasto,
   cerrarDiaDelSistema,
   cobrar,
+  corregirTelefono,
   crearAdicional,
   crearPromo,
   crearServicio,
@@ -111,6 +112,7 @@ const ACCIONES = {
   mandarAPerdidos: (e: Estado, d: Local, id: string) => hecho(mandarAPerdidos(e, d.local, id)),
   // Clientes
   nombrarCliente: (e: Estado, d: { clienteId: string; nombre: string }) => hecho(nombrarCliente(e, d.clienteId, d.nombre)),
+  corregirTelefono: (e: Estado, d: { clienteId: string; telefono: string }) => corregirTelefono(e, d.clienteId, d.telefono),
   recibirPromos: (e: Estado, d: { clienteId: string; recibe: boolean }) => hecho(recibirPromos(e, d.clienteId, d.recibe)),
   // Importar la planilla (S6): solo el dueño.
   altaCliente: (e: Estado, d: DatosAltaCliente, id: string) => altaCliente(e, d, id),

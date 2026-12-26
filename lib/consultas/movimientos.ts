@@ -1,6 +1,6 @@
-import { pesos } from "../formato";
+import { inicioDelDia, pesos } from "../formato";
 import type { Estado, Gasto, Lavado, LocalId } from "../tipos";
-import { cierreDelDia, cobradosHoy, gastosConjuntosDeHoy, gastosDeHoy, porCobrarDe, type CierreLocal } from "./caja";
+import { cierreDelDia, cobradosHoy, gastosConjuntosDeHoy, gastosDeHoy, sinCobrar, type CierreLocal } from "./caja";
 
 /** La caja de hoy de un local: la misma cuenta que el reporte de las 21. */
 export const cajaDelLocal = (e: Estado, local: LocalId): CierreLocal =>
@@ -43,17 +43,19 @@ export const filtrarMovimientos = (movs: Movimiento[], filtro: FiltroMovimientos
 export const cuentasPorFiltro = (movs: Movimiento[]) =>
   Object.fromEntries(FILTROS.map((f) => [f, filtrarMovimientos(movs, f).length])) as Record<FiltroMovimientos, number>;
 
-/** Las cuatro cifras de arriba de Caja: facturado = cobrado + falta cobrar (S6). Sin comparar con la semana pasada (S19). */
+/** Las cuatro cifras de arriba de Caja: facturado = cobrado hoy + lo de hoy que falta cobrar (S6); la deuda de otros días está solo en `porCobrar` (`deOtrosDias`: cuántos autos). Sin comparar con la semana pasada (S19). */
 export function cifrasDeCaja(e: Estado, local: LocalId) {
   const c = cajaDelLocal(e, local);
-  const pendiente = porCobrarDe(e, local);
+  const pendientes = sinCobrar(e, local);
+  const deHoy = pendientes.filter((l) => (l.listo ?? 0) >= inicioDelDia(e.ahora));
   return {
-    facturado: c.cobrado + c.porCobrar,
-    autos: cobradosHoy(e, local).length + pendiente.autos,
+    facturado: c.cobrado + deHoy.reduce((t, l) => t + l.importe, 0),
+    autos: cobradosHoy(e, local).length + deHoy.length,
     cobrado: c.cobrado,
     efectivo: c.porMedio.efectivo,
     porCobrar: c.porCobrar,
-    autosSinCobrar: pendiente.autos,
+    autosSinCobrar: pendientes.length,
+    deOtrosDias: pendientes.length - deHoy.length,
     gastos: c.gastos,
     gastosEfectivo: c.gastosEfectivo,
     conjuntos: cierreDelDia(e).conjuntos,

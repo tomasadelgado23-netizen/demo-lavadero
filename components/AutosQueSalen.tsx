@@ -71,7 +71,7 @@ export function AutoParaRetirar(props: {
       <p className="text-sm leading-snug">
         <span className="block font-medium">{trabajoDe(estado, l)}</span>
         <span className="text-tinta-suave tabular-nums">
-          {pesos(l.importe)} · {renglonParaRetirar(l)}
+          {pesos(l.importe)} · {renglonParaRetirar(l, estado.ahora)}
         </span>
       </p>
       {abierta ? (

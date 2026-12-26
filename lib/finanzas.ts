@@ -12,7 +12,7 @@
 // ningún local y en «Los dos» van una vez, en su propio apartado, sumados al
 // total de gastos.
 
-import { gastosPorTipo } from "./consultas/caja";
+import { gastosPorTipo, porCobrarDe } from "./consultas/caja";
 import { transferenciasPorCuenta, type MontoCuenta } from "./cuentas";
 import { DIA, inicioDelDia } from "./formato";
 import { CATEGORIAS_EN_ORDEN, MEDIOS, nombreMedio } from "./negocio";
@@ -38,7 +38,7 @@ export type Finanzas = {
   ganancia: number;
   /** Autos cobrados en el período. */
   autos: number;
-  /** Terminados en el período que todavía no se cobraron: no son ingreso hasta que se cobran. */
+  /** Lo que se debe ahora, igual en cualquier período y que en Caja (QA final, S1): no es ingreso hasta que se cobra. */
   porCobrar: number;
   porMedio: { id: string; nombre: string; monto: number }[];
   /** Las transferencias por cuenta (S7). */
@@ -74,9 +74,7 @@ export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finan
     gastos: totalGastos,
     ganancia: ingresos - totalGastos,
     autos: cobrados.length,
-    porCobrar: e.lavados
-      .filter((l) => delLocal(l) && l.listo !== null && !l.cobro && enPeriodo(l.listo))
-      .reduce((t, l) => t + l.importe, 0),
+    porCobrar: porCobrarDe(e, local === "ambos" ? undefined : local).total,
     porMedio: MEDIOS.map((id) => ({
       id,
       nombre: nombreMedio(id),

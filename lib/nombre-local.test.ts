@@ -97,7 +97,7 @@ describe("el nombre se ve donde se nombra el local", () => {
   });
 
   it("Caja: «Caja de Sucursal Alvear», y la hoja impresa", () => {
-    expect(pantalla(PantallaCaja, props)).toContain(`Caja de ${ALVEAR}`);
+    expect(pantalla(PantallaCaja, { ...props, rol: 1 as const })).toContain(`Caja de ${ALVEAR}`);
     expect(hojaDeCaja(e, 1).local).toBe(ALVEAR);
   });
 

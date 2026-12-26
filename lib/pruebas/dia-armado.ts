@@ -39,7 +39,7 @@ const PASADO = HOY - 7 * DIA;
 const SEMANA_PASADA: Auto[] = [
   ...[0, 1, 2].map((i): Auto => [`AG30${i}CC`, 1, "intermedio", 40000, a(10 + i, 0, PASADO), a(10 + i, 40, PASADO), "efectivo"]),
   ...[0, 1, 2, 3, 4].map((i): Auto => [`AH40${i}DD`, 2, "intermedio", 40000, a(10 + i, 0, PASADO), a(10 + i, 40, PASADO), "efectivo"]),
-  ["AJ500EE", 1, "tradicional", 30000, a(18, 0, HOY - DIA), a(18, 30, HOY - DIA), null],
+  ["AJ500EE", 1, "tradicional", 30000, a(18, 0, HOY - DIA), a(18, 30, HOY - DIA), "efectivo"],
 ];
 
 function lavado([patente, local, servicio, importe, entro, listo, medio]: Auto): Lavado {
