@@ -1,4 +1,4 @@
-import { hora } from "../formato";
+import { horaConDia } from "../formato";
 import { normalizarPatente } from "../patente";
 import { sinCobrar } from "./caja";
 import type { Estado, Lavado, LocalId } from "../tipos";
@@ -16,8 +16,8 @@ export function ultimosLavados(e: Estado, local?: LocalId): Map<string, Lavado> 
 export const ultimoLavado = (e: Estado, clienteId: string) => ultimosLavados(e).get(clienteId);
 
 /**
- * «Para retirar»: los terminados hoy en ese local que todavía no se pagaron, el
- * que espera hace más primero (S4). Se paga al retirar, así que cobrarlo es lo
+ * «Para retirar»: los terminados en ese local que todavía no se pagaron, también
+ * los de otros días, el que espera hace más primero (S4; QA final, S1). Se paga al retirar, así que cobrarlo es lo
  * que lo saca de la lista: son los mismos de «Falta cobrar» en Caja.
  */
 export const paraRetirar = (e: Estado, local: LocalId) => sinCobrar(e, local);
@@ -42,8 +42,9 @@ export function yaParaRetirar(e: Estado, local: LocalId, patente: string): strin
 export const pendientesDe = (e: Estado, local: LocalId) =>
   e.lavados.filter((l) => l.local === local && l.listo === null).length + paraRetirar(e, local).length;
 
-/** El renglón de «Para retirar»: si al tocar Listo salió el aviso o no (reunión 16/12, S2). Sin dato, avisado. */
-export const renglonParaRetirar = (l: Lavado) => `listo ${hora(l.listo ?? l.entro)} · ${l.avisado === false ? "sin avisar" : "avisado"}`;
+/** El renglón de «Para retirar»: cuándo quedó listo (con el día si no es hoy) y si al tocar Listo salió el aviso o no (reunión 16/12, S2). Sin dato, avisado. */
+export const renglonParaRetirar = (l: Lavado, ahora: number) =>
+  `listo ${horaConDia(l.listo ?? l.entro, ahora)} · ${l.avisado === false ? "sin avisar" : "avisado"}`;
 
 /** Todo lo que se le hizo al cliente (o a uno de sus autos) en ese local, lo último primero. */
 export const historial = (e: Estado, local: LocalId, clienteId: string, patente?: string): Lavado[] =>

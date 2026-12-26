@@ -3,6 +3,8 @@ import { analizarPatente } from "../patente";
 import { normalizarTelefono } from "../telefono";
 import type { Cliente, Estado } from "../tipos";
 
+export const ERROR_TELEFONO = "Poné el celular con característica, por ejemplo 351 555 1234.";
+
 export type ErroresCliente = Partial<Record<"patente" | "telefono" | "nombre", string>>;
 export type DatosCliente = {
   patente: string;
@@ -26,7 +28,7 @@ export function datosDelCliente(e: Estado, datos: { patente: string; telefono: s
   const conocido = clienteDeLaCarga(e, patente, telefono ?? "");
   const errores: ErroresCliente = {};
   if (analizada.error) errores.patente = analizada.error;
-  if (!telefono) errores.telefono = "Poné el celular con característica, por ejemplo 351 555 1234.";
+  if (!telefono) errores.telefono = ERROR_TELEFONO;
   // Que ningún cliente quede solo con el teléfono: el nombre se pide si no lo sabemos.
   if (!nombre && !conocido?.nombre) errores.nombre = "Poné el nombre del cliente.";
   return { patente, telefono, nombre, conocido, errores };

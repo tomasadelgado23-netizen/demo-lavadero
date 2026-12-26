@@ -83,7 +83,7 @@ describe("«Listo» con o sin WhatsApp (S2)", () => {
     const r = secarYListo(e, l.id, true);
     expect(de(r, l.id).avisado).toBe(true);
     expect(chatDe(r, 1, l.clienteId).at(-1)?.de).toBe("bot");
-    expect(renglonParaRetirar(de(r, l.id))).toMatch(/· avisado$/);
+    expect(renglonParaRetirar(de(r, l.id), r.ahora)).toMatch(/· avisado$/);
   });
 
   it("sin elegir, avisa como antes", () => {
@@ -101,7 +101,7 @@ describe("«Listo» con o sin WhatsApp (S2)", () => {
     expect(de(r, lleno.ids[0]).listo).not.toBeNull();
     expect(chatDe(r, 1, cliente)).toEqual(antes);
     expect(estadoDe(de(r, a.l.id))).toBe("lavando");
-    expect(renglonParaRetirar({ ...de(r, lleno.ids[0]), listo: Date.UTC(2026, 11, 8, 17, 32) })).toBe("listo 17:32 · sin avisar");
+    expect(renglonParaRetirar({ ...de(r, lleno.ids[0]), listo: Date.UTC(2026, 11, 8, 17, 32) }, Date.UTC(2026, 11, 8, 18))).toBe("listo 17:32 · sin avisar");
   });
 });
 

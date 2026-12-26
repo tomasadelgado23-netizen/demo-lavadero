@@ -8,11 +8,14 @@ const esDeHoy = (e: Estado, hora: number) => hora >= inicioDelDia(e.ahora) && ho
 /** Sin `local`, de los dos. */
 const enLocal = (local?: LocalId) => (x: { local: LocalId | "ambos" }) => local === undefined || x.local === local;
 
-/** Terminados hoy que todavía no se pagaron; el que salió primero, primero. Con `local`, solo los de ese local. */
+/**
+ * Terminados que todavía no se pagaron, de hoy o de antes (QA final, S1): siguen
+ * hasta que se cobran o se anulan. El que salió primero, primero. Con `local`, solo los de ese local.
+ */
 export const sinCobrar = (e: Estado, local?: LocalId) =>
   e.lavados
     .filter(enLocal(local))
-    .filter((l) => l.listo !== null && !l.cobro && esDeHoy(e, l.listo))
+    .filter((l) => l.listo !== null && !l.cobro)
     .sort((a, b) => (a.listo ?? 0) - (b.listo ?? 0));
 
 /** Cuántos autos faltan cobrar y cuánto suman: el título de «Falta cobrar» en Caja. Es lo pendiente, no plata que entró. */
@@ -62,7 +65,7 @@ export type CierreLocal = {
   porTipo: Record<TipoGasto, number>;
   /** Efectivo cobrado menos los gastos en efectivo. */
   enCaja: number;
-  /** Terminados hoy que todavía no se pagaron: pendiente, no está en la caja. */
+  /** Lo que se debe ahora, también de otros días: pendiente, no está en la caja. */
   porCobrar: number;
   arqueo: ArqueoDelDia | null;
   /**

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 
 /**
  * La pregunta de «Listo» (reunión 16/12, S2): avisar o no al cliente por
  * WhatsApp. La usan Lavando/Secado y Detailing.
  */
-export function PanelAvisar({ patente, avisar, sinAvisar }: { patente: string; avisar: () => void; sinAvisar: () => void }) {
+export function PanelAvisar({ patente, avisar, sinAvisar }: { patente: string; avisar: (ev: MouseEvent) => void; sinAvisar: (ev: MouseEvent) => void }) {
   const panel = useRef<HTMLDivElement>(null);
   // Abajo de un carril largo o en el celular, la pregunta quedaría tapada: se acerca sola (como «Cobrar»).
   // Solo al abrirse: si se moviera en cada cambio de la tarjeta, la vista volvería acá.

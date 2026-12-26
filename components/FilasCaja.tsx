@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import type { Movimiento } from "@/lib/consultas";
-import { hora, pesos } from "@/lib/formato";
+import { diaMes, diasEntre, hora, horaConDia, pesos } from "@/lib/formato";
 import { nombreMedio } from "@/lib/negocio";
 import type { Lavado, MedioId } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
@@ -28,9 +28,10 @@ export const Medio = ({ medio, cuenta, tenue = false }: { medio: MedioId; cuenta
 );
 const conCuenta = (medio: MedioId, cuenta?: string) => (cuenta ? `${nombreMedio(medio)} a ${cuenta}` : nombreMedio(medio));
 
-/** Un auto que falta cobrar: «Cobrar» abre los cuatro medios en el lugar (S5, dos toques). */
+/** Un auto que falta cobrar, con el día si no quedó listo hoy (QA final, S1): «Cobrar» abre los cuatro medios en el lugar (S5, dos toques). */
 export function FilaPendiente(props: {
   lavado: Lavado;
+  ahora: number;
   trabajo: string;
   abierta: boolean;
   alAbrir: (ev: MouseEvent) => void;
@@ -38,16 +39,25 @@ export function FilaPendiente(props: {
   alCobrar: AlCobrar;
   cuentas: string[];
 }) {
-  const { lavado: l, trabajo, abierta, alAbrir, alCerrar, alCobrar, cuentas } = props;
+  const { lavado: l, ahora, trabajo, abierta, alAbrir, alCerrar, alCobrar, cuentas } = props;
   const grupo = `medios-${l.id}`;
-  const listo = hora(l.listo ?? 0);
+  const termino = l.listo ?? 0;
+  const listo = `listo ${horaConDia(termino, ahora)}`;
   return (
     <li className="bg-superficie" onKeyDown={(e) => e.key === "Escape" && abierta && alCerrar()}>
       <div className={FILA}>
-        <span className={HORA}>{listo}</span>
+        {diasEntre(termino, ahora) === 0 ? (
+          <span className={HORA}>{hora(termino)}</span>
+        ) : (
+          // La columna es angosta: el día a la vista y el resto en el título.
+          <span className={`${HORA} relative`} title={listo}>
+            <span aria-hidden>{diaMes(termino)}</span>
+            <span className="sr-only">{listo}</span>
+          </span>
+        )}
         <span className={LUGAR.patente}><Chapa patente={l.patente} mini /></span>
         <span className={DETALLE} title={trabajo}>
-          <span className="lg:hidden">listo {listo} · </span>
+          <span className="lg:hidden">{listo} · </span>
           {trabajo}
         </span>
         <span className="text-[0.8125rem] text-tinta-tenue max-lg:hidden">sin cobrar</span>

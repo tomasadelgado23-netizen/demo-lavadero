@@ -1,12 +1,12 @@
 import type { DatosAuto } from "./acciones/carga";
 import { buscarCliente, cambiarLocal, delLocal } from "./cambios";
-import { sinCobrar } from "./consultas/caja";
 import { SERVICIO_DETAILING } from "./detailing";
 import { secadoLibre } from "./etapas";
 import { DIA, MINUTO, hora, inicioDelDia } from "./formato";
 import { deLocal, empezoA, esperandoEn, estadoDe, lavandoEn, type EstadoLavado } from "./lugares";
 import { hola } from "./mensajes/comun";
 import { minutosDeLavado } from "./negocio";
+import { leerSalida } from "./salida";
 import { enlaceWhatsApp } from "./telefono";
 import type { Estado, Lavado, LocalId, ServicioId } from "./tipos";
 
@@ -112,22 +112,17 @@ export function semaforo(salida: number | undefined, listo: number): Semaforo | 
 
 /** `lavado` siempre con hora de salida. */
 export type ConSalida = Lavado & { salida: number };
-export type ProximaSalida = { lavado: ConSalida; etapa: EstadoLavado; listo: number | null; semaforo: Semaforo | null };
+export type ProximaSalida = { lavado: ConSalida; etapa: EstadoLavado; listo: number; semaforo: Semaforo | null };
 
-/**
- * Las salidas que faltan: las de adentro y las de «Para retirar» (listo hoy, sin cobrar; un listo de otro día no
- * está, como en «Para retirar»; lo anulado ya no está en `lavados`), de la que sale antes a la que más tarde. El
- * listo no lleva semáforo.
- */
+/** Los que siguen adentro con hora de salida, del que sale antes al que más tarde. Los listos ya están en «Para retirar». */
 export function proximasSalidas(e: Estado, local: LocalId): ProximaSalida[] {
   const listos = listosEstimados(e, local);
-  const retirar = new Set(sinCobrar(e, local).map((l) => l.id));
   return deLocal(e, local)
-    .filter((l): l is ConSalida => l.salida !== undefined && l.cobro === null && (l.listo === null || retirar.has(l.id)))
+    .filter((l): l is ConSalida => l.salida !== undefined && l.listo === null)
     .sort((a, b) => a.salida - b.salida || a.entro - b.entro)
     .map((lavado) => {
-      const listo = listos.get(lavado.id) ?? null;
-      return { lavado, etapa: estadoDe(lavado), listo, semaforo: listo === null ? null : semaforo(lavado.salida, listo) };
+      const listo = listos.get(lavado.id) ?? e.ahora;
+      return { lavado, etapa: estadoDe(lavado), listo, semaforo: semaforo(lavado.salida, listo) };
     });
 }
 
@@ -178,6 +173,19 @@ export function editarMinutosSecado(e: Estado, local: LocalId, texto: string): R
 }
 
 export const ERROR_HORA_OBLIGATORIA = 'Poné a qué hora lo retira, o tocá "Espera en el local".';
+
+export const ERROR_HORA_PASADA = "Esa hora ya pasó. Poné a qué hora lo retira.";
+
+/**
+ * Una hora de retiro de hoy que ya pasó, en minutos enteros: la de ahora vale
+ * (QA final, S7). Vacía o mal escrita, no: eso lo dicen otros errores. La miran
+ * solo los formularios, nunca `admitir`: con otro reloj o sin internet, el
+ * servidor rechazaría un auto ya cargado.
+ */
+export function horaPasada(texto: string, ahora: number): boolean {
+  const salida = leerSalida(texto, ahora);
+  return salida !== null && Math.floor(salida / MINUTO) < Math.floor(ahora / MINUTO);
+}
 
 /**
  * Hora obligatoria (S6): una carga NUEVA sin hora no entra, tampoco con «Espera

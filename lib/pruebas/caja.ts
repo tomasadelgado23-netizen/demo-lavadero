@@ -34,7 +34,7 @@ export function sumarAMano(e: Estado, local: LocalId) {
     MEDIOS.map((m) => [m, cobrados.filter((l) => l.cobro?.medio === m).reduce((t, l) => t + l.importe, 0)]),
   );
   const porCobrar = e.lavados
-    .filter((l) => l.local === local && l.listo !== null && !l.cobro && deHoy(e, l.listo))
+    .filter((l) => l.local === local && l.listo !== null && !l.cobro)
     .reduce((t, l) => t + l.importe, 0);
   return { porMedio, gastos, gastosEfectivo, porCobrar };
 }

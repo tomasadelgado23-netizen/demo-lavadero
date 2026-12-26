@@ -1,5 +1,7 @@
+import type { MouseEvent } from "react";
 import { alertasSalida, enlaceDemora, proximasSalidas, textoAlerta } from "@/lib/estimacion";
 import type { Estado, LocalId } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { Chapa } from "./Chapa";
 import { ChipSalida } from "./Semaforo";
 import type { Hacer } from "./tipos-app";
@@ -8,7 +10,7 @@ import type { Hacer } from "./tipos-app";
 const EN_LA_FRANJA = 5;
 
 /**
- * «Próximas salidas» arriba del tablero (S3): las que faltan, en orden, cada una
+ * «Próximas salidas» arriba del tablero (S3): los que siguen adentro, en orden, cada una
  * con ícono + hora, patente y modelo. «+N más» abre la vista por hora de salida.
  * Sin salidas no ocupa lugar.
  */
@@ -20,8 +22,9 @@ export function FranjaSalidas({ estado, local, verTodas }: { estado: Estado; loc
   return (
     <section aria-label="Próximas salidas" className="flex min-w-0 items-center gap-2.5 max-sm:flex-wrap">
       <h3 className="text-sm font-medium whitespace-nowrap text-tinta-suave">Próximas salidas</h3>
-      {/* En el celular se desliza de borde a borde (04): las fichas no se cortan contra el margen. */}
-      <ol className="sin-barra flex min-w-0 gap-2 overflow-x-auto px-0.5 py-1 max-sm:order-last max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:px-4">
+      {/* En el celular se desliza de borde a borde (04): las fichas no se cortan contra el margen.
+          `relative`: sin él, los `sr-only` escapan de la lista y la página se corre de costado (QA final, S5). */}
+      <ol className="sin-barra relative flex min-w-0 gap-2 overflow-x-auto px-0.5 py-1 max-sm:order-last max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:px-4">
         {lista.slice(0, EN_LA_FRANJA).map(({ lavado, listo, semaforo }) => (
           <li
             key={lavado.id}
@@ -57,7 +60,10 @@ export function AvisoSalida({ estado, local, hacer, verTodas }: { estado: Estado
   if (!primera) return null;
   const { lavado } = primera;
   const enlace = enlaceDemora(estado, primera);
-  const aSecado = () => hacer({ tipo: "pasarASecado", datos: { lavadoId: lavado.id } }, { texto: `${lavado.patente} pasó a secado.` });
+  /** El segundo toque le caería al auto que sube a este lugar (QA final, S3). */
+  const aSecado = (ev: MouseEvent) => {
+    if (toques.accion(ev.timeStamp)) hacer({ tipo: "pasarASecado", datos: { lavadoId: lavado.id } }, { texto: `${lavado.patente} pasó a secado.` });
+  };
   return (
     <section aria-label="Salidas cerca" className="flex items-center gap-3 rounded-xl bg-ambar-suave py-1 pr-1 pl-3.5 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ambar)_45%,transparent)] max-sm:flex-wrap max-sm:py-2">
       <svg aria-hidden width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ambar-texto">

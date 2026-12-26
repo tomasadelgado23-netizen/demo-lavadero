@@ -3,7 +3,7 @@ import { pedir, probar } from "@/lib/comandos";
 import { YA_PARA_RETIRAR, descuentoDeLaCarga, yaParaRetirar } from "@/lib/consultas";
 import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
 import { useState } from "react";
-import { ERROR_HORA_OBLIGATORIA, horasRapidas, puedeEstar, ultimaHora } from "@/lib/estimacion";
+import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar, ultimaHora } from "@/lib/estimacion";
 import { haceCuanto, hora } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
@@ -62,8 +62,11 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     const salida = esperaEnLocal ? hora(desde) : b.salida;
     const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida, ...(esperaEnLocal ? { esperaEnLocal } : {}) });
     const resultado = probar(estado, pedido);
-    if (!resultado.ok) {
-      const { campos: errores, motivo } = erroresDelRechazo(estado, pedido.datos, resultado.errores);
+    // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
+    const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
+    if (!resultado.ok || pasada) {
+      const { campos, motivo } = resultado.ok ? { campos: {}, motivo: null } : erroresDelRechazo(estado, pedido.datos, resultado.errores);
+      const errores: ErroresAuto = pasada ? { ...campos, salida: ERROR_HORA_PASADA } : campos;
       b.setErrores(errores);
       setMotivo(motivo);
       if (motivo) return;

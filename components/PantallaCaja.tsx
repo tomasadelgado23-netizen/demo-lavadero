@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Estado, Gasto, LocalId } from "@/lib/tipos";
+import type { Estado, Gasto, LocalId, Rol } from "@/lib/tipos";
 import { BarraCaja } from "./BarraCaja";
 import { BotonGasto, CabeceraCaja, CifrasCaja } from "./CabeceraCaja";
 import type { Hacer } from "./tipos-app";
@@ -19,7 +19,7 @@ type Hoja = { abierta: false } | { abierta: true; editando: Gasto | null };
  * computadora entra todo sin bajar; en el celular baja la página y la barra de
  * la caja queda pegada abajo, con «Cargar gasto». Los dos locales: Finanzas.
  */
-export function PantallaCaja({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
+export function PantallaCaja({ estado, local, rol, hacer }: { estado: Estado; local: LocalId; rol: Rol; hacer: Hacer }) {
   const escritorio = useEsEscritorio();
   const [hoja, setHoja] = useState<Hoja>({ abierta: false });
   const [cajaAbierta, setCajaAbierta] = useState(false);
@@ -28,7 +28,7 @@ export function PantallaCaja({ estado, local, hacer }: { estado: Estado; local: 
   const cerrar = () => setHoja({ abierta: false });
   const editando = hoja.abierta ? hoja.editando : null;
 
-  const movimientos = <MovimientosDeHoy estado={estado} local={local} hacer={hacer} editar={editar} escritorio={escritorio} />;
+  const movimientos = <MovimientosDeHoy estado={estado} local={local} rol={rol} hacer={hacer} editar={editar} escritorio={escritorio} />;
   const barra = <BarraCaja estado={estado} local={local} hacer={hacer} abierta={cajaAbierta} alternar={setCajaAbierta} />;
 
   return (
@@ -58,7 +58,7 @@ export function PantallaCaja({ estado, local, hacer }: { estado: Estado; local: 
         titulo={editando ? "Corregir gasto" : "Cargar gasto"}
         cerrarTexto="Cerrar"
       >
-        <FormularioGasto key={editando?.id ?? "nuevo"} estado={estado} local={local} hacer={hacer} editando={editando} alTerminar={cerrar} />
+        <FormularioGasto key={editando?.id ?? "nuevo"} estado={estado} local={local} rol={rol} hacer={hacer} editando={editando} alTerminar={cerrar} />
       </HojaCarga>
     </div>
   );

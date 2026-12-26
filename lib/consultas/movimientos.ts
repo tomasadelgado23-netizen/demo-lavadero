@@ -43,7 +43,7 @@ export const filtrarMovimientos = (movs: Movimiento[], filtro: FiltroMovimientos
 export const cuentasPorFiltro = (movs: Movimiento[]) =>
   Object.fromEntries(FILTROS.map((f) => [f, filtrarMovimientos(movs, f).length])) as Record<FiltroMovimientos, number>;
 
-/** Las cuatro cifras de arriba de Caja: facturado = cobrado + falta cobrar (S6). Sin comparar con la semana pasada (S19). */
+/** Las cuatro cifras de arriba de Caja: facturado = cobrado hoy + lo que falta cobrar, también de otros días (S6). Sin comparar con la semana pasada (S19). */
 export function cifrasDeCaja(e: Estado, local: LocalId) {
   const c = cajaDelLocal(e, local);
   const pendiente = porCobrarDe(e, local);

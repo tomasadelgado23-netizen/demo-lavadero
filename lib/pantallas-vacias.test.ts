@@ -21,7 +21,7 @@ import { estadoInicial } from "./servidor/comandos";
  */
 const ahora = Date.UTC(2026, 11, 10, 10, 30);
 const vacio = { ...estadoInicial(), ahora };
-const props = { estado: vacio, local: 1 as const, hacer: () => {}, verClientes: () => {}, verFicha: () => {}, cambiarClave: () => {} };
+const props = { estado: vacio, local: 1 as const, hacer: () => {}, verClientes: () => {}, verFicha: () => {}, cambiarClave: () => {}, limpiarNovedad: () => {}, rol: "dueno" as const };
 const texto = (Pantalla: ComponentType<typeof props>) =>
   renderToStaticMarkup(createElement(Pantalla, props))
     .replace(/<[^>]+>/g, " ")
@@ -54,7 +54,7 @@ describe("pantallas de un negocio nuevo", () => {
   });
 
   it("Cuentas se lee como un ABM: cada cuenta con Editar y Quitar, y «Agregar cuenta»", () => {
-    const html = renderToStaticMarkup(createElement(AjustesCuentas, { estado: { ...vacio, cuentas: ["Santander", "Galicia"] }, hacer: () => {} }));
+    const html = renderToStaticMarkup(createElement(AjustesCuentas, { estado: { ...vacio, cuentas: ["Santander", "Galicia"] }, hacer: () => {}, limpiarNovedad: () => {} }));
     for (const c of ["Santander", "Galicia"]) {
       expect(html).toContain(`aria-label="Editar ${c}"`);
       expect(html).toContain(`aria-label="Quitar ${c}"`);

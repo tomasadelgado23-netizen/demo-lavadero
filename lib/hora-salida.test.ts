@@ -176,20 +176,21 @@ describe("franja «Próximas salidas» (S3, 05)", () => {
     expect(lista.map((x) => x.lavado.id)).toEqual([b.l.id, a.l.id]);
     expect(lista[0]).toMatchObject({ etapa: "lavando", semaforo: "llega" });
   });
-  it("un listo sin cobrar sigue (etapa listo, sin semáforo); cobrado o anulado sale", () => {
+  it("listo (sin cobrar o cobrado) o anulado sale: queda en «Para retirar» (QA final, S6)", () => {
     const a = cargado(base(), { salida: "17:00" });
     const terminado = marcarListo(pasarASecado(a.e, a.l.id), a.l.id, false);
-    expect(proximasSalidas(terminado, 1)).toMatchObject([{ etapa: "listo", semaforo: null }]);
+    expect(proximasSalidas(terminado, 1)).toEqual([]);
+    expect(paraRetirar(terminado, 1)).toHaveLength(1);
     const cobrado = { ...terminado, lavados: terminado.lavados.map((l) => ({ ...l, cobro: { medio: "efectivo" as const, hora: terminado.ahora } })) };
     expect(proximasSalidas(cobrado, 1)).toEqual([]);
     const anulado = intentar(a.e, { id: "an", tipo: "anularLavado", datos: { lavadoId: a.l.id }, hora: a.e.ahora, local: 1 } as Comando);
     expect(anulado.ok && proximasSalidas(anulado.estado, 1)).toEqual([]);
   });
-  it("un listo de otro día sin cobrar no está, como en «Para retirar»", () => {
+  it("un listo de otro día sin cobrar sigue en «Para retirar», no en la franja (QA final, S1 y S6)", () => {
     const a = cargado(base(), { salida: "17:00" });
     const terminado = marcarListo(pasarASecado(a.e, a.l.id), a.l.id, false);
     const otroDia = { ...terminado, ahora: terminado.ahora + 24 * 60 * MINUTO };
-    expect(paraRetirar(otroDia, 1)).toEqual([]);
+    expect(paraRetirar(otroDia, 1).map((l) => l.id)).toEqual([a.l.id]);
     expect(proximasSalidas(otroDia, 1)).toEqual([]);
   });
   it("en el tablero: hasta 5 con ícono + hora, patente y modelo, y «+N más»", () => {

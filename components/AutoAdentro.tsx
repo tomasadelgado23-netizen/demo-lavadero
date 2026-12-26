@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { pedir, probar } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
 import { textoIngreso } from "@/lib/detailing";
@@ -7,6 +7,7 @@ import { MINUTO, hora, inicioDelDia, pesos } from "@/lib/formato";
 import { empezoA, estadoDe } from "@/lib/lugares";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { TARJETA } from "./Carril";
 import { SalidaDelAuto } from "./Semaforo";
 import { ChapaYModelo } from "./Chapa";
@@ -42,7 +43,8 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
   const lavandoDesde = otroDia || hora(empezo) !== hora(lavado.entro) ? ` · lavando desde ${hora(empezo)}` : "";
 
   // El aviso se manda desde el WhatsApp del teléfono (S7): la confirmación lo abre con el texto escrito.
-  const avisar = () => {
+  const avisar = (ev: MouseEvent) => {
+    if (!toques.accion(ev.timeStamp)) return;
     const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
     const r = probar(estado, pedido);
     hacer(pedido, {
@@ -50,8 +52,17 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
       enlace: r.ok ? enlaceParaMandar(r.estado, lavado.local, lavado.clienteId) : null,
     });
   };
-  const sinAvisar = () => hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
-  const aSecado = () => hacer({ tipo: "pasarASecado", datos: { lavadoId: lavado.id } }, { texto: `${lavado.patente} pasó a secado.` });
+  const sinAvisar = (ev: MouseEvent) => {
+    if (toques.accion(ev.timeStamp)) hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
+  };
+  /** «Todavía no» aparece donde estaba «Listo»: el segundo toque no cuenta (QA final, S4). */
+  const preguntar = (ev: MouseEvent, si: boolean) => {
+    if (toques.abrir(ev.timeStamp)) setAbierto(si);
+  };
+  /** El segundo toque le caería al auto que sube a este lugar (QA final, S3). */
+  const aSecado = (ev: MouseEvent) => {
+    if (toques.accion(ev.timeStamp)) hacer({ tipo: "pasarASecado", datos: { lavadoId: lavado.id } }, { texto: `${lavado.patente} pasó a secado.` });
+  };
 
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>
@@ -60,14 +71,14 @@ export function AutoAdentro({ lavado, estado, hacer }: { lavado: Lavado; estado:
         <div className="min-w-0 flex-1 basis-28"><ChapaYModelo patente={lavado.patente} modelo={lavado.modelo} /></div>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {abierto ? (
-            <button key="todavia" type="button" onClick={() => setAbierto(false)} className="boton min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
+            <button key="todavia" type="button" onClick={(ev) => preguntar(ev, false)} className="boton min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
               Todavía no
             </button>
           ) : (
             <>
               {/* Reunión en Alvear: «es obligatorio secar los autos». En Lavando, solo «A secado»; «Listo», en Secado. */}
               {enSecado ? (
-                <button key="listo" type="button" onClick={() => setAbierto(true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo min-h-11 min-w-21 text-lg">
+                <button key="listo" type="button" onClick={(ev) => preguntar(ev, true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo min-h-11 min-w-21 text-lg">
                   Listo
                 </button>
               ) : (

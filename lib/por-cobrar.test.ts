@@ -21,7 +21,7 @@ describe("«Por cobrar» (S5)", () => {
     expect(lista.map((l) => l.patente)).toEqual(["AK701AA", "AE105AA", "AK702AA", "AK700AA"]);
   });
 
-  it("cantidad y total pendiente en pesos, solo del local elegido y solo de hoy", () => {
+  it("cantidad y total pendiente en pesos, solo del local elegido", () => {
     const e = conVarios();
     expect(porCobrarDe(e, 1)).toEqual({ autos: 4, total: 150000 });
     expect(porCobrarDe(e, 2)).toEqual({ autos: 0, total: 0 });
