@@ -1,0 +1,34 @@
+/**
+ * Pausas contra el doble toque (QA final, S3 y S4). Al pasar un auto, su tarjeta
+ * se va y la de abajo sube al mismo lugar: el segundo toque le caía a otro auto.
+ */
+export const PAUSA_TRAS_ACCION = 700;
+/** Al abrir una pregunta, el botón que la cierra aparece en el mismo lugar. */
+export const PAUSA_TRAS_ABRIR = 400;
+
+/**
+ * Cada función dice si el toque vale (y lo anota) o hay que ignorarlo. `t` es
+ * `ev.timeStamp`: la hora del toque que da el navegador, también con el teclado.
+ */
+export function crearToques() {
+  let ultimaAccion = -Infinity;
+  let ultimoAbrir = -Infinity;
+  const vale = (t: number) => t - ultimaAccion >= PAUSA_TRAS_ACCION && t - ultimoAbrir >= PAUSA_TRAS_ABRIR;
+  return {
+    /** Algo que saca la tarjeta de su lugar: «A secado», «Listo y avisar». */
+    accion(t: number) {
+      if (!vale(t)) return false;
+      ultimaAccion = t;
+      return true;
+    },
+    /** Abrir o cerrar la pregunta de «Listo». */
+    abrir(t: number) {
+      if (!vale(t)) return false;
+      ultimoAbrir = t;
+      return true;
+    },
+  };
+}
+
+/** Una sola pausa para todas las tarjetas y el aviso de arriba. */
+export const toques = crearToques();

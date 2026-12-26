@@ -3,7 +3,7 @@ import { cuentasPorFiltro, filtrarMovimientos, movimientosDeHoy, porCobrarDe, si
 import { cuentasDe } from "@/lib/cuentas";
 import { pesos } from "@/lib/formato";
 import { trabajoDe } from "@/lib/negocio";
-import type { Estado, Gasto, LocalId } from "@/lib/tipos";
+import type { Estado, Gasto, LocalId, Rol } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
 import { FilaGasto } from "./FilaGasto";
 import { FilaCobro, FilaPendiente } from "./FilasCaja";
@@ -25,12 +25,12 @@ const GRUPO = "flex flex-wrap items-baseline gap-x-2 px-4 pt-3.5 pb-1.5 text-xs 
 const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 
 /**
- * Todo lo de hoy en una lista (S23): arriba lo que falta cobrar, el más viejo
- * primero, con «Cobrar»; abajo los cobros y los gastos juntos, el último arriba.
+ * Todo lo de hoy en una lista (S23): arriba lo que falta cobrar (también de otros
+ * días), el más viejo primero, con «Cobrar»; abajo los cobros y los gastos juntos, el último arriba.
  * En la computadora la lista se desplaza por dentro, sin barra a la vista (S22).
  */
-export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; hacer: Hacer; editar: (g: Gasto) => void; escritorio: boolean }) {
-  const { estado, local, hacer, editar, escritorio } = props;
+export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; rol: Rol; hacer: Hacer; editar: (g: Gasto) => void; escritorio: boolean }) {
+  const { estado, local, rol, hacer, editar, escritorio } = props;
   const [filtro, setFiltro] = useState<FiltroMovimientos>("todo");
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const cobro = useCobro(hacer, true);
@@ -79,7 +79,7 @@ export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; hacer:
             </p>
             <ul aria-label="Falta cobrar" className="[&>li:first-child>div]:border-t-0">
               {pendientes.map((l) => (
-                <FilaPendiente key={l.id} lavado={l} trabajo={trabajoDe(estado, l)} abierta={cobro.abierta === l.id}
+                <FilaPendiente key={l.id} lavado={l} ahora={estado.ahora} trabajo={trabajoDe(estado, l)} abierta={cobro.abierta === l.id}
                   alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c) => cobro.cobrarUno(ev, l, m, c)} cuentas={cuentasDe(estado)} />
               ))}
             </ul>
@@ -94,7 +94,7 @@ export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; hacer:
                   <FilaCobro key={m.id} mov={m} trabajo={trabajoDe(estado, m.lavado)}
                     deshacer={() => hacer({ tipo: "deshacerCobro", datos: { lavadoId: m.id } }, { texto: `${m.lavado.patente}: cobro deshecho, vuelve a Falta cobrar.` })} />
                 ) : (
-                  <FilaGasto key={m.id} mov={m} confirmando={confirmando === m.id} editar={() => editar(m.gasto)}
+                  <FilaGasto key={m.id} mov={m} corregible={!m.conjunto || rol === "dueno"} confirmando={confirmando === m.id} editar={() => editar(m.gasto)}
                     preguntar={() => setConfirmando(m.id)} anular={() => anular(m.gasto)} noAnular={() => noAnular(m.id)} />
                 ),
               )}

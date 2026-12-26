@@ -15,7 +15,7 @@ export type HojaDeCaja = {
   /** Los cuatro medios; la transferencia, con sus cuentas (S7). */
   ingresos: { id: MedioId; nombre: string; monto: number; cuentas: MontoCuenta[] }[];
   cobrado: number;
-  /** Terminados hoy sin cobrar (prueba profunda, DEF-B4): así los autos lavados y lo cobrado cuadran en el papel. */
+  /** Lo que se debe ahora (prueba profunda, DEF-B4), también de otros días: lo mismo que «Falta cobrar» en Caja. */
   faltaCobrar: { autos: number; total: number };
   gastosDelDia: number;
   costosFijos: number;

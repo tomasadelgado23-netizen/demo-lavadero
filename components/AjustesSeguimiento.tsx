@@ -11,7 +11,7 @@ import { Opciones } from "./Opciones";
 import { ENVIO, JUAN, PLAZOS, datosDe } from "./AjustesSeguimientoDatos";
 
 /** Ajustes → Seguimiento del local: los plazos de cada etapa, los dos textos y si el recordatorio sale solo. */
-export function AjustesSeguimiento({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
+export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { estado: Estado; local: LocalId; hacer: Hacer; limpiarNovedad: () => void }) {
   const { seguimiento } = estado.locales[local];
   const [datos, setDatos] = useState(datosDe(seguimiento));
   const [errores, setErrores] = useState<ErroresSeguimiento>({});
@@ -22,6 +22,7 @@ export function AjustesSeguimiento({ estado, local, hacer }: { estado: Estado; l
     const pedido = pedir("editarSeguimiento", { local, datos: nuevos });
     const r = probar(estado, pedido);
     if (!r.ok) {
+      limpiarNovedad();
       setErrores(r.errores);
       document.getElementById(`seguimiento-${Object.keys(r.errores)[0]}`)?.focus();
       return;

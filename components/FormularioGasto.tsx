@@ -5,7 +5,7 @@ import { efectoDelGasto } from "@/lib/consultas";
 import { pesos } from "@/lib/formato";
 import { CATEGORIAS, CATEGORIAS_EN_ORDEN, MEDIOS, nombreLocal, nombreMedio } from "@/lib/negocio";
 import { tipoDeGasto } from "@/lib/consultas/caja";
-import type { CategoriaId, Estado, Gasto, LocalDelGasto, LocalId, MedioId, TipoGasto } from "@/lib/tipos";
+import type { CategoriaId, Estado, Gasto, LocalDelGasto, LocalId, MedioId, Rol, TipoGasto } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
 import { Error } from "./ErrorDeCampo";
 import { Fichas } from "./Fichas";
@@ -18,10 +18,10 @@ const ROTULO = "mb-1 block text-sm font-medium text-tinta-suave";
 /**
  * El gasto, en la hoja de Caja (S23): en qué, cuánto, con qué se pagó, de qué
  * tipo, si es del día o un costo fijo (S8) y si es de este local o de los dos (conjunto: no sale de ninguna caja,
- * S33). Abajo, en una línea, si sale de la caja. Con `editando`, lo corrige.
+ * S33; eso lo elige solo el dueño). Abajo, en una línea, si sale de la caja. Con `editando`, lo corrige.
  */
-export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: Hacer; editando: Gasto | null; alTerminar: () => void }) {
-  const { estado, local: delLocal, hacer, editando, alTerminar } = props;
+export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Rol; hacer: Hacer; editando: Gasto | null; alTerminar: () => void }) {
+  const { estado, local: delLocal, rol, hacer, editando, alTerminar } = props;
   const [local, setLocal] = useState<LocalDelGasto>(editando?.local ?? delLocal);
   const [concepto, setConcepto] = useState(editando?.concepto ?? "");
   const [monto, setMonto] = useState(editando ? String(editando.monto) : "");
@@ -82,11 +82,11 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: 
             <Error id="error-monto" texto={errores.monto} />
           </div>
         </div>
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className={ROTULO}>Pagado con</legend>
           <Fichas nombre="medio-gasto" valor={medio} alCambiar={setMedio} opciones={MEDIOS} texto={nombreMedio} />
         </fieldset>
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className={ROTULO}>Tipo</legend>
           <Fichas nombre="tipo-gasto" valor={categoria} alCambiar={setCategoria} opciones={CATEGORIAS_EN_ORDEN} texto={(c) => CATEGORIAS[c].nombre} />
         </fieldset>
@@ -101,16 +101,18 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; hacer: 
           />
           <p className="mt-1 text-xs text-tinta-tenue">Del día: agua, gaseosas. Fijo: luz, adelantos de sueldo.</p>
         </div>
-        <div>
-          <p className={ROTULO} aria-hidden>De qué local</p>
-          <Opciones
-            nombre="local-gasto"
-            rotulo="De qué local es el gasto"
-            opciones={[{ valor: delLocal, texto: `Este local (${nombreLocal(estado, delLocal)})` }, { valor: "ambos", texto: "Los dos locales" }]}
-            valor={local}
-            alCambiar={setLocal}
-          />
-        </div>
+        {rol === "dueno" ? (
+          <div>
+            <p className={ROTULO} aria-hidden>De qué local</p>
+            <Opciones
+              nombre="local-gasto"
+              rotulo="De qué local es el gasto"
+              opciones={[{ valor: delLocal, texto: `Este local (${nombreLocal(estado, delLocal)})` }, { valor: "ambos", texto: "Los dos locales" }]}
+              valor={local}
+              alCambiar={setLocal}
+            />
+          </div>
+        ) : null}
       </form>
       <div className="grid shrink-0 gap-2.5 border-t border-borde px-5 pt-3 pb-4 max-lg:px-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <p className="text-sm text-tinta-suave" aria-live="polite">

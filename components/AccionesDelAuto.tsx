@@ -3,7 +3,7 @@ import { probar, type PedidoDe } from "@/lib/comandos";
 import { etapaAnterior, textoAnular } from "@/lib/acciones/anular";
 import { textoCambioServicio } from "@/lib/acciones/cambiar-servicio";
 import { SERVICIO_DETAILING } from "@/lib/detailing";
-import { ERROR_HORA_OBLIGATORIA, horasRapidas, puedeEstar } from "@/lib/estimacion";
+import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar } from "@/lib/estimacion";
 import { hora, pesos } from "@/lib/formato";
 import { adicionalDe, adicionalesOfrecidos, serviciosOfrecidos } from "@/lib/negocio";
 import type { Estado, ExtraId, Lavado, ServicioId } from "@/lib/tipos";
@@ -118,7 +118,7 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
   const extrasOfrecidos = extras.filter((x) => ofrecidos.some((o) => o.id === x));
   const [salida, setSalida] = useState("");
   const [esperaEnLocal, setEsperaEnLocal] = useState(false);
-  const [faltaHora, setFaltaHora] = useState(false);
+  const [revisarHora, setRevisarHora] = useState(false);
   const aLavado = Boolean(lavado.detailing) && servicio !== SERVICIO_DETAILING;
   const sugerida = puedeEstar(estado, lavado.local, servicio);
   const conHora = aLavado ? { salida: esperaEnLocal ? hora(sugerida) : salida, ...(esperaEnLocal ? { esperaEnLocal } : {}) } : {};
@@ -126,6 +126,8 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
   const prueba = probar(estado, pedido);
   // Sin hora todavía: el total se ve igual (con la sugerida) y la hora se pide al guardar.
   const sinHora = !prueba.ok && prueba.errores.lavado === ERROR_HORA_OBLIGATORIA;
+  // La hora que ya pasó se mira solo en el formulario (QA final, S7).
+  const errorHora = sinHora ? ERROR_HORA_OBLIGATORIA : aLavado && !esperaEnLocal && horaPasada(salida, estado.ahora) ? ERROR_HORA_PASADA : undefined;
   const conSugerida = sinHora ? probar(estado, { ...pedido, datos: { ...pedido.datos, salida: hora(sugerida) } }) : prueba;
   const cambio = servicio !== lavado.servicio || extras.length !== lavado.extras.length || extras.some((x) => !lavado.extras.includes(x));
   const error = conSugerida.ok ? null : (Object.values(conSugerida.errores).find(Boolean) ?? null);
@@ -134,8 +136,8 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
     setExtras(extras.includes(id) ? extras.filter((x) => x !== id) : ofrecidos.map((x) => x.id).filter((x) => x === id || extras.includes(x)));
 
   const guardar = () => {
-    if (sinHora && cambio) setFaltaHora(true);
-    if (!prueba.ok || !cambio) return;
+    if (errorHora && cambio) setRevisarHora(true);
+    if (!prueba.ok || !cambio || errorHora) return;
     cerrar();
     hacer(pedido, { texto: textoCambioServicio(estado, prueba.estado, lavado.id) });
   };
@@ -167,8 +169,8 @@ export function CambiarServicio({ lavado, estado, hacer, cerrar }: { lavado: Lav
           setSalida={setSalida}
           esperaEnLocal={esperaEnLocal}
           setEsperaEnLocal={setEsperaEnLocal}
-          error={faltaHora && sinHora ? ERROR_HORA_OBLIGATORIA : undefined}
-          limpiarError={() => setFaltaHora(false)}
+          error={revisarHora ? errorHora : undefined}
+          limpiarError={() => setRevisarHora(false)}
         />
       ) : null}
       {sinOfrecer.length ? (

@@ -15,6 +15,13 @@ export const BotonImprimir = () => (
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const autos = (n: number) => (n === 1 ? "1 auto" : `${n} autos`);
 
+/** Cuántos autos deben y cuántos son de otros días (QA final, S1). */
+function faltaCobrar(todos: number, deOtrosDias: number) {
+  if (todos === 0) return "Nada pendiente";
+  if (deOtrosDias === 0) return `${autos(todos)} sin pagar`;
+  return deOtrosDias === todos ? `${autos(todos)} de otros días` : `${autos(todos)}, ${deOtrosDias} de otros días`;
+}
+
 /** «Cargar gasto»: abre la hoja al costado (en el celular, a pantalla completa). */
 export const BotonGasto = ({ abrir, ancho = false }: { abrir: () => void; ancho?: boolean }) => (
   <button type="button" onClick={abrir} aria-haspopup="dialog" className={`boton boton-fuerte gap-2 whitespace-nowrap ${ancho ? "w-full" : "ml-auto"}`}>
@@ -43,7 +50,7 @@ export function CabeceraCaja({ estado, local, abrir }: { estado: Estado; local: 
 
 /**
  * Las cuatro cifras del día, en colores neutros y sin comparar con la semana
- * pasada (S19). Facturado es lo cobrado más lo que falta cobrar (S6).
+ * pasada (S19). Facturado es lo cobrado más lo de hoy que falta cobrar (S6).
  */
 export function CifrasCaja({ estado, local }: { estado: Estado; local: LocalId }) {
   const c = cifrasDeCaja(estado, local);
@@ -60,9 +67,9 @@ export function CifrasCaja({ estado, local }: { estado: Estado; local: LocalId }
   const { porTipo: t } = cajaDelLocal(estado, local);
   const porTipo = c.gastos ? `Del día ${pesos(t.diario)} · fijos ${pesos(t.fijo)}` : undefined;
   const cifras: { texto: string; monto: number; detalle: string; extra?: string }[] = [
-    { texto: "Facturado", monto: c.facturado, detalle: `${autos(c.autos)} · cobrado + falta cobrar` },
+    { texto: "Facturado", monto: c.facturado, detalle: `${autos(c.autos)} · cobrado + sin cobrar de hoy` },
     { texto: "Cobrado", monto: c.cobrado, detalle: c.cobrado ? `${pesos(c.efectivo)} en efectivo` : "Todavía nada" },
-    { texto: "Falta cobrar", monto: c.porCobrar, detalle: c.autosSinCobrar ? `${autos(c.autosSinCobrar)} sin pagar` : "Nada pendiente" },
+    { texto: "Falta cobrar", monto: c.porCobrar, detalle: faltaCobrar(c.autosSinCobrar, c.deOtrosDias) },
     { texto: "Gastos", monto: c.gastos, detalle: gastos, extra: porTipo },
   ];
   return (

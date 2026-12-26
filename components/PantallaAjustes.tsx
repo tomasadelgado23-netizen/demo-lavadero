@@ -17,14 +17,17 @@ import { ListaCatalogo } from "./ListaCatalogo";
 type Pestana = "servicios" | "adicionales" | "horario" | "cupos" | "cuentas" | "mensajes" | "seguimiento" | "usuarios";
 
 /** Lo que arma el dueño en cada local: qué incluye cada servicio, cuánto sale, el horario y los lugares, las cuentas de transferencia, los mensajes, el seguimiento y los usuarios. */
-export function PantallaAjustes({ estado, local, hacer, cambiarClave }: { estado: Estado; local: LocalId; hacer: Hacer; cambiarClave: () => void }) {
+export function PantallaAjustes({ estado, local, hacer, cambiarClave, limpiarNovedad }: { estado: Estado; local: LocalId; hacer: Hacer; cambiarClave: () => void; limpiarNovedad: () => void }) {
   const [pestana, setPestana] = useState<Pestana>("servicios");
   const { servicios, extras } = estado.locales[local].catalogo;
 
-  // Valida contra el estado de ahora; si está bien, lo aplica y avisa. Si no, devuelve el error.
+  // Valida contra el estado de ahora; si está bien, lo aplica y avisa. Si no, saca la confirmación anterior (QA final, S10) y devuelve el error.
   const aplicar = (pedido: Pedido, texto: string) => {
     const r = probar(estado, pedido);
-    if (!r.ok) return Object.values(r.errores).find(Boolean) ?? "Revisá los datos.";
+    if (!r.ok) {
+      limpiarNovedad();
+      return Object.values(r.errores).find(Boolean) ?? "Revisá los datos.";
+    }
     hacer(pedido, { texto });
     return null;
   };
@@ -82,7 +85,7 @@ export function PantallaAjustes({ estado, local, hacer, cambiarClave }: { estado
       ) : pestana === "cupos" ? (
         <AjustesCupos key={local} estado={estado} local={local} aplicar={aplicar} />
       ) : pestana === "cuentas" ? (
-        <AjustesCuentas estado={estado} hacer={hacer} />
+        <AjustesCuentas estado={estado} hacer={hacer} limpiarNovedad={limpiarNovedad} />
       ) : pestana === "mensajes" ? (
         <>
           <AjustesNegocio estado={estado} aplicar={aplicar} />
@@ -91,7 +94,7 @@ export function PantallaAjustes({ estado, local, hacer, cambiarClave }: { estado
       ) : pestana === "usuarios" ? (
         <AjustesUsuarios estado={estado} cambiarClave={cambiarClave} />
       ) : (
-        <AjustesSeguimiento key={local} estado={estado} local={local} hacer={hacer} />
+        <AjustesSeguimiento key={local} estado={estado} local={local} hacer={hacer} limpiarNovedad={limpiarNovedad} />
       )}
     </div>
   );

@@ -10,7 +10,7 @@ import type { Hacer } from "./tipos-app";
  * locales: se agregan, se les cambia el nombre y se quitan. Al cobrar por
  * transferencia se elige una, y Caja y Finanzas muestran cuánto entró en cada una.
  */
-export function AjustesCuentas({ estado, hacer }: { estado: Estado; hacer: Hacer }) {
+export function AjustesCuentas({ estado, hacer, limpiarNovedad }: { estado: Estado; hacer: Hacer; limpiarNovedad: () => void }) {
   const cuentas = cuentasDe(estado);
   const [nombre, setNombre] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +22,7 @@ export function AjustesCuentas({ estado, hacer }: { estado: Estado; hacer: Hacer
     const pedido = pedir("agregarCuenta", { nombre });
     const r = probar(estado, pedido);
     if (!r.ok) {
+      limpiarNovedad();
       setError(r.errores.cuenta ?? "Revisá el nombre.");
       document.getElementById("cuenta-nueva")?.focus();
       return;
@@ -36,6 +37,7 @@ export function AjustesCuentas({ estado, hacer }: { estado: Estado; hacer: Hacer
     const pedido = pedir("editarCuenta", { anterior: edicion.cuenta, nueva: edicion.nombre });
     const r = probar(estado, pedido);
     if (!r.ok) {
+      limpiarNovedad();
       setEdicion({ ...edicion, error: r.errores.cuenta ?? "Revisá el nombre." });
       document.getElementById("cuenta-editada")?.focus();
       return;

@@ -171,11 +171,11 @@ export function App() {
             {izquierda === "finanzas" ? (
               <PantallaFinanzas estado={estado} local={local} verClientes={() => irA("clientes")} />
             ) : izquierda === "ajustes" ? (
-              <PantallaAjustes estado={estado} local={local} hacer={hacer} cambiarClave={cambiarClave} />
+              <PantallaAjustes estado={estado} local={local} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={() => setNovedad(null)} />
             ) : izquierda === "clientes" ? (
               <PantallaClientes estado={estado} local={local} hacer={hacer} />
             ) : izquierda === "caja" ? (
-              <PantallaCaja estado={estado} local={local} hacer={hacer} />
+              <PantallaCaja estado={estado} local={local} rol={rol} hacer={hacer} />
             ) : izquierda === "detailing" ? (
               <PantallaDetailing estado={estado} hacer={hacer} local={local} />
             ) : izquierda === "avisos" ? (

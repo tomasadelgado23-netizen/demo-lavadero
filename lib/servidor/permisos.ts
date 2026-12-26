@@ -84,6 +84,7 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   mandarAPerdidos: suLocal,
   // Los clientes son de los dos locales (S3).
   nombrarCliente: ninguno,
+  corregirTelefono: ninguno,
   recibirPromos: ninguno,
   altaCliente: ninguno,
   resolverAviso: delAviso,

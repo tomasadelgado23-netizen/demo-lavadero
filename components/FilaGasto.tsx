@@ -6,6 +6,8 @@ import { ACCION, DETALLE, FILA, HORA, LUGAR, Medio } from "./FilasCaja";
 
 type Props = {
   mov: Extract<Movimiento, { tipo: "gasto" }>;
+  /** Un gasto conjunto lo corrige solo el dueño (QA final, S2). */
+  corregible: boolean;
   confirmando: boolean;
   editar: () => void;
   preguntar: () => void;
@@ -17,7 +19,7 @@ type Props = {
  * Un gasto de hoy: «Editar» abre la hoja; «Anular» pide confirmar, porque no se
  * deshace. Uno de los dos locales va marcado y dice que no sale de la caja (S33).
  */
-export function FilaGasto({ mov, confirmando, editar, preguntar, anular, noAnular }: Props) {
+export function FilaGasto({ mov, corregible, confirmando, editar, preguntar, anular, noAnular }: Props) {
   const { gasto: g, conjunto } = mov;
   const detalle = `${CATEGORIAS[g.categoria].nombre}${tipoDeGasto(g) === "fijo" ? " · costo fijo" : ""}${conjunto ? " · los dos locales, no sale de la caja" : ""}`;
   return (
@@ -36,7 +38,7 @@ export function FilaGasto({ mov, confirmando, editar, preguntar, anular, noAnula
       <Medio medio={g.medio} />
       <span className={`text-right font-mono text-tinta-suave tabular-nums max-lg:text-left ${LUGAR.monto}`}>−{pesos(g.monto)}</span>
       <span className={`flex items-center justify-end gap-0.5 max-lg:flex-col max-lg:items-end ${LUGAR.accion}`}>
-        {confirmando ? (
+        {!corregible ? null : confirmando ? (
           <>
             <span className="text-[0.8125rem] text-tinta-suave max-lg:sr-only">¿Anular?</span>
             <button type="button" onClick={anular} className={`${ACCION} text-error`} aria-label={`Sí, anular ${g.concepto}`}>

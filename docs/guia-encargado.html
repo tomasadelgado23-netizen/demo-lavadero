@@ -8,7 +8,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body {
-    font: 10.4pt/1.32 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 9.7pt/1.28 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color: #1c1b19; background: #fff;
   }
   .hoja { width: 190mm; min-height: 277mm; margin: 0 auto; padding: 0; }
@@ -37,20 +37,20 @@
     <section><h2>2. Cargar un auto</h2><ol>
       <li>En <b>Inicio</b>, tocá <b>Entra un auto</b>. (Si dejaste uno a medias dice <b>Seguir con …</b>.)</li>
       <li>Completá <b>Patente</b>, <b>WhatsApp</b> y <b>Nombre</b>. Si el cliente ya vino, la app lo reconoce.</li>
-      <li>Si querés: <b>Modelo</b> y <b>Lo retira a las</b> (el que se retira antes entra antes).</li>
-      <li>Elegí el <b>Servicio</b>. Los extras van en <b>Adicionales y nota</b>.</li>
-      <li>Tocá <b>Cargar en …</b>. Si no hay lugar, queda en <b>Esperando</b> y entra solo cuando se libera uno.</li></ol></section>
+      <li>Si querés, el <b>Modelo</b>. Elegí el <b>Servicio</b>. Los extras van en <b>Adicionales y nota</b>.</li>
+      <li><b>¿A qué hora lo retira?</b> es obligatorio: poné la hora, o tocá <b>Espera en el local</b> si el cliente se queda. Una hora que ya pasó no vale.</li>
+      <li>Tocá <b>Cargar en …</b>. Si no hay lugar, queda <b>En cola</b> y entra solo cuando se libera uno: primero el que se retira antes.</li></ol></section>
 
     <section><h2>3. Ver los autos</h2><ul>
-      <li><b>Por etapa</b>: columnas <b>Esperando</b>, <b>Lavando</b>, <b>Secado</b> y <b>Para retirar</b>.</li>
+      <li><b>Por etapa</b>: columnas <b>En cola</b>, <b>Lavando</b>, <b>Secado</b> y <b>Para retirar</b>.</li>
       <li><b>Por hora de salida</b>: todos ordenados por la hora en que los retiran.</li></ul></section>
 
     <section><h2>4. Pasar a secado</h2><ol>
       <li>En el auto que está en <b>Lavando</b>, tocá <b>A secado</b>. Se libera el lugar de lavado.</li>
-      <li>Si el botón dice <b>Secado lleno</b>, no hay lugar en secado: el auto sigue en Lavando. Igual podés tocar <b>Listo</b>.</li></ol></section>
+      <li>Si el botón dice <b>Secado lleno</b>, no hay lugar en secado: el auto sigue en Lavando hasta que se libere uno.</li></ol></section>
 
     <section><h2>5. Marcarlo listo</h2><ol>
-      <li>Tocá <b>Listo</b>. La app pregunta si le avisa al cliente.</li>
+      <li>Todo auto pasa por secado: en <b>Secado</b>, tocá <b>Listo</b>. La app pregunta si le avisa al cliente.</li>
       <li><b>Listo y avisar</b>: abajo aparece <b>Abrir en WhatsApp</b>. Tocalo: se abre WhatsApp con el mensaje ya escrito. <b>Solo tocá enviar.</b></li>
       <li><b>Listo sin avisar</b>: si el cliente está esperando en el local.</li>
       <li><b>Todavía no</b>: vuelve atrás sin cambiar nada.</li></ol></section>
@@ -58,31 +58,43 @@
     <section><h2>6. Cobrar</h2><ol>
       <li>En <b>Para retirar</b>, tocá <b>Cobrar</b> en el auto.</li>
       <li>Tocá cómo pagó: <b>Efectivo</b>, <b>Transf. …</b> (elegí la cuenta a la que entró), <b>Crédito</b> o <b>Débito</b>. Un toque y queda cobrado.</li>
-      <li>También se cobra desde <b>Caja</b>, en <b>Falta cobrar</b>.</li></ol></section>
+      <li>También se cobra desde <b>Caja</b>, en <b>Falta cobrar</b>.</li>
+      <li>Lo que no se cobró hoy queda en <b>Para retirar</b> y en <b>Falta cobrar</b> los días siguientes, con la fecha, hasta que lo cobres.</li></ol></section>
 
-    <section><h2>7. Detailing</h2><ol>
+    <section><h2>7. Corregir un auto</h2>
+      <p style="margin:0">Tocá <b>⋯ Corregir</b> en el auto:</p>
+      <ul>
+      <li><b>Volver a …</b>: lo vuelve a la etapa anterior.</li>
+      <li><b>Cambiar servicio</b>: cambia el servicio o los adicionales.</li>
+      <li><b>Anular</b>: si se cargó por error o el cliente se fue. Sale de la cola y de la caja.</li></ul></section>
+
+    <section><h2>8. Corregir un WhatsApp</h2><ol>
+      <li>En <b>Clientes</b>, buscá al cliente y tocá <b>Ver ficha</b>.</li>
+      <li>Corregí el <b>WhatsApp</b> y tocá <b>Guardar WhatsApp</b>. Si ya es de otro cliente, la app te dice de quién.</li></ol></section>
+
+    <section><h2>9. Detailing</h2><ol>
       <li>Va en su pestaña <b>Detailing</b>: tocá <b>Entra un auto</b> ahí.</li>
-      <li>Puede quedarse varios días. <b>Listo</b> y <b>Cobrar</b> funcionan igual que en Inicio.</li></ol></section>
+      <li>Puede quedarse varios días. No pide hora de retiro ni pasa por secado. <b>Listo</b> y <b>Cobrar</b> funcionan igual que en Inicio.</li></ol></section>
 
-    <section><h2>8. Cargar un gasto</h2><ol>
+    <section><h2>10. Cargar un gasto</h2><ol>
       <li>En <b>Caja</b>, tocá <b>Cargar gasto</b>.</li>
       <li>Completá <b>En qué</b>, <b>Cuánto</b>, <b>Pagado con</b> y <b>Tipo</b>.</li>
       <li>Elegí <b>Del día</b> (agua, gaseosas) o <b>Costo fijo</b> (luz, adelantos de sueldo).</li>
       <li>Tocá <b>Cargar gasto</b>.</li></ol></section>
 
-    <section><h2>9. Cerrar la caja</h2><ol>
+    <section><h2>11. Cerrar la caja</h2><ol>
       <li>En <b>Caja</b>, abajo en <b>Efectivo en caja</b>, tocá <b>Contar la caja</b>.</li>
       <li>Contá los billetes, escribí el <b>Efectivo contado</b> y tocá <b>Guardar</b>.</li>
       <li>Si no coincide, anotá por qué en <b>Nota</b>.</li>
       <li>Tocá <b>Imprimir</b> arriba y archivá la hoja.</li></ol></section>
 
-    <section><h2>10. Los avisos de arriba</h2><ul>
+    <section><h2>12. Los avisos de arriba</h2><ul>
       <li><b>Sin conexión · 3 pendientes</b>: no hay internet. Seguí trabajando: lo que hiciste se guarda solo cuando vuelve.</li>
       <li><b>Guardando…</b>: está guardando. No hace falta hacer nada.</li>
       <li><b>Un cambio no se pudo guardar todavía</b>: seguí trabajando, se manda solo.</li>
       <li>Si no aparece nada arriba, está todo guardado.</li></ul></section>
 
-    <section><h2>11. Al terminar</h2>
+    <section><h2>13. Al terminar</h2>
       <p style="margin:0">Tocá <b>Salir</b>, sobre todo si el equipo lo usa otra persona. Si avisa que hay cambios sin guardar, cancelá y esperá a tener internet: si salís igual, se pierden.</p></section>
 
     <section class="ojo"><h2>Si algo no anda</h2><ol>

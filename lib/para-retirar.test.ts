@@ -18,7 +18,7 @@ function lavar(e: Estado, patente: string, local: LocalId = 1) {
 const patentes = (e: Estado, local: LocalId = 1) => paraRetirar(e, local).map((l) => l.patente);
 
 describe("para retirar", () => {
-  it("trae los listos de hoy de ese local sin cobrar, el que espera hace más primero; no los que se lavan", () => {
+  it("trae los listos de ese local sin cobrar, el que espera hace más primero; no los que se lavan", () => {
     const base = nuevo();
     const antes = patentes(base);
     const uno = lavar(base, "AE111AA");
@@ -43,15 +43,15 @@ describe("para retirar", () => {
     expect(e.lavados.filter((l) => l.local === 1 && l.cobro).some((l) => ids.has(l.id))).toBe(false);
   });
 
-  it("no trae lo terminado ayer", () => {
+  it("lo terminado ayer sin cobrar sigue (QA final, S1)", () => {
     const e = adelantarDias(lavar(nuevo(), "AE111AA").e, 1);
-    expect(patentes(e)).not.toContain("AE111AA");
+    expect(patentes(e)).toContain("AE111AA");
   });
 
   it("cada renglón dice a qué hora quedó listo y que el cliente ya está avisado", () => {
     const { e, id } = lavar(nuevo(), "AE111AA");
     const lavado = e.lavados.find((l) => l.id === id);
     if (!lavado) throw new Error("no está");
-    expect(renglonParaRetirar({ ...lavado, listo: Date.UTC(2026, 11, 8, 17, 32) })).toBe("listo 17:32 · avisado");
+    expect(renglonParaRetirar({ ...lavado, listo: Date.UTC(2026, 11, 8, 17, 32) }, Date.UTC(2026, 11, 8, 18))).toBe("listo 17:32 · avisado");
   });
 });

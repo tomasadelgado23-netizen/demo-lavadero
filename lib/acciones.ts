@@ -16,7 +16,7 @@ export {
   type DatosServicio,
   type ResultadoCatalogo,
 } from "./acciones/catalogo";
-export { nombrarCliente, recibirPromos } from "./acciones/clientes";
+export { corregirTelefono, nombrarCliente, recibirPromos } from "./acciones/clientes";
 export { anularGasto, cargarGasto, editarGasto, type DatosGasto, type ResultadoGasto } from "./acciones/gastos";
 export { arquear, type DatosArqueo, type ResultadoArqueo } from "./acciones/arqueo";
 export { cerrarDia, cerrarDiaDelSistema } from "./acciones/cierre";

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { pedir, probar } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
 import { diaDeDetailing, textoDias, textoIngreso } from "@/lib/detailing";
 import { pesos } from "@/lib/formato";
 import { trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { TARJETA } from "./Carril";
 import { SalidaDelAuto } from "./Semaforo";
 import { ChapaYModelo } from "./Chapa";
@@ -22,7 +23,8 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
   const esperando = puesto !== undefined;
   const dia = diaDeDetailing(lavado, estado.ahora);
 
-  const avisar = () => {
+  const avisar = (ev: MouseEvent) => {
+    if (!toques.accion(ev.timeStamp)) return;
     const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
     const r = probar(estado, pedido);
     hacer(pedido, {
@@ -30,7 +32,13 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
       enlace: r.ok ? enlaceParaMandar(r.estado, lavado.local, lavado.clienteId) : null,
     });
   };
-  const sinAvisar = () => hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
+  const sinAvisar = (ev: MouseEvent) => {
+    if (toques.accion(ev.timeStamp)) hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
+  };
+  /** «Todavía no» aparece donde estaba «Listo»: el segundo toque no cuenta (QA final, S4). */
+  const preguntar = (ev: MouseEvent, si: boolean) => {
+    if (toques.abrir(ev.timeStamp)) setAbierto(si);
+  };
 
   return (
     <li className={TARJETA} onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>
@@ -41,11 +49,11 @@ export function TarjetaDetailing({ lavado, estado, hacer, puesto }: { lavado: La
             {puesto === 0 ? "Entra en el próximo lugar" : `${puesto + 1}.º en la fila`}
           </span>
         ) : abierto ? (
-          <button type="button" onClick={() => setAbierto(false)} className="boton ml-auto min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
+          <button type="button" onClick={(ev) => preguntar(ev, false)} className="boton ml-auto min-h-11 text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
             Todavía no
           </button>
         ) : (
-          <button type="button" onClick={() => setAbierto(true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo ml-auto min-h-11 min-w-21 text-lg">
+          <button type="button" onClick={(ev) => preguntar(ev, true)} aria-label={`Listo, ${lavado.patente}`} className="boton boton-listo ml-auto min-h-11 min-w-21 text-lg">
             Listo
           </button>
         )}

@@ -26,11 +26,15 @@ export const diaSemana = (t: number) => fSemana.format(t);
 const fLarga = fmt({ weekday: "long", day: "numeric", month: "long" });
 /** "jueves 10 de diciembre" */
 export const fechaLarga = (t: number) => fLarga.format(t).replace(",", "");
-/** "sábado 26/12" */
-export const diaCorto = (t: number) => {
+/** "26/12" */
+export const diaMes = (t: number) => {
   const d = new Date(t);
-  return `${fSemana.format(t)} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+  return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
 };
+/** "sábado 26/12" */
+export const diaCorto = (t: number) => `${fSemana.format(t)} ${diaMes(t)}`;
+/** "18:40" si es de hoy; si no, con el día: "sábado 26/12 18:40". */
+export const horaConDia = (t: number, ahora: number) => (diasEntre(t, ahora) === 0 ? hora(t) : `${diaCorto(t)} ${hora(t)}`);
 
 /** "hoy", "ayer", "hace 12 días" */
 export function haceCuanto(desde: number, ahora: number): string {

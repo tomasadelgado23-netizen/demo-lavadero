@@ -122,6 +122,7 @@ const FORMAS: Record<TipoComando, Regla> = {
   mandarMensajeLibre: deLocal({ texto }),
   mandarAPerdidos: deLocal({}),
   nombrarCliente: objeto({ clienteId: texto, nombre: texto }),
+  corregirTelefono: objeto({ clienteId: texto, telefono: texto }),
   recibirPromos: objeto({ clienteId: texto, recibe: booleano }),
   altaCliente: objeto({ nombre: nulo(texto), telefono: texto, patente: opcional(texto), modelo: opcional(texto) }),
   resolverAviso: delAviso,
