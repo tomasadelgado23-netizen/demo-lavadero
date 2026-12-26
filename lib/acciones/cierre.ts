@@ -1,6 +1,6 @@
 import { delLocal, escribirDueno } from "../cambios";
 import { cierreDelDia, resumenDelDia } from "../consultas";
-import { MINUTO, inicioDelDia } from "../formato";
+import { DIA, MINUTO, inicioDelDia } from "../formato";
 import { deLocal, empezoA, esperandoEn, estadoDe, hacerLugar } from "../lugares";
 import * as mensajes from "../mensajes";
 import { HORA_REPORTE, LOCALES, minutosDeLavado } from "../negocio";
@@ -99,5 +99,7 @@ export function cerrarDiaDelSistema(e: Estado, dia: number, manda: boolean): Est
   const cerrado = reportar(terminarTodos({ ...e, ahora: alas21 }, manda));
   const conCeras = LOCALES.reduce(avisarCerasVencidas, cerrado);
   const seguido = LOCALES.reduce((x, local) => seguir(x, local, manda), conCeras);
-  return LOCALES.reduce(hacerLugar, { ...seguido, ahora: Math.max(e.ahora, alas21), ultimoCierre: inicio });
+  const fin: Estado = { ...seguido, ahora: Math.max(e.ahora, alas21), ultimoCierre: inicio };
+  // Con varios días para cerrar, solo el último hace lugar: antes, el cierre siguiente termina al que espera a su hora.
+  return fin.ahora < alas21 + DIA ? LOCALES.reduce(hacerLugar, fin) : fin;
 }

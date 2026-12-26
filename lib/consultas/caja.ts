@@ -10,12 +10,13 @@ const enLocal = (local?: LocalId) => (x: { local: LocalId | "ambos" }) => local 
 
 /**
  * Terminados que todavía no se pagaron, de hoy o de antes (QA final, S1): siguen
- * hasta que se cobran o se anulan. El que salió primero, primero. Con `local`, solo los de ese local.
+ * hasta que se cobran o se anulan. Nunca de un día posterior: un cierre atrasado mira
+ * el día que cierra. El que salió primero, primero. Con `local`, solo los de ese local.
  */
 export const sinCobrar = (e: Estado, local?: LocalId) =>
   e.lavados
     .filter(enLocal(local))
-    .filter((l) => l.listo !== null && !l.cobro)
+    .filter((l) => l.listo !== null && !l.cobro && l.listo < inicioDelDia(e.ahora) + DIA)
     .sort((a, b) => (a.listo ?? 0) - (b.listo ?? 0));
 
 /** Cuántos autos faltan cobrar y cuánto suman: el título de «Falta cobrar» en Caja. Es lo pendiente, no plata que entró. */

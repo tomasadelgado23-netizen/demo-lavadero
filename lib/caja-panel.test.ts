@@ -78,7 +78,7 @@ describe("movimientos de hoy en Caja (S23)", () => {
 describe("las cuatro cifras de Caja (S23, S6)", () => {
   it("facturado = cobrado + falta cobrar, con los autos de cada uno; gastos con su parte en efectivo", () => {
     expect(cifrasDeCaja(diaSinContar(), 1)).toEqual({
-      facturado: 200000, autos: 5, cobrado: 150000, efectivo: 60000, porCobrar: 50000, autosSinCobrar: 1,
+      facturado: 200000, autos: 5, cobrado: 150000, efectivo: 60000, porCobrar: 50000, autosSinCobrar: 1, deOtrosDias: 0,
       gastos: 28000, gastosEfectivo: 8000, conjuntos: 80000,
     });
     // El AF204BB sigue lavando: no factura ni está por cobrar.

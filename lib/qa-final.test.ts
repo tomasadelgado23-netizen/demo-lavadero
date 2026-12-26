@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createElement, type ComponentProps, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CifrasCaja } from "@/components/CabeceraCaja";
 import { CambiarServicio } from "@/components/AccionesDelAuto";
 import { AjustesCuentas } from "@/components/AjustesCuentas";
 import { FichaCliente } from "@/components/FichaCliente";
@@ -16,7 +17,7 @@ import { PantallaAjustes } from "@/components/PantallaAjustes";
 import { PantallaDetailing } from "@/components/PantallaDetailing";
 import { PantallaMostrador } from "@/components/PantallaMostrador";
 import { admitir, intentar, pedir, type Comando } from "./comandos";
-import { YA_PARA_RETIRAR, cierreDelDia, paraRetirar, porCobrarDe, renglonParaRetirar } from "./consultas";
+import { YA_PARA_RETIRAR, cierreDelDia, cifrasDeCaja, paraRetirar, porCobrarDe, renglonParaRetirar } from "./consultas";
 import { SERVICIO_DETAILING } from "./detailing";
 import { ERROR_HORA_PASADA, horaPasada, proximasSalidas } from "./estimacion";
 import { finanzas } from "./finanzas";
@@ -314,5 +315,45 @@ describe("S11: la guía del encargado dice lo que hace la app", () => {
   it("con los nombres y las reglas de hoy", () => {
     for (const t of ["En cola", "¿A qué hora lo retira?", "Espera en el local", "⋯ Corregir", "Guardar WhatsApp", "Volver a", "Cambiar servicio", "Anular"]) expect(md).toContain(t);
     for (const t of ["Esperando", "Igual podés tocar Listo", "Lo retira a las"]) expect(md).not.toContain(t);
+  });
+});
+
+// Lo que encontró la revisión independiente (L5).
+describe("revisión: cierres atrasados y «Facturado»", () => {
+  const cargar = (e: Estado, k: number, hora: number) => hacer(e, "cargarAuto", auto({ patente: `AC${100 + k}CD`, telefono: `35161300${10 + k}` }), hora);
+  const listo = (e: Estado, k: number, hora: number) => {
+    const lavadoId = e.lavados[k].id;
+    return hacer(hacer(e, "pasarASecado", { lavadoId }, hora), "marcarListo", { lavadoId, avisar: false }, hora + MINUTO);
+  };
+  const cerrar = (e: Estado, dia: number, hora: number) => hacer(e, "cerrarDia", { dia, manda: false }, hora);
+
+  it("el reporte de un día que se cierra tarde no suma lo que quedó listo después", () => {
+    let e = listo(cargar(vacio(), 0, a(10)), 0, a(11));
+    e = hacer(e, "cobrar", { lavadoId: e.lavados[0].id, medio: "efectivo" }, a(12));
+    e = listo(cargar(e, 1, a(34)), 1, a(35));
+    const antes = e.chatDueno.length;
+    e = cerrar(cerrar(e, HOY, a(45, 1)), HOY + DIA, a(45, 1));
+    const [uno, dos] = e.chatDueno.slice(antes).map((m) => m.texto);
+    expect(uno).not.toContain("falta cobrar");
+    expect(dos).toContain("falta cobrar");
+  });
+  it("al recuperar varios días, el que esperaba desde las 21:05 se termina el día siguiente, no a la hora del cron", () => {
+    const LUGARES = vacio().locales[2].lugares;
+    let e = vacio();
+    for (let i = 0; i < LUGARES; i++) e = cargar(e, i, a(20, 50));
+    e = cargar(e, 20, a(21, 5));
+    const cron = a(48 + 9);
+    e = cerrar(e, HOY, cron);
+    expect(e.lavados.at(-1)?.empezo).toBeUndefined();
+    e = cerrar(e, HOY + DIA, cron);
+    expect(e.lavados.at(-1)?.listo).toBeLessThanOrEqual(a(45));
+  });
+  it("«Facturado» es de hoy; la deuda de otros días está solo en «Falta cobrar», con cuántos son", () => {
+    const e = listo(cargar(vacio(), 0, a(10)), 0, a(11));
+    const importe = e.lavados[0].importe;
+    expect(cifrasDeCaja({ ...e, ahora: a(12) }, 2)).toMatchObject({ facturado: importe, autos: 1, porCobrar: importe, autosSinCobrar: 1, deOtrosDias: 0 });
+    const manana = { ...e, ahora: a(33) };
+    expect(cifrasDeCaja(manana, 2)).toMatchObject({ facturado: 0, autos: 0, porCobrar: importe, autosSinCobrar: 1, deOtrosDias: 1 });
+    expect(renderToStaticMarkup(createElement(CifrasCaja, { estado: manana, local: 2 }))).toContain("1 auto de otros días");
   });
 });
