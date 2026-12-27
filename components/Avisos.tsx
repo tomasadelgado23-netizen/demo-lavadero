@@ -10,7 +10,7 @@ import { FilaAviso } from "./FilaAviso";
 export function PantallaAvisos({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
   const abiertos = avisosAbiertos(estado, local);
   return (
-    <section aria-labelledby="avisos" className="arranque max-w-5xl">
+    <section aria-labelledby="avisos" className="arranque mx-auto max-w-[90rem]">
       <h1 id="avisos" className="titulo-pantalla mb-4">
         Avisos
       </h1>

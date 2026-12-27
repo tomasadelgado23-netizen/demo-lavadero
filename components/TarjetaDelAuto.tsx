@@ -129,7 +129,7 @@ const ETAPA = { esperando: "En cola", lavando: "Lavando", secado: "Secado", list
 /** Un auto en «Por hora»: la hora primero, y en el celular la acción abajo. */
 export function FilaDelAuto({ lavado: l, estado, hacer, abrir }: Props) {
   return (
-    <li className="group relative grid min-h-14.5 grid-cols-[3.75rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2 leading-snug transition-colors hover:bg-superficie lg:grid-cols-[4.5rem_6.75rem_minmax(0,1fr)_6rem_11rem_auto] lg:gap-x-5">
+    <li className="group relative grid min-h-14.5 grid-cols-[3.75rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2 leading-snug transition-colors hover:bg-superficie lg:grid-cols-[4.5rem_6.75rem_minmax(0,16rem)_minmax(0,1fr)_11rem_auto] lg:gap-x-5">
       <Abre lavado={l} estado={estado} abrir={abrir} />
       <span><Hora lavado={l} estado={estado} /></span>
       <Chapa patente={l.patente} chica />
@@ -139,7 +139,7 @@ export function FilaDelAuto({ lavado: l, estado, hacer, abrir }: Props) {
         <Nota lavado={l} estado={estado} />
       </div>
       <span className="text-tinta-suave max-lg:col-span-2 max-lg:row-start-2">{ETAPA[estadoDe(l)]}</span>
-      <span className="flex min-w-24 items-center justify-end gap-1 max-lg:col-span-2 max-lg:row-start-2">
+      <span className="flex items-center justify-end gap-1 [&>button]:min-w-28 max-lg:col-span-2 max-lg:row-start-2">
         <AvisoDeDemora lavado={l} estado={estado} />
         <BotonDelAuto lavado={l} estado={estado} hacer={hacer} abrir={abrir} />
       </span>

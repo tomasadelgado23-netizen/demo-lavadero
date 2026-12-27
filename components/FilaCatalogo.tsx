@@ -24,7 +24,7 @@ export function FilaCatalogo({ id, item, conDescripcion, abrir }: { id: string; 
       <span className={`min-w-0 font-medium wrap-anywhere ${item.activo ? "" : "text-tinta-suave"}`}>{item.nombre}</span>
       {conDescripcion ? <span className="hidden min-w-0 text-tinta-suave @3xl:block">{descripcionDe(item)}</span> : null}
       <span className="text-right font-medium tabular-nums">{pesos(item.precio)}</span>
-      <span className="text-tinta-suave max-@3xl:order-last max-@3xl:col-span-2 max-@3xl:empty:hidden">{item.activo ? null : "No se ofrece"}</span>
+      <span className="text-tinta-suave @max-3xl:order-last @max-3xl:col-span-2 @max-3xl:empty:hidden">{item.activo ? null : "No se ofrece"}</span>
       <Flecha />
     </button>
   );

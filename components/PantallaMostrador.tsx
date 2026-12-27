@@ -50,7 +50,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
     ...(lugaresLibres(estado, local) === 0 ? { lavando: textoCupo(autos.lavando.length, cupos.lavando) } : {}),
     ...(secadoLibre(estado, local) === 0 ? { secado: textoCupo(autos.secado.length, cupos.secado) } : {}),
   };
-  // «En cola» se oculta vacía: si se vació con su pestaña elegida, se ve Lavando.
+  // En el celular, «En cola» se oculta vacía: si se vació con su pestaña elegida, se ve Lavando.
   const paso = elegido === "esperando" && autos.esperando.length === 0 ? "lavando" : elegido;
 
   const carril = (id: Paso, titulo: string) => (
@@ -73,9 +73,9 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
       {porHora ? (
         <ListaSalidas estado={estado} local={local} hacer={hacer} abrir={abrir} />
       ) : escritorio ? (
-        // Siempre cuatro lugares: sin «En cola», las otras columnas no cambian de ancho.
+        // Siempre las cuatro: si «En cola» apareciera y se fuera, las tarjetas se correrían debajo del dedo.
         <div className="grid grid-cols-2 items-start gap-5 xl:grid-cols-4">
-          {autos.esperando.length > 0 ? carril("esperando", TITULO.esperando) : null}
+          {carril("esperando", TITULO.esperando)}
           {carril("lavando", TITULO.lavando)}
           {carril("secado", TITULO.secado)}
           {carril("retirar", TITULO.retirar)}

@@ -125,7 +125,7 @@ export function CambiarServicio(props: {
       )}
       <div className="grid gap-2">
         <button type="button" onClick={guardar} disabled={!cambio || (!prueba.ok && !sinHora)} className="boton boton-principal disabled:opacity-60">
-          Guardar
+          Guardar cambios
         </button>
         <button type="button" onClick={volver} className="boton boton-quieto">
           Cancelar

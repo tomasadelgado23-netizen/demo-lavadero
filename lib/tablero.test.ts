@@ -45,10 +45,10 @@ describe("Inicio, por etapa (S4)", () => {
     const seco = [tarde, sin, temprano].reduce((x, a) => pasarASecado(x, a.l.id), temprano.e);
     expect(patentes(columna(inicio(seco), "paso-secado"))).toEqual([temprano.l.patente, tarde.l.patente, sin.l.patente]);
   });
-  it("«En cola» por hora de salida y se oculta vacía; «Lleno» solo si no hay lugar", () => {
+  it("«En cola» por hora de salida, y siempre en su lugar para que nada se corra; «Lleno» solo si no hay lugar", () => {
     const uno = cargado(conLugares(base(), 1), { salida: "18:00" });
     const libre = inicio(conLugares(uno.e, 2));
-    expect(libre).not.toContain("En cola");
+    expect(patentes(columna(libre, "paso-esperando"))).toEqual([]);
     expect(libre).not.toContain("Lleno");
     const b = cargado(uno.e, { salida: "20:00" });
     const c = cargado(b.e, { salida: "19:00" });
@@ -57,8 +57,6 @@ describe("Inicio, por etapa (S4)", () => {
     expect(patentes(columna(h, "paso-esperando"))).toEqual([c.l.patente, b.l.patente]);
     expect(columna(h, "paso-lavando")).toContain(">Lleno<");
     expect(columna(h, "paso-secado")).not.toContain("Lleno");
-    // El ancho es el mismo con o sin «En cola».
-    for (const x of [libre, h]) expect(x).toContain("xl:grid-cols-4");
   });
   it("con el secado lleno, «A secado» no se puede tocar y dice por qué", () => {
     const a = cargado(conLugares(base(), 2, 1), { salida: "18:00" });
@@ -129,7 +127,7 @@ it("Detailing (S7): los días que lleva, y en la cola cuándo llegó", () => {
   expect(texto(columna(h, "detailing-adentro"))).toContain("Día 3");
   expect(texto(columna(h, "detailing-esperando"))).toContain("Llegó hoy");
   expect(textoDeLaHora(b.e, de(b.e, a.l.id))).toBe("Entró martes 8/12 10:00.");
-  expect(html(PantallaDetailing, { estado: a.e, hacer: () => {}, local: 1 })).not.toContain("En cola");
+  expect(texto(columna(html(PantallaDetailing, { estado: a.e, hacer: () => {}, local: 1 }), "detailing-esperando"))).toContain("Sin autos");
 });
 
 describe("la hoja del auto (S5, S6)", () => {

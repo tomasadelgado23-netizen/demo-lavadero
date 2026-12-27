@@ -47,7 +47,7 @@ export function PantallaAjustes({ estado, local, hacer, cambiarClave, limpiarNov
   const lista = { estado, local, aplicar, abierto, abrir: setAbierto };
 
   return (
-    <div className="arranque max-w-5xl">
+    <div className="arranque mx-auto max-w-[90rem]">
       {fallidas ? (
         <p role="alert" className="mb-4 font-medium text-error">
           {fallidas}

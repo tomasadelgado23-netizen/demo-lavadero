@@ -20,7 +20,7 @@ export function DatosOpcionalesAuto(props: {
   // Lo que ya trae algo está a la vista; escribir lo deja abierto aunque se borre.
   if (!(masAbierto || extras.length > 0 || nota !== "" || errorExtras)) {
     return (
-      <button type="button" onClick={() => setMasAbierto(true)} className="boton boton-quieto -ml-4.5 min-h-11">
+      <button type="button" onClick={() => setMasAbierto(true)} className="boton boton-quieto -ml-4.5 min-h-11 justify-self-start">
         Agregar adicional o nota
       </button>
     );
@@ -109,14 +109,17 @@ export function CampoHoraSalida(props: {
     limpiar();
   };
   return (
-    <fieldset aria-describedby={`error-${id}`} className="relative min-w-0">
-      <legend className="mb-1.5">Hora de retiro</legend>
-      {/* A la altura del rótulo: aparece al elegir el servicio sin correr los campos. */}
-      {sugerida === null ? null : (
-        <button type="button" onClick={() => elegir(hora(sugerida))} className="absolute -top-2.5 right-0 min-h-11 text-tinta-suave tabular-nums hover:text-tinta">
-          Puede estar {hora(sugerida)}
-        </button>
-      )}
+    // Un grupo y no un `fieldset`: en Chrome, lo que va al lado de la `legend` queda debajo de ella.
+    <div role="group" aria-labelledby={`rotulo-${id}`} aria-describedby={`error-${id}`} className="min-w-0">
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <span id={`rotulo-${id}`}>Hora de retiro</span>
+        {/* El alto lo da el rótulo: aparece al elegir el servicio sin correr los campos. */}
+        {sugerida === null ? null : (
+          <button type="button" onClick={() => elegir(hora(sugerida))} className="-my-2.5 min-h-11 text-tinta-suave tabular-nums hover:text-tinta">
+            Puede estar {hora(sugerida)}
+          </button>
+        )}
+      </div>
       <div className="grid grid-cols-3 gap-1.5">
         <input
           id={`campo-${id}`}
@@ -138,6 +141,6 @@ export function CampoHoraSalida(props: {
         </button>
       </div>
       <Error id={`error-${id}`} texto={error} />
-    </fieldset>
+    </div>
   );
 }

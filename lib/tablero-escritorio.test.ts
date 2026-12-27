@@ -47,7 +47,7 @@ describe("«Hora de retiro»", () => {
     const html = renderToStaticMarkup(
       createElement(CampoHoraSalida, { sugerida: null, rapidas: [], salida: "", setSalida: () => {}, esperaEnLocal: false, setEsperaEnLocal: () => {} }),
     );
-    expect(html).toContain('<legend class="mb-1.5">Hora de retiro</legend>');
+    expect(html.match(/>Hora de retiro</g)).toHaveLength(1);
     expect(html).not.toContain("Puede estar");
   });
 });

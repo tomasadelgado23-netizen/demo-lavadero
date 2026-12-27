@@ -53,7 +53,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
         </span>
       </p>
       {/* Sin botones llenos: puede haber muchos avisos a la vez. */}
-      <div className="flex flex-wrap gap-1 max-@3xl:col-span-2">
+      <div className="flex flex-wrap gap-1 @max-3xl:col-span-2">
         <button
           type="button"
           aria-describedby={idAviso}
@@ -67,7 +67,7 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
             Escribirle
           </button>
         ) : null}
-        <button type="button" aria-describedby={idAviso} onClick={accion.hacer} className="boton boton-secundario min-w-48 max-@3xl:flex-1">
+        <button type="button" aria-describedby={idAviso} onClick={accion.hacer} className="boton boton-secundario min-w-48 @max-3xl:flex-1">
           {accion.texto}
         </button>
       </div>

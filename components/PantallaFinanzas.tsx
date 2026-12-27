@@ -48,7 +48,7 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId }) {
   ];
 
   return (
-    <div className="arranque max-w-5xl">
+    <div className="arranque mx-auto max-w-[90rem]">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <h1 className="titulo-pantalla mr-auto">Finanzas</h1>
         <Opciones nombre="finanzas-local" rotulo="Local" opciones={localesYAmbos(estado)} valor={local} alCambiar={setLocal} />

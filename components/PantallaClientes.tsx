@@ -33,7 +33,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
 
   if (ficha) {
     return (
-      <div className="arranque max-w-5xl">
+      <div className="arranque mx-auto max-w-[90rem]">
         <FichaCliente key={ficha.id} estado={estado} local={local} hacer={hacer} cliente={ficha} volver={() => setFichaId(null)} />
       </div>
     );
@@ -45,7 +45,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
   };
 
   return (
-    <div className="arranque max-w-5xl">
+    <div className="arranque mx-auto max-w-[90rem]">
       <div className="lg:flex lg:items-baseline lg:gap-5">
         <h1 className="titulo-pantalla max-lg:mb-2">Clientes</h1>
         <Pestanas
@@ -92,14 +92,14 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
                   className="-mx-3 grid min-h-15 w-[calc(100%+1.5rem)] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-1.5 rounded-[10px] px-3 py-2.5 text-left hover:bg-superficie @4xl:grid-cols-[minmax(0,1fr)_8rem_14.5rem_8rem_auto] @4xl:gap-x-5"
                 >
                   <span className={`min-w-0 truncate font-medium ${c.nombre ? "" : "tabular-nums @4xl:col-span-2"}`}>{c.nombre ?? c.telefono}</span>
-                  {c.nombre ? <span className="text-tinta-suave tabular-nums max-@4xl:order-4 max-@4xl:col-span-3">{c.telefono}</span> : null}
-                  <span className="flex flex-wrap gap-2 max-@4xl:order-5 max-@4xl:col-span-3">
+                  {c.nombre ? <span className="text-tinta-suave tabular-nums @max-4xl:order-4 @max-4xl:col-span-3">{c.telefono}</span> : null}
+                  <span className="flex flex-wrap gap-2 @max-4xl:order-5 @max-4xl:col-span-3">
                     {c.autos.map((p) => (
                       <Chapa key={p} patente={p} />
                     ))}
                   </span>
-                  <span className="text-tinta-suave max-@4xl:order-2">{cuandoVino(c.id)}</span>
-                  <span className="max-@4xl:order-3">
+                  <span className="text-tinta-suave @max-4xl:order-2">{cuandoVino(c.id)}</span>
+                  <span className="@max-4xl:order-3">
                     <Flecha />
                   </span>
                 </button>
