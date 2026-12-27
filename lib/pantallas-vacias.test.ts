@@ -45,12 +45,12 @@ describe("pantallas de un negocio nuevo", () => {
   });
 
   it("Clientes dice que todavía no hay, en vez de una búsqueda sin resultados", () => {
-    expect(texto(PANTALLAS.PantallaClientes)).toContain("Todavía no hay clientes en Local 1. Se suman solos con el primer auto que cargues.");
+    expect(texto(PANTALLAS.PantallaClientes)).toContain("Todavía no hay clientes. Se suman al cargar un auto.");
     expect(texto(PANTALLAS.PantallaClientes)).not.toContain("Nadie con");
   });
 
-  it("Cuentas explica que sin cuentas la transferencia queda «Sin cuenta»", () => {
-    expect(texto(PANTALLAS.AjustesCuentas)).toContain("Todavía no hay cuentas. Mientras tanto, la transferencia se cobra sin elegir cuenta y en Caja queda como «Sin cuenta».");
+  it("Cuentas dice que todavía no hay ninguna", () => {
+    expect(texto(PANTALLAS.AjustesCuentas)).toContain("Todavía no hay cuentas para las transferencias.");
   });
 
   it("Cuentas se lee como un ABM: cada cuenta con Editar y Quitar, y «Agregar cuenta»", () => {

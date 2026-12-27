@@ -1,23 +1,24 @@
 import { useState } from "react";
-import { pedir, probar } from "@/lib/comandos";
+import { pedir, type Pedido } from "@/lib/comandos";
 import { historial } from "@/lib/consultas";
-import { diaCorto, pesos } from "@/lib/formato";
+import { diaMes, diasEntre, fechaLarga, pesos } from "@/lib/formato";
 import { nombreLocal, nombreMedio, trabajoDe } from "@/lib/negocio";
+import { erroresDe } from "@/lib/probar-todos";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
 import { enlaceChat, normalizarTelefono } from "@/lib/telefono";
+import { Campo, Flecha, useCampos } from "./AjustesCampos";
 import { Chapa } from "./Chapa";
-import { Error } from "./ErrorDeCampo";
-import type { Hacer } from "./tipos-app";
+import type { Hacer, Novedad } from "./tipos-app";
 import { RecibePromos } from "./RecibePromos";
 
-const comoPago = (l: Lavado) => (l.cobro ? nombreMedio(l.cobro.medio) : l.listo === null ? "Lavando" : "Por cobrar");
+/** Los lavados se muestran de a tantos. */
+const TANDA = 20;
 
-const filtro = (elegido: boolean) =>
-  `min-h-11 rounded-[10px] px-3 font-medium ring-inset ${elegido ? "bg-hundido ring-2 ring-tinta" : "ring-1 ring-borde hover:bg-hundido"}`;
+const comoPago = (l: Lavado) => (l.cobro ? nombreMedio(l.cobro.medio) : l.listo === null ? "Lavando" : "Sin cobrar");
 
 /**
  * Lo que se sabe de una persona: sus autos y lo que se les hizo en el local,
- * con cuánto y cómo pagó. El nombre, el WhatsApp (se corrige acá: QA final, S8) y la nota son de la persona, en los dos locales.
+ * con cuánto y cómo pagó. El nombre, el WhatsApp y la nota son de la persona, en los dos locales.
  */
 export function FichaCliente(props: {
   estado: Estado;
@@ -27,148 +28,123 @@ export function FichaCliente(props: {
   volver: () => void;
 }) {
   const { estado, local, hacer, cliente, volver } = props;
-  const [nombre, setNombre] = useState(cliente.nombre ?? "");
-  const [telefono, setTelefono] = useState(cliente.telefono);
-  const [errorTelefono, setErrorTelefono] = useState<string | undefined>(undefined);
+  const { valores, errores, setErrores, escribir, vaciar, cambio } = useCampos({ nombre: cliente.nombre ?? "", telefono: cliente.telefono });
   const [auto, setAuto] = useState<string | undefined>(undefined);
+  const [cuantos, setCuantos] = useState(TANDA);
   const visitas = historial(estado, local, cliente.id, auto);
-  const cambioNombre = nombre.trim() !== (cliente.nombre ?? "");
-  const cambioTelefono = telefono.trim() !== "" && normalizarTelefono(telefono) !== cliente.telefono;
+  const cambioNombre = cambio("nombre");
+  // Escrito de otra forma (con 0 y 15) es el mismo número.
+  const cambioTelefono = cambio("telefono") && normalizarTelefono(valores.telefono) !== cliente.telefono;
   // Sin chats en pantalla (S22): se le escribe desde el WhatsApp propio. Nunca a un teléfono de ejemplo.
   const chat = enlaceChat(cliente.telefono);
 
-  const guardarNombre = (evento: React.FormEvent) => {
+  /** Un solo «Guardar cambios»: manda lo que cambió, y nada si algo está mal. */
+  const guardar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    hacer({ tipo: "nombrarCliente", datos: { clienteId: cliente.id, nombre } }, { texto: nombre.trim() ? `Guardado: ${nombre.trim()}.` : "Nombre borrado." });
-  };
-
-  const guardarTelefono = (evento: React.FormEvent) => {
-    evento.preventDefault();
-    if (!cambioTelefono) return;
-    const pedido = pedir("corregirTelefono", { clienteId: cliente.id, telefono });
-    const r = probar(estado, pedido);
-    if (!r.ok) {
-      setErrorTelefono(r.errores.telefono);
+    const nombre = valores.nombre.trim();
+    const cambios: [Pedido, Novedad][] = [];
+    if (cambioNombre) cambios.push([pedir("nombrarCliente", { clienteId: cliente.id, nombre: valores.nombre }), { texto: nombre ? `Guardado: ${nombre}.` : "Nombre borrado." }]);
+    if (cambioTelefono)
+      cambios.push([
+        pedir("corregirTelefono", { clienteId: cliente.id, telefono: valores.telefono }),
+        { texto: `WhatsApp corregido: ${normalizarTelefono(valores.telefono) ?? valores.telefono}.` },
+      ]);
+    if (cambios.length === 0) return;
+    const mal = erroresDe(estado, cambios.map(([pedido]) => pedido));
+    if (mal) {
+      setErrores(mal);
       document.getElementById("ficha-telefono")?.focus();
       return;
     }
-    const nuevo = normalizarTelefono(telefono) ?? telefono;
-    setErrorTelefono(undefined);
-    setTelefono(nuevo);
-    hacer(pedido, { texto: `WhatsApp corregido: ${nuevo}.` });
+    cambios.forEach(([pedido, novedad]) => hacer(pedido, novedad));
+    vaciar();
   };
 
   return (
     <div>
-      <button type="button" onClick={volver} className="min-h-11 font-medium text-tinta-suave underline-offset-4 hover:underline">
-        ← Volver a clientes
+      <button type="button" onClick={volver} aria-label="Volver a Clientes" className="-ml-1 flex min-h-11 items-center gap-1 pr-3 text-tinta-suave hover:text-tinta">
+        <Flecha atras />
+        Clientes
       </button>
 
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4 border-b-2 border-tinta pb-5">
-        <div className="min-w-0">
-          <h2 className="truncate text-2xl font-medium">{cliente.nombre ?? cliente.telefono}</h2>
-          <p className="mt-1 text-tinta-suave tabular-nums">
-            WhatsApp {cliente.telefono}
-            {cliente.sinPromos ? " · No quiere promos" : ""}
-          </p>
-          {cliente.nota ? <p className="mt-1 font-medium">Nota: {cliente.nota}</p> : null}
-        </div>
+      <div className="mb-5 flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="titulo-pantalla min-w-0 wrap-anywhere">{cliente.nombre ?? cliente.telefono}</h2>
         {chat ? (
           <a href={chat} target="_blank" rel="noopener noreferrer" className="boton boton-secundario">
-            Escribirle por WhatsApp
+            Escribir por WhatsApp
           </a>
         ) : null}
       </div>
 
-      <form onSubmit={guardarNombre} className="mt-5 flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1 sm:max-w-sm">
-          <label htmlFor="ficha-nombre" className="mb-1 block text-sm text-tinta-suave">
-            Nombre (opcional)
-          </label>
-          <input
-            id="ficha-nombre"
-            name="nombre"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            placeholder="Ej.: Marta Gómez"
-            maxLength={60}
-            autoComplete="off"
-            className="campo"
-          />
+      <form onSubmit={guardar} noValidate className="grid items-start gap-x-4 gap-y-4 sm:grid-cols-2 @4xl:grid-cols-[1fr_1fr_auto]">
+        <Campo id="ficha-nombre" rotulo="Nombre" valor={valores.nombre} alCambiar={escribir("nombre")} max={60} />
+        <Campo
+          id="ficha-telefono"
+          rotulo="WhatsApp"
+          valor={valores.telefono}
+          alCambiar={(v) => {
+            escribir("telefono")(v);
+            setErrores({});
+          }}
+          error={errores.telefono}
+          max={24}
+          telefono
+        />
+        {/* A la altura de los campos, debajo de donde van los rótulos. */}
+        <div className="@4xl:pt-7.5">
+          <RecibePromos cliente={cliente} hacer={hacer} />
         </div>
-        <button type="submit" disabled={!cambioNombre} className="boton boton-secundario disabled:opacity-40">
-          Guardar nombre
+        <button type="submit" disabled={!cambioNombre && !cambioTelefono} className="boton boton-fuerte col-span-full justify-self-start disabled:opacity-40">
+          Guardar cambios
         </button>
       </form>
 
-      <form onSubmit={guardarTelefono} noValidate className="mt-4 flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1 sm:max-w-sm">
-          <label htmlFor="ficha-telefono" className="mb-1 block text-sm text-tinta-suave">
-            WhatsApp
-          </label>
-          <input
-            id="ficha-telefono"
-            type="tel"
-            inputMode="tel"
-            value={telefono}
-            onChange={(e) => {
-              setTelefono(e.target.value);
-              setErrorTelefono(undefined);
-            }}
-            maxLength={24}
-            autoComplete="off"
-            aria-invalid={Boolean(errorTelefono)}
-            aria-describedby="error-ficha-telefono"
-            className="campo font-mono tabular-nums"
-          />
-        </div>
-        <button type="submit" disabled={!cambioTelefono} className="boton boton-secundario disabled:opacity-40">
-          Guardar WhatsApp
-        </button>
-        <div className="basis-full empty:hidden">
-          <Error id="error-ficha-telefono" texto={errorTelefono} />
-        </div>
-      </form>
-
-      <RecibePromos cliente={cliente} hacer={hacer} />
+      {cliente.nota ? <p className="mt-5 wrap-anywhere">Nota: {cliente.nota}</p> : null}
 
       <section aria-labelledby="historial" className="mt-8">
-        <h3 id="historial" className="text-xl font-medium">
-          Historial en {nombreLocal(estado, local)} <span className="text-tinta-suave">({visitas.length})</span>
+        <h3 id="historial" className="text-lg font-medium" title={`Los de ${nombreLocal(estado, local)}`}>
+          Lavados
         </h3>
         {cliente.autos.length > 1 ? (
-          <div role="group" aria-label="Qué auto" className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => setAuto(undefined)} className={filtro(auto === undefined)} aria-pressed={auto === undefined}>
-              Todos sus autos
-            </button>
-            {cliente.autos.map((p) => (
-              <button key={p} type="button" onClick={() => setAuto(p)} className={filtro(auto === p)} aria-pressed={auto === p}>
-                {p}
+          <div role="group" aria-label="Qué auto" className="-ml-3 mt-1 flex flex-wrap gap-1">
+            {[undefined, ...cliente.autos].map((p) => (
+              <button
+                key={p ?? "todos"}
+                type="button"
+                onClick={() => setAuto(p)}
+                aria-pressed={auto === p}
+                className={`min-h-11 rounded-lg px-3 ${auto === p ? "bg-hundido text-tinta" : "text-tinta-suave hover:text-tinta"}`}
+              >
+                {p ?? "Todos"}
               </button>
             ))}
           </div>
         ) : null}
         {visitas.length === 0 ? (
-          <p className="mt-3 text-tinta-suave">Todavía no tiene lavados.</p>
+          <p className="mt-2 text-tinta-suave">Todavía no tiene lavados.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-borde border-y border-borde">
-            {visitas.map((l) => (
-              <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-                <Chapa patente={l.patente} />
-                <span className="min-w-0 flex-1 basis-48 leading-snug">
-                  <span className="block font-medium">{trabajoDe(estado, l)}</span>
-                  <span className="text-tinta-suave tabular-nums">
-                    {diaCorto(l.entro)} · {nombreLocal(estado, l.local)}
-                  </span>
+          <ul className="mt-1 divide-y divide-borde">
+            {visitas.slice(0, cuantos).map((l) => (
+              // En el celular, dos renglones: el auto, el día y el importe; abajo, el trabajo y cómo pagó.
+              <li key={l.id} className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[3.5rem_auto_minmax(0,1fr)_8rem_6.5rem]">
+                <span className="text-tinta-suave tabular-nums max-sm:col-start-2 max-sm:row-start-1" title={fechaLarga(l.entro)}>
+                  {diasEntre(l.entro, estado.ahora) === 0 ? "Hoy" : diaMes(l.entro)}
                 </span>
-                <span className="text-right leading-snug">
-                  <span className="block font-medium font-mono tabular-nums">{pesos(l.importe)}</span>
-                  <span className={l.cobro || l.listo === null ? "text-tinta-suave" : "text-error"}>{comoPago(l)}</span>
+                <span className="max-sm:col-start-1 max-sm:row-start-1">
+                  <Chapa patente={l.patente} />
                 </span>
+                <span className="min-w-0 wrap-anywhere max-sm:col-span-2 max-sm:row-start-2">{trabajoDe(estado, l)}</span>
+                <span className={`max-sm:col-start-3 max-sm:row-start-2 max-sm:text-right ${l.cobro || l.listo === null ? "text-tinta-suave" : "text-ambar-texto"}`}>{comoPago(l)}</span>
+                <span className="text-right font-medium tabular-nums max-sm:col-start-3 max-sm:row-start-1">{pesos(l.importe)}</span>
               </li>
             ))}
           </ul>
         )}
+        {visitas.length > cuantos ? (
+          <button type="button" onClick={() => setCuantos(cuantos + TANDA)} className="boton boton-secundario mt-4">
+            Ver más
+          </button>
+        ) : null}
       </section>
     </div>
   );

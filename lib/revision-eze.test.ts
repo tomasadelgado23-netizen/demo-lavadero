@@ -6,13 +6,13 @@ import { descuentoDeLaCarga } from "./consultas";
 import { inicioDelDia, pesos } from "./formato";
 import { desglose } from "./negocio";
 import { cargar, DATOS, nuevo, recontactado } from "./pruebas/acciones";
-import { avisosAbiertos, cuentaDeLaPestana, listaDeSeguimiento, totalDelFormulario } from "./pruebas/eze";
+import { avisosAbiertos, filasDeSeguimiento, totalDelFormulario } from "./pruebas/eze";
 import { pasadosDeRitmo, seguimientoDe } from "./seguimiento";
 import type { Estado, LocalId } from "./tipos";
 
 const LOCALES = [1, 2] as const;
 
-describe("Notificaciones «No vuelve»: los días son los de hoy, como en Clientes > Seguimiento", () => {
+describe("Avisos «No vuelve»: los días son los de hoy, como en Clientes > Seguimiento", () => {
   it("al avanzar 15 días, cada aviso abierto dice los días de Seguimiento, 15 más que antes", () => {
     const antes = nuevo();
     const despues = adelantarDias(antes, 15);
@@ -46,7 +46,7 @@ describe("Notificaciones «No vuelve»: los días son los de hoy, como en Client
   });
 });
 
-describe("Contador de Seguimiento: la pestaña y la lista dicen lo mismo", () => {
+describe("Seguimiento: la lista son los que se pasaron de su ritmo", () => {
   const momentos: [string, () => Estado][] = [
     ["con la semilla", () => nuevo()],
     ["15 días después", () => adelantarDias(nuevo(), 15)],
@@ -56,15 +56,12 @@ describe("Contador de Seguimiento: la pestaña y la lista dicen lo mismo", () =>
   it.each(momentos)("%s, en los dos locales", (_, armar) => {
     const e = armar();
     for (const local of LOCALES as readonly LocalId[]) {
-      const { titulo, filas } = listaDeSeguimiento(e, local);
-      expect(cuentaDeLaPestana(e, local), `Local ${local}`).toBe(filas);
-      expect(titulo, `Local ${local}`).toBe(filas);
-      expect(filas, `Local ${local}`).toBe(pasadosDeRitmo(e, local).length);
+      expect(filasDeSeguimiento(e, local), `Local ${local}`).toBe(pasadosDeRitmo(e, local).length);
     }
   });
 
   it("con la semilla la lista no está vacía: la comparación no es de cero contra cero", () => {
-    expect(LOCALES.some((local) => listaDeSeguimiento(nuevo(), local).filas > 0)).toBe(true);
+    expect(LOCALES.some((local) => filasDeSeguimiento(nuevo(), local) > 0)).toBe(true);
   });
 });
 

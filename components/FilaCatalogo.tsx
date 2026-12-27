@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { MAX_NOMBRE_CATALOGO } from "@/lib/acciones";
+import { pesos } from "@/lib/formato";
+import type { Errores } from "@/lib/probar-todos";
+import type { Adicional, Servicio } from "@/lib/tipos";
+import { Campo, Flecha } from "./AjustesCampos";
+
+export type Item = Servicio | Adicional;
+export type DatosItem = { nombre: string; descripcion: string; precio: string };
+
+const descripcionDe = (x: Item) => ("descripcion" in x ? x.descripcion : "");
+
+/** Un servicio o adicional: toda la fila lo abre para editarlo. */
+export function FilaCatalogo({ id, item, conDescripcion, abrir }: { id: string; item: Item; conDescripcion: boolean; abrir: () => void }) {
+  return (
+    <button
+      id={id}
+      type="button"
+      onClick={abrir}
+      className={`-mx-3 grid min-h-14 w-[calc(100%+1.5rem)] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 rounded-[10px] px-3 py-2 text-left hover:bg-superficie @3xl:gap-x-5 ${
+        conDescripcion ? "@3xl:grid-cols-[11rem_minmax(0,1fr)_7rem_6.5rem_auto]" : "@3xl:grid-cols-[minmax(0,1fr)_7rem_6.5rem_auto]"
+      }`}
+    >
+      <span className={`min-w-0 font-medium wrap-anywhere ${item.activo ? "" : "text-tinta-suave"}`}>{item.nombre}</span>
+      {conDescripcion ? <span className="hidden min-w-0 text-tinta-suave @3xl:block">{descripcionDe(item)}</span> : null}
+      <span className="text-right font-medium tabular-nums">{pesos(item.precio)}</span>
+      <span className="text-tinta-suave max-@3xl:order-last max-@3xl:col-span-2 max-@3xl:empty:hidden">{item.activo ? null : "No se ofrece"}</span>
+      <Flecha />
+    </button>
+  );
+}
+
+/** El mismo formulario para editar uno y para agregar (`item` en `null`). `guardar` devuelve los errores, o `null` si guardó. */
+export function FormularioCatalogo(props: {
+  prefijo: string;
+  item: Item | null;
+  conDescripcion: boolean;
+  boton: string;
+  guardar: (datos: DatosItem) => Errores | null;
+  cerrar: () => void;
+  /** «Dejar de ofrecer» o «Volver a ofrecer». */
+  accion?: { texto: string; hacer: () => Errores | null };
+}) {
+  const { prefijo, item, conDescripcion, boton, guardar, cerrar, accion } = props;
+  const [datos, setDatos] = useState<DatosItem>({
+    nombre: item?.nombre ?? "",
+    descripcion: item ? descripcionDe(item) : "",
+    precio: item ? pesos(item.precio).replace("$", "") : "",
+  });
+  const [errores, setErrores] = useState<Errores>({});
+  const escribir = (campo: keyof DatosItem) => (valor: string) => setDatos((d) => ({ ...d, [campo]: valor }));
+
+  const terminar = (r: Errores | null) => {
+    if (r === null) return cerrar();
+    setErrores(r);
+    const campo = (["nombre", "precio"] as const).find((c) => r[c]);
+    if (campo) document.getElementById(`${prefijo}-${campo}`)?.focus();
+  };
+
+  return (
+    <form
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        terminar(guardar(datos));
+      }}
+      noValidate
+      className={`my-1.5 grid items-start gap-x-3 gap-y-4 rounded-xl bg-superficie p-4 sm:px-5 ${
+        conDescripcion ? "@3xl:grid-cols-[12.5rem_minmax(0,1fr)_9rem]" : "@3xl:grid-cols-[minmax(0,1fr)_9rem]"
+      }`}
+    >
+      <Campo id={`${prefijo}-nombre`} rotulo="Nombre" valor={datos.nombre} alCambiar={escribir("nombre")} error={errores.nombre} max={MAX_NOMBRE_CATALOGO} enfocar />
+      {conDescripcion ? (
+        <Campo id={`${prefijo}-descripcion`} rotulo="Qué incluye" valor={datos.descripcion} alCambiar={escribir("descripcion")} max={120} largo />
+      ) : null}
+      <Campo
+        id={`${prefijo}-precio`}
+        rotulo="Precio"
+        valor={datos.precio}
+        alCambiar={escribir("precio")}
+        error={errores.precio}
+        max={12}
+        numerico
+        titulo="Un precio nuevo vale para los autos que se carguen después"
+      />
+      <div className="col-span-full flex flex-wrap gap-2">
+        {accion ? (
+          <button type="button" onClick={() => terminar(accion.hacer())} className="boton text-tinta-suave hover:text-tinta sm:-ml-4.5">
+            {accion.texto}
+          </button>
+        ) : null}
+        <button type="button" onClick={cerrar} className="boton ml-auto text-tinta-suave hover:text-tinta">
+          Cancelar
+        </button>
+        <button type="submit" className={`boton ${item ? "boton-secundario" : "boton-fuerte"}`}>
+          {boton}
+        </button>
+      </div>
+      {errores.oferta ? (
+        <p role="alert" className="col-span-full font-medium text-error">
+          {errores.oferta}
+        </p>
+      ) : null}
+    </form>
+  );
+}

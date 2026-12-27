@@ -1,25 +1,62 @@
+import { useState } from "react";
 import { promoRecontacto } from "@/lib/mensajes";
 import { DESCUENTO_RECONTACTO } from "@/lib/negocio";
-import { pasadosDeRitmo, puedeContactar, seguimientos, textoPerdidosParaTodos, type Seguimiento } from "@/lib/seguimiento";
+import { pasadosDeRitmo, perdidos as losPerdidos, puedeContactar, textoPerdidosParaTodos, type Seguimiento } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
+import { explicacionDelRitmo, whatsappManda } from "@/lib/whatsapp";
+import { Flecha } from "./AjustesCampos";
 import { Burbuja } from "./Burbuja";
 import { Chapa } from "./Chapa";
-import { textosDelRecordatorio, whatsappManda } from "@/lib/whatsapp";
 import type { Hacer } from "./tipos-app";
-import { paraTodos } from "./PromosActivas";
+import { clientes, paraTodos } from "./PromosActivas";
 
-const clientes = (n: number) => (n === 1 ? "1 cliente" : `${n} clientes`);
-const LISTA = "mt-4 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde";
+/** Los clientes se muestran de a tantos. */
+const TANDA = 50;
 
-/** En qué quedó cada atrasado en el local: lo que ya se hizo y lo que falta. */
-function enQueQuedo(e: Estado, local: LocalId, s: Seguimiento, pendiente: string): string {
+/** Lo que ya se hizo con un atrasado; vacío si todavía nada. */
+function enQueQuedo(e: Estado, local: LocalId, s: Seguimiento): string {
   const { avisos, contactos } = e.locales[local];
   const desde = (a: { clienteId: string; hora: number }) => a.clienteId === s.cliente.id && a.hora > s.ultimo.entro;
-  if (avisos.some((a) => a.tipo === "recontactar" && !a.resuelto && desde(a))) return "Para recontactar: está en Notificaciones";
+  if (avisos.some((a) => a.tipo === "recontactar" && !a.resuelto && desde(a))) return "En Avisos";
   if (contactos.some((c) => c.tipo === "recontacto" && desde(c))) return "Recontactado";
-  if (contactos.some((c) => c.tipo === "recordatorio" && desde(c))) return "Recordatorio por WhatsApp";
-  if (avisos.some((a) => a.tipo === "recordatorio" && !a.resuelto && desde(a))) return "El recordatorio espera tu aprobación";
-  return pendiente;
+  if (contactos.some((c) => c.tipo === "recordatorio" && desde(c))) return "Con recordatorio";
+  if (avisos.some((a) => a.tipo === "recordatorio" && !a.resuelto && desde(a))) return "En Avisos";
+  return "";
+}
+
+function Lista({ gente, detalle, verFicha }: { gente: Seguimiento[]; detalle?: (s: Seguimiento) => string; verFicha: (clienteId: string) => void }) {
+  const [cuantos, setCuantos] = useState(TANDA);
+  return (
+    <>
+      <ul className="mt-2">
+        {gente.slice(0, cuantos).map((s) => (
+          <li key={s.cliente.id}>
+            <button
+              type="button"
+              onClick={() => verFicha(s.cliente.id)}
+              className="-mx-3 flex min-h-16 w-[calc(100%+1.5rem)] items-center gap-4 rounded-[10px] px-3 py-2.5 text-left hover:bg-superficie"
+            >
+              <Chapa patente={s.ultimo.patente} />
+              <span className="min-w-0 flex-1 leading-snug">
+                <span className="block truncate font-medium tabular-nums">{s.cliente.nombre ?? s.cliente.telefono}</span>
+                <span className="block text-tinta-suave tabular-nums">
+                  Viene cada {s.ritmo} días y hace {s.dias} que no viene
+                </span>
+                {detalle?.(s) ? <span className="block text-tinta-suave sm:hidden">{detalle(s)}</span> : null}
+              </span>
+              {detalle?.(s) ? <span className="shrink-0 text-tinta-suave max-sm:hidden">{detalle(s)}</span> : null}
+              <Flecha />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {gente.length > cuantos ? (
+        <button type="button" onClick={() => setCuantos(cuantos + TANDA)} className="boton boton-secundario mt-4">
+          Ver más
+        </button>
+      ) : null}
+    </>
+  );
 }
 
 /**
@@ -28,78 +65,48 @@ function enQueQuedo(e: Estado, local: LocalId, s: Seguimiento, pendiente: string
  */
 export function PanelSeguimiento(props: { estado: Estado; local: LocalId; hacer: Hacer; verFicha: (clienteId: string) => void }) {
   const { estado, local, hacer, verFicha } = props;
-  const todos = seguimientos(estado, local);
   const atrasados = pasadosDeRitmo(estado, local);
-  const perdidos = todos.filter((s) => s.etapa === "perdido");
+  const perdidos = losPerdidos(estado, local);
   const aMandar = perdidos.filter((s) => puedeContactar(estado, local, s.cliente.id));
   const { diasPerdido, diasEntreMensajes, textoPromo } = estado.locales[local].seguimiento;
-  // La explicación y el estado de cada uno, con el mismo `manda`.
-  const textos = textosDelRecordatorio(whatsappManda());
 
-  const fila = (s: Seguimiento, detalle: string) => (
-    <li key={s.cliente.id}>
-      <button type="button" onClick={() => verFicha(s.cliente.id)} className="flex w-full items-center gap-4 py-3 text-left hover:bg-hundido">
-        <Chapa patente={s.ultimo.patente} />
-        <span className="min-w-0 flex-1 leading-snug">
-          <span className="block truncate font-medium">{s.cliente.nombre ?? s.cliente.telefono}</span>
-          <span className="text-tinta-suave">
-            Viene cada {s.ritmo} días · hace {s.dias} que no viene. {detalle}
-          </span>
-        </span>
-        <span className="hidden shrink-0 pr-1 text-sm font-medium text-tinta-suave sm:inline">Ver ficha</span>
-      </button>
-    </li>
-  );
+  if (atrasados.length === 0 && perdidos.length === 0) return <p className="text-tinta-suave">Todos vienen a su ritmo.</p>;
 
   return (
     <div className="space-y-10 bajita:space-y-8">
-      <section aria-labelledby="atrasados">
-        <h2 id="atrasados" className="text-xl font-medium">
-          Se pasaron de su ritmo <span className="text-tinta-suave">({atrasados.length})</span>
-        </h2>
-        <p className="mt-1 text-tinta-suave">{textos.explicacion}</p>
-        {atrasados.length === 0 ? (
-          <p className="mt-4 border-t-2 border-tinta pt-4 text-tinta-suave">Todos vienen a su ritmo.</p>
-        ) : (
-          <ul className={LISTA}>{atrasados.map((s) => fila(s, enQueQuedo(estado, local, s, textos.pendiente)))}</ul>
-        )}
-      </section>
+      {atrasados.length > 0 ? (
+        <section aria-labelledby="atrasados">
+          <h3 id="atrasados" className="text-lg font-medium" title={explicacionDelRitmo(whatsappManda())}>
+            Se pasaron de su ritmo
+          </h3>
+          <Lista gente={atrasados} detalle={(s) => enQueQuedo(estado, local, s)} verFicha={verFicha} />
+        </section>
+      ) : null}
 
-      <section aria-labelledby="perdidos">
-        <h2 id="perdidos" className="text-xl font-medium">
-          Perdidos <span className="text-tinta-suave">({perdidos.length})</span>
-        </h2>
-        <p className="mt-1 text-tinta-suave">
-          Más de {diasPerdido} días sin venir. Ya no reciben avisos: quedan acá para una campaña puntual.
-        </p>
-        {perdidos.length === 0 ? (
-          <p className="mt-4 border-t-2 border-tinta pt-4 text-tinta-suave">No hay clientes perdidos.</p>
-        ) : (
-          <>
-            <ul className={LISTA}>{perdidos.map((s) => fila(s, ""))}</ul>
-            <div className="mt-5 grid items-start gap-4 md:grid-cols-[minmax(0,26rem)_auto]">
-              <div className="rounded-lg bg-chat p-3">
-                <Burbuja texto={promoRecontacto(perdidos[0].cliente, textoPromo, DESCUENTO_RECONTACTO, estado.negocio)} />
-              </div>
-              {aMandar.length > 0 ? (
-                <button
-                  type="button"
-                  className="boton boton-principal whitespace-nowrap"
-                  onClick={() =>
-                    hacer({ tipo: "mandarAPerdidos", datos: { local } }, paraTodos(aMandar.length, textoPerdidosParaTodos(estado, local)))
-                  }
-                >
-                  Mandarles la promo ({clientes(aMandar.length)})
-                </button>
-              ) : (
-                <p className="font-medium text-listo">
-                  Ya tienen la promo. Para no cansarlos, no se les manda otra por {diasEntreMensajes} días.
-                </p>
-              )}
+      {perdidos.length > 0 ? (
+        <section aria-labelledby="perdidos">
+          <h3 id="perdidos" className="text-lg font-medium" title={`Más de ${diasPerdido} días sin venir. Ya no aparecen en Avisos`}>
+            Perdidos
+          </h3>
+          <div className="mt-3 grid items-end gap-4 md:grid-cols-[minmax(0,26rem)_auto] md:justify-start">
+            <div className="rounded-lg bg-chat p-3">
+              <Burbuja texto={promoRecontacto(perdidos[0].cliente, textoPromo, DESCUENTO_RECONTACTO, estado.negocio)} />
             </div>
-          </>
-        )}
-      </section>
+            {aMandar.length > 0 ? (
+              <button
+                type="button"
+                className="boton boton-fuerte"
+                onClick={() => hacer({ tipo: "mandarAPerdidos", datos: { local } }, paraTodos(aMandar.length, textoPerdidosParaTodos(estado, local)))}
+              >
+                {`Mandar promo a ${clientes(aMandar.length)}`}
+              </button>
+            ) : (
+              <p className="text-tinta-suave">Ya tienen la promo. No se les manda otra por {diasEntreMensajes} días.</p>
+            )}
+          </div>
+          <Lista gente={perdidos} verFicha={verFicha} />
+        </section>
+      ) : null}
     </div>
   );
 }

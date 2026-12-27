@@ -1,7 +1,7 @@
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AjustesHorario } from "@/components/AjustesHorario";
+import { AjustesLocal } from "@/components/AjustesLocal";
 import { ElegirLocal } from "@/components/ElegirLocal";
 import { PantallaCaja } from "@/components/PantallaCaja";
 import { PantallaMostrador } from "@/components/PantallaMostrador";
@@ -110,9 +110,9 @@ describe("el nombre se ve donde se nombra el local", () => {
     expect(nombreRol("dueno", e)).toBe("Dueño");
   });
 
-  it("Ajustes → Horario y lugares: «Nombre del local», con el nombre de hoy", () => {
-    const html = renderToStaticMarkup(createElement(AjustesHorario, { estado: e, local: 1, aplicar: () => null }));
-    expect(texto(html)).toContain("Nombre del local");
+  it("Ajustes → Local: «Nombre», con el nombre de hoy", () => {
+    const html = renderToStaticMarkup(createElement(AjustesLocal, { estado: e, local: 1, aplicar: () => null }));
+    expect(texto(html)).toContain("Nombre");
     expect(html).toContain(`value="${ALVEAR}"`);
   });
 

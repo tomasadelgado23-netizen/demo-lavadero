@@ -56,16 +56,11 @@ export function AjustesCuentas({ estado, hacer, limpiarNovedad }: { estado: Esta
     );
 
   return (
-    <section aria-labelledby="ajustes-cuentas">
-      <h2 id="ajustes-cuentas" className="text-xl font-medium">Cuentas para transferencias</h2>
-      <p className="mt-1 text-tinta-suave">
-        Al cobrar por transferencia se elige a qué cuenta entró. Caja y Finanzas muestran cuánto entró en cada una, para controlar que coincida con el banco.
-        Son las mismas en los dos locales. Si le cambiás el nombre a una, lo ya cobrado en ella pasa al nombre nuevo.
-      </p>
-      <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
+    <section aria-label="Cuentas" className="max-w-3xl">
+      <ul className="divide-y divide-borde" title="Se elige una al cobrar por transferencia. Son las mismas en los dos locales">
         {cuentas.length === 0 ? (
           <li className="py-3 text-tinta-suave">
-            Todavía no hay cuentas. Mientras tanto, la transferencia se cobra sin elegir cuenta y en Caja queda como «Sin cuenta».
+            Todavía no hay cuentas para las transferencias.
           </li>
         ) : null}
         {cuentas.map((c) =>
@@ -73,7 +68,7 @@ export function AjustesCuentas({ estado, hacer, limpiarNovedad }: { estado: Esta
             <li key={c} className="py-3">
               <form onSubmit={guardar} noValidate className="flex flex-wrap items-end gap-2">
                 <div className="min-w-0 flex-1 basis-60">
-                  <label htmlFor="cuenta-editada" className="mb-1 block text-sm text-tinta-suave">Nuevo nombre de {c}</label>
+                  <label htmlFor="cuenta-editada" className="mb-1.5 block" title="Lo ya cobrado en ella pasa al nombre nuevo">Nuevo nombre de {c}</label>
                   <input
                     id="cuenta-editada"
                     value={edicion.nombre}
@@ -86,16 +81,16 @@ export function AjustesCuentas({ estado, hacer, limpiarNovedad }: { estado: Esta
                     className="campo"
                   />
                 </div>
-                <button type="submit" className="boton boton-secundario">Guardar</button>
+                <button type="submit" className="boton boton-secundario">Guardar cambios</button>
                 <button type="button" onClick={() => setEdicion(null)} className="boton text-tinta-suave hover:text-tinta">
                   Cancelar
                 </button>
-                {edicion.error ? <p id="cuenta-editada-error" className="basis-full text-sm font-medium text-error">{edicion.error}</p> : null}
+                {edicion.error ? <p id="cuenta-editada-error" className="basis-full font-medium text-error">{edicion.error}</p> : null}
               </form>
             </li>
           ) : (
-            <li key={c} className="flex items-center justify-between gap-3 py-2.5">
-              <span className="font-medium">{c}</span>
+            <li key={c} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
+              <span className="min-w-0 font-medium wrap-anywhere">{c}</span>
               <span className="flex gap-1">
                 <button
                   type="button"
@@ -112,27 +107,25 @@ export function AjustesCuentas({ estado, hacer, limpiarNovedad }: { estado: Esta
             </li>
           ),
         )}
-        <li className="py-4">
-          <form onSubmit={agregar} noValidate className="flex flex-wrap items-end gap-2">
-            <div className="min-w-0 flex-1 basis-60">
-              <label htmlFor="cuenta-nueva" className="mb-1 block text-sm text-tinta-suave">Cuenta nueva</label>
-              <input
-                id="cuenta-nueva"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                maxLength={MAX_CUENTA}
-                placeholder="Ej.: Galicia"
-                autoComplete="off"
-                aria-invalid={Boolean(error)}
-                aria-describedby="cuenta-nueva-error"
-                className="campo"
-              />
-            </div>
-            <button type="submit" className="boton boton-secundario">Agregar cuenta</button>
-            {error ? <p id="cuenta-nueva-error" className="basis-full text-sm font-medium text-error">{error}</p> : null}
-          </form>
-        </li>
       </ul>
+      <form onSubmit={agregar} noValidate className="mt-5 flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 basis-60">
+          <label htmlFor="cuenta-nueva" className="mb-1.5 block">Cuenta nueva</label>
+          <input
+            id="cuenta-nueva"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            maxLength={MAX_CUENTA}
+            placeholder="Ej.: Galicia"
+            autoComplete="off"
+            aria-invalid={Boolean(error)}
+            aria-describedby="cuenta-nueva-error"
+            className="campo"
+          />
+        </div>
+        <button type="submit" className="boton boton-fuerte">Agregar cuenta</button>
+        {error ? <p id="cuenta-nueva-error" className="basis-full font-medium text-error">{error}</p> : null}
+      </form>
     </section>
   );
 }
