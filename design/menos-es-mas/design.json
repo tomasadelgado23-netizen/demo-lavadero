@@ -1,0 +1,111 @@
+{
+  "title": "Menos es más: rediseño",
+  "brief": "Aplicar la guía anti slop de Tomás a toda la app: menos texto, menos bordes, un elemento dominante por pantalla, color solo con significado.",
+  "artboards": [
+    {
+      "file": "00-hoy.html",
+      "title": "Hoy",
+      "tradeoff": "Capturas reales de la app publicada, para comparar",
+      "width": 1440,
+      "height": 1330
+    },
+    {
+      "file": "01-tablero-limpio.html",
+      "title": "Inicio A: tablero limpio (recomendada)",
+      "tradeoff": "Lo que ya conocen, con la mitad de cosas; los autos van por hora de salida en cada etapa, y «Por hora» los junta en una sola lista",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "02-lista-por-hora.html",
+      "title": "Inicio B: lista por hora",
+      "tradeoff": "Qué auto va primero se ve de un vistazo; se pierde la foto de cuántos hay en cada etapa",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "03-lista-y-detalle.html",
+      "title": "Inicio C: lista y detalle",
+      "tradeoff": "Todo lo del auto a la vista y botones grandes; cada acción pide un toque más",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "04-celular.html",
+      "title": "Inicio en el celular (de la A)",
+      "tradeoff": "Entran cinco autos donde hoy entra uno y medio; el servicio y la hora siguen a la vista",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "05-cargar-auto.html",
+      "title": "Cargar auto",
+      "tradeoff": "Toda la carga sin bajar; adicionales y nota quedan a un toque",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "06-caja.html",
+      "title": "Caja",
+      "tradeoff": "El efectivo manda; se va «Facturado», que era cobrado más falta cobrar",
+      "width": 1366,
+      "height": 820
+    },
+    {
+      "file": "07-clientes.html",
+      "title": "Clientes",
+      "tradeoff": "El doble de clientes por pantalla; se va el conteo de lavados, que está en la ficha",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "08-finanzas.html",
+      "title": "Finanzas",
+      "tradeoff": "Una cifra y su evolución; el resumen del día se manda con un botón y deja de repetirse en la página",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "09-ajustes.html",
+      "title": "Ajustes",
+      "tradeoff": "Se lee como lista de precios y se edita de a uno; cambiar varios precios lleva más toques",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "10-detalle-del-auto.html",
+      "title": "Detalle del auto",
+      "tradeoff": "Al tocar un auto se abre todo lo suyo; «Corregir» deja de estar en cada tarjeta",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "11-cobrar.html",
+      "title": "Cobrar",
+      "tradeoff": "Botones grandes y un solo toque por medio; tapa el tablero mientras se cobra",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "12-detailing.html",
+      "title": "Detailing",
+      "tradeoff": "Igual que Inicio; la hora se cambia por los días que lleva",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "13-avisos.html",
+      "title": "Avisos",
+      "tradeoff": "Un renglón y dos botones por aviso",
+      "width": 1366,
+      "height": 600
+    },
+    {
+      "file": "14-cliente.html",
+      "title": "Ficha del cliente",
+      "tradeoff": "Los datos se editan ahí mismo; los lavados quedan abajo",
+      "width": 1366,
+      "height": 768
+    }
+  ]
+}

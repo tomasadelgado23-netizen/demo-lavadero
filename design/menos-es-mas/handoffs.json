@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "chosen": "01-tablero-limpio.html",
+  "handoffs": {
+    "01-tablero-limpio.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-27T01:12:55.848Z",
+      "startedAt": null,
+      "implementedAt": null
+    }
+  }
+}
