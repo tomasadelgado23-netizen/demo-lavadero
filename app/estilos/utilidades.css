@@ -46,19 +46,19 @@
   }
 }
 
+/* El botón lleno: uno solo por vista. */
 @utility boton-principal {
-  background: var(--ambar);
-  color: var(--sobre-ambar);
+  background: var(--tinta);
+  color: var(--lateral);
   @media (hover: hover) {
     &:hover {
-      background: var(--ambar-hover);
+      background: var(--tinta-hover);
     }
   }
 }
 
 @utility boton-secundario {
   background: var(--hundido);
-  box-shadow: inset 0 0 0 1px var(--borde-fuerte);
   @media (hover: hover) {
     &:hover {
       background: var(--hundido-hover);
@@ -66,18 +66,18 @@
   }
 }
 
-/* «Listo» en el mostrador: verde, porque termina el lavado; el aviso (ámbar) se confirma después. */
-@utility boton-listo {
-  background: var(--listo);
-  color: var(--sobre-listo);
+/* Acción secundaria sin fondo: se ve al pasar el mouse. */
+@utility boton-quieto {
+  color: var(--tinta-suave);
   @media (hover: hover) {
     &:hover {
-      background: var(--listo-hover);
+      background: var(--hundido);
+      color: var(--tinta);
     }
   }
 }
 
-/* Botón de tinta: acciones fuertes que no mandan un WhatsApp (esas van en ámbar). */
+/* Lo mismo que `boton-principal`, con el nombre de antes. */
 @utility boton-fuerte {
   background: var(--tinta);
   color: var(--lateral);
@@ -110,10 +110,10 @@
 
 /* El título de cada pantalla: el mismo en todas, así el ojo sabe dónde está. */
 @utility titulo-pantalla {
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   line-height: 1.25;
   @media (min-width: 64rem) {
-    font-size: 1.5rem;
+    font-size: 1.625rem;
   }
 }
 /* Las pantallas angostas arrancan donde arranca Inicio (90rem centrado): el título no salta. */

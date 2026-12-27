@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { localQueVe, vistaQueVe } from "@/lib/acceso";
+import { localQueVe, vistaQueVe, type Seccion } from "@/lib/acceso";
+import { authCliente } from "@/lib/auth-cliente";
 import { admitir, type Comando } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import { NEGOCIO, nombreLocal } from "@/lib/negocio";
+import { hashDe, leerRuta } from "@/lib/rutas";
 import { nuevoId } from "@/lib/sincronizacion/id";
 import { crearSalida } from "@/lib/sincronizacion/salida";
 import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
@@ -16,7 +18,7 @@ import { CambiarClave } from "./CambiarClave";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
 import { ElegirLocal } from "./ElegirLocal";
 import { EstadoConexion } from "./EstadoConexion";
-import { Lateral, type Seccion } from "./Lateral";
+import { Lateral } from "./Lateral";
 import { PantallaAvisos } from "./Avisos";
 import { PantallaAjustes } from "./PantallaAjustes";
 import { PantallaCaja } from "./PantallaCaja";
@@ -28,8 +30,29 @@ import { PantallaLogin } from "./PantallaLogin";
 import { PantallaMostrador } from "./PantallaMostrador";
 import { limpiarCacheDeLaApp } from "./RegistrarSW";
 import type { Hacer, Novedad } from "./tipos-app";
+import { irAlHash, useHash } from "./usarHash";
 import { useAhora } from "./usarReloj";
 import { useSincronizacion } from "./usarSincronizacion";
+
+/** El nombre de quien entró, para el menú. Sin internet no se sabe: queda «Mi cuenta». */
+function useNombreDeUsuario(adentro: boolean) {
+  const [nombre, setNombre] = useState<string | null>(null);
+  useEffect(() => {
+    if (!adentro) return;
+    let vigente = true;
+    authCliente.getSession().then(
+      ({ data }) => {
+        if (vigente) setNombre(data?.user.name.trim() || null);
+      },
+      () => {},
+    );
+    return () => {
+      vigente = false;
+      setNombre(null);
+    };
+  }, [adentro]);
+  return nombre;
+}
 
 /** La app: entrar con la cuenta (S3) y trabajar sobre el estado del servidor con lo pendiente encima (S1, S4). */
 export function App() {
@@ -42,7 +65,9 @@ export function App() {
   const delServidor = sync.foto.estado;
   const estado = useMemo(() => (delServidor ? { ...delServidor, ahora } : null), [delServidor, ahora]);
   const rol = sync.foto.rol;
-  const [vista, setVista] = useState<Seccion>("mostrador");
+  // La sección vive en la URL (S3): recargar no la pierde y «atrás» vuelve a la anterior.
+  const vista = leerRuta(useHash()).seccion;
+  const usuario = useNombreDeUsuario(sync.foto.modo === "servidor");
   // Todo lo que se ve es del local elegido al entrar (S32). `undefined` hasta leer lo guardado.
   const elegido = useLocalElegido();
   // «Salir»: uno solo aunque se toque dos veces, con plazo para mandar lo pendiente y «Saliendo…» mientras dura.
@@ -86,7 +111,7 @@ export function App() {
     const entrar = async (email: string, clave: string) => {
       const motivo = await sync.entrar(email, clave);
       if (!motivo) {
-        setVista("mostrador");
+        irAlHash(hashDe("mostrador"), true);
         setNovedad(null);
       }
       return motivo;
@@ -127,7 +152,7 @@ export function App() {
   };
   const barra = <EstadoConexion foto={sync.foto} />;
   const irA = (v: Seccion) => {
-    setVista(v);
+    irAlHash(hashDe(v));
     setNovedad(null);
   };
   const entrarA = (l: LocalId) => {
@@ -161,13 +186,13 @@ export function App() {
   return (
     <div className="flex h-dvh flex-col">
       {barra}
-      <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
+      <div className="relative flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} usuario={usuario} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
         <div className="flex min-h-0 flex-1 flex-col">
-          <CabeceraMovil negocio={estado.negocio} local={local} lugar={nombreLocal(estado, local)} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
+          <CabeceraMovil lugar={nombreLocal(estado, local)} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} usuario={usuario} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
           {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido.
               En Caja, lo que se enfoca o se abre en el celular no queda debajo de la barra fija de abajo (QA 23/12, S9). */}
-          <main key={`${izquierda}-${local}`} className={`@container max-lg:sin-barra lg:barra-visible relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5 ${izquierda === "caja" ? "max-lg:scroll-pb-36" : ""}`}>
+          <main key={`${izquierda}-${local}`} tabIndex={-1} className={`outline-none @container max-lg:sin-barra lg:barra-visible relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5 ${izquierda === "caja" ? "max-lg:scroll-pb-36" : ""}`}>
             {izquierda === "finanzas" ? (
               <PantallaFinanzas estado={estado} local={local} verClientes={() => irA("clientes")} />
             ) : izquierda === "ajustes" ? (
@@ -189,7 +214,7 @@ export function App() {
 
       <BarraNovedad novedad={novedad} deshacer={() => novedad?.deshacer && hacer(novedad.deshacer, { texto: "Listo, se deshizo." })} />
 
-      <NavegacionMovil vista={izquierda} irA={irA} pendientes={pendientes} rol={rol} />
+      <NavegacionMovil vista={izquierda} irA={irA} pendientes={pendientes} />
 
       <CambiarClave abierta={cambiandoClave} cerrar={() => setCambiandoClave(false)} />
     </div>

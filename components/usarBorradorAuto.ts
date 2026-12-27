@@ -18,9 +18,8 @@ export function telefonoAlCambiarPatente(estado: Estado, antes: { patente: strin
 }
 
 /**
- * Lo que el encargado va escribiendo del auto que entra. Vive en el Mostrador y
- * no en la hoja: cerrar «Entra un auto» no borra lo escrito («Seguir con …»), y
- * la patente rápida de arriba lo puede empezar. `servicioInicial`: el que viene
+ * Lo que el encargado va escribiendo del auto que entra. Vive en la
+ * pantalla y no en la hoja: cerrar «Cargar auto» no borra lo escrito («Seguir con …»). `servicioInicial`: el que viene
  * elegido (en Detailing, «Detailing»), también después de vaciar.
  */
 export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | null = null) {

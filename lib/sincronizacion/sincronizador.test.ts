@@ -250,7 +250,7 @@ describe("sin conexión", () => {
     expect(sync.foto()).toMatchObject({ conectado: false, guardando: false, pendientes: 2 });
     expect(patentes(sync.foto().estado)).toEqual(["AB123CD", "AC456DE"]);
     expect(guardado.cola?.pendientes.map((p) => p.comando.datos)).toEqual([expect.objectContaining({ patente: "AB123CD" }), expect.objectContaining({ patente: "AC456DE" })]);
-    expect(textoDeConexion(sync.foto())).toBe("Sin conexión · 2 pendientes");
+    expect(textoDeConexion(sync.foto())).toBe("Sin conexión, 2 pendientes");
   });
 
   it("al volver internet manda la cola en orden, una sola vez, y queda al día", async () => {
@@ -725,8 +725,8 @@ describe("entrar y salir (S3)", () => {
 describe("textoDeConexion", () => {
   const foto = (cambio: Partial<{ conectado: boolean; guardando: boolean; pendientes: number }>) => ({ conectado: true, guardando: false, pendientes: 0, ...cambio });
   it("sin conexión dice cuántos faltan; guardando, «Guardando…»; al día, nada", () => {
-    expect(textoDeConexion(foto({ conectado: false, pendientes: 1 }))).toBe("Sin conexión · 1 pendiente");
-    expect(textoDeConexion(foto({ conectado: false, pendientes: 3 }))).toBe("Sin conexión · 3 pendientes");
+    expect(textoDeConexion(foto({ conectado: false, pendientes: 1 }))).toBe("Sin conexión, 1 pendiente");
+    expect(textoDeConexion(foto({ conectado: false, pendientes: 3 }))).toBe("Sin conexión, 3 pendientes");
     expect(textoDeConexion(foto({ conectado: false }))).toBe("Sin conexión");
     expect(textoDeConexion(foto({ guardando: true, pendientes: 1 }))).toBe("Guardando…");
     expect(textoDeConexion(foto({ pendientes: 1 }))).toBe("Guardando…");
@@ -735,7 +735,7 @@ describe("textoDeConexion", () => {
   it("con un cambio que el servidor no puede guardar todavía, lo dice (y sin conexión, eso primero)", () => {
     expect(textoDeConexion({ ...foto({ pendientes: 2 }), trabados: 1 })).toBe("Un cambio no se pudo guardar todavía. Se sigue intentando.");
     expect(textoDeConexion({ ...foto({ pendientes: 2, guardando: true }), trabados: 2 })).toBe("2 cambios no se pudieron guardar todavía. Se sigue intentando.");
-    expect(textoDeConexion({ ...foto({ conectado: false, pendientes: 2 }), trabados: 1 })).toBe("Sin conexión · 2 pendientes");
+    expect(textoDeConexion({ ...foto({ conectado: false, pendientes: 2 }), trabados: 1 })).toBe("Sin conexión, 2 pendientes");
   });
 });
 
@@ -1011,7 +1011,7 @@ describe("un envío que no contesta a tiempo (revisión R3-003)", () => {
     }
     expect(reloj.esperas).toEqual([]);
     expect(sync.foto()).toMatchObject({ conectado: false, guardando: false, pendientes: 1, trabados: 0 });
-    expect(textoDeConexion(sync.foto())).toBe("Sin conexión · 1 pendiente");
+    expect(textoDeConexion(sync.foto())).toBe("Sin conexión, 1 pendiente");
 
     servidor.enviar = enviar;
     await sync.sincronizar();
@@ -1061,7 +1061,7 @@ describe("si no se puede guardar en el equipo (revisión T3)", () => {
       sync.hacer(carga("AC456DE"));
       await new Promise((r) => setTimeout(r, 0));
       expect(sync.foto().sinGuardarEnEquipo).toBe(false);
-      expect(textoDeConexion(sync.foto())).toBe("Sin conexión · 2 pendientes");
+      expect(textoDeConexion(sync.foto())).toBe("Sin conexión, 2 pendientes");
     } finally {
       error.mockRestore();
     }

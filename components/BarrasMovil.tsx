@@ -1,94 +1,85 @@
-import { puedeCambiarLocal, puedeVer, seccionesDelMenu } from "@/lib/acceso";
-import type { LocalId, Rol } from "@/lib/tipos";
-import { IconoClave } from "./CambiarClave";
-import { IconoAjustes, IconoSalir } from "./Iconos";
-import { COLOR_LOCAL, SECCIONES, type Seccion } from "./Lateral";
+import { puedeCambiarLocal, puedeVer, type Seccion } from "@/lib/acceso";
+import type { Rol } from "@/lib/tipos";
+import { IconoAuto, IconoAvisos, IconoCaja, IconoCambiar, IconoClientes, IconoDetailing, IconoMas } from "./Iconos";
+import { EnMenu, Menu, SECCIONES } from "./Lateral";
 
-const ARRIBA = "flex size-11 shrink-0 items-center justify-center rounded-lg text-tinta-suave aria-[current=page]:bg-hundido aria-[current=page]:text-tinta";
-
-/** Arriba, en el celular: el negocio, el local, Ajustes (solo el dueño) o «Cambiar mi clave», y Salir. */
+/** Arriba, en el celular: el local y, detrás de «⋯», lo que no está en la barra de abajo. */
 export function CabeceraMovil(props: {
-  negocio: string;
-  local: LocalId;
   /** El nombre del local («Local 1» o el que le puso el dueño). */
   lugar: string;
   seccion: Seccion;
   irA: (v: Seccion) => void;
   cambiarLocal: () => void;
   rol: Rol;
+  /** El nombre de quien entró. */
+  usuario: string | null;
   salir: () => void;
   /** Mientras sale: «Saliendo…» y el botón no se puede tocar. */
   saliendo?: boolean;
-  /** «Cambiar mi clave» (onboarding S1). El dueño la tiene en Ajustes → Usuarios: en 360 px no entra otro botón. */
+  /** «Cambiar mi clave» (onboarding S1). */
   cambiarClave: () => void;
 }) {
-  const { negocio, local, lugar, seccion: izquierda, irA, cambiarLocal, rol, salir, saliendo, cambiarClave } = props;
+  const { lugar, seccion, irA, cambiarLocal, rol, usuario, salir, saliendo, cambiarClave } = props;
+  const NOMBRE = "min-w-0 truncate font-titulo text-xl font-semibold";
   return (
-    <header className="flex items-center gap-x-2.5 max-[400px]:gap-x-1 border-b border-borde bg-lateral px-4 py-1.5 lg:hidden">
-      <h1 className="flex shrink items-center gap-2.5 text-[1.0625rem]">
-        {/* En 360 px el nombre necesita el lugar del logo: «Lavadero Sierras» entra en dos renglones, cortando entre palabras y nunca adentro de una. */}
-        <span aria-hidden className="flex size-5.5 shrink-0 items-center justify-center rounded-md bg-tinta max-[400px]:hidden">
-          <span className="h-1 w-2.5 rounded-full bg-ambar" />
-        </span>
-        <span className="line-clamp-2 leading-tight">{negocio}</span>
-      </h1>
-      {/* El local, en corto: «Local N · Cambiar». El encargado no lo cambia (S10). Un nombre largo se corta con «…» y no empuja «Salir» afuera (QA final, S5). */}
-      <p className="flex min-w-0 items-center gap-1.5 text-sm whitespace-nowrap">
-        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: COLOR_LOCAL[local] }} />
-        <span className="truncate" title={lugar}>{lugar}</span>
-      </p>
+    <header className="flex min-h-13 items-center justify-between gap-3 pr-1.5 pl-4 lg:hidden">
       {puedeCambiarLocal(rol) ? (
-        <button
-          type="button"
-          onClick={cambiarLocal}
-          className="flex min-h-11 shrink-0 items-center px-1 max-[400px]:px-0.5 text-sm whitespace-nowrap text-tinta-suave underline decoration-borde-fuerte underline-offset-4"
-        >
-          Cambiar<span className="sr-only"> de local</span>
+        <button type="button" onClick={cambiarLocal} title="Cambiar de local" className="flex min-h-11 min-w-0 items-center gap-1.5">
+          <span className={NOMBRE}>{lugar}</span>
+          <IconoCambiar />
         </button>
-      ) : null}
-      {/* Ajustes es del dueño: va arriba, con ícono, y el nombre lo dice el lector de pantalla. */}
-      <span className="ml-auto flex shrink-0">
-        {puedeVer(rol, "ajustes") ? (
-          <button type="button" onClick={() => irA("ajustes")} aria-current={izquierda === "ajustes" ? "page" : undefined} aria-label="Ajustes" title="Ajustes" className={ARRIBA}>
-            <IconoAjustes />
-          </button>
-        ) : (
-          <button type="button" onClick={cambiarClave} aria-label="Cambiar mi clave" title="Cambiar mi clave" className={ARRIBA}>
-            <IconoClave />
-          </button>
-        )}
-        <button type="button" onClick={salir} disabled={saliendo} aria-label={saliendo ? "Saliendo…" : "Salir"} title={saliendo ? "Saliendo…" : "Salir"} className={ARRIBA}>
-          <IconoSalir />
-        </button>
-      </span>
+      ) : (
+        <p className={NOMBRE}>{lugar}</p>
+      )}
+      {saliendo ? <span role="status" className="pr-3 text-tinta-suave">Saliendo…</span> : null}
+      <button type="button" popoverTarget="menu-mas" disabled={saliendo} aria-label="Más opciones" className={`grid size-11 shrink-0 place-items-center rounded-[10px] text-tinta-suave ${saliendo ? "hidden" : ""}`}>
+        <IconoMas />
+      </button>
+      <Menu id="menu-mas" donde="top-13 right-2">
+        {SECCIONES.filter(({ id }) => (id === "finanzas" || id === "ajustes") && puedeVer(rol, id)).map(({ id, texto }) => (
+          <EnMenu key={id} menu="menu-mas" alTocar={() => irA(id)} actual={seccion === id}>{texto}</EnMenu>
+        ))}
+        {usuario ? <p className="px-3 pt-3 pb-1 text-sm text-tinta-suave">{usuario}</p> : null}
+        <EnMenu menu="menu-mas" alTocar={cambiarClave}>Cambiar mi clave</EnMenu>
+        <EnMenu menu="menu-mas" alTocar={salir}>Salir</EnMenu>
+      </Menu>
     </header>
   );
 }
 
-/** Abajo, en el celular: las secciones que ve cada uno, con los pendientes de Notificaciones. */
-export function NavegacionMovil({ vista, irA, pendientes, rol }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number; rol: Rol }) {
-  const menu = seccionesDelMenu(rol);
-  const secciones = SECCIONES.filter((v) => menu.includes(v.id));
+const ICONO: Partial<Record<Seccion, () => React.ReactNode>> = {
+  mostrador: IconoAuto,
+  detailing: IconoDetailing,
+  caja: IconoCaja,
+  clientes: IconoClientes,
+  avisos: IconoAvisos,
+};
+
+/** Abajo, en el celular: las cinco secciones de todos los días, con los avisos pendientes. */
+export function NavegacionMovil({ vista, irA, pendientes }: { vista: Seccion; irA: (v: Seccion) => void; pendientes: number }) {
   return (
-    <nav aria-label="Principal" className={`grid border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden ${secciones.length === 6 ? "grid-cols-6" : "grid-cols-5"}`}>
-      {secciones.map((v) => (
-        <button
-          key={v.id}
-          type="button"
-          aria-current={vista === v.id ? "page" : undefined}
-          onClick={() => irA(v.id)}
-          className={`relative grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 border-t-2 text-xs max-[400px]:text-[0.6875rem] ${vista === v.id ? "border-tinta text-tinta" : "border-transparent text-tinta-suave"}`}
-        >
-          <v.Icono />
-          {v.corto}
-          {v.id === "avisos" && pendientes > 0 ? (
-            <span className="absolute top-1 right-[calc(50%-1.375rem)] rounded-full bg-ambar px-1.5 font-mono text-[0.6875rem] leading-4 text-sobre-ambar tabular-nums">
-              {pendientes}
-              <span className="sr-only"> pendientes</span>
-            </span>
-          ) : null}
-        </button>
-      ))}
+    <nav aria-label="Principal" className="grid grid-cols-5 bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden">
+      {SECCIONES.map(({ id, texto }) => {
+        const Icono = ICONO[id];
+        return Icono ? (
+          <button
+            key={id}
+            type="button"
+            aria-current={vista === id ? "page" : undefined}
+            onClick={() => irA(id)}
+            className={`relative grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 text-xs ${vista === id ? "text-tinta" : "text-tinta-suave"}`}
+          >
+            <Icono />
+            {texto}
+            {id === "avisos" && pendientes > 0 ? (
+              <span className="absolute top-1 left-[calc(50%+0.75rem)] text-sm leading-4 font-medium text-ambar-texto tabular-nums">
+                {pendientes}
+                <span className="sr-only"> pendientes</span>
+              </span>
+            ) : null}
+          </button>
+        ) : null;
+      })}
     </nav>
   );
 }

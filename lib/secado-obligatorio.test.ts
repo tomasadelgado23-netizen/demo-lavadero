@@ -4,7 +4,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AutoAdentro } from "@/components/AutoAdentro";
+import { TarjetaDelAuto } from "@/components/TarjetaDelAuto";
 import { crearBaseDePrueba, crearUsuarioDePrueba, type BaseDePrueba } from "@/test/base-de-prueba";
 import { cargarAuto, cerrarDia, marcarListo, pasarASecado, type DatosAuto } from "./acciones";
 import { etapaAnterior, volverEtapa } from "./acciones/anular";
@@ -91,7 +91,7 @@ describe("secar es obligatorio", () => {
 });
 
 describe("la tarjeta del auto", () => {
-  const tarjeta = (e: Estado, l: Lavado) => texto(renderToStaticMarkup(createElement(AutoAdentro, { lavado: de(e, l.id), estado: e, hacer: () => {} })));
+  const tarjeta = (e: Estado, l: Lavado) => texto(renderToStaticMarkup(createElement(TarjetaDelAuto, { lavado: de(e, l.id), estado: e, hacer: () => {}, abrir: () => {} })));
 
   it("en Lavando muestra solo «A secado»", () => {
     const { e, l } = cargado(vacio());

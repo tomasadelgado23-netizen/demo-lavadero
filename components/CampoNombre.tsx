@@ -14,17 +14,16 @@ export function CampoNombre(props: { nombre: string; setNombre: (valor: string) 
       ? `Queda cambiado en su ficha; antes era «${guardado}».`
       : `Vacío, sigue como «${guardado}».`;
   return (
-    <Renglon rotulo="Nombre" detalle="obligatorio" para="campo-nombre">
+    <Renglon rotulo="Nombre" para="campo-nombre">
       <input
         id="campo-nombre"
         value={nombre}
         onChange={(e) => setNombre(e.target.value)}
-        placeholder="Ej.: Jorge Paz"
         maxLength={60}
         autoComplete="off"
         aria-invalid={Boolean(error)}
         aria-describedby="ayuda-nombre error-nombre"
-        className="campo @2xl:max-w-xs"
+        className="campo"
       />
       <p id="ayuda-nombre" aria-live="polite" className="mt-1.5 text-tinta-suave empty:hidden">{ayuda}</p>
       <Error id="error-nombre" texto={error} />

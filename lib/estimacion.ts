@@ -1,9 +1,8 @@
 import type { DatosAuto } from "./acciones/carga";
 import { buscarCliente, cambiarLocal, delLocal } from "./cambios";
 import { SERVICIO_DETAILING } from "./detailing";
-import { secadoLibre } from "./etapas";
 import { DIA, MINUTO, hora, inicioDelDia } from "./formato";
-import { deLocal, empezoA, esperandoEn, estadoDe, lavandoEn, type EstadoLavado } from "./lugares";
+import { deLocal, empezoA, esperandoEn, estadoDe, lavandoEn } from "./lugares";
 import { hola } from "./mensajes/comun";
 import { minutosDeLavado } from "./negocio";
 import { leerSalida } from "./salida";
@@ -86,21 +85,14 @@ export const ultimaHora = (t: number) => inicioDelDia(t) + DIA - MINUTO;
 const HORA = 60 * MINUTO;
 /**
  * Las horas rápidas a partir de una sugerencia: las dos horas redondas que
- * siguen y la sugerencia + 1 h, sin repetir y sin pasar de hoy.
+ * siguen, sin pasar de hoy.
  */
-export function horasRapidas(desde: number): { valor: number; texto: string }[] {
+export function horasRapidas(desde: number): number[] {
   const redonda = Math.floor(desde / HORA) * HORA + HORA;
-  const todas = [
-    { valor: redonda, texto: hora(redonda) },
-    { valor: redonda + HORA, texto: hora(redonda + HORA) },
-    { valor: desde + HORA, texto: "+1 h" },
-  ];
-  const fin = inicioDelDia(desde) + DIA;
-  return todas.filter((h, i) => h.valor < fin && todas.findIndex((o) => o.valor === h.valor) === i);
+  return [redonda, redonda + HORA].filter((h) => h < inicioDelDia(desde) + DIA);
 }
 
 export type Semaforo = "llega" | "justo" | "noLlega";
-export const PALABRA_SEMAFORO: Record<Semaforo, string> = { llega: "Llega", justo: "Justo", noLlega: "No llega" };
 
 /** Llega con 10 min o más de margen; justo, de 0 a 9; no llega si no le da el tiempo. Sin hora, nada. */
 export function semaforo(salida: number | undefined, listo: number): Semaforo | null {
@@ -110,56 +102,20 @@ export function semaforo(salida: number | undefined, listo: number): Semaforo | 
   return margen >= 10 ? "llega" : margen >= 0 ? "justo" : "noLlega";
 }
 
-/** `lavado` siempre con hora de salida. */
-export type ConSalida = Lavado & { salida: number };
-export type ProximaSalida = { lavado: ConSalida; etapa: EstadoLavado; listo: number; semaforo: Semaforo | null };
-
-/** Los que siguen adentro con hora de salida, del que sale antes al que más tarde. Los listos ya están en «Para retirar». */
-export function proximasSalidas(e: Estado, local: LocalId): ProximaSalida[] {
-  const listos = listosEstimados(e, local);
-  return deLocal(e, local)
-    .filter((l): l is ConSalida => l.salida !== undefined && l.listo === null)
-    .sort((a, b) => a.salida - b.salida || a.entro - b.entro)
-    .map((lavado) => {
-      const listo = listos.get(lavado.id) ?? e.ahora;
-      return { lavado, etapa: estadoDe(lavado), listo, semaforo: semaforo(lavado.salida, listo) };
-    });
-}
-
-/** A cuántos minutos de la salida avisa si el auto todavía no llegó a Secado. */
-export const MINUTOS_ALERTA = 30;
-export type AlertaSalida = { lavado: ConSalida; etapa: "esperando" | "lavando"; listo: number; aSecado: boolean };
-
-/** Los que salen en 30 min o menos (o ya se pasaron) y siguen en Esperando o Lavando, el más urgente primero. */
-export function alertasSalida(e: Estado, local: LocalId): AlertaSalida[] {
-  const listos = listosEstimados(e, local);
-  const hayLugar = secadoLibre(e, local) > 0;
-  return deLocal(e, local)
-    .flatMap((lavado) => {
-      const etapa = estadoDe(lavado);
-      if ((etapa !== "esperando" && etapa !== "lavando") || lavado.salida === undefined) return [];
-      if (lavado.salida - e.ahora > MINUTOS_ALERTA * MINUTO) return [];
-      return [{ lavado: { ...lavado, salida: lavado.salida }, etapa, listo: listos.get(lavado.id) ?? e.ahora, aSecado: etapa === "lavando" && hayLugar }];
-    })
-    .sort((a, b) => a.lavado.salida - b.lavado.salida || a.lavado.entro - b.lavado.entro);
-}
-
-const ETAPA: Record<AlertaSalida["etapa"], string> = { esperando: "en cola", lavando: "en Lavando" };
-/** «AF964WP Corolla sale 17:15 y sigue en Lavando» (o «sigue en cola»). */
-export const textoAlerta = ({ lavado: l, etapa }: AlertaSalida) =>
-  `${[l.patente, l.modelo].filter(Boolean).join(" ")} sale ${hora(l.salida)} y sigue ${ETAPA[etapa]}`;
+/** Lo que hace falta para avisar una demora: el auto y a qué hora va a estar. */
+export type Demora = { lavado: Lavado; listo: number };
 
 /** El WhatsApp corto al cliente cuando se atrasa. Texto fijo por ahora (se podrá editar después). */
-export function textoDemora(e: Estado, { lavado, listo }: AlertaSalida): string {
+export function textoDemora(e: Estado, { lavado, listo }: Demora): string {
   const cliente = buscarCliente(e, lavado.clienteId);
   const saludo = cliente ? hola(cliente) : "¡Hola!";
   return `${saludo} Tu auto ${lavado.patente} va a estar listo a las ${hora(listo)}. Te avisamos apenas esté.`;
 }
 
 /** El enlace que abre WhatsApp con ese texto, como el aviso de listo. `null` sin cliente o con un teléfono de ejemplo. */
-export function enlaceDemora(e: Estado, alerta: AlertaSalida): string | null {
-  const cliente = buscarCliente(e, alerta.lavado.clienteId);
-  return cliente ? enlaceWhatsApp(cliente.telefono, textoDemora(e, alerta)) : null;
+export function enlaceDemora(e: Estado, demora: Demora): string | null {
+  const cliente = buscarCliente(e, demora.lavado.clienteId);
+  return cliente ? enlaceWhatsApp(cliente.telefono, textoDemora(e, demora)) : null;
 }
 
 export type ResultadoMinutosSecado = { ok: true; estado: Estado } | { ok: false; errores: { minutos: string } };

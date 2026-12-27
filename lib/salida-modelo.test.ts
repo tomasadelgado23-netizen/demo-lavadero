@@ -8,7 +8,7 @@ import { esperandoEn, hacerLugar, lavandoEn } from "./lugares";
 import { vacio } from "./pruebas/locales";
 import { cargaVarios, de } from "./pruebas/lugares";
 import { crearSemilla } from "./semilla";
-import { ERROR_MODELO, ERROR_SALIDA, buscarAdentro, porSalida, textoSalida } from "./salida";
+import { ERROR_MODELO, ERROR_SALIDA, porSalida } from "./salida";
 import type { Estado, Lavado } from "./tipos";
 import { secarYListo } from "./pruebas/listo";
 
@@ -45,14 +45,6 @@ describe("hora de salida al cargar (S5)", () => {
     expect(cargarAuto(e, datos({ salida }))).toEqual({ ok: false, errores: { salida: ERROR_SALIDA } });
     expect(ERROR_SALIDA).toBe("La hora de salida tiene que ser como 18:30.");
     expect(e).toEqual(antes);
-  });
-
-  it("la tarjeta dice a qué hora sale, y si ya pasó, que está atrasado", () => {
-    const e = vacio();
-    const { l } = cargado(e, { salida: "18:30" });
-    expect(textoSalida(l, e.ahora)).toBe("sale 18:30");
-    expect(textoSalida(l, aLas(e, 18, 31))).toBe("sale 18:30 · atrasado");
-    expect(textoSalida(cargado(e).l, e.ahora)).toBeNull();
   });
 
   it("la vista por salida ordena por hora, deja los sin hora al final (por llegada) y marca los atrasados", () => {
@@ -104,17 +96,6 @@ describe("modelo al cargar (S6)", () => {
     expect(cargarAuto(e, datos({ modelo: "x".repeat(31) }))).toEqual({ ok: false, errores: { modelo: ERROR_MODELO } });
     expect(ERROR_MODELO).toBe("El modelo va corto: hasta 30 letras.");
     expect(e).toEqual(antes);
-  });
-
-  it("se busca entre los autos del local por modelo (sin importar mayúsculas ni acentos) o por patente", () => {
-    const a = cargado(vacio(), { modelo: "Peugeot 208" });
-    const b = cargado(a.e, { modelo: "Citroën C3" });
-    const c = cargado(b.e, { modelo: "Gol", local: 2 });
-    expect(buscarAdentro(c.e, 1, "peugeot").map((l) => l.id)).toEqual([a.l.id]);
-    expect(buscarAdentro(c.e, 1, "citroen").map((l) => l.id)).toEqual([b.l.id]);
-    expect(buscarAdentro(c.e, 1, `${b.l.patente.slice(0, 2)} ${b.l.patente.slice(2)}`.toLowerCase()).map((l) => l.id)).toEqual([b.l.id]);
-    expect(buscarAdentro(c.e, 1, "gol")).toEqual([]);
-    expect(buscarAdentro(c.e, 1, "").map((l) => l.id)).toEqual([a.l.id, b.l.id]);
   });
 });
 

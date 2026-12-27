@@ -1,34 +1,38 @@
-import { useEffect, useRef, type MouseEvent } from "react";
+import type { MouseEvent } from "react";
+import { pedir, probar } from "@/lib/comandos";
+import { enlaceParaMandar } from "@/lib/consultas";
+import type { Estado, Lavado } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
+import type { Hacer } from "./tipos-app";
 
 /**
- * La pregunta de «Listo» (reunión 16/12, S2): avisar o no al cliente por
- * WhatsApp. La usan Lavando/Secado y Detailing.
+ * La pregunta de «Listo» (reunión 16/12, S2): avisar o no al cliente. Hay
+ * clientes que esperan en el local, y un aviso al equivocado no se borra.
  */
-export function PanelAvisar({ patente, avisar, sinAvisar }: { patente: string; avisar: (ev: MouseEvent) => void; sinAvisar: (ev: MouseEvent) => void }) {
-  const panel = useRef<HTMLDivElement>(null);
-  // Abajo de un carril largo o en el celular, la pregunta quedaría tapada: se acerca sola (como «Cobrar»).
-  // Solo al abrirse: si se moviera en cada cambio de la tarjeta, la vista volvería acá.
-  useEffect(() => {
-    panel.current?.scrollIntoView({ block: "nearest" });
-  }, []);
-
+export function PanelAvisar({ lavado, estado, hacer }: { lavado: Lavado; estado: Estado; hacer: Hacer }) {
+  // El aviso se manda desde el WhatsApp del teléfono (S7): la confirmación lo abre con el texto escrito.
+  const avisar = (ev: MouseEvent) => {
+    if (!toques.accion(ev.timeStamp)) return;
+    const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
+    const r = probar(estado, pedido);
+    hacer(pedido, {
+      texto: `${lavado.patente} listo. Mandale el aviso desde WhatsApp.`,
+      enlace: r.ok ? enlaceParaMandar(r.estado, lavado.local, lavado.clienteId) : null,
+    });
+  };
+  const sinAvisar = (ev: MouseEvent) => {
+    if (toques.accion(ev.timeStamp)) hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });
+  };
   return (
-    <div
-      ref={panel}
-      role="group"
-      aria-label="Avisar al cliente"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-hundido px-3 py-2.5 max-lg:scroll-mb-20"
-    >
-      <p className="flex-[1_1_100%] text-sm font-medium">
-        ¿Le avisamos por WhatsApp al cliente del <span className="font-cartel text-base tracking-wide">{patente}</span>?
+    <>
+      <p>
+        ¿Le avisamos al cliente por WhatsApp?
+        {lavado.esperaEnLocal ? <span className="block text-tinta-suave">Espera en el local.</span> : null}
       </p>
-      {/* El que tocó «Listo» sigue con el aviso; si el cliente espera en el local, no hace falta. */}
-      <button type="button" autoFocus onClick={avisar} className="boton boton-principal min-h-10 px-4 whitespace-nowrap">
-        Listo y avisar
-      </button>
-      <button type="button" onClick={sinAvisar} className="boton boton-secundario min-h-10 px-4 whitespace-nowrap">
-        Listo sin avisar
-      </button>
-    </div>
+      <div className="grid gap-2">
+        <button type="button" onClick={avisar} className="boton boton-principal min-h-14 text-lg">Listo y avisar</button>
+        <button type="button" onClick={sinAvisar} className="boton boton-secundario min-h-14 text-lg">Listo sin avisar</button>
+      </div>
+    </>
   );
 }

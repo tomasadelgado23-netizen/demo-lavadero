@@ -1,78 +1,54 @@
 import { useState } from "react";
 import { paraRetirar } from "@/lib/consultas";
-import { cuentasDe } from "@/lib/cuentas";
-import { SERVICIO_DETAILING, detailingEn, esperandoDetailing } from "@/lib/detailing";
+import { SERVICIO_DETAILING, detailingEn, detailingLibre, esperandoDetailing } from "@/lib/detailing";
 import { cuposDe, textoCupo } from "@/lib/etapas";
-import { nombreLocal } from "@/lib/negocio";
-import type { Estado, LocalId } from "@/lib/tipos";
-import { AutoParaRetirar } from "./AutosQueSalen";
-import { BotonEntra } from "./CabeceraMostrador";
+import { ordenarPorSalida } from "@/lib/tablero";
+import type { Estado, Lavado, LocalId } from "@/lib/tipos";
+import { BotonCargar, CargarAbajo } from "./CabeceraMostrador";
 import { Carril } from "./Carril";
 import type { Hacer } from "./tipos-app";
 import { FormularioAuto } from "./FormularioAuto";
 import { HojaCarga } from "./HojaCarga";
-import { TarjetaDetailing } from "./TarjetaDetailing";
+import { HojaDelAuto, useHojaDelAuto } from "./HojaDelAuto";
+import { TarjetaDelAuto } from "./TarjetaDelAuto";
 import { useBorradorAuto } from "./usarBorradorAuto";
-import { useCobro } from "./usarCobro";
+import { useEsEscritorio } from "./usarEscritorio";
 
 /**
- * Detailing (reunión 16/12, S3): pestaña aparte porque un auto puede quedarse
- * de 1 a 3 días. Su cupo (Ajustes → Cupos, 1 por defecto); con el cupo lleno el
- * auto espera acá y entra solo cuando se libera, primero el que se retira
- * antes. Cada auto dice cuándo entró y en qué día va. Al cierre del día no se
- * termina. Al tocar «Listo» queda para retirar, acá y en Inicio, y se cobra
- * como cualquier lavado.
+ * Detailing (S7), igual que Inicio: sección aparte porque un auto puede quedarse
+ * de 1 a 3 días, con su propio cupo. Lleno, el auto espera acá y entra solo
+ * cuando se libera. Al cierre del día no se termina. Listo, se cobra acá o en Inicio.
  */
 export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: LocalId }) {
   const { estado, hacer, local } = props;
+  const escritorio = useEsEscritorio();
   const borrador = useBorradorAuto(estado, SERVICIO_DETAILING);
-  const cobro = useCobro(hacer, true);
-  const [abierta, setAbierta] = useState(false);
+  const { vista, abrir, cerrar } = useHojaDelAuto(estado);
+  const [cargando, setCargando] = useState(false);
 
-  const adentro = detailingEn(estado, local);
+  const adentro = ordenarPorSalida(detailingEn(estado, local));
   const esperan = esperandoDetailing(estado, local);
-  const retirar = paraRetirar(estado, local).filter((l) => l.detailing);
-  const cupo = cuposDe(estado, local).detailing;
-  const cuentas = cuentasDe(estado);
+  const listos = paraRetirar(estado, local).filter((l) => l.detailing);
+  const lleno = detailingLibre(estado, local) === 0 ? textoCupo(adentro.length, cuposDe(estado, local).detailing) : null;
+  const tarjetas = (lavados: Lavado[]) => lavados.map((l) => <TarjetaDelAuto key={l.id} lavado={l} estado={estado} hacer={hacer} abrir={abrir} />);
+  const abrirCarga = () => setCargando(true);
 
   return (
-    <div className="mx-auto flex max-w-[90rem] flex-col gap-3.5">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h2 className="titulo-pantalla">Detailing en {nombreLocal(estado, local)}</h2>
-          <p className="text-sm text-tinta-suave tabular-nums">
-            {textoCupo(adentro.length, cupo)} {cupo === 1 ? "lugar ocupado" : "lugares ocupados"} · puede quedarse varios días
-          </p>
-        </div>
-        <div className="ml-auto max-sm:w-full">
-          <BotonEntra aMedias={borrador.aMedias} abrir={() => setAbierta(true)} ancho />
-        </div>
+    <div className="mx-auto flex max-w-[90rem] flex-col gap-6 max-lg:min-h-full max-lg:gap-4 bajita:gap-4">
+      <header className="flex min-h-12 shrink-0 items-center gap-3 max-lg:min-h-0">
+        <h1 className="titulo-pantalla">Detailing</h1>
+        {escritorio ? <BotonCargar aMedias={borrador.aMedias} abrir={abrirCarga} /> : null}
       </header>
-
-      <div className="grid gap-3 lg:grid-cols-3 lg:items-start">
-        <Carril id="detailing-adentro" titulo="En detailing" cuenta={adentro.length} cupo={cupo}
-          detalle={adentro.length ? "el más viejo arriba" : ""}
-          vacio="No hay autos en detailing. Tocá «Entra un auto» para cargar uno.">
-          {adentro.map((l) => <TarjetaDetailing key={l.id} lavado={l} estado={estado} hacer={hacer} />)}
-        </Carril>
-        <Carril id="detailing-esperando" titulo="En cola" cuenta={esperan.length}
-          detalle={esperan.length ? "entra antes el que sale antes" : ""}
-          vacio="Nadie espera. Si el cupo está lleno, el que cargues queda acá.">
-          {esperan.map((l, i) => <TarjetaDetailing key={l.id} lavado={l} estado={estado} hacer={hacer} puesto={i} />)}
-        </Carril>
-        <Carril id="detailing-retirar" titulo="Para retirar" cuenta={retirar.length}
-          vacio="Cuando toques Listo, el auto espera acá (y en Inicio) hasta que lo cobres.">
-          {retirar.map((l) => (
-            <AutoParaRetirar key={l.id} lavado={l} estado={estado} abierta={cobro.abierta === l.id}
-              alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c) => cobro.cobrarUno(ev, l, m, c)} cuentas={cuentas} hacer={hacer} />
-          ))}
-        </Carril>
+      <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
+        <Carril id="detailing-adentro" titulo="En detailing" cuenta={adentro.length} lleno={lleno}>{tarjetas(adentro)}</Carril>
+        {esperan.length > 0 ? <Carril id="detailing-esperando" titulo="En cola" cuenta={esperan.length}>{tarjetas(esperan)}</Carril> : null}
+        <Carril id="detailing-retirar" titulo="Listos" cuenta={listos.length}>{tarjetas(listos)}</Carril>
       </div>
-
-      <HojaCarga abierta={abierta} cerrar={() => setAbierta(false)} primerCampo={borrador.primerCampo}
-        titulo={<>Entra un auto <span className="font-medium text-tinta-tenue">a detailing</span></>}>
-        <FormularioAuto estado={estado} hacer={hacer} local={local} borrador={borrador} alCargar={() => setAbierta(false)} />
+      {escritorio ? null : <CargarAbajo aMedias={borrador.aMedias} abrir={abrirCarga} />}
+      <HojaCarga abierta={cargando} cerrar={() => setCargando(false)} primerCampo={borrador.primerCampo}>
+        <FormularioAuto estado={estado} hacer={hacer} local={local} borrador={borrador} alCargar={() => setCargando(false)} />
       </HojaCarga>
+      <HojaDelAuto estado={estado} hacer={hacer} vista={vista} ir={abrir} cerrar={cerrar} />
     </div>
   );
 }

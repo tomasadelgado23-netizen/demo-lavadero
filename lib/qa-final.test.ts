@@ -10,20 +10,21 @@ import { FichaCliente } from "@/components/FichaCliente";
 import { FilaPendiente } from "@/components/FilasCaja";
 import { FormularioAuto } from "@/components/FormularioAuto";
 import { FormularioGasto } from "@/components/FormularioGasto";
-import { FranjaSalidas } from "@/components/FranjaSalidas";
 import { MovimientosDeHoy } from "@/components/MovimientosDeHoy";
 import { Opciones } from "@/components/Opciones";
 import { PantallaAjustes } from "@/components/PantallaAjustes";
 import { PantallaDetailing } from "@/components/PantallaDetailing";
 import { PantallaMostrador } from "@/components/PantallaMostrador";
 import { admitir, intentar, pedir, type Comando } from "./comandos";
-import { YA_PARA_RETIRAR, cierreDelDia, cifrasDeCaja, paraRetirar, porCobrarDe, renglonParaRetirar } from "./consultas";
+import { YA_PARA_RETIRAR, cierreDelDia, cifrasDeCaja, paraRetirar, porCobrarDe } from "./consultas";
 import { SERVICIO_DETAILING } from "./detailing";
-import { ERROR_HORA_PASADA, horaPasada, proximasSalidas } from "./estimacion";
+import { ERROR_HORA_PASADA, horaPasada } from "./estimacion";
 import { finanzas } from "./finanzas";
 import { DIA, MINUTO } from "./formato";
 import { hojaDeCaja } from "./imprimir-caja";
 import { lugaresLibres } from "./lugares";
+import { porSalida } from "./salida";
+import { textoDeLaHora } from "./tablero";
 import { HOY, vacio } from "./pruebas/locales";
 import { boton, buscarNodo, nodos, tocar, usar } from "./pruebas/tocar";
 import { formaValida } from "./servidor/forma";
@@ -88,11 +89,11 @@ describe("S1: lo no cobrado sigue hasta que se cobra o se anula", () => {
   });
   it("dice qué día quedó listo; el de hoy, solo la hora", () => {
     const { e, l } = deAyer();
-    expect(renglonParaRetirar(l, a(20))).toBe("listo 18:40 · sin avisar");
-    expect(renglonParaRetirar(l, e.ahora)).toBe("listo martes 8/12 18:40 · sin avisar");
-    expect(texto(html(PantallaMostrador, { estado: e, local: 2, hacer: nada }))).toContain("Para retirar 1");
+    expect(textoDeLaHora({ ...e, ahora: a(20) }, l)).toBe("Listo 18:40, sin avisar.");
+    expect(textoDeLaHora(e, l)).toBe("Listo martes 8/12 18:40, sin avisar.");
+    expect(texto(html(PantallaMostrador, { estado: e, local: 2, hacer: nada }))).toContain("Listo el 8/12");
     const det = deAyer({ servicio: SERVICIO_DETAILING });
-    expect(texto(html(PantallaDetailing, { estado: det.e, local: 2, hacer: nada }))).toContain("listo martes 8/12 18:40");
+    expect(texto(html(PantallaDetailing, { estado: det.e, local: 2, hacer: nada }))).toContain("Listo el 8/12");
     const fila = { lavado: l, trabajo: "Tradicional", abierta: false, alAbrir: nada, alCerrar: nada, alCobrar: nada, cuentas: [] };
     const vieja = html(FilaPendiente, { ...fila, ahora: e.ahora });
     expect(vieja).toContain('title="listo martes 8/12 18:40"');
@@ -123,10 +124,6 @@ describe("S2: los gastos conjuntos son del dueño", () => {
 });
 
 describe("S5: en el celular nada se corre de costado", () => {
-  it("la franja contiene sus textos ocultos", () => {
-    const e = hacer(vacio(), "cargarAuto", auto(), a(18));
-    expect(html(FranjaSalidas, { estado: e, local: 2, verTodas: nada })).toMatch(/<ol class="[^"]*\brelative\b/);
-  });
   it("las opciones pueden achicarse y cortar el renglón; con cuatro o más, de a dos en el celular", () => {
     const opciones = (cuantas: number, texto: string) => html(Opciones, { nombre: "x", rotulo: "x", valor: 0, alCambiar: nada, opciones: Array.from({ length: cuantas }, (_, i) => ({ valor: i, texto: `${i} ${texto}` })) } satisfies ComponentProps<typeof Opciones<number>>);
     expect(opciones(2, "Opción larga")).toMatch(/<fieldset class="[^"]*\bmin-w-0\b/);
@@ -137,15 +134,15 @@ describe("S5: en el celular nada se corre de costado", () => {
   });
 });
 
-describe("S6: «Próximas salidas», solo los que siguen adentro", () => {
+describe("S6: «Por hora», solo los que siguen adentro", () => {
   it("un listo de hoy sin cobrar no está; el que sigue adentro, sí", () => {
     const uno = hacer(vacio(), "cargarAuto", auto(), a(18));
     const id = uno.lavados[0].id;
     const dos = hacer(uno, "cargarAuto", auto({ patente: "AC456DE", telefono: "3516120001" }), a(18, 1));
     const seco = hacer(dos, "pasarASecado", { lavadoId: id }, a(18, 20));
-    expect(proximasSalidas(seco, 2)).toHaveLength(2);
+    expect(porSalida(seco, 2)).toHaveLength(2);
     const listo = hacer(seco, "marcarListo", { lavadoId: id, avisar: false }, a(18, 40));
-    expect(proximasSalidas(listo, 2).map((x) => x.lavado.patente)).toEqual(["AC456DE"]);
+    expect(porSalida(listo, 2).map((x) => x.lavado.patente)).toEqual(["AC456DE"]);
   });
 });
 

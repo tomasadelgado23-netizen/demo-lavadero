@@ -27,7 +27,7 @@ describe("cargar un auto (S13)", () => {
     expect(lugaresOcupados(r.e, 2)).toBe(3);
     expect(esperandoEn(r.e, 2).map((l) => l.id)).toEqual([r.l.id]);
     expect(lavandoEn(r.e, 2).map((l) => l.id)).toEqual(lleno.ids);
-    expect(NO_HAY_LUGAR).toBe("No hay lugar: queda esperando. Entra cuando se libere uno.");
+    expect(NO_HAY_LUGAR).toBe("No hay lugar: queda en cola. Entra cuando se libere uno.");
   });
 
   it("los lugares son de cada local: con el Local 2 lleno, en el Local 1 entra a Lavando", () => {

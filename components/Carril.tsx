@@ -1,60 +1,18 @@
-import { textoCupo } from "@/lib/etapas";
-
-/** Una tarjeta de auto en un carril del Mostrador: una lectura y su acción. */
-export const TARJETA = "grid min-w-0 grid-cols-1 gap-2 rounded-xl bg-superficie p-3 shadow-[0_0_0_1px_var(--borde)]";
-
-const Flecha = () => (
-  <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-tinta-tenue">
-    <path d="m9 18 6-6-6-6" />
-  </svg>
-);
-
 /**
- * Los autos de un paso, el más viejo arriba. En la computadora es una columna
- * (Esperando → Lavando → Secado → Para retirar) que crece con sus autos: baja la
- * página entera y el título de la columna queda arriba mientras se baja; en el
- * celular, la lista de la pestaña elegida (`marco` en falso). Con `cupo`, dice
- * cuántos hay de cuántos entran: «2 de 4» (S4).
+ * Los autos de un paso. En la computadora es una columna que crece con sus
+ * autos: baja la página entera y el título queda arriba mientras se baja; en el
+ * celular, la lista de la pestaña elegida (`marco` en falso). `lleno`: cuántos
+ * hay de cuántos entran, solo cuando no queda lugar.
  */
-export function Carril(props: {
-  id: string;
-  titulo: string;
-  cuenta: number;
-  cupo?: number;
-  detalle?: string;
-  vacio: string;
-  sigue?: boolean;
-  marco?: boolean;
-  children: React.ReactNode;
-}) {
-  const { id, titulo, cuenta, cupo, detalle, vacio, sigue = false, marco = true, children } = props;
-  const lista =
-    cuenta === 0 ? (
-      <p className="px-1 py-1.5 text-tinta-suave">{vacio}</p>
-    ) : (
-      <ul aria-labelledby={id} className="grid gap-2">{children}</ul>
-    );
-  if (!marco) {
-    return (
-      <section aria-labelledby={id} className="flex-1">
-        <h3 id={id} className="sr-only">{titulo}</h3>
-        {lista}
-      </section>
-    );
-  }
+export function Carril(props: { id: string; titulo: string; cuenta: number; lleno?: string | null; marco?: boolean; children: React.ReactNode }) {
+  const { id, titulo, cuenta, lleno, marco = true, children } = props;
   return (
-    <section aria-labelledby={id} className="flex flex-col rounded-2xl bg-lateral shadow-[0_0_0_1px_var(--borde)]">
-      {/* Pegado al borde de arriba de `main`: el tope negativo es su relleno (lg:py-7, bajita:py-5), así no asoman tarjetas encima. */}
-      <header className="@container flex min-h-12 items-center gap-2 rounded-t-2xl border-b border-borde bg-lateral px-3.5 py-2 lg:sticky lg:-top-7 lg:z-10 bajita:-top-5">
-        <h3 id={id} className="flex shrink-0 items-baseline gap-2 font-titulo text-[1.0625rem] font-semibold">
-          {titulo}
-          <span className="font-sans text-[0.9375rem] font-normal whitespace-nowrap text-tinta-tenue tabular-nums">{cupo === undefined ? cuenta : textoCupo(cuenta, cupo)}</span>
-        </h3>
-        {/* Se corta con «…»; si la columna es tan angosta que quedaría una letra, no se ve (la flecha sigue a la derecha). */}
-        <span className="ml-auto min-w-0 truncate text-xs text-tinta-tenue tabular-nums @max-[14rem]:invisible">{detalle}</span>
-        {sigue ? <Flecha /> : null}
+    <section aria-labelledby={id} className="min-w-0">
+      <header className={`flex items-baseline justify-between gap-2 ${marco ? "bg-fondo pb-3 lg:sticky lg:-top-7 lg:z-10 lg:pt-1 bajita:-top-5" : "px-1 pb-2 empty:hidden"}`}>
+        <h2 id={id} className={marco ? "text-[1.0625rem]" : "sr-only"}>{titulo}</h2>
+        {lleno ? <span title={lleno} className="ml-auto text-[0.9375rem] text-tinta-suave">Lleno</span> : null}
       </header>
-      <div className="p-2.5">{lista}</div>
+      {cuenta === 0 ? <p className="text-tinta-suave">Sin autos</p> : <ul aria-labelledby={id} className="grid gap-2">{children}</ul>}
     </section>
   );
 }

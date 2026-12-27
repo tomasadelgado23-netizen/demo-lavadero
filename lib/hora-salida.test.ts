@@ -1,29 +1,24 @@
 // Hora de salida que organiza el día (odd/tasks/hora-salida.md, S1–S7, la «franja simple» 05):
-// estimación «listo ~», semáforo, franja «Próximas salidas», aviso de 30 min, sugerencia al cargar
+// estimación «listo ~», semáforo, aviso de demora, sugerencia al cargar
 // y hora obligatoria (solo para lo nuevo, en `admitir`; lo guardado se reaplica igual).
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AutoAdentro } from "@/components/AutoAdentro";
 import { AjustesCupos } from "@/components/AjustesCupos";
 import { FormularioAuto, erroresDelRechazo } from "@/components/FormularioAuto";
-import { PantallaMostrador } from "@/components/PantallaMostrador";
 import { cargarAuto, pasarASecado, type DatosAuto } from "./acciones";
 import { admitir, intentar, pedir, probar, type Comando } from "./comandos";
 import { SERVICIO_DETAILING } from "./detailing";
 import {
   ERROR_HORA_OBLIGATORIA,
   MINUTOS_SECADO,
-  alertasSalida,
   editarMinutosSecado,
   enlaceDemora,
   horasRapidas,
   listosEstimados,
   minutosSecadoDe,
-  proximasSalidas,
   puedeEstar,
   semaforo,
-  textoAlerta,
   textoDemora,
 } from "./estimacion";
 import { MINUTO, hora, inicioDelDia } from "./formato";
@@ -31,8 +26,6 @@ import { vacio } from "./pruebas/locales";
 import { formaValida } from "./servidor/forma";
 import { SOLO_EL_DUENO, autorizar } from "./servidor/permisos";
 import { cargarEstado } from "./servidor/comandos";
-import { marcarListo } from "./acciones";
-import { paraRetirar } from "./consultas";
 import type { Estado, Lavado } from "./tipos";
 
 let n = 0;
@@ -165,106 +158,12 @@ describe("Ajustes → Cupos: «Minutos de secado» (solo el dueño)", () => {
   });
 });
 
-describe("franja «Próximas salidas» (S3, 05)", () => {
-  it("las que no se cobraron ni anularon, con hora, de la que sale antes a la que más tarde; sin hora no van", () => {
-    const a = cargado(base(), { salida: "17:00", modelo: "Gol" });
-    const b = cargado(a.e, { salida: "12:00", modelo: "Mobi" });
-    const sinHora = cargado(b.e);
-    const otroLocal = cargado(sinHora.e, { salida: "11:00", local: 2 });
-    const det = cargado(otroLocal.e, { salida: "11:30", servicio: SERVICIO_DETAILING });
-    const lista = proximasSalidas(det.e, 1);
-    expect(lista.map((x) => x.lavado.id)).toEqual([b.l.id, a.l.id]);
-    expect(lista[0]).toMatchObject({ etapa: "lavando", semaforo: "llega" });
-  });
-  it("listo (sin cobrar o cobrado) o anulado sale: queda en «Para retirar» (QA final, S6)", () => {
-    const a = cargado(base(), { salida: "17:00" });
-    const terminado = marcarListo(pasarASecado(a.e, a.l.id), a.l.id, false);
-    expect(proximasSalidas(terminado, 1)).toEqual([]);
-    expect(paraRetirar(terminado, 1)).toHaveLength(1);
-    const cobrado = { ...terminado, lavados: terminado.lavados.map((l) => ({ ...l, cobro: { medio: "efectivo" as const, hora: terminado.ahora } })) };
-    expect(proximasSalidas(cobrado, 1)).toEqual([]);
-    const anulado = intentar(a.e, { id: "an", tipo: "anularLavado", datos: { lavadoId: a.l.id }, hora: a.e.ahora, local: 1 } as Comando);
-    expect(anulado.ok && proximasSalidas(anulado.estado, 1)).toEqual([]);
-  });
-  it("un listo de otro día sin cobrar sigue en «Para retirar», no en la franja (QA final, S1 y S6)", () => {
-    const a = cargado(base(), { salida: "17:00" });
-    const terminado = marcarListo(pasarASecado(a.e, a.l.id), a.l.id, false);
-    const otroDia = { ...terminado, ahora: terminado.ahora + 24 * 60 * MINUTO };
-    expect(paraRetirar(otroDia, 1).map((l) => l.id)).toEqual([a.l.id]);
-    expect(proximasSalidas(otroDia, 1)).toEqual([]);
-  });
-  it("en el tablero: hasta 5 con ícono + hora, patente y modelo, y «+N más»", () => {
-    let e = base();
-    for (const h of ["11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00"]) e = cargado(e, { salida: h, modelo: `M${h}` }).e;
-    const html = renderToStaticMarkup(createElement(PantallaMostrador, { estado: e, hacer: () => {}, local: 1 }));
-    const t = texto(seccion(html, "Próximas salidas"));
-    expect(t).toContain("Próximas salidas");
-    expect(t).toContain("M11:00");
-    expect(t).toContain("M13:00");
-    expect(t).not.toContain("M13:30");
-    expect(t).toContain("+2 más");
-  });
-});
-
-describe("tarjeta: un chip con ícono + hora; el «listo ~» en el título y a la vista en el celular", () => {
-  it("dice la hora, la palabra del semáforo (para lector) y el listo estimado", () => {
-    const { e, l } = cargado(base(), { salida: "10:50", modelo: "Corolla" });
-    const html = renderToStaticMarkup(createElement(AutoAdentro, { lavado: l, estado: e, hacer: () => {} }));
-    const t = texto(html);
-    expect(t).toContain("10:50");
-    expect(t).toContain("justo");
-    expect(html).toContain('title="Sale 10:50 · listo ~10:45 · Justo"');
-    expect(t).toContain("listo ~10:45");
-    expect(t).not.toContain("sale 10:50");
-  });
-  it("el que espera en el local lleva su marca", () => {
-    const { e, l } = cargado(base(), { salida: "10:45", esperaEnLocal: true });
-    expect(l.esperaEnLocal).toBe(true);
-    const t = texto(renderToStaticMarkup(createElement(AutoAdentro, { lavado: l, estado: e, hacer: () => {} })));
-    expect(t).toContain("Espera en el local");
-  });
-});
-
-describe("aviso de 30 min (S5)", () => {
-  it("sale en 30 min o menos (o ya pasó) y sigue en cola o en Lavando; el más urgente primero", () => {
-    const secando = cargado(base(), { salida: "10:10" });
-    const a = cargado(pasarASecado(secando.e, secando.l.id), { salida: "10:30", modelo: "Corolla", patente: "AF964WP" });
-    const b = cargado(a.e, { salida: "10:20" });
-    const lejos = cargado(b.e, { salida: "10:31" });
-    const e = lejos.e;
-    const alertas = alertasSalida(e, 1);
-    expect(alertas.map((x) => x.lavado.id)).toEqual([b.l.id, a.l.id]);
-    expect(textoAlerta(alertas[1])).toBe("AF964WP Corolla sale 10:30 y sigue en Lavando");
-    expect(alertas[1].aSecado).toBe(true);
-    // Atrasado también avisa.
-    expect(alertasSalida(reloj(e, 10, 35), 1).map((x) => x.lavado.id)).toEqual([b.l.id, a.l.id, lejos.l.id]);
-  });
-  it("con el secado lleno o en cola, no ofrece «A secado»", () => {
-    let e: Estado = { ...base(), locales: { ...base().locales, 1: { ...base().locales[1], lugares: 1, cupos: { secado: 1, detailing: 1 } } } };
-    const enSecado = cargado(e);
-    e = pasarASecado(enSecado.e, enSecado.l.id);
-    const lavando = cargado(e, { salida: "10:20" });
-    const espera = cargado(lavando.e, { salida: "10:15" });
-    const alertas = alertasSalida(espera.e, 1);
-    expect(alertas.map((x) => [x.etapa, x.aSecado])).toEqual([["esperando", false], ["lavando", false]]);
-    expect(textoAlerta(alertas[0])).toBe(`${espera.l.patente} sale 10:15 y sigue en cola`);
-    expect(textoAlerta(alertas[1])).toBe(`${lavando.l.patente} sale 10:20 y sigue en Lavando`);
-  });
+describe("aviso de demora", () => {
   it("el WhatsApp al cliente dice a qué hora va a estar", () => {
     const a = cargado(base(), { salida: "10:30", nombre: "Sofía Paz", telefono: "3514441234" });
-    const [alerta] = alertasSalida(a.e, 1);
-    expect(textoDemora(a.e, alerta)).toBe(`¡Hola, Sofía! Tu auto ${a.l.patente} va a estar listo a las 10:45. Te avisamos apenas esté.`);
-    expect(enlaceDemora(a.e, alerta)).toContain(`text=${encodeURIComponent(textoDemora(a.e, alerta))}`);
-  });
-  it("en el tablero: una línea con «A secado», «Avisar por WhatsApp» y «+N»", () => {
-    const a = cargado(base(), { salida: "10:30", modelo: "Corolla", telefono: "3514441234" });
-    const b = cargado(a.e, { salida: "10:20", telefono: "3514441235" });
-    const html = renderToStaticMarkup(createElement(PantallaMostrador, { estado: b.e, hacer: () => {}, local: 1 }));
-    const t = texto(seccion(html, "Salidas cerca"));
-    expect(t).toContain(`${b.l.patente} sale 10:20 y sigue en Lavando`);
-    expect(t).toContain("A secado");
-    expect(t).toContain("Avisar por WhatsApp");
-    expect(t).toContain("+1 más");
+    const demora = { lavado: a.l, listo: aLas(a.e, 10, 45) };
+    expect(textoDemora(a.e, demora)).toBe(`¡Hola, Sofía! Tu auto ${a.l.patente} va a estar listo a las 10:45. Te avisamos apenas esté.`);
+    expect(enlaceDemora(a.e, demora)).toContain(`text=${encodeURIComponent(textoDemora(a.e, demora))}`);
   });
 });
 
@@ -278,13 +177,11 @@ describe("al cargar: «Puede estar» y horas rápidas (S4)", () => {
     e = cargado(e, { servicio: "tradicional" }).e; // libera 10:30
     expect(hora(puedeEstar(e, 1, "tradicional"))).toBe("11:15");
   });
-  it("las rápidas: las dos horas redondas siguientes y la sugerencia + 1 h", () => {
+  it("las rápidas: las dos horas redondas siguientes, sin pasar de hoy", () => {
     const e = base();
-    expect(horasRapidas(aLas(e, 16, 20)).map((h) => [h.texto, hora(h.valor)])).toEqual([["17:00", "17:00"], ["18:00", "18:00"], ["+1 h", "17:20"]]);
-    // Sin repetir: a las 17:00 en punto, +1 h es 18:00.
-    expect(horasRapidas(aLas(e, 17, 0)).map((h) => hora(h.valor))).toEqual(["18:00", "19:00"]);
-    // No pasa de hoy.
-    expect(horasRapidas(aLas(e, 22, 30)).map((h) => hora(h.valor))).toEqual(["23:00", "23:30"]);
+    expect(horasRapidas(aLas(e, 16, 20)).map(hora)).toEqual(["17:00", "18:00"]);
+    expect(horasRapidas(aLas(e, 17, 0)).map(hora)).toEqual(["18:00", "19:00"]);
+    expect(horasRapidas(aLas(e, 22, 30)).map(hora)).toEqual(["23:00"]);
   });
   it("no pasa de hoy: si no llega antes de medianoche, sugiere 23:59 y el formulario lo dice", () => {
     const e = reloj(base(), 23, 30);
@@ -302,12 +199,10 @@ describe("al cargar: «Puede estar» y horas rápidas (S4)", () => {
     const b = borrador({ servicio: "tradicional" });
     const html = renderToStaticMarkup(createElement(FormularioAuto, { estado: e, hacer: () => {}, local: 1, borrador: b, alCargar: () => {} }));
     const t = texto(html);
-    expect(t.indexOf("Servicio")).toBeLessThan(t.indexOf("¿A qué hora lo retira?"));
+    expect(t.indexOf("Servicio")).toBeLessThan(t.indexOf("Hora de retiro"));
     expect(t).toContain("Puede estar 10:45");
-    expect(t).toContain("Usar");
     expect(t).toContain("11:00");
     expect(t).toContain("12:00");
-    expect(t).toContain("+1 h");
     expect(t).toContain("Espera en el local");
   });
 });
@@ -370,13 +265,6 @@ describe("hora obligatoria (S6): solo para lo nuevo", () => {
     expect(estado.lavados.find((l) => l.id === id)?.secado).toBe(h + 60_000);
   });
 });
-
-/** El HTML de la sección con ese nombre (aria-label). */
-function seccion(html: string, nombre: string) {
-  const m = new RegExp(`<section aria-label="${nombre}"[\\s\\S]*?</section>`).exec(html);
-  if (!m) throw new Error(`no está la sección «${nombre}»`);
-  return m[0];
-}
 
 function bien<T>(r: { ok: true; estado: T } | { ok: false; errores: unknown }): T {
   if (!r.ok) throw new Error(JSON.stringify(r.errores));

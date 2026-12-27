@@ -24,10 +24,10 @@ export function PantallaEspera({ texto, salir }: { texto: string; salir: () => P
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-8 text-center">
       <p role="status" className="max-w-[26rem] text-tinta-suave">{texto}</p>
-      <button type="button" onClick={alSalir} disabled={saliendo} className="boton">
+      <button type="button" onClick={alSalir} disabled={saliendo} className="boton boton-secundario">
         {saliendo ? "Saliendo…" : "Salir"}
       </button>
-      {error ? <p className="text-sm font-medium text-error">{error}</p> : null}
+      {error ? <p className="font-medium text-error">{error}</p> : null}
     </main>
   );
 }

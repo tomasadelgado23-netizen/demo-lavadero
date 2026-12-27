@@ -1,5 +1,5 @@
 import { cuposDe, textoCupo } from "./etapas";
-import { diaCorto, diasEntre, hora } from "./formato";
+import { diasEntre } from "./formato";
 import { empezoA, estadoDe } from "./lugares";
 import type { Estado, Lavado, LocalId } from "./tipos";
 
@@ -46,11 +46,9 @@ export function hacerLugarDetailing(e: Estado, local: LocalId): Estado {
 /** Antes de cargar un detailing: si el cupo está lleno, el que se cargue va a esperar. */
 export function avisoDetailingLleno(e: Estado, local: LocalId): string | null {
   if (detailingLibre(e, local) > 0) return null;
-  return `Detailing lleno (${textoCupo(detailingEn(e, local).length, cuposDe(e, local).detailing)}): el que cargues queda esperando.`;
+  return `Detailing lleno (${textoCupo(detailingEn(e, local).length, cuposDe(e, local).detailing)}): el que cargues queda en cola.`;
 }
 
 /** El día que entró es el día 1. */
 export const diaDeDetailing = (l: Lavado, ahora: number) => diasEntre(l.entro, ahora) + 1;
 export const textoDias = (dia: number) => `Día ${dia}`;
-/** «entró domingo 6/12, 10:15» */
-export const textoIngreso = (l: Lavado) => `entró ${diaCorto(l.entro)}, ${hora(l.entro)}`;

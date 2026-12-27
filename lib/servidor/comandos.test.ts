@@ -226,7 +226,7 @@ describe("POST /api/comandos", () => {
     const antes = await estadoDe(dueno);
     const otra = auto(1, "ab 123 cd");
     const { resultados } = await mandar(enc1, [otra]);
-    expect(resultados.map((r) => [r.aceptada, r.motivo])).toEqual([[false, "Ese auto ya está para retirar: cobralo antes de cargarlo de nuevo."]]);
+    expect(resultados.map((r) => [r.aceptada, r.motivo])).toEqual([[false, "Ese auto ya está en Listos: cobralo antes de cargarlo de nuevo."]]);
     expect(await estadoDe(dueno)).toEqual(antes);
     const fila = (await base.db.select().from(acciones)).find((f) => f.id === otra.id);
     expect(fila?.aceptada).toBe(false);

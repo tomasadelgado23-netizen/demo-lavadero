@@ -1,4 +1,3 @@
-import { normalizarPatente } from "@/lib/patente";
 import type { Cliente } from "@/lib/tipos";
 import { Error } from "./ErrorDeCampo";
 import { Renglon } from "./Renglon";
@@ -9,10 +8,9 @@ export function CampoTelefono(props: {
   setTelefono: (valor: string) => void;
   error?: string;
   porTelefono: Cliente[];
-  patente: string;
   escribirPatente: (valor: string) => void;
 }) {
-  const { telefono, setTelefono, error, porTelefono, patente, escribirPatente } = props;
+  const { telefono, setTelefono, error, porTelefono, escribirPatente } = props;
   return (
     <Renglon rotulo="WhatsApp" para="campo-telefono">
       <input
@@ -22,11 +20,10 @@ export function CampoTelefono(props: {
         autoComplete="off"
         value={telefono}
         onChange={(e) => setTelefono(e.target.value)}
-        placeholder="351 555 1234"
         maxLength={24}
         aria-invalid={Boolean(error)}
         aria-describedby="ayuda-telefono error-telefono"
-        className="campo font-mono text-base! tabular-nums @2xl:max-w-xs"
+        className="campo tabular-nums"
       />
       <div id="ayuda-telefono" aria-live="polite">
         {porTelefono.map((c) => (
@@ -39,7 +36,6 @@ export function CampoTelefono(props: {
                 </button>
               ))}
             </p>
-            {normalizarPatente(patente) ? <p>Si trae otro auto, se suma a su ficha.</p> : null}
           </div>
         ))}
       </div>
