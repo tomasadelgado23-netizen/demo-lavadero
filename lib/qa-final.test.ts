@@ -179,7 +179,7 @@ describe("S7: una hora de retiro que ya pasó", () => {
     const guardar = (salida: string) => {
       const manda = vi.fn();
       const campo = (x: Parameters<typeof nodos>[0]) => buscarNodo(x, (y) => "setSalida" in y.props).props as { setSalida: (v: string) => void; error?: string };
-      const fin = usar(CambiarServicio, { lavado: estado.lavados[0], estado, hacer: manda, cerrar: nada }, (x) => tocar(x, "Tradicional"), (x) => campo(x).setSalida(salida), (x) => tocar(x, "Guardar"));
+      const fin = usar(CambiarServicio, { lavado: estado.lavados[0], estado, hacer: manda, cerrar: nada }, (x) => tocar(x, "Tradicional"), (x) => campo(x).setSalida(salida), (x) => tocar(x, "Guardar cambios"));
       return { manda, error: campo(fin).error };
     };
     expect(guardar("18:29")).toMatchObject({ error: ERROR_HORA_PASADA });
@@ -306,8 +306,8 @@ describe("S11: la guía del encargado dice lo que hace la app", () => {
     expect(sinNumero(pagina)).toBe(sinNumero(md));
   });
   it("con los nombres y las reglas de hoy", () => {
-    for (const t of ["En cola", "¿A qué hora lo retira?", "Espera en el local", "⋯ Corregir", "Guardar WhatsApp", "Volver a", "Cambiar servicio", "Anular"]) expect(md).toContain(t);
-    for (const t of ["Esperando", "Igual podés tocar Listo", "Lo retira a las"]) expect(md).not.toContain(t);
+    for (const t of ["Cargar auto", "En cola", "Listos", "Avisos", "Hora de retiro", "Agregar adicional o nota", "Espera en el local", "Cambiar servicio", "Volver a …", "Anular lavado", "Guardar cambios", "Contar la caja", "Guardar conteo", "Imprimir caja", "Cambiar mi clave", "blanco, llega bien; amarillo, viene justo; rojo, no llega"]) expect(md).toContain(t);
+    for (const t of ["Entra un auto", "Para retirar", "Notificaciones", "¿A qué hora lo retira?", "Corregir en el auto", "Guardar WhatsApp", "Ver ficha", "Esperando", "Igual podés tocar Listo", "Lo retira a las"]) expect(md).not.toContain(t);
   });
 });
 
