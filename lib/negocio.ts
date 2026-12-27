@@ -8,8 +8,6 @@ export const nombreDeArranque = (local: LocalId) => `Local ${local}`;
 /** El nombre de un local: el que le puso el dueño o, sin nombre, «Local N». */
 export const nombreLocal = (e: { locales: Record<LocalId, Pick<DatosLocal, "nombre">> }, local: LocalId) =>
   e.locales[local].nombre ?? nombreDeArranque(local);
-/** Cada local tiene su WhatsApp (S32): el mensaje llega al número de un local. Inventados. */
-export const TELEFONOS_LOCAL: Record<LocalId, string> = { 1: "351 555-0101", 2: "351 555-0202" };
 /** Dónde queda cada local. Inventadas: se ven en Ajustes → Horario y lugares. */
 export const DIRECCIONES: Record<LocalId, string> = { 1: "Av. Colón 1234, Córdoba", 2: "Bv. San Juan 850, Córdoba" };
 /** Cuánto se tarda en cada servicio de arranque; los que crea el dueño, 45. Lo usa el cierre. */

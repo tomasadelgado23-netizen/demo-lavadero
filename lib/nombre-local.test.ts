@@ -1,9 +1,8 @@
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AjustesHorario } from "@/components/AjustesHorario";
+import { AjustesLocal } from "@/components/AjustesLocal";
 import { ElegirLocal } from "@/components/ElegirLocal";
-import { PantallaCaja } from "@/components/PantallaCaja";
 import { CabeceraMovil } from "@/components/BarrasMovil";
 import { Lateral } from "@/components/Lateral";
 import { nombreRol } from "./acceso";
@@ -90,7 +89,6 @@ describe("nombre de cada local", () => {
 
 describe("el nombre se ve donde se nombra el local", () => {
   const e = conNombre();
-  const props = { estado: e, local: 1 as const, hacer: nada };
 
   it("arriba del menú, en la computadora y en el celular; el dueño lo toca para cambiar de local", () => {
     const comun = { local: 1 as const, seccion: "mostrador" as const, irA: nada, cambiarLocal: nada, usuario: null, salir: nada, cambiarClave: nada };
@@ -109,8 +107,7 @@ describe("el nombre se ve donde se nombra el local", () => {
     expect(pantalla(Lateral, { ...comun, usuario: "Tomás", estado: e, rol: 1 as const })).toContain("Tomás");
   });
 
-  it("Caja: «Caja de Sucursal Alvear», y la hoja impresa", () => {
-    expect(pantalla(PantallaCaja, { ...props, rol: 1 as const })).toContain(`Caja de ${ALVEAR}`);
+  it("en la hoja impresa de Caja", () => {
     expect(hojaDeCaja(e, 1).local).toBe(ALVEAR);
   });
 
@@ -123,9 +120,9 @@ describe("el nombre se ve donde se nombra el local", () => {
     expect(nombreRol("dueno", e)).toBe("Dueño");
   });
 
-  it("Ajustes → Horario y lugares: «Nombre del local», con el nombre de hoy", () => {
-    const html = renderToStaticMarkup(createElement(AjustesHorario, { estado: e, local: 1, aplicar: () => null }));
-    expect(texto(html)).toContain("Nombre del local");
+  it("Ajustes → Local: «Nombre», con el nombre de hoy", () => {
+    const html = renderToStaticMarkup(createElement(AjustesLocal, { estado: e, local: 1, aplicar: () => null }));
+    expect(texto(html)).toContain("Nombre");
     expect(html).toContain(`value="${ALVEAR}"`);
   });
 

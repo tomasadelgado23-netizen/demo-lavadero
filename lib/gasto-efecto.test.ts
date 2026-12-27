@@ -3,7 +3,7 @@ import { efectoDelGasto } from "./consultas";
 import { diaSinContar } from "./pruebas/dia-armado";
 
 /** En el día armado, el Local 1 tiene $52.000 en caja y el g1 es «Shampoo», $8.000 en efectivo. */
-describe("la nota de la hoja de gasto: si sale de la caja (S23)", () => {
+describe("el título de «Pagado con»: si sale de la caja (S23)", () => {
   const e = diaSinContar();
 
   it("en efectivo del local, cuánto queda en la caja", () => {
@@ -22,7 +22,7 @@ describe("la nota de la hoja de gasto: si sale de la caja (S23)", () => {
 
   it("de los dos locales no sale de ninguna caja, aunque sea en efectivo", () => {
     expect(efectoDelGasto(e, 1, { local: "ambos", monto: "2000", medio: "efectivo" }, null)).toBe(
-      "Gasto conjunto: no sale de ninguna caja. Va a Finanzas → Los dos.",
+      "De los dos locales: no sale de ninguna caja.",
     );
   });
 

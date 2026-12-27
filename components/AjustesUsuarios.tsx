@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { nombreRol } from "@/lib/acceso";
 import type { Estado, Rol } from "@/lib/tipos";
 import { agregarUsuario, cambiarRol, darDeBaja, restablecerClave, traerUsuarios, type UsuarioDeLaLista } from "@/lib/usuarios-cliente";
-import { IconoClave } from "./CambiarClave";
 
 const ROLES: { valor: string; rol: Rol }[] = [
   { valor: "1", rol: 1 },
@@ -77,27 +76,16 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
   };
 
   return (
-    <section aria-labelledby="ajustes-usuarios">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="ajustes-usuarios" className="text-xl font-medium">Usuarios</h2>
-        <button type="button" onClick={cambiarClave} className="boton gap-2 text-tinta-suave hover:text-tinta">
-          <IconoClave />
-          Cambiar mi clave
-        </button>
-      </div>
-      <p className="mt-1 text-tinta-suave">
-        Quién entra a la app y qué ve: el dueño, todo; el encargado, solo su local. Al agregar a alguien o restablecerle la clave se arma una clave temporal
-        que después puede cambiar desde «Cambiar mi clave».
-      </p>
+    <section aria-label="Usuarios">
 
       {error ? (
-        <p role="alert" className="mt-4 text-sm font-medium text-error">
+        <p role="alert" className="mb-4 font-medium text-error">
           {error}
         </p>
       ) : null}
 
       {temporal ? (
-        <div className="mt-4 grid gap-2 rounded-xl bg-superficie px-4 py-3 ring-1 ring-borde-fuerte ring-inset">
+        <div className="mb-4 grid gap-2 rounded-xl bg-superficie px-4 py-3">
           <p>
             Clave temporal de <span className="font-medium">{temporal.email}</span>:
           </p>
@@ -105,14 +93,14 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
             <code className="font-mono text-lg tracking-wide select-all">{temporal.clave}</code>
             <Copiar texto={temporal.clave} />
           </p>
-          <p className="text-sm text-tinta-suave">Pasásela por un canal privado. Se muestra una sola vez.</p>
+          <p className="text-tinta-suave">Pasásela en privado: se muestra una sola vez.</p>
           <button type="button" onClick={() => setTemporal(null)} className="boton justify-self-start text-tinta-suave hover:text-tinta">
             Listo, ya la pasé
           </button>
         </div>
       ) : null}
 
-      <ul className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
+      <ul className="divide-y divide-borde">
         {lista === null && !error ? <li className="py-3 text-tinta-suave">Cargando…</li> : null}
         {lista?.usuarios.map((u) => {
           const soyYo = u.id === lista.yo;
@@ -121,14 +109,14 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
               {editando?.id === u.id ? (
                 <form onSubmit={guardarRol} className="flex flex-wrap items-end gap-2">
                   <div className="min-w-0 flex-1 basis-60">
-                    <label htmlFor="rol-editado" className="mb-1 block text-sm text-tinta-suave">Rol de {u.nombre}</label>
+                    <label htmlFor="rol-editado" className="mb-1.5 block">Rol de {u.nombre}</label>
                     <select id="rol-editado" value={editando.valor} onChange={(e) => setEditando({ ...editando, valor: e.target.value })} autoFocus className="campo w-full">
                       {ROLES.map((r) => (
                         <option key={r.valor} value={r.valor}>{nombreRol(r.rol, estado)}</option>
                       ))}
                     </select>
                   </div>
-                  <button type="submit" disabled={ocupado} className="boton boton-secundario">Guardar</button>
+                  <button type="submit" disabled={ocupado} className="boton boton-secundario">Guardar cambios</button>
                   <button type="button" onClick={() => setEditando(null)} className="boton text-tinta-suave hover:text-tinta">Cancelar</button>
                 </form>
               ) : (
@@ -138,11 +126,12 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
                       {u.nombre}
                       {soyYo ? <span className="font-normal text-tinta-tenue"> (vos)</span> : null}
                     </p>
-                    <p className="text-sm text-tinta-suave wrap-anywhere">
-                      {u.email} · {nombreRol(u.rol, estado)} · desde el {new Date(u.alta).toLocaleDateString("es-AR")}
+                    <p className="flex flex-wrap gap-x-4 text-tinta-suave wrap-anywhere" title={`Desde el ${new Date(u.alta).toLocaleDateString("es-AR")}`}>
+                      <span>{u.email}</span>
+                      <span>{nombreRol(u.rol, estado)}</span>
                     </p>
                   </div>
-                  {/* Para la propia clave está «Cambiar mi clave»; el propio rol y la propia baja no se tocan. */}
+                  {/* El propio rol y la propia baja no se tocan. */}
                   {soyYo ? null : (
                     <span className="flex flex-wrap gap-1">
                       <button type="button" disabled={ocupado} onClick={() => setEditando({ id: u.id, valor: valorDe(u.rol) })} className="boton text-tinta-suave hover:text-tinta" aria-label={`Cambiar rol de ${u.nombre}`}>
@@ -161,28 +150,29 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
             </li>
           );
         })}
-        <li className="py-4">
-          <form onSubmit={agregar} noValidate className="grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
-            <div className="min-w-0">
-              <label htmlFor="usuario-nombre" className="mb-1 block text-sm text-tinta-suave">Nombre</label>
-              <input id="usuario-nombre" value={alta.nombre} onChange={(e) => setAlta({ ...alta, nombre: e.target.value })} autoComplete="off" className="campo w-full" />
-            </div>
-            <div className="min-w-0">
-              <label htmlFor="usuario-email" className="mb-1 block text-sm text-tinta-suave">Mail</label>
-              <input id="usuario-email" type="email" value={alta.email} onChange={(e) => setAlta({ ...alta, email: e.target.value })} autoComplete="off" className="campo w-full" />
-            </div>
-            <div className="min-w-0">
-              <label htmlFor="usuario-rol" className="mb-1 block text-sm text-tinta-suave">Rol</label>
-              <select id="usuario-rol" value={alta.rol} onChange={(e) => setAlta({ ...alta, rol: e.target.value })} className="campo w-full">
-                {ROLES.map((r) => (
-                  <option key={r.valor} value={r.valor}>{nombreRol(r.rol, estado)}</option>
-                ))}
-              </select>
-            </div>
-            <button type="submit" disabled={ocupado} className="boton boton-secundario">Agregar usuario</button>
-          </form>
-        </li>
       </ul>
+      <form onSubmit={agregar} noValidate className="mt-6 grid gap-3 sm:grid-cols-2 sm:items-end @4xl:grid-cols-[1fr_1fr_1fr_auto]">
+        <div className="min-w-0">
+          <label htmlFor="usuario-nombre" className="mb-1.5 block">Nombre</label>
+          <input id="usuario-nombre" value={alta.nombre} onChange={(e) => setAlta({ ...alta, nombre: e.target.value })} autoComplete="off" className="campo w-full" />
+        </div>
+        <div className="min-w-0">
+          <label htmlFor="usuario-email" className="mb-1.5 block">Mail</label>
+          <input id="usuario-email" type="email" value={alta.email} onChange={(e) => setAlta({ ...alta, email: e.target.value })} autoComplete="off" className="campo w-full" />
+        </div>
+        <div className="min-w-0">
+          <label htmlFor="usuario-rol" className="mb-1.5 block">Rol</label>
+          <select id="usuario-rol" value={alta.rol} onChange={(e) => setAlta({ ...alta, rol: e.target.value })} className="campo w-full">
+            {ROLES.map((r) => (
+              <option key={r.valor} value={r.valor}>{nombreRol(r.rol, estado)}</option>
+            ))}
+          </select>
+        </div>
+        <button type="submit" disabled={ocupado} className="boton boton-fuerte" title="Se le arma una clave temporal, que después puede cambiar">Agregar usuario</button>
+      </form>
+      <button type="button" onClick={cambiarClave} className="boton mt-3 -ml-4.5 text-tinta-suave hover:text-tinta">
+        Cambiar mi clave
+      </button>
     </section>
   );
 }
@@ -201,7 +191,7 @@ function Copiar({ texto }: { texto: string }) {
   return (
     <>
       <button type="button" onClick={copiar} className="boton boton-secundario">Copiar</button>
-      <span role="status" aria-live="polite" className="text-sm text-tinta-suave">{aviso}</span>
+      <span role="status" aria-live="polite" className="text-tinta-suave">{aviso}</span>
     </>
   );
 }

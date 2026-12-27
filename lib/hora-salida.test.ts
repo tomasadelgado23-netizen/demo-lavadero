@@ -4,7 +4,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AjustesCupos } from "@/components/AjustesCupos";
+import { AjustesLocal } from "@/components/AjustesLocal";
 import { FormularioAuto, erroresDelRechazo } from "@/components/FormularioAuto";
 import { cargarAuto, pasarASecado, type DatosAuto } from "./acciones";
 import { admitir, intentar, pedir, probar, type Comando } from "./comandos";
@@ -151,8 +151,8 @@ describe("Ajustes → Cupos: «Minutos de secado» (solo el dueño)", () => {
     const r = intentar(e, c);
     expect(r.ok && r.estado.locales[1].minutosSecado).toBe(25);
   });
-  it("la fila «Minutos de secado» está en Cupos con el valor de hoy", () => {
-    const html = renderToStaticMarkup(createElement(AjustesCupos, { estado: base(), local: 1, aplicar: () => null }));
+  it("«Minutos de secado» está en Ajustes → Local con el valor de hoy", () => {
+    const html = renderToStaticMarkup(createElement(AjustesLocal, { estado: base(), local: 1, aplicar: () => null }));
     expect(texto(html)).toContain("Minutos de secado");
     expect(html).toContain('value="15"');
   });
