@@ -13,8 +13,6 @@ import { Opciones } from "./Opciones";
 import { PromosActivas, clientes, describirPromo, paraTodos } from "./PromosActivas";
 import { Renglon } from "./Renglon";
 
-export { describirPromo };
-
 type Tipo = NuevaPromo["tipo"] | "traeTuAuto" | "libre";
 
 const TIPOS: { valor: Tipo; texto: string }[] = [
@@ -81,8 +79,8 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
       <PromosActivas estado={estado} promos={promos} local={local} hacer={hacer} destinatarios={destinatarios} />
 
       <section aria-labelledby="armar-promo">
-        <h2 id="armar-promo" className="text-xl font-medium">Armar una promo</h2>
-        <div className="mt-4 border-t-2 border-tinta">
+        <h3 id="armar-promo" className="text-lg font-medium">Promo nueva</h3>
+        <div>
           <Renglon rotulo="Tipo">
             <Opciones nombre="promo-tipo" rotulo="Tipo de promo" opciones={TIPOS} valor={tipo} alCambiar={setTipo} />
           </Renglon>
@@ -101,7 +99,7 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
             </Renglon>
           ) : null}
           {tipo === "libre" ? (
-            <Renglon rotulo="Qué decir" detalle="{saludo} pone «¡Hola, Juan!»" para="mensaje-libre">
+            <Renglon rotulo="Texto" para="mensaje-libre">
               <textarea
                 id="mensaje-libre"
                 value={libre}
@@ -110,6 +108,7 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
                   setError(null);
                 }}
                 rows={4}
+                title="{saludo} pone «¡Hola, Juan!»"
                 maxLength={500}
                 className="campo h-auto py-2 leading-snug md:max-w-xl"
               />
@@ -125,17 +124,16 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
             </Renglon>
           ) : null}
           {destinatarios.length > 0 ? (
-            <Renglon rotulo="Mensaje" detalle="Así le llega">
+            <Renglon rotulo="Así le llega">
               <div className="rounded-lg bg-chat p-3 md:max-w-md">
                 <Burbuja texto={tipo === "libre" ? mensajes.libre(destinatarios[0], libre.trim() || "…") : textoPara(estado, local, destinatarios[0], nueva)} />
               </div>
             </Renglon>
           ) : null}
-          <div className="pt-5 lg:pl-[calc(9rem+1.5rem)] bajita:pt-4">
-            <button type="button" onClick={activar} className="boton boton-principal w-full text-lg sm:w-auto sm:px-10">
+          <div className="pt-5 @2xl:pl-[calc(9rem+1.5rem)] bajita:pt-4">
+            <button type="button" onClick={activar} className="boton boton-fuerte max-sm:w-full">
               {nueva ? "Activar promo" : `Mandar a ${clientes(destinatarios.length)}`}
             </button>
-            {nueva ? <p className="mt-2 text-sm text-tinta-suave">Después de activarla, podés avisarles a los clientes desde Promos activas.</p> : null}
             {error ? <p role="alert" className="mt-2 font-medium text-error">{error}</p> : null}
           </div>
         </div>

@@ -232,10 +232,10 @@ describe("S8: corregir el WhatsApp de un cliente", () => {
     const manda = vi.fn();
     const props = { estado: e, local: 2 as const, hacer: manda, cliente: e.clientes[0], volver: nada };
     type X = Parameters<typeof nodos>[0];
-    const escribir = (v: string) => (x: X) => (buscarNodo(x, (y) => y.props.id === "ficha-telefono").props.onChange as (ev: unknown) => void)({ target: { value: v } });
-    const guardar = (x: X) => (nodos(x).filter((y) => y.type === "form")[1].props.onSubmit as (ev: unknown) => void)({ preventDefault: nada });
-    expect(boton(usar(FichaCliente, props, escribir("0351 15 612-0000")), "Guardar WhatsApp").props.disabled).toBe(true);
-    const error = (x: X) => buscarNodo(x, (y) => y.props.id === "error-ficha-telefono").props.texto;
+    const escribir = (v: string) => (x: X) => (buscarNodo(x, (y) => y.props.id === "ficha-telefono").props.alCambiar as (v: string) => void)(v);
+    const guardar = (x: X) => (buscarNodo(x, (y) => y.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada });
+    expect(boton(usar(FichaCliente, props, escribir("0351 15 612-0000")), "Guardar cambios").props.disabled).toBe(true);
+    const error = (x: X) => buscarNodo(x, (y) => y.props.id === "ficha-telefono").props.error;
     vi.stubGlobal("document", { getElementById: () => null });
     expect(error(usar(FichaCliente, props, escribir("3516120001"), guardar))).toBe("Ese WhatsApp ya es de Leo Sosa.");
     expect(error(usar(FichaCliente, props, escribir("12"), guardar))).toBe(MAL);
@@ -284,7 +284,7 @@ describe("S10: un error en Ajustes saca la confirmación anterior", () => {
     const manda = vi.fn();
     const props = { estado: vacio(), local: 1 as const, hacer: manda, cambiarClave: nada, limpiarNovedad: limpiar };
     const aplicar = (precio: string) => (x: Parameters<typeof nodos>[0]) =>
-      (buscarNodo(x, (y) => "aplicar" in y.props).props.aplicar as (p: unknown, t: string) => unknown)(pedir("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio } }), "Listo.");
+      (buscarNodo(x, (y) => "aplicar" in y.props).props.aplicar as (p: unknown, t: string) => unknown)([pedir("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio } })], "Listo.");
     usar(PantallaAjustes, props, aplicar("no"));
     expect([limpiar.mock.calls.length, manda.mock.calls.length]).toEqual([1, 0]);
     usar(PantallaAjustes, props, aplicar("9000"));
