@@ -1,64 +1,54 @@
 import { useState } from "react";
+import { cajaDelLocal } from "@/lib/consultas";
 import type { Estado, Gasto, LocalId, Rol } from "@/lib/tipos";
-import { BarraCaja } from "./BarraCaja";
-import { BotonGasto, CabeceraCaja, CifrasCaja } from "./CabeceraCaja";
-import type { Hacer } from "./tipos-app";
+import { CabeceraCaja, CobradoPorMedio, EfectivoEnCaja } from "./CabeceraCaja";
+import { ContarCaja } from "./ContarCaja";
 import { FormularioGasto } from "./FormularioGasto";
 import { HojaCarga } from "./HojaCarga";
 import { HojaImpresion } from "./HojaImpresion";
 import { MovimientosDeHoy } from "./MovimientosDeHoy";
-import { useEsEscritorio } from "./usarEscritorio";
+import type { Hacer } from "./tipos-app";
 
-type Hoja = { abierta: false } | { abierta: true; editando: Gasto | null };
+type Hoja = { que: "gasto"; editando: Gasto | null } | { que: "contar"; titulo: string } | { que: "cobrado" };
 
 /**
- * La caja del local en una pantalla (S23, `design/caja/05-panel-caja-abajo.html`):
- * las cuatro cifras, «Movimientos de hoy» (lo que falta cobrar arriba, después
- * cobros y gastos juntos) y el efectivo en caja en una barra abajo que se abre
- * para contar. «Cargar gasto» y «Editar» abren la hoja al costado. En la
- * computadora entra todo sin bajar; en el celular baja la página y la barra de
- * la caja queda pegada abajo, con «Cargar gasto». Los dos locales: Finanzas.
+ * La caja del local (S9, `design/menos-es-mas/06-caja.html`): el efectivo en caja,
+ * lo que falta cobrar y los movimientos de hoy. Contar y cargar o editar un gasto
+ * usan la misma hoja al costado. Los dos locales juntos, en Finanzas.
  */
 export function PantallaCaja({ estado, local, rol, hacer }: { estado: Estado; local: LocalId; rol: Rol; hacer: Hacer }) {
-  const escritorio = useEsEscritorio();
-  const [hoja, setHoja] = useState<Hoja>({ abierta: false });
-  const [cajaAbierta, setCajaAbierta] = useState(false);
-  const cargar = () => setHoja({ abierta: true, editando: null });
-  const editar = (g: Gasto) => setHoja({ abierta: true, editando: g });
-  const cerrar = () => setHoja({ abierta: false });
-  const editando = hoja.abierta ? hoja.editando : null;
-
-  const movimientos = <MovimientosDeHoy estado={estado} local={local} rol={rol} hacer={hacer} editar={editar} escritorio={escritorio} />;
-  const barra = <BarraCaja estado={estado} local={local} hacer={hacer} abierta={cajaAbierta} alternar={setCajaAbierta} />;
+  const [abierta, setAbierta] = useState(false);
+  const [hoja, setHoja] = useState<Hoja>({ que: "gasto", editando: null });
+  const abrir = (h: Hoja) => {
+    setHoja(h);
+    setAbierta(true);
+  };
+  const cerrar = () => setAbierta(false);
+  const contar = () => {
+    const { arqueo } = cajaDelLocal(estado, local);
+    abrir({ que: "contar", titulo: arqueo && !arqueo.cambioDespues ? "Conteo de la caja" : "Contar la caja" });
+  };
 
   return (
-    <div className="mx-auto flex max-w-[90rem] flex-col gap-3 max-lg:min-h-full lg:h-full">
-      <CabeceraCaja estado={estado} local={local} abrir={escritorio ? cargar : undefined} />
-      <CifrasCaja estado={estado} local={local} />
-      {escritorio ? (
-        <>
-          {movimientos}
-          {barra}
-        </>
-      ) : (
-        <>
-          {/* Aire al final: el último movimiento no queda pegado a la barra (QA 23/12, S9). */}
-          <div className="pb-3">{movimientos}</div>
-          <div className="sticky -bottom-5 -mx-4 mt-auto -mb-5 grid shrink-0 gap-2 border-t border-borde bg-fondo px-3 py-2">
-            {barra}
-            {cajaAbierta ? null : <BotonGasto abrir={cargar} ancho />}
-          </div>
-        </>
-      )}
+    <div className="mx-auto grid max-w-[90rem] grid-cols-[minmax(0,1fr)] gap-6">
+      <CabeceraCaja cargarGasto={() => abrir({ que: "gasto", editando: null })} />
+      <EfectivoEnCaja estado={estado} local={local} contar={contar} verCobrado={() => abrir({ que: "cobrado" })} />
+      <MovimientosDeHoy estado={estado} local={local} rol={rol} hacer={hacer} editar={(g) => abrir({ que: "gasto", editando: g })} />
       <HojaImpresion estado={estado} local={local} />
       <HojaCarga
-        abierta={hoja.abierta}
+        abierta={abierta}
         cerrar={cerrar}
-        primerCampo="#campo-concepto"
-        titulo={editando ? "Corregir gasto" : "Cargar gasto"}
+        primerCampo={hoja.que === "contar" ? "#campo-contado" : "#campo-concepto"}
+        titulo={hoja.que === "contar" ? hoja.titulo : hoja.que === "cobrado" ? "Cobrado hoy" : hoja.editando ? "Editar gasto" : "Cargar gasto"}
         cerrarTexto="Cerrar"
       >
-        <FormularioGasto key={editando?.id ?? "nuevo"} estado={estado} local={local} rol={rol} hacer={hacer} editando={editando} alTerminar={cerrar} />
+        {hoja.que === "contar" ? (
+          <ContarCaja estado={estado} local={local} hacer={hacer} alTerminar={cerrar} />
+        ) : hoja.que === "cobrado" ? (
+          <CobradoPorMedio estado={estado} local={local} />
+        ) : (
+          <FormularioGasto key={hoja.editando?.id ?? "nuevo"} estado={estado} local={local} rol={rol} hacer={hacer} editando={hoja.editando} alTerminar={cerrar} />
+        )}
       </HojaCarga>
     </div>
   );

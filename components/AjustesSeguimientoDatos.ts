@@ -6,10 +6,10 @@ export const JUAN: Cliente = {
 };
 
 export const PLAZOS: { campo: keyof DatosSeguimiento & `dias${string}`; rotulo: string; ayuda: string }[] = [
-  { campo: "diasPrimeraVez", rotulo: "Vino una sola vez", ayuda: "Su ritmo, hasta que vuelva y se pueda calcular." },
-  { campo: "diasRecontactar", rotulo: "Para recontactar", ayuda: "Días después de pasarse de su ritmo: te avisa en Notificaciones." },
-  { campo: "diasPerdido", rotulo: "Perdido", ayuda: "Días sin venir: sale de los avisos." },
-  { campo: "diasEntreMensajes", rotulo: "Entre mensajes", ayuda: "Lo automático espera si le llegó otro mensaje hace menos." },
+  { campo: "diasPrimeraVez", rotulo: "Ritmo del que vino una vez", ayuda: "Hasta que vuelva y se pueda calcular" },
+  { campo: "diasRecontactar", rotulo: "Atraso para recontactarlo", ayuda: "Desde que se pasó de su ritmo: te aparece en Avisos" },
+  { campo: "diasPerdido", rotulo: "Sin venir para darlo por perdido", ayuda: "Ya no aparece en Avisos" },
+  { campo: "diasEntreMensajes", rotulo: "Entre un mensaje y otro", ayuda: "Lo automático espera si le llegó otro hace menos" },
 ];
 
 export const ENVIO = [

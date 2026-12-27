@@ -2,14 +2,9 @@ import { describe, expect, it } from "vitest";
 import { cargarAuto, editarServicio } from "./acciones";
 import { recibirDeCliente } from "./bot";
 import { avisosAbiertos, buscarClientes, chatDe, clientesDe, historial } from "./consultas";
-import { TELEFONOS_LOCAL } from "./negocio";
 import { nuevo, vacio, conCliente, cargarYTerminar } from "./pruebas/locales";
 
 describe("cada local con su WhatsApp (S32)", () => {
-  it("cada local tiene su número", () => {
-    expect(TELEFONOS_LOCAL).toEqual({ 1: "351 555-0101", 2: "351 555-0202" });
-  });
-
   it("un mensaje al número del Local 2 queda en el chat del Local 2, sin preguntar el local ni crear avisos (S14)", () => {
     const e = conCliente(vacio(), "juan", { 2: [10] });
     const r = recibirDeCliente(e, 2, "juan", "el sábado a la mañana");

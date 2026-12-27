@@ -9,16 +9,15 @@ import type { CategoriaId, Estado, Gasto, LocalDelGasto, LocalId, MedioId, Rol, 
 import type { Hacer } from "./tipos-app";
 import { Error } from "./ErrorDeCampo";
 import { Fichas } from "./Fichas";
-import { Opciones } from "./Opciones";
 
 type Errores = Extract<ResultadoGasto, { ok: false }>["errores"];
-const dondeVa = (estado: Estado, local: LocalDelGasto) => (local === "ambos" ? "los dos locales (gasto conjunto)" : nombreLocal(estado, local));
-const ROTULO = "mb-1 block text-sm font-medium text-tinta-suave";
+const dondeVa = (estado: Estado, local: LocalDelGasto) => (local === "ambos" ? "los dos locales" : nombreLocal(estado, local));
+const ROTULO = "mb-1.5 block";
 
 /**
  * El gasto, en la hoja de Caja (S23): en qué, cuánto, con qué se pagó, de qué
  * tipo, si es del día o un costo fijo (S8) y si es de este local o de los dos (conjunto: no sale de ninguna caja,
- * S33; eso lo elige solo el dueño). Abajo, en una línea, si sale de la caja. Con `editando`, lo corrige.
+ * S33; eso lo elige solo el dueño). Si sale de la caja, en el título de «Pagado con». Con `editando`, lo corrige.
  */
 export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Rol; hacer: Hacer; editando: Gasto | null; alTerminar: () => void }) {
   const { estado, local: delLocal, rol, hacer, editando, alTerminar } = props;
@@ -48,7 +47,7 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Ro
 
   return (
     <>
-      <form id="form-gasto" onSubmit={enviar} noValidate className="sin-barra grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 py-4 max-lg:px-4">
+      <form id="form-gasto" onSubmit={enviar} noValidate className="sin-barra grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-7 py-4 max-lg:px-4">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
           <div>
             <label htmlFor="campo-concepto" className={ROTULO}>En qué</label>
@@ -56,7 +55,6 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Ro
               id="campo-concepto"
               value={concepto}
               onChange={(e) => setConcepto(e.target.value)}
-              placeholder="Ej.: shampoo, viandas"
               maxLength={60}
               autoComplete="off"
               aria-invalid={Boolean(errores.concepto)}
@@ -72,17 +70,16 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Ro
               inputMode="numeric"
               value={monto}
               onChange={(e) => setMonto(e.target.value)}
-              placeholder="$ 0"
               maxLength={12}
               autoComplete="off"
               aria-invalid={Boolean(errores.monto)}
               aria-describedby="error-monto"
-              className="campo font-mono tabular-nums"
+              className="campo tabular-nums"
             />
             <Error id="error-monto" texto={errores.monto} />
           </div>
         </div>
-        <fieldset className="min-w-0">
+        <fieldset className="min-w-0" title={efectoDelGasto(estado, delLocal, { local, monto, medio }, editando?.id ?? null)}>
           <legend className={ROTULO}>Pagado con</legend>
           <Fichas nombre="medio-gasto" valor={medio} alCambiar={setMedio} opciones={MEDIOS} texto={nombreMedio} />
         </fieldset>
@@ -90,34 +87,18 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Ro
           <legend className={ROTULO}>Tipo</legend>
           <Fichas nombre="tipo-gasto" valor={categoria} alCambiar={setCategoria} opciones={CATEGORIAS_EN_ORDEN} texto={(c) => CATEGORIAS[c].nombre} />
         </fieldset>
-        <div>
-          <p className={ROTULO} aria-hidden>Del día o fijo</p>
-          <Opciones
-            nombre="tipo-gasto-fijo"
-            rotulo="Si es un gasto del día o un costo fijo"
-            opciones={[{ valor: "diario", texto: "Del día" }, { valor: "fijo", texto: "Costo fijo" }]}
-            valor={tipo}
-            alCambiar={setTipo}
-          />
-          <p className="mt-1 text-xs text-tinta-tenue">Del día: agua, gaseosas. Fijo: luz, adelantos de sueldo.</p>
-        </div>
+        <fieldset className="min-w-0" title="Del día: agua, gaseosas. Fijo: luz, adelantos de sueldo.">
+          <legend className={ROTULO}>Del día o fijo</legend>
+          <Fichas nombre="tipo-gasto-fijo" valor={tipo} alCambiar={setTipo} opciones={["diario", "fijo"] as const} texto={(t) => (t === "fijo" ? "Costo fijo" : "Del día")} />
+        </fieldset>
         {rol === "dueno" ? (
-          <div>
-            <p className={ROTULO} aria-hidden>De qué local</p>
-            <Opciones
-              nombre="local-gasto"
-              rotulo="De qué local es el gasto"
-              opciones={[{ valor: delLocal, texto: `Este local (${nombreLocal(estado, delLocal)})` }, { valor: "ambos", texto: "Los dos locales" }]}
-              valor={local}
-              alCambiar={setLocal}
-            />
-          </div>
+          <fieldset className="min-w-0">
+            <legend className={ROTULO}>De qué local</legend>
+            <Fichas nombre="local-gasto" valor={local} alCambiar={setLocal} opciones={[delLocal, "ambos"] as const} texto={(l) => (l === "ambos" ? "Los dos locales" : nombreLocal(estado, l))} />
+          </fieldset>
         ) : null}
       </form>
-      <div className="grid shrink-0 gap-2.5 border-t border-borde px-5 pt-3 pb-4 max-lg:px-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <p className="text-sm text-tinta-suave" aria-live="polite">
-          {efectoDelGasto(estado, delLocal, { local, monto, medio }, editando?.id ?? null)}
-        </p>
+      <div className="shrink-0 px-7 pt-3 pb-4 max-lg:px-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button type="submit" form="form-gasto" className="boton boton-fuerte w-full text-lg">
           {editando ? "Guardar cambios" : "Cargar gasto"}
         </button>

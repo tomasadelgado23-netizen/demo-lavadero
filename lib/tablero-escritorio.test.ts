@@ -17,7 +17,7 @@ const clases = (html: string) => [...html.matchAll(/class="([^"]*)"/g)].map((m) 
 const ninguna = (html: string, clase: string) => clases(html).every((c) => !c.includes(clase));
 
 const carril = renderToStaticMarkup(
-  createElement(Carril, { id: "paso-lavando", titulo: "Lavando", cuenta: 8, vacio: "" } as ComponentProps<typeof Carril>, createElement("li", null, "auto")),
+  createElement(Carril, { id: "paso-lavando", titulo: "Lavando", cuenta: 8, children: null } as ComponentProps<typeof Carril>, createElement("li", null, "auto")),
 );
 
 describe("tablero en la computadora: baja la página, no cada columna", () => {
@@ -26,8 +26,8 @@ describe("tablero en la computadora: baja la página, no cada columna", () => {
   });
 
   it("el título de la columna queda arriba mientras se baja (solo en la computadora)", () => {
-    const header = clases(carril).find((c) => c.includes("@container"))!;
-    expect(header).toEqual(expect.arrayContaining(["lg:sticky", "lg:-top-7", "bajita:-top-5", "bg-lateral"]));
+    const header = clases(carril).find((c) => c.includes("lg:sticky"))!;
+    expect(header).toEqual(expect.arrayContaining(["lg:sticky", "lg:-top-7", "bajita:-top-5", "bg-fondo"]));
     expect(header).not.toContain("sticky");
   });
 
@@ -42,12 +42,12 @@ describe("tablero en la computadora: baja la página, no cada columna", () => {
 });
 
 // Hora de salida (S6, «franja simple»): la hora pasó abajo de Servicio y es obligatoria; la explicación larga se fue.
-describe("«¿A qué hora lo retira?»", () => {
-  it("dice que es obligatoria y, sin servicio, que falta elegirlo para sugerir la hora", () => {
+describe("«Hora de retiro»", () => {
+  it("un solo rótulo; sin servicio elegido no sugiere nada", () => {
     const html = renderToStaticMarkup(
       createElement(CampoHoraSalida, { sugerida: null, rapidas: [], salida: "", setSalida: () => {}, esperaEnLocal: false, setEsperaEnLocal: () => {} }),
     );
-    expect(html).toContain("obligatorio");
-    expect(html).toContain("Elegí un servicio para ver a qué hora puede estar.");
+    expect(html.match(/>Hora de retiro</g)).toHaveLength(1);
+    expect(html).not.toContain("Puede estar");
   });
 });

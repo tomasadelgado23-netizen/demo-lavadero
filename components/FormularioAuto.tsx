@@ -26,7 +26,7 @@ function erroresDeCampos(estado: Estado, datos: DatosAuto): ErroresAuto {
 /**
  * Dónde va un rechazo. Sin hora (`ERROR_HORA_OBLIGATORIA`), `admitir` no deja
  * probar el resto: va al campo de hora junto con los demás errores, para
- * corregir todo de una vez. La patente que ya está para retirar va al campo de
+ * corregir todo de una vez. La patente que ya está en Listos va al campo de
  * patente. Otra regla de lo nuevo es un `motivo` aparte, nunca en un campo.
  */
 export function erroresDelRechazo(estado: Estado, datos: DatosAuto, errores: ErroresAuto | { lavado: string }): { campos: ErroresAuto; motivo: string | null } {
@@ -37,8 +37,8 @@ export function erroresDelRechazo(estado: Estado, datos: DatosAuto, errores: Err
 }
 
 /**
- * La carga del auto, dentro de la hoja «Entra un auto»: los campos se desplazan y
- * abajo quedan siempre a la vista el total y «Cargar». `alCargar` corre después
+ * La carga del auto, dentro de la hoja «Cargar auto»: los campos se desplazan y
+ * abajo quedan siempre a la vista el total y «Cargar auto». `alCargar` corre después
  * de cargar y dice si quedó esperando (S13).
  */
 export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; borrador: BorradorAuto; alCargar: (esperando: boolean) => void }) {
@@ -77,46 +77,39 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       return;
     }
     const donde = detailing ? `Detailing de ${nombreLocal(estado, local)}` : nombreLocal(estado, local);
-    const espera = detailing ? " Detailing lleno: queda esperando en Detailing." : ` ${NO_HAY_LUGAR}`;
+    const espera = detailing ? " Detailing lleno: queda en cola." : ` ${NO_HAY_LUGAR}`;
     setMotivo(null);
     hacer(pedido, { texto: `${normalizarPatente(patente)} cargado en ${donde}.${resultado.esperando ? espera : ""}` });
     b.vaciar();
-    // El detailing que espera lo hace en su pestaña, no en «Esperando» del Mostrador.
+    // El detailing que espera lo hace en su pestaña, no en la cola de Inicio.
     alCargar(resultado.esperando && !detailing);
   };
 
   return (
     <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="@container sin-barra min-h-0 flex-1 overflow-y-auto px-5 pb-2 max-lg:px-4">
-        <div className="grid @sm:grid-cols-2 @sm:gap-x-4">
+      <div className="@container sin-barra grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-7 pb-2 max-lg:px-4 bajita:gap-3">
+        <div className="grid grid-cols-2 gap-x-3 max-[340px]:grid-cols-1">
           <CampoPatente
             patente={b.patente}
             escribirPatente={b.escribirPatente}
-            // Apenas se escribe: si ya está para retirar, no espera a «Cargar».
+            // Apenas se escribe: si ya está en Listos, no espera a «Cargar auto».
             error={b.errores.patente ?? yaParaRetirar(estado, local, b.patente) ?? undefined}
-            ayuda={b.conocido && b.ultimo?.listo ? `Ya es cliente. Último lavado ${haceCuanto(b.ultimo.listo, estado.ahora)}, en ${nombreLocal(estado, b.ultimo.local)}.` : null}
+            ayuda={b.conocido && b.ultimo?.listo ? `Vino ${haceCuanto(b.ultimo.listo, estado.ahora)}` : null}
           />
           <CampoTelefono
             telefono={b.telefono}
             setTelefono={b.escribirTelefono}
             error={b.errores.telefono}
             porTelefono={b.porTelefono}
-            patente={b.patente}
             escribirPatente={b.escribirPatente}
           />
-          <div className="@sm:col-span-2">
-            <CampoNombre nombre={b.nombre} setNombre={b.escribirNombre} guardado={b.guardado} error={b.errores.nombre} />
-          </div>
+          <CampoNombre nombre={b.nombre} setNombre={b.escribirNombre} guardado={b.guardado} error={b.errores.nombre} />
+          <CampoModelo modelo={b.modelo} setModelo={b.setModelo} errorModelo={b.errores.modelo} />
         </div>
 
-        <CampoModelo modelo={b.modelo} setModelo={b.setModelo} errorModelo={b.errores.modelo} />
-
         <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />
-        {detailing ? (
-          <p className="mt-2 rounded-lg bg-hundido px-3 py-2 text-sm text-tinta-suave">
-            Va a la pestaña Detailing: tiene su propio cupo y puede quedarse varios días.
-          </p>
-        ) : (
+        {/* El detailing no pide hora: puede quedarse varios días. */}
+        {detailing ? null : (
           <CampoHoraSalida
             sugerida={b.servicio ? desde : null}
             rapidas={horasRapidas(desde)}
@@ -129,7 +122,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           />
         )}
         {tope && !detailing ? (
-          <p className="mt-1 text-sm text-tinta-suave">Hoy no llega antes de medianoche: la sugerencia queda en {hora(desde)}.</p>
+          <p className="text-tinta-suave">Hoy no llega antes de medianoche: la sugerencia queda en {hora(desde)}.</p>
         ) : null}
 
         <DatosOpcionalesAuto
@@ -144,17 +137,16 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
         />
       </div>
 
-      <div className="grid gap-y-2 border-t border-borde px-5 pt-3 pb-4 max-lg:px-4 max-lg:pb-3">
-        <p role="status" className="text-sm text-tinta-suave empty:hidden">{sinLugar}</p>
-        {motivo ? <p role="alert" className="text-sm text-error">{motivo}</p> : null}
+      <div className="grid gap-y-1.5 px-7 pt-3 pb-5 max-lg:px-4 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <p role="status" className="text-tinta-suave empty:hidden">{sinLugar}</p>
+        {motivo ? <p role="alert" className="text-error">{motivo}</p> : null}
         {/* En un celular angosto (320 px), «Cargar» baja abajo del total en vez de salirse de la hoja. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 flex-1">
             <TotalTrabajo catalogo={catalogo} servicio={b.servicio} extras={b.extras} descuento={descuentoDeLaCarga(estado, local, b.patente, b.telefono || b.conocido?.telefono || "")} />
           </div>
-          <button type="submit" className="boton boton-fuerte shrink-0 text-lg whitespace-nowrap lg:px-8">Cargar en {nombreLocal(estado, local)}</button>
+          <button type="submit" className="boton boton-principal shrink-0 whitespace-nowrap">Cargar auto</button>
         </div>
-        <p className="text-xs text-tinta-tenue max-lg:hidden">Esc o ✕ cierra sin borrar lo escrito.</p>
       </div>
     </form>
   );

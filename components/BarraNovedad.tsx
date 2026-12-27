@@ -10,15 +10,15 @@ export function BarraNovedad(props: { novedad: Novedad | null; deshacer: () => v
   return (
     <div role="status">
       {novedad ? (
-        <div key={novedad.texto} className="llega flex min-h-14 flex-wrap items-center gap-x-3 border-t border-borde bg-hundido px-4 py-1.5 lg:px-8">
+        <div key={novedad.texto} className="llega flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 bg-hundido px-4 py-1.5 lg:px-8">
           <span className="min-w-0 flex-[1_1_16rem]">{novedad.texto}</span>
           {novedad.enlace ? (
-            <a href={novedad.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 shrink-0 items-center px-2 font-medium text-ambar-texto underline-offset-3 hover:underline">
+            <a href={novedad.enlace} target="_blank" rel="noopener noreferrer" className="boton min-h-11 shrink-0 bg-hundido-hover">
               Abrir en WhatsApp
             </a>
           ) : null}
           {novedad.deshacer ? (
-            <button type="button" onClick={deshacer} className="min-h-11 shrink-0 rounded-lg px-3 font-medium underline underline-offset-3 hover:bg-hundido-hover">
+            <button type="button" onClick={deshacer} className="boton min-h-11 shrink-0 bg-hundido-hover">
               Deshacer
             </button>
           ) : null}

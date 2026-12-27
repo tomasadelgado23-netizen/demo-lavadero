@@ -51,7 +51,8 @@ export type Finanzas = {
   conjuntos: { total: number; gastos: Gasto[] };
 };
 
-export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finanzas {
+/** Los cobros y los gastos del período, del local o de los dos. */
+function delPeriodo(e: Estado, local: LocalOAmbos, periodo: Periodo) {
   const desde = inicioDelPeriodo(e.ahora, periodo);
   // Hasta el fin de hoy, como Caja: un gasto o un cobro recién hecho lleva la hora
   // del comando, que puede ir unos segundos adelante del reloj de la pantalla
@@ -64,6 +65,27 @@ export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finan
   const enElPeriodo = e.gastos.filter((g) => enPeriodo(g.hora));
   const gastos = enElPeriodo.filter((g) => g.local !== "ambos" && delLocal({ local: g.local }));
   const conjuntos = local === "ambos" ? enElPeriodo.filter((g) => g.local === "ambos") : [];
+  return { desde, hasta, cobrados, gastos, conjuntos };
+}
+
+/** `null`: ese día no hubo cobros ni gastos. */
+export type GananciaDelDia = { dia: number; ganancia: number | null };
+
+/** La ganancia de cada día del período, hasta hoy (S12): suma lo mismo que `finanzas().ganancia`. */
+export function gananciaPorDia(e: Estado, local: LocalOAmbos, periodo: Periodo): GananciaDelDia[] {
+  const { desde, hasta, cobrados, gastos, conjuntos } = delPeriodo(e, local, periodo);
+  const porDia = new Map<number, number>();
+  const sumar = (hora: number, monto: number) => porDia.set(inicioDelDia(hora), (porDia.get(inicioDelDia(hora)) ?? 0) + monto);
+  for (const l of cobrados) if (l.cobro) sumar(l.cobro.hora, l.importe);
+  for (const g of [...gastos, ...conjuntos]) sumar(g.hora, -g.monto);
+  return Array.from({ length: (hasta - desde) / DIA }, (_, i) => {
+    const dia = desde + i * DIA;
+    return { dia, ganancia: porDia.get(dia) ?? null };
+  });
+}
+
+export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finanzas {
+  const { desde, cobrados, gastos, conjuntos } = delPeriodo(e, local, periodo);
   const sumar = (lista: Gasto[]) => lista.reduce((t, g) => t + g.monto, 0);
   const ingresos = cobrados.reduce((t, l) => t + l.importe, 0);
   const totalGastos = sumar(gastos) + sumar(conjuntos);

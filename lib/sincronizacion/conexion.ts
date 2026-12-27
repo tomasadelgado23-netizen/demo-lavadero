@@ -8,7 +8,7 @@ import type { EstadoReloj } from "./reloj";
  */
 export function textoDeConexion(f: { conectado: boolean; guardando: boolean; pendientes: number; trabados?: number; sinGuardarEnEquipo?: boolean; reloj?: EstadoReloj }): string | null {
   if (f.sinGuardarEnEquipo) return "No se pudo guardar en este equipo";
-  if (!f.conectado) return f.pendientes === 0 ? "Sin conexión" : `Sin conexión · ${f.pendientes} ${f.pendientes === 1 ? "pendiente" : "pendientes"}`;
+  if (!f.conectado) return f.pendientes === 0 ? "Sin conexión" : `Sin conexión, ${f.pendientes} ${f.pendientes === 1 ? "pendiente" : "pendientes"}`;
   const n = f.trabados ?? 0;
   const trabados = n === 1 ? "Un cambio no se pudo guardar todavía. Se sigue intentando." : n > 1 ? `${n} cambios no se pudieron guardar todavía. Se sigue intentando.` : null;
   if (f.reloj) return [`El reloj de este equipo está ${f.reloj}. Corregí la fecha y hora de la compu.`, trabados].filter(Boolean).join(" ");

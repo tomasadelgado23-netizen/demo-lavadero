@@ -1,6 +1,5 @@
-import { MINUTO, hora, inicioDelDia } from "./formato";
+import { MINUTO, inicioDelDia } from "./formato";
 import { deLocal, estadoDe, type EstadoLavado } from "./lugares";
-import { normalizarPatente } from "./patente";
 import type { Estado, Lavado, LocalId } from "./tipos";
 
 /**
@@ -33,10 +32,6 @@ export function leerModelo(texto: string): string | null | undefined {
 
 export const estaAtrasado = (l: Lavado, ahora: number) => l.salida !== undefined && l.salida < ahora;
 
-/** «sale 18:30», «sale 18:30 · atrasado», o `null` sin hora. */
-export const textoSalida = (l: Lavado, ahora: number) =>
-  l.salida === undefined ? null : `sale ${hora(l.salida)}${estaAtrasado(l, ahora) ? " · atrasado" : ""}`;
-
 export type EnLaFila = { lavado: Lavado; etapa: EstadoLavado; atrasado: boolean };
 
 /** Los que siguen adentro (esperando, lavando o en secado), del que se retira antes al que más tarde; sin hora, al final y por llegada. */
@@ -45,14 +40,3 @@ export const porSalida = (e: Estado, local: LocalId): EnLaFila[] =>
     .filter((l) => l.listo === null)
     .sort((a, b) => (a.salida ?? Infinity) - (b.salida ?? Infinity) || a.entro - b.entro)
     .map((lavado) => ({ lavado, etapa: estadoDe(lavado), atrasado: estaAtrasado(lavado, e.ahora) }));
-
-const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-
-/** Los autos adentro del local con esa patente o ese modelo (un pedazo alcanza), por orden de llegada. Sin texto, todos. */
-export function buscarAdentro(e: Estado, local: LocalId, texto: string): Lavado[] {
-  const adentro = deLocal(e, local).filter((l) => l.listo === null).sort((a, b) => a.entro - b.entro);
-  const patente = normalizarPatente(texto);
-  const modelo = sinAcentos(texto);
-  if (modelo === "") return adentro;
-  return adentro.filter((l) => l.patente.includes(patente) || (l.modelo !== undefined && sinAcentos(l.modelo).includes(modelo)));
-}

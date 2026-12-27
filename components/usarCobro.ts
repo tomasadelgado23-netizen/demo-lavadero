@@ -8,7 +8,7 @@ import type { Hacer } from "./tipos-app";
 /**
  * «Cobrar» y cómo pagó, con las pausas contra el doble toque (después de un
  * cobro, la fila de abajo sube al mismo lugar). Lo usan Caja →
- * Falta cobrar (S23) y «Para retirar» del Mostrador; con `conDeshacer`, la confirmación
+ * Falta cobrar (S23) y la hoja del auto; con `conDeshacer`, la confirmación
  * ofrece «Deshacer» (el auto vuelve a la lista).
  */
 export function useCobro(hacer: Hacer, conDeshacer = false) {

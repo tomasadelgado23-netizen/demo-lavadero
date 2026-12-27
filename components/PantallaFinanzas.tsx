@@ -1,18 +1,17 @@
 import { useState } from "react";
-import { finanzas, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
-import { diaCorto, hora, pesos } from "@/lib/formato";
-import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal } from "@/lib/negocio";
+import { SIN_CUENTA } from "@/lib/cuentas";
+import { finanzas, gananciaPorDia, type LocalOAmbos, type Periodo } from "@/lib/finanzas";
+import { diaCorto, pesos } from "@/lib/formato";
+import { CATEGORIAS, CATEGORIAS_EN_ORDEN, LOCALES, nombreLocal, nombreMedio } from "@/lib/negocio";
+import { resumenEnNumeros } from "@/lib/resumen-21";
+import { enlaceParaElegir } from "@/lib/telefono";
 import type { Estado, LocalId } from "@/lib/tipos";
+import { ListaMontos, type FilaMonto } from "./FinanzasSecciones";
+import { GraficoGanancia } from "./GraficoGanancia";
 import { Opciones } from "./Opciones";
-import { GastosConjuntos, PorLocal, TARJETA } from "./FinanzasSecciones";
-import { ResumenDeLas21 } from "./ResumenDeLas21";
-
-/** `sub`: va adentro de la fila de arriba (una cuenta de la transferencia). */
-type Fila = [nombre: string, monto: number, sub?: boolean];
-const CIFRA = "font-mono text-[1.5rem] leading-9 font-medium tabular-nums sm:text-[2rem] sm:leading-11";
 
 const localesYAmbos = (estado: Estado): { valor: LocalOAmbos; texto: string }[] => [
-  { valor: "ambos", texto: "Los dos" },
+  { valor: "ambos", texto: "Los dos locales" },
   ...LOCALES.map((l) => ({ valor: l, texto: nombreLocal(estado, l) })),
 ];
 const PERIODOS: { valor: Periodo; texto: string }[] = [
@@ -21,95 +20,70 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
   { valor: "mes", texto: "Mes" },
 ];
 
-/** Lo que gana el lavadero: lo cobrado menos los gastos cargados, por local y por período. */
-export function PantallaFinanzas(props: { estado: Estado; local: LocalId; verClientes: () => void }) {
-  const { estado, local: delLocal, verClientes } = props;
-  // «Los dos» solo está acá (S32); arranca en el local en el que se trabaja.
+/** Lo que gana el lavadero (S12): la ganancia, su evolución por día y de dónde sale, por local y por período. */
+export function PantallaFinanzas(props: { estado: Estado; local: LocalId }) {
+  const { estado, local: delLocal } = props;
+  // «Los dos locales» solo está acá (S32); arranca en el local en el que se trabaja.
   const [local, setLocal] = useState<LocalOAmbos>(delLocal);
   const [periodo, setPeriodo] = useState<Periodo>("semana");
   const f = finanzas(estado, local, periodo);
-  const desde = periodo === "hoy" ? "Hoy" : `Desde el ${diaCorto(f.desde)}`;
-  const categorias = CATEGORIAS_EN_ORDEN.filter((c) => f.porCategoria[c] > 0);
-  const filasGastos: Fila[] = [
-    ...categorias.map((c): Fila => [CATEGORIAS[c].nombre, f.porCategoria[c]]),
-    ...(f.conjuntos.total > 0 ? [["Gastos conjuntos", f.conjuntos.total] as Fila] : []),
+
+  // La transferencia, por cuenta (S7): las cuentas suman lo mismo que el medio.
+  const ingresos: FilaMonto[] = f.porMedio
+    .flatMap((m): FilaMonto[] =>
+      m.id === "transferencia"
+        ? f.porCuenta.map((c) => ({ clave: `cuenta-${c.cuenta}`, texto: c.cuenta === SIN_CUENTA ? `${m.nombre} sin cuenta` : `${m.nombre} a ${c.cuenta}`, monto: c.monto }))
+        : [{ clave: m.id, texto: m.nombre, monto: m.monto }],
+    )
+    .filter((x) => x.monto > 0);
+  // Los de los dos locales van de a uno: no son de ninguna caja (S33).
+  const gastos: FilaMonto[] = [
+    ...CATEGORIAS_EN_ORDEN.filter((c) => f.porCategoria[c] > 0).map((c) => ({ clave: c, texto: CATEGORIAS[c].nombre, monto: f.porCategoria[c] })),
+    ...f.conjuntos.gastos.map((g) => ({
+      clave: g.id,
+      texto: `${g.concepto}, de los dos locales`,
+      monto: g.monto,
+      detalle: `${diaCorto(g.hora)}, ${CATEGORIAS[g.categoria].nombre}, ${nombreMedio(g.medio)}. No sale de ninguna caja.`,
+    })),
   ];
-  // La transferencia, desglosada por cuenta (S7).
-  const filasMedios = f.porMedio
-    .filter((m) => m.monto > 0)
-    .flatMap((m): Fila[] => [[m.nombre, m.monto], ...(m.id === "transferencia" ? f.porCuenta.map((c): Fila => [c.cuenta, c.monto, true]) : [])]);
-  const filasTipo: Fila[] = f.gastos > 0 ? [["Gastos del día", f.porTipo.diario], ["Costos fijos", f.porTipo.fijo]] : [];
 
   return (
-    <div className="arranque max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="arranque mx-auto max-w-[90rem]">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <h1 className="titulo-pantalla mr-auto">Finanzas</h1>
+        <Opciones nombre="finanzas-local" rotulo="Local" opciones={localesYAmbos(estado)} valor={local} alCambiar={setLocal} />
+        <Opciones nombre="finanzas-periodo" rotulo="Período" opciones={PERIODOS} valor={periodo} alCambiar={setPeriodo} />
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="titulo-pantalla">Finanzas</h2>
-          <p className="text-sm text-tinta-suave">
-            {desde} hasta las <span className="font-mono tabular-nums">{hora(estado.ahora)}</span>
-            {local === "ambos" ? ", los dos locales" : `, ${nombreLocal(estado, local)}`}
-          </p>
+          <p className="text-tinta-suave" title="Ingresos menos los gastos cargados. No descuenta sueldos ni alquiler.">Ganancia</p>
+          <p className={`text-[2.5rem] leading-tight font-semibold tracking-tight tabular-nums lg:text-[3.25rem] ${f.ganancia < 0 ? "text-error" : ""}`}>{pesos(f.ganancia)}</p>
+          {f.porCobrar > 0 ? (
+            <p className="text-tinta-suave tabular-nums" title="Todo lo que se debe hoy, de cualquier día. No está en los ingresos.">Falta cobrar {pesos(f.porCobrar)}</p>
+          ) : null}
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Opciones nombre="finanzas-local" rotulo="Local" opciones={localesYAmbos(estado)} valor={local} alCambiar={setLocal} />
-          <Opciones nombre="finanzas-periodo" rotulo="Período" opciones={PERIODOS} valor={periodo} alCambiar={setPeriodo} />
-        </div>
+        <a
+          href={enlaceParaElegir(resumenEnNumeros(estado).texto)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="El resumen de hoy, de los dos locales"
+          className="boton boton-fuerte max-sm:w-full"
+        >
+          Mandar resumen por WhatsApp
+        </a>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <div className={`${TARJETA} flex-[1.4_1_16rem]`}>
-          <p className="text-sm text-tinta-suave">Ganancia</p>
-          <p className={`${CIFRA} ${f.ganancia < 0 ? "text-error" : ""}`}>{pesos(f.ganancia)}</p>
-          <p className="text-xs text-tinta-tenue">Después de los gastos cargados. No incluye sueldos ni alquiler.</p>
+      {periodo === "hoy" ? null : (
+        <div className="mt-5">
+          <GraficoGanancia serie={gananciaPorDia(estado, local, periodo)} />
         </div>
-        <div className={`${TARJETA} flex-[1_1_10rem]`}>
-          <p className="text-sm text-tinta-suave">Ingresos</p>
-          <p className={CIFRA}>{pesos(f.ingresos)}</p>
-          <p className="text-xs text-tinta-tenue tabular-nums">
-            {f.autos} autos cobrados{f.porCobrar > 0 ? `. Falta cobrar ${pesos(f.porCobrar)}` : ""}
-          </p>
-        </div>
-        <div className={`${TARJETA} flex-[1_1_10rem]`}>
-          <p className="text-sm text-tinta-suave">Gastos</p>
-          <p className={CIFRA}>{pesos(f.gastos)}</p>
-          <p className="text-xs text-tinta-tenue">
-            En efectivo y por otros medios{f.conjuntos.total > 0 ? `. Con ${pesos(f.conjuntos.total)} de gastos conjuntos` : ""}
-          </p>
-        </div>
-      </div>
+      )}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Columna titulo="Ingresos por medio" total={f.ingresos} filas={filasMedios} />
-        <div className="grid content-start gap-6">
-          <Columna titulo="Gastos por tipo" total={f.gastos} filas={filasGastos} />
-          <Columna titulo="Del día y costos fijos" total={f.gastos} filas={filasTipo} />
-        </div>
+      <div className="mt-6 grid gap-x-14 gap-y-6 md:grid-cols-2">
+        <ListaMontos titulo="Ingresos" total={f.ingresos} detalle={f.autos === 1 ? "1 auto cobrado" : `${f.autos} autos cobrados`} filas={ingresos} />
+        <ListaMontos titulo="Gastos" total={f.gastos} detalle={`Del día ${pesos(f.porTipo.diario)}, costos fijos ${pesos(f.porTipo.fijo)}`} filas={gastos} />
       </div>
-
-      {local === "ambos" ? <GastosConjuntos f={f} /> : null}
-      {local === "ambos" ? <PorLocal estado={estado} periodo={periodo} /> : null}
-      <ResumenDeLas21 estado={estado} verClientes={verClientes} />
     </div>
-  );
-}
-
-function Columna({ titulo, total, filas }: { titulo: string; total: number; filas: Fila[] }) {
-  return (
-    <section aria-label={titulo}>
-      <h3 className="font-medium">{titulo}</h3>
-      <dl className="mt-2 divide-y divide-borde border-y border-borde">
-        {filas.length === 0 ? <p className="py-2.5 text-tinta-suave">Nada en este período.</p> : null}
-        {filas.map(([nombre, monto, sub]) => (
-          <div key={`${sub ? "sub-" : ""}${nombre}`} className={`flex justify-between gap-3 ${sub ? "py-1.5 pl-4 text-sm" : "py-2.5"}`}>
-            <dt className={sub ? "text-tinta-tenue" : "text-tinta-suave"}>{nombre}</dt>
-            <dd className="font-mono tabular-nums">{pesos(monto)}</dd>
-          </div>
-        ))}
-        <div className="flex justify-between gap-3 py-2.5 font-medium">
-          <dt>Total</dt>
-          <dd className="font-mono tabular-nums">{pesos(total)}</dd>
-        </div>
-      </dl>
-    </section>
   );
 }

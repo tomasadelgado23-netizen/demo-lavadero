@@ -21,7 +21,7 @@ export function Burbuja(props: {
         {firma ? <p className="text-sm font-medium text-tinta-suave">{firma}</p> : null}
         <p className="wrap-anywhere whitespace-pre-line">{conNegritas(texto)}</p>
         {hora === undefined ? null : (
-          <p className="mt-0.5 text-right font-mono text-[0.6875rem] text-tinta-tenue tabular-nums">{formatearHora(hora)}</p>
+          <p className="mt-0.5 text-right text-[0.6875rem] text-tinta-tenue tabular-nums">{formatearHora(hora)}</p>
         )}
       </div>
     </div>

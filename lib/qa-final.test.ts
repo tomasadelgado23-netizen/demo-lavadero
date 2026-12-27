@@ -3,27 +3,27 @@ import { readFileSync } from "node:fs";
 import { createElement, type ComponentProps, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CifrasCaja } from "@/components/CabeceraCaja";
 import { CambiarServicio } from "@/components/AccionesDelAuto";
 import { AjustesCuentas } from "@/components/AjustesCuentas";
 import { FichaCliente } from "@/components/FichaCliente";
 import { FilaPendiente } from "@/components/FilasCaja";
 import { FormularioAuto } from "@/components/FormularioAuto";
 import { FormularioGasto } from "@/components/FormularioGasto";
-import { FranjaSalidas } from "@/components/FranjaSalidas";
 import { MovimientosDeHoy } from "@/components/MovimientosDeHoy";
 import { Opciones } from "@/components/Opciones";
 import { PantallaAjustes } from "@/components/PantallaAjustes";
 import { PantallaDetailing } from "@/components/PantallaDetailing";
 import { PantallaMostrador } from "@/components/PantallaMostrador";
 import { admitir, intentar, pedir, type Comando } from "./comandos";
-import { YA_PARA_RETIRAR, cierreDelDia, cifrasDeCaja, paraRetirar, porCobrarDe, renglonParaRetirar } from "./consultas";
+import { YA_PARA_RETIRAR, cierreDelDia, paraRetirar, porCobrarDe } from "./consultas";
 import { SERVICIO_DETAILING } from "./detailing";
-import { ERROR_HORA_PASADA, horaPasada, proximasSalidas } from "./estimacion";
+import { ERROR_HORA_PASADA, horaPasada } from "./estimacion";
 import { finanzas } from "./finanzas";
 import { DIA, MINUTO } from "./formato";
 import { hojaDeCaja } from "./imprimir-caja";
 import { lugaresLibres } from "./lugares";
+import { porSalida } from "./salida";
+import { textoDeLaHora } from "./tablero";
 import { HOY, vacio } from "./pruebas/locales";
 import { boton, buscarNodo, nodos, tocar, usar } from "./pruebas/tocar";
 import { formaValida } from "./servidor/forma";
@@ -88,16 +88,14 @@ describe("S1: lo no cobrado sigue hasta que se cobra o se anula", () => {
   });
   it("dice qué día quedó listo; el de hoy, solo la hora", () => {
     const { e, l } = deAyer();
-    expect(renglonParaRetirar(l, a(20))).toBe("listo 18:40 · sin avisar");
-    expect(renglonParaRetirar(l, e.ahora)).toBe("listo martes 8/12 18:40 · sin avisar");
-    expect(texto(html(PantallaMostrador, { estado: e, local: 2, hacer: nada }))).toContain("Para retirar 1");
+    expect(textoDeLaHora({ ...e, ahora: a(20) }, l)).toBe("Listo 18:40, sin avisar.");
+    expect(textoDeLaHora(e, l)).toBe("Listo martes 8/12 18:40, sin avisar.");
+    expect(texto(html(PantallaMostrador, { estado: e, local: 2, hacer: nada }))).toContain("Listo el 8/12");
     const det = deAyer({ servicio: SERVICIO_DETAILING });
-    expect(texto(html(PantallaDetailing, { estado: det.e, local: 2, hacer: nada }))).toContain("listo martes 8/12 18:40");
+    expect(texto(html(PantallaDetailing, { estado: det.e, local: 2, hacer: nada }))).toContain("Listo el 8/12");
     const fila = { lavado: l, trabajo: "Tradicional", abierta: false, alAbrir: nada, alCerrar: nada, alCobrar: nada, cuentas: [] };
     const vieja = html(FilaPendiente, { ...fila, ahora: e.ahora });
-    expect(vieja).toContain('title="listo martes 8/12 18:40"');
-    expect(texto(vieja)).toContain(" 8/12 ");
-    expect(texto(vieja)).toContain("listo martes 8/12 18:40");
+    expect(texto(vieja)).toContain("Desde el martes 8/12");
     expect(texto(html(FilaPendiente, { ...fila, ahora: a(20) }))).not.toContain("8/12");
   });
 });
@@ -113,20 +111,15 @@ describe("S2: los gastos conjuntos son del dueño", () => {
     expect(form(2)).not.toContain("De qué local");
   });
   it("el encargado no ve «Editar» ni «Anular» en el conjunto, y sí en el suyo; el dueño, en los dos", () => {
-    const lista = (rol: Rol) => html(MovimientosDeHoy, { estado, local: 2, rol, hacer: nada, editar: nada, escritorio: true });
-    for (const accion of ["Editar", "Anular"]) {
-      expect(lista(2)).not.toContain(`${accion} Contador`);
-      expect(lista(2)).toContain(`${accion} Agua`);
-      expect(lista("dueno")).toContain(`${accion} Contador`);
-    }
+    const lista = (rol: Rol) => html(MovimientosDeHoy, { estado, local: 2, rol, hacer: nada, editar: nada });
+    // Las dos están en el «⋯» del gasto.
+    expect(lista(2)).not.toContain("Opciones de Contador");
+    expect(lista(2)).toContain("Opciones de Agua");
+    expect(lista("dueno")).toContain("Opciones de Contador");
   });
 });
 
 describe("S5: en el celular nada se corre de costado", () => {
-  it("la franja contiene sus textos ocultos", () => {
-    const e = hacer(vacio(), "cargarAuto", auto(), a(18));
-    expect(html(FranjaSalidas, { estado: e, local: 2, verTodas: nada })).toMatch(/<ol class="[^"]*\brelative\b/);
-  });
   it("las opciones pueden achicarse y cortar el renglón; con cuatro o más, de a dos en el celular", () => {
     const opciones = (cuantas: number, texto: string) => html(Opciones, { nombre: "x", rotulo: "x", valor: 0, alCambiar: nada, opciones: Array.from({ length: cuantas }, (_, i) => ({ valor: i, texto: `${i} ${texto}` })) } satisfies ComponentProps<typeof Opciones<number>>);
     expect(opciones(2, "Opción larga")).toMatch(/<fieldset class="[^"]*\bmin-w-0\b/);
@@ -137,15 +130,15 @@ describe("S5: en el celular nada se corre de costado", () => {
   });
 });
 
-describe("S6: «Próximas salidas», solo los que siguen adentro", () => {
+describe("S6: «Por hora», solo los que siguen adentro", () => {
   it("un listo de hoy sin cobrar no está; el que sigue adentro, sí", () => {
     const uno = hacer(vacio(), "cargarAuto", auto(), a(18));
     const id = uno.lavados[0].id;
     const dos = hacer(uno, "cargarAuto", auto({ patente: "AC456DE", telefono: "3516120001" }), a(18, 1));
     const seco = hacer(dos, "pasarASecado", { lavadoId: id }, a(18, 20));
-    expect(proximasSalidas(seco, 2)).toHaveLength(2);
+    expect(porSalida(seco, 2)).toHaveLength(2);
     const listo = hacer(seco, "marcarListo", { lavadoId: id, avisar: false }, a(18, 40));
-    expect(proximasSalidas(listo, 2).map((x) => x.lavado.patente)).toEqual(["AC456DE"]);
+    expect(porSalida(listo, 2).map((x) => x.lavado.patente)).toEqual(["AC456DE"]);
   });
 });
 
@@ -186,7 +179,7 @@ describe("S7: una hora de retiro que ya pasó", () => {
     const guardar = (salida: string) => {
       const manda = vi.fn();
       const campo = (x: Parameters<typeof nodos>[0]) => buscarNodo(x, (y) => "setSalida" in y.props).props as { setSalida: (v: string) => void; error?: string };
-      const fin = usar(CambiarServicio, { lavado: estado.lavados[0], estado, hacer: manda, cerrar: nada }, (x) => tocar(x, "Tradicional"), (x) => campo(x).setSalida(salida), (x) => tocar(x, "Guardar"));
+      const fin = usar(CambiarServicio, { lavado: estado.lavados[0], estado, hacer: manda, cerrar: nada }, (x) => tocar(x, "Tradicional"), (x) => campo(x).setSalida(salida), (x) => tocar(x, "Guardar cambios"));
       return { manda, error: campo(fin).error };
     };
     expect(guardar("18:29")).toMatchObject({ error: ERROR_HORA_PASADA });
@@ -236,10 +229,10 @@ describe("S8: corregir el WhatsApp de un cliente", () => {
     const manda = vi.fn();
     const props = { estado: e, local: 2 as const, hacer: manda, cliente: e.clientes[0], volver: nada };
     type X = Parameters<typeof nodos>[0];
-    const escribir = (v: string) => (x: X) => (buscarNodo(x, (y) => y.props.id === "ficha-telefono").props.onChange as (ev: unknown) => void)({ target: { value: v } });
-    const guardar = (x: X) => (nodos(x).filter((y) => y.type === "form")[1].props.onSubmit as (ev: unknown) => void)({ preventDefault: nada });
-    expect(boton(usar(FichaCliente, props, escribir("0351 15 612-0000")), "Guardar WhatsApp").props.disabled).toBe(true);
-    const error = (x: X) => buscarNodo(x, (y) => y.props.id === "error-ficha-telefono").props.texto;
+    const escribir = (v: string) => (x: X) => (buscarNodo(x, (y) => y.props.id === "ficha-telefono").props.alCambiar as (v: string) => void)(v);
+    const guardar = (x: X) => (buscarNodo(x, (y) => y.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada });
+    expect(boton(usar(FichaCliente, props, escribir("0351 15 612-0000")), "Guardar cambios").props.disabled).toBe(true);
+    const error = (x: X) => buscarNodo(x, (y) => y.props.id === "ficha-telefono").props.error;
     vi.stubGlobal("document", { getElementById: () => null });
     expect(error(usar(FichaCliente, props, escribir("3516120001"), guardar))).toBe("Ese WhatsApp ya es de Leo Sosa.");
     expect(error(usar(FichaCliente, props, escribir("12"), guardar))).toBe(MAL);
@@ -288,7 +281,7 @@ describe("S10: un error en Ajustes saca la confirmación anterior", () => {
     const manda = vi.fn();
     const props = { estado: vacio(), local: 1 as const, hacer: manda, cambiarClave: nada, limpiarNovedad: limpiar };
     const aplicar = (precio: string) => (x: Parameters<typeof nodos>[0]) =>
-      (buscarNodo(x, (y) => "aplicar" in y.props).props.aplicar as (p: unknown, t: string) => unknown)(pedir("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio } }), "Listo.");
+      (buscarNodo(x, (y) => "aplicar" in y.props).props.aplicar as (p: unknown, t: string) => unknown)([pedir("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio } })], "Listo.");
     usar(PantallaAjustes, props, aplicar("no"));
     expect([limpiar.mock.calls.length, manda.mock.calls.length]).toEqual([1, 0]);
     usar(PantallaAjustes, props, aplicar("9000"));
@@ -313,13 +306,13 @@ describe("S11: la guía del encargado dice lo que hace la app", () => {
     expect(sinNumero(pagina)).toBe(sinNumero(md));
   });
   it("con los nombres y las reglas de hoy", () => {
-    for (const t of ["En cola", "¿A qué hora lo retira?", "Espera en el local", "⋯ Corregir", "Guardar WhatsApp", "Volver a", "Cambiar servicio", "Anular"]) expect(md).toContain(t);
-    for (const t of ["Esperando", "Igual podés tocar Listo", "Lo retira a las"]) expect(md).not.toContain(t);
+    for (const t of ["Cargar auto", "En cola", "Listos", "Avisos", "Hora de retiro", "Agregar adicional o nota", "Espera en el local", "Cambiar servicio", "Volver a …", "Anular lavado", "Guardar cambios", "Contar la caja", "Guardar conteo", "Imprimir caja", "Cambiar mi clave", "blanco, llega bien; amarillo, viene justo; rojo, no llega"]) expect(md).toContain(t);
+    for (const t of ["Entra un auto", "Para retirar", "Notificaciones", "¿A qué hora lo retira?", "Corregir en el auto", "Guardar WhatsApp", "Ver ficha", "Esperando", "Igual podés tocar Listo", "Lo retira a las"]) expect(md).not.toContain(t);
   });
 });
 
 // Lo que encontró la revisión independiente (L5).
-describe("revisión: cierres atrasados y «Facturado»", () => {
+describe("revisión: cierres atrasados", () => {
   const cargar = (e: Estado, k: number, hora: number) => hacer(e, "cargarAuto", auto({ patente: `AC${100 + k}CD`, telefono: `35161300${10 + k}` }), hora);
   const listo = (e: Estado, k: number, hora: number) => {
     const lavadoId = e.lavados[k].id;
@@ -347,13 +340,5 @@ describe("revisión: cierres atrasados y «Facturado»", () => {
     expect(e.lavados.at(-1)?.empezo).toBeUndefined();
     e = cerrar(e, HOY + DIA, cron);
     expect(e.lavados.at(-1)?.listo).toBeLessThanOrEqual(a(45));
-  });
-  it("«Facturado» es de hoy; la deuda de otros días está solo en «Falta cobrar», con cuántos son", () => {
-    const e = listo(cargar(vacio(), 0, a(10)), 0, a(11));
-    const importe = e.lavados[0].importe;
-    expect(cifrasDeCaja({ ...e, ahora: a(12) }, 2)).toMatchObject({ facturado: importe, autos: 1, porCobrar: importe, autosSinCobrar: 1, deOtrosDias: 0 });
-    const manana = { ...e, ahora: a(33) };
-    expect(cifrasDeCaja(manana, 2)).toMatchObject({ facturado: 0, autos: 0, porCobrar: importe, autosSinCobrar: 1, deOtrosDias: 1 });
-    expect(renderToStaticMarkup(createElement(CifrasCaja, { estado: manana, local: 2 }))).toContain("1 auto de otros días");
   });
 });

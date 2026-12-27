@@ -1,50 +1,61 @@
-import { useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { AYUDA_SIN_CUENTAS, PREGUNTA_SIN_CUENTAS, pideConfirmarSinCuenta } from "@/lib/cuentas";
-import { MEDIOS, nombreMedio } from "@/lib/negocio";
+import { nombreMedio } from "@/lib/negocio";
 import type { MedioId } from "@/lib/tipos";
+import { PAUSA_TRAS_ABRIR } from "@/lib/toques";
 
-type Boton = { clave: string; medio: MedioId; cuenta?: string; texto: string; rotulo?: string };
 export type AlCobrar = (ev: MouseEvent, medio: MedioId, cuenta?: string) => void;
+const SIN_TRANSFERENCIA: MedioId[] = ["efectivo", "debito", "credito"];
 
 /**
- * Los cuatro medios, abiertos por «Cobrar»: un toque y queda cobrado. `cuentas`
- * (siempre `cuentasDe(estado)`, así el aviso de abajo mira la lista real): con alguna, la transferencia va en un botón por cuenta (S7), así queda dicho a
- * cuál entró. Con `angosto` (un carril del Mostrador), siempre de a dos por fila;
- * un nombre largo («Transf. Mercado Pago») baja de renglón en vez de cortarse.
- * Sin ninguna cuenta cargada, «Transferencia» pregunta antes de cobrar (QA 23/12, S3).
+ * Cómo pagó: un toque y queda cobrado. `cuentas` (siempre `cuentasDe(estado)`,
+ * así el aviso de abajo mira la lista real): con alguna, la transferencia va en
+ * un botón por cuenta (S7), así queda dicho a cuál entró. Con `angosto`, uno
+ * debajo del otro. Sin ninguna cuenta cargada, «Transferencia» pregunta antes
+ * de cobrar (QA 23/12, S3).
  */
 export function MediosDePago(props: { id: string; patente: string; alCobrar: AlCobrar; cuentas: string[]; angosto?: boolean }) {
   const { id, patente, alCobrar, cuentas, angosto = false } = props;
   const [sinCuenta, setSinCuenta] = useState(false);
-  const botones = MEDIOS.flatMap((m): Boton[] =>
-    m === "transferencia" && cuentas.length > 0
-      ? cuentas.map((c) => ({ clave: `${m}-${c}`, medio: m, cuenta: c, texto: `Transf. ${c}`, rotulo: `Transferencia a ${c}` }))
-      : [{ clave: m, medio: m, texto: nombreMedio(m) }],
-  );
+  const abrio = useRef(-Infinity);
+  const boton = `boton boton-secundario min-w-0 px-2 leading-tight ${angosto ? "min-h-14 text-lg" : ""}`;
+  const grilla = `grid gap-2 ${angosto ? "" : "grid-cols-2 sm:grid-cols-4"}`;
+
   if (sinCuenta) {
+    // El segundo toque de un doble toque en «Transferencia» no cobra.
+    const igual = (ev: MouseEvent) => ev.timeStamp - abrio.current >= PAUSA_TRAS_ABRIR && alCobrar(ev, "transferencia");
     return (
       <div id={id} role="group" aria-label={`Transferencia sin cuenta, ${patente}`} className="grid gap-2">
-        <p className="text-sm font-medium">{PREGUNTA_SIN_CUENTAS}</p>
-        <p className="text-sm text-tinta-suave">{AYUDA_SIN_CUENTAS}</p>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={(ev) => alCobrar(ev, "transferencia")} className="boton boton-secundario min-w-0 px-2 py-1.5 leading-tight">
-            Cobrar igual
-          </button>
-          <button type="button" autoFocus onClick={() => setSinCuenta(false)} className="boton min-w-0 px-2 py-1.5 leading-tight text-tinta-suave shadow-[inset_0_0_0_1px_var(--borde)] hover:bg-hundido">
-            Cancelar
-          </button>
-        </div>
+        <p>{PREGUNTA_SIN_CUENTAS}</p>
+        <p className="text-tinta-suave">{AYUDA_SIN_CUENTAS}</p>
+        <button type="button" onClick={igual} className={boton}>Cobrar igual</button>
+        <button type="button" autoFocus onClick={() => setSinCuenta(false)} className="boton boton-quieto">Cancelar</button>
       </div>
     );
   }
-  const tocar = (ev: MouseEvent, b: Boton) => (pideConfirmarSinCuenta(b.medio, cuentas) ? setSinCuenta(true) : alCobrar(ev, b.medio, b.cuenta));
+  const tocar = (ev: MouseEvent, medio: MedioId) => {
+    if (!pideConfirmarSinCuenta(medio, cuentas)) return alCobrar(ev, medio);
+    abrio.current = ev.timeStamp;
+    setSinCuenta(true);
+  };
+  const medios: MedioId[] = cuentas.length > 0 ? SIN_TRANSFERENCIA : [...SIN_TRANSFERENCIA, "transferencia"];
   return (
-    <div id={id} role="group" aria-label={`Cómo pagó el ${patente}`} className={`grid grid-cols-2 gap-2 ${angosto ? "" : "sm:grid-cols-4"}`}>
-      {botones.map((b) => (
-        <button key={b.clave} type="button" onClick={(ev) => tocar(ev, b)} aria-label={b.rotulo} className="boton boton-secundario min-w-0 px-2 py-1.5 leading-tight">
-          {b.texto}
-        </button>
-      ))}
+    <div id={id} role="group" aria-label={`Cómo pagó el ${patente}`} className={`grid ${angosto ? "gap-5.5" : "gap-3"}`}>
+      <div className={grilla}>
+        {medios.map((m) => (
+          <button key={m} type="button" onClick={(ev) => tocar(ev, m)} className={boton}>{nombreMedio(m)}</button>
+        ))}
+      </div>
+      {cuentas.length > 0 ? (
+        <div role="group" aria-labelledby={`${id}-transferencia`}>
+          <p id={`${id}-transferencia`} className="mb-1.5">Transferencia a</p>
+          <div className={grilla}>
+            {cuentas.map((c) => (
+              <button key={c} type="button" onClick={(ev) => alCobrar(ev, "transferencia", c)} aria-label={`Transferencia a ${c}`} className={boton}>{c}</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

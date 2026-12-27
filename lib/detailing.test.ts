@@ -13,7 +13,6 @@ import {
   diaDeDetailing,
   esperandoDetailing,
   textoDias,
-  textoIngreso,
 } from "./detailing";
 import { cuposDe, textoCupo } from "./etapas";
 import { DIA, MINUTO, inicioDelDia } from "./formato";
@@ -93,7 +92,7 @@ describe("cupo de detailing (S3, S4)", () => {
 
   it("antes de cargar avisa que está lleno; con lugar, nada", () => {
     expect(avisoDetailingLleno(vacio(), 1)).toBeNull();
-    expect(avisoDetailingLleno(cargado(vacio()).e, 1)).toBe("Detailing lleno (1 de 1): el que cargues queda esperando.");
+    expect(avisoDetailingLleno(cargado(vacio()).e, 1)).toBe("Detailing lleno (1 de 1): el que cargues queda en cola.");
   });
 
   it("cada local tiene su cupo", () => {
@@ -138,10 +137,6 @@ describe("fecha de ingreso y días transcurridos (S3)", () => {
     expect(textoDias(3)).toBe("Día 3");
   });
 
-  it("dice qué día y a qué hora entró", () => {
-    const l = { entro: Date.UTC(2026, 11, 6, 10, 15) } as Lavado;
-    expect(textoIngreso(l)).toBe("entró domingo 6/12, 10:15");
-  });
 });
 
 describe("listo, aviso y cobro del detailing (S2, S3)", () => {

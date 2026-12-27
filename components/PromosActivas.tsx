@@ -27,35 +27,33 @@ export const describirPromo = (p: NuevaPromo) =>
 /** Las promos del local que ya están activas: avisarles a sus clientes o terminarlas. */
 export function PromosActivas(props: { estado: Estado; promos: Promo[]; local: LocalId; hacer: Hacer; destinatarios: Cliente[] }) {
   const { estado, promos, local, hacer, destinatarios } = props;
+  if (promos.length === 0) return null;
   return (
     <section aria-labelledby="promos-activas">
-      <h2 id="promos-activas" className="text-xl font-medium">
-        Promos activas <span className="text-tinta-suave">({promos.length})</span>
-      </h2>
-      <p className="mt-1 text-tinta-suave">
-        Las de {nombreLocal(estado, local)}: se aplican solas al cargar el auto ahí. Si dos le tocan al mismo auto, va la mejor: no se suman.
-      </p>
-      {promos.length === 0 ? (
-        <p className="mt-4 border-t-2 border-tinta pt-4 text-tinta-suave">Ninguna. Armá una abajo.</p>
-      ) : (
-        <ul className="mt-4 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde">
-          {promos.map((p: Promo) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-              <span className="min-w-0 flex-1 font-medium">{describirPromo(p)}</span>
-              <button
-                type="button"
-                className="boton boton-secundario whitespace-nowrap"
-                onClick={() => hacer({ tipo: "avisarPromo", datos: { local, promoId: p.id } }, paraTodos(destinatarios.length, textoParaTodos(estado, local, p.id)))}
-              >
-                Avisar a {clientes(destinatarios.length)}
-              </button>
-              <button type="button" className="boton text-tinta-suave hover:text-tinta" onClick={() => hacer({ tipo: "terminarPromo", datos: { local, promoId: p.id } }, { texto: "Promo terminada." })}>
-                Terminar
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <h3
+        id="promos-activas"
+        className="text-lg font-medium"
+        title={`Las de ${nombreLocal(estado, local)}: se aplican solas al cargar el auto. Si dos le tocan al mismo auto, va la mejor: no se suman`}
+      >
+        Promos activas
+      </h3>
+      <ul className="mt-1 divide-y divide-borde">
+        {promos.map((p: Promo) => (
+          <li key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-2 py-2.5">
+            <span className="min-w-0 flex-1 basis-56 tabular-nums">{describirPromo(p)}</span>
+            <button type="button" className="boton text-tinta-suave hover:text-tinta" onClick={() => hacer({ tipo: "terminarPromo", datos: { local, promoId: p.id } }, { texto: "Promo terminada." })}>
+              Terminar
+            </button>
+            <button
+              type="button"
+              className="boton boton-secundario"
+              onClick={() => hacer({ tipo: "avisarPromo", datos: { local, promoId: p.id } }, paraTodos(destinatarios.length, textoParaTodos(estado, local, p.id)))}
+            >
+              Avisar a {clientes(destinatarios.length)}
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

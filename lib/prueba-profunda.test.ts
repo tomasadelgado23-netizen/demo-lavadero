@@ -3,7 +3,6 @@ import { createElement, isValidElement, type ReactElement, type ReactNode } from
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CambiarServicio } from "@/components/AccionesDelAuto";
-import { AutoAdentro } from "@/components/AutoAdentro";
 import { CampoNombre } from "@/components/CampoNombre";
 import { CampoHoraSalida } from "@/components/DatosOpcionalesAuto";
 import { ListaSalidas } from "@/components/ListaSalidas";
@@ -21,6 +20,7 @@ import { estadoDe, lavandoEn } from "./lugares";
 import { secarYListo } from "./pruebas/listo";
 import { vacio } from "./pruebas/locales";
 import { ERROR_SALIDA } from "./salida";
+import { detalleDeLlegada } from "./tablero";
 import { formaValida } from "./servidor/forma";
 import { textoDeConexion } from "./sincronizacion/conexion";
 import { desfaseConServidor, estadoDelReloj } from "./sincronizacion/reloj";
@@ -130,12 +130,12 @@ describe("DEF-B2: de Detailing a un lavado pide la hora de retiro", () => {
     // Cargado para Detailing con el servicio Tradicional elegido: el picker arranca cruzando a lavado.
     const cruza = cargado(vacio(), { detailing: true, salida: "" });
     const html = renderToStaticMarkup(createElement(CambiarServicio, { lavado: cruza.l, estado: cruza.e, hacer: () => {}, cerrar: () => {} }));
-    expect(html).toContain("¿A qué hora lo retira?");
+    expect(html).toContain("Hora de retiro");
     expect(html).toContain("Espera en el local");
     expect(html).toContain("Puede estar");
     const mismo = cargado(vacio());
     const otro = renderToStaticMarkup(createElement(CambiarServicio, { lavado: mismo.l, estado: mismo.e, hacer: () => {}, cerrar: () => {} }));
-    expect(otro).not.toContain("¿A qué hora lo retira?");
+    expect(otro).not.toContain("Hora de retiro");
   });
 });
 
@@ -151,9 +151,11 @@ describe("DEF-B4: la hoja de caja dice lo que falta cobrar", () => {
   });
 });
 
+const texto = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
 describe("DEF-B1: las pestañas de etapa en el celular", () => {
   const html = renderToStaticMarkup(
-    createElement(PestanasMostrador, { paso: "lavando", elegir: () => {}, cuentas: { esperando: 1, lavando: 3, secado: 1, retirar: 2 }, cupos: { lavando: 5, secado: 3 } }),
+    createElement(PestanasMostrador, { paso: "lavando", elegir: () => {}, cuentas: { esperando: 1, lavando: 3, secado: 1, retirar: 2 } }),
   );
 
   it("se desplazan dentro de su caja si no entran, sin cortar la última", () => {
@@ -164,13 +166,10 @@ describe("DEF-B1: las pestañas de etapa en el celular", () => {
     for (const b of botones) expect(b).toContain("shrink-0");
   });
 
-  it("cada una se llama con su etapa y su cuenta; «Espera» ahora es «En cola»", () => {
-    expect(html).toContain('aria-label="En cola, 1"');
-    expect(html).toContain('aria-label="Lavando, 3 de 5"');
-    expect(html).toContain('aria-label="Secado, 1 de 3"');
-    expect(html).toContain('aria-label="Retirar, 2"');
-    expect(html).toContain(">En cola<");
-    expect(html).not.toContain(">Espera<");
+  it("cada una dice su etapa y cuántos hay; «En cola» se oculta vacía", () => {
+    expect(texto(html)).toBe("En cola 1 Lavando 3 Secado 1 Listos 2");
+    const vacia = renderToStaticMarkup(createElement(PestanasMostrador, { paso: "lavando", elegir: () => {}, cuentas: { esperando: 0, lavando: 3, secado: 0, retirar: 0 } }));
+    expect(texto(vacia)).toBe("Lavando 3 Secado 0 Listos 0");
   });
 });
 
@@ -188,11 +187,11 @@ function botones(nodo: ReactNode): { texto: string; onClick: () => void }[] {
 describe("detalles de la carga", () => {
   const campo = (limpiarError: () => void) =>
     CampoHoraSalida({
-      sugerida: Date.UTC(2026, 11, 8, 17, 40), rapidas: [{ valor: Date.UTC(2026, 11, 8, 18), texto: "18:00" }],
+      sugerida: Date.UTC(2026, 11, 8, 17, 40), rapidas: [Date.UTC(2026, 11, 8, 18)],
       salida: "", setSalida: () => {}, esperaEnLocal: false, setEsperaEnLocal: () => {}, error: ERROR_HORA_OBLIGATORIA, limpiarError,
     });
 
-  it.each(["Usar", "18:00", "Espera en el local"])("tocar «%s» saca el error «Poné a qué hora…»", (boton) => {
+  it.each(["Puede estar 17:40", "18:00", "Espera en el local"])("tocar «%s» saca el error «Poné a qué hora…»", (boton) => {
     const limpiar = vi.fn();
     const b = botones(campo(limpiar)).find((x) => x.texto.includes(boton));
     expect(b).toBeDefined();
@@ -200,15 +199,14 @@ describe("detalles de la carga", () => {
     expect(limpiar).toHaveBeenCalledTimes(1);
   });
 
-  it("«Nombre» dice que es obligatorio, como la hora", () => {
-    const html = renderToStaticMarkup(createElement(CampoNombre, { nombre: "", setNombre: () => {}, guardado: "" }));
-    expect(html).toMatch(/Nombre<span[^>]*>obligatorio</);
+  it("cada campo tiene un solo rótulo: lo opcional lo dice ahí", () => {
+    const nombre = renderToStaticMarkup(createElement(CampoNombre, { nombre: "", setNombre: () => {}, guardado: "" }));
+    expect(texto(nombre)).toBe("Nombre");
   });
 });
 
-describe("la tarjeta en Lavando dice cuándo entró el auto, no cuándo empezó a lavarse", () => {
-  const texto = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const tarjeta = (e: Estado, id: string) => texto(renderToStaticMarkup(createElement(AutoAdentro, { lavado: de(e, id), estado: e, hacer: () => {} })));
+describe("el título de la hora dice cuándo entró el auto, no cuándo empezó a lavarse", () => {
+  const tarjeta = (e: Estado, id: string) => detalleDeLlegada(de(e, id), e.ahora);
 
   it("el que esperó en la cola: «entró» con su llegada y «lavando desde» con cuándo le tocó", () => {
     let e = vacio();
@@ -223,14 +221,13 @@ describe("la tarjeta en Lavando dice cuándo entró el auto, no cuándo empezó 
     e = pasarASecado({ ...cola.e, ahora: cola.e.ahora + 20 * MINUTO }, ids[0]);
     expect(de(e, cola.l.id).empezo).toBe(cola.l.entro + 20 * MINUTO);
     const t = tarjeta(e, cola.l.id);
-    expect(t).toContain(`entró ${hora(cola.l.entro)} · lavando desde ${hora(cola.l.entro + 20 * MINUTO)} , hace 0 minutos`);
+    expect(t).toBe(`Entró ${hora(cola.l.entro)}, lavando desde ${hora(cola.l.entro + 20 * MINUTO)}.`);
   });
 
   it("el que entró directo a lavar: solo «entró» con su llegada", () => {
     const { e, l } = cargado(vacio());
     const t = tarjeta({ ...e, ahora: e.ahora + 7 * MINUTO }, l.id);
-    expect(t).toContain(`entró ${hora(l.entro)} , hace 7 minutos`);
-    expect(t).not.toContain("lavando desde");
+    expect(t).toBe(`Entró ${hora(l.entro)}.`);
   });
 
   it("de Detailing a lavado otro día: «entró» con el día y la hora que lo dejaron, y desde cuándo se lava", () => {
@@ -240,24 +237,24 @@ describe("la tarjeta en Lavando dice cuándo entró el auto, no cuándo empezó 
     if (!r.ok) throw new Error(r.motivo);
     expect(estadoDe(de(r.estado, l.id))).toBe("lavando");
     const t = tarjeta(r.estado, l.id);
-    expect(t).toContain(`entró ${diaCorto(l.entro)}, ${hora(l.entro)} · lavando desde ${hora(despues.ahora)} , hace 0 minutos`);
+    expect(t).toBe(`Entró ${diaCorto(l.entro)} ${hora(l.entro)}, lavando desde ${hora(despues.ahora)}.`);
   });
 });
 
 describe("«Esperando» ahora es «En cola» en todo lo que ve el encargado", () => {
-  it("«Por hora de salida» dice «En cola» para el que espera lugar", () => {
+  it("«Por hora» dice «En cola» para el que espera lugar", () => {
     let e = vacio();
     for (let i = 0; i < 3; i++) e = cargado(e).e;
     const cola = cargado(e);
     expect(estadoDe(cola.l)).toBe("esperando");
-    const html = renderToStaticMarkup(createElement(ListaSalidas, { estado: cola.e, local: 1 }));
-    expect(html).toContain("<span>En cola</span>");
-    expect(html).toContain("<span>Lavando</span>");
+    const html = renderToStaticMarkup(createElement(ListaSalidas, { estado: cola.e, local: 1, hacer: () => {}, abrir: () => {} }));
+    expect(html).toContain(">En cola</span>");
+    expect(html).toContain(">Lavando</span>");
     expect(html).not.toContain("Esperando");
   });
 
   it("la columna de Detailing que espera cupo se llama «En cola»", () => {
-    const html = renderToStaticMarkup(createElement(PantallaDetailing, { estado: vacio(), hacer: () => {}, local: 1 }));
+    const html = renderToStaticMarkup(createElement(PantallaDetailing, { estado: cargado(cargado(vacio(), { servicio: SERVICIO_DETAILING }).e, { servicio: SERVICIO_DETAILING }).e, hacer: () => {}, local: 1 }));
     expect(html).toMatch(/id="detailing-esperando"[^>]*>En cola</);
     expect(html).not.toContain("Esperando");
   });

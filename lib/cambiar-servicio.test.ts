@@ -203,7 +203,7 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
     for (const x of CATALOGO_INICIAL.extras) expect(h).toContain(`>${x.nombre}<`);
     expect(h).toContain('aria-pressed="true"');
     expect(h).toContain(pesos(precio(SERVICIO_DETAILING)));
-    expect(h).toContain(">Guardar<");
+    expect(h).toContain(">Guardar cambios<");
     expect(h).toContain(">Cancelar<");
   });
 
@@ -222,7 +222,7 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
     expect(h).not.toContain(">Chasis<");
     expect(h).toContain("Ya no se ofrece: Chasis. Se saca al guardar.");
     expect(h).toMatch(/aria-pressed="true"[^>]*>Motor</);
-    expect(h).not.toMatch(/disabled=""[^>]*>Guardar</);
+    expect(h).not.toMatch(/disabled=""[^>]*>Guardar cambios</);
     expect(h).toContain(pesos(precio("tradicional", ["motor"])));
   });
 
@@ -239,8 +239,8 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
       };
       boton(armar(), "Tradicional").onClick();
       const sinHora = armar();
-      expect(boton(sinHora, "Guardar").disabled).toBe(false);
-      boton(sinHora, "Guardar").onClick();
+      expect(boton(sinHora, "Guardar cambios").disabled).toBe(false);
+      boton(sinHora, "Guardar cambios").onClick();
       expect(hacer).not.toHaveBeenCalled();
       expect(cerrar).not.toHaveBeenCalled();
       const elCampo = () => elementos(armar()).find((x) => x.type === CampoHoraSalida)!;
@@ -252,7 +252,7 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
       manual.activo = true;
 
       campo().setSalida("18:30");
-      boton(armar(), "Guardar").onClick();
+      boton(armar(), "Guardar cambios").onClick();
       expect(hacer).toHaveBeenCalledTimes(1);
       expect(hacer.mock.calls[0][0]).toEqual({ tipo: "cambiarServicio", datos: { lavadoId: l.id, servicio: "tradicional", extras: [], salida: "18:30" } });
       expect(cerrar).toHaveBeenCalledTimes(1);
@@ -264,7 +264,7 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
   it("con todos sus adicionales ofrecidos, sin cambios Guardar sigue deshabilitado y no hay aviso", () => {
     const { e, l } = cargado(vacio(), { extras: ["motor"] });
     const h = html(e, l);
-    expect(h).toMatch(/disabled=""[^>]*>Guardar</);
+    expect(h).toMatch(/disabled=""[^>]*>Guardar cambios</);
     expect(h).not.toContain("Ya no se ofrece");
   });
 });

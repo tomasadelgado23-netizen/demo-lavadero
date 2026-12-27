@@ -15,11 +15,11 @@ import { secarYListo } from "./pruebas/listo";
 import { cargarEstado } from "./servidor/comandos";
 import type { Estado, Lavado } from "./tipos";
 
-const MENSAJE = "Ese auto ya está para retirar: cobralo antes de cargarlo de nuevo.";
+const MENSAJE = "Ese auto ya está en Listos: cobralo antes de cargarlo de nuevo.";
 const datos = (cambio: Partial<DatosAuto> = {}): DatosAuto => ({
   patente: "AB123CD", telefono: "3515551234", servicio: "tradicional", local: 1, nombre: "Rita Benítez", salida: "18:00", ...cambio,
 });
-/** Un auto cargado y terminado (listo, sin cobrar): queda en «Para retirar». */
+/** Un auto cargado y terminado (listo, sin cobrar): queda en «Listos». */
 function paraRetirar(e: Estado, cambio: Partial<DatosAuto> = {}) {
   const r = cargarAuto(e, datos(cambio));
   if (!r.ok) throw new Error(JSON.stringify(r.errores));
@@ -41,7 +41,7 @@ describe("cargar una patente que ya está para retirar", () => {
     const { e } = paraRetirar(vacio());
     expect(admitir(e, pedir("cargarAuto", datos({ salida: "" })))).toBe(MENSAJE);
   });
-  it("cobrado, anulado o en el otro local (no está en «Para retirar»), entra; terminado otro día sin cobrar, no (QA final, S1)", () => {
+  it("cobrado, anulado o en el otro local (no está en «Listos»), entra; terminado otro día sin cobrar, no (QA final, S1)", () => {
     const { e, l } = paraRetirar(vacio());
     expect(admitir(cobrar(e, l.id, "efectivo"), pedir("cargarAuto", datos()))).toBeNull();
     const anulado = anularLavado(e, l.id);
@@ -75,7 +75,7 @@ describe("en el formulario", () => {
   it("el error sale en la patente apenas se escribe, antes de tocar Cargar", () => {
     const { e } = paraRetirar(vacio());
     const html = renderToStaticMarkup(createElement(FormularioAuto, { estado: e, hacer: () => {}, local: 1, borrador: borrador({ patente: "ab 123 cd" }), alCargar: () => {} }));
-    expect(html).toMatch(/id="error-patente"[^>]*>[^<]*Ese auto ya está para retirar/);
+    expect(html).toMatch(/id="error-patente"[^>]*>[^<]*Ese auto ya está en Listos/);
     expect(formulario(e, 2, "ab 123 cd")).not.toContain(MENSAJE);
     expect(formulario(e, 1, "AC 456 DE")).not.toContain(MENSAJE);
   });

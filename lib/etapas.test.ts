@@ -2,11 +2,12 @@
 // cupos por etapa (S4). Por defecto cada local lava 3 a la vez en las pruebas
 // (`lugares`), y sin dato el secado entra 4 y el detailing 1.
 import { describe, expect, it } from "vitest";
-import { chatDe, paraRetirar, renglonParaRetirar } from "./consultas";
+import { chatDe, paraRetirar } from "./consultas";
 import { SIN_LUGAR_SECADO, avisoSecadoLleno, cuposDe, editarCupos, pasarASecado, secadoEn, textoCupo } from "./etapas";
 import { esperandoEn, estadoDe, lavandoEn, lugaresLibres, lugaresOcupados } from "./lugares";
 import { vacio } from "./pruebas/locales";
 import { carga, cargaVarios, de, estados } from "./pruebas/lugares";
+import { textoDeLaHora } from "./tablero";
 import type { Estado, LocalId } from "./tipos";
 import { secarYListo } from "./pruebas/listo";
 
@@ -83,7 +84,7 @@ describe("«Listo» con o sin WhatsApp (S2)", () => {
     const r = secarYListo(e, l.id, true);
     expect(de(r, l.id).avisado).toBe(true);
     expect(chatDe(r, 1, l.clienteId).at(-1)?.de).toBe("bot");
-    expect(renglonParaRetirar(de(r, l.id), r.ahora)).toMatch(/· avisado$/);
+    expect(textoDeLaHora(r, de(r, l.id))).toMatch(/, avisado\.$/);
   });
 
   it("sin elegir, avisa como antes", () => {
@@ -101,7 +102,7 @@ describe("«Listo» con o sin WhatsApp (S2)", () => {
     expect(de(r, lleno.ids[0]).listo).not.toBeNull();
     expect(chatDe(r, 1, cliente)).toEqual(antes);
     expect(estadoDe(de(r, a.l.id))).toBe("lavando");
-    expect(renglonParaRetirar({ ...de(r, lleno.ids[0]), listo: Date.UTC(2026, 11, 8, 17, 32) }, Date.UTC(2026, 11, 8, 18))).toBe("listo 17:32 · sin avisar");
+    expect(textoDeLaHora({ ...r, ahora: Date.UTC(2026, 11, 8, 18) }, { ...de(r, lleno.ids[0]), listo: Date.UTC(2026, 11, 8, 17, 32) })).toBe("Listo 17:32, sin avisar.");
   });
 });
 

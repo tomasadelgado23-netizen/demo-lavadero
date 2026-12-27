@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { cobrar, deshacerCobro } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
-import { paraRetirar, renglonParaRetirar } from "./consultas";
+import { paraRetirar } from "./consultas";
+import { textoDeLaHora } from "./tablero";
 import { MINUTO } from "./formato";
 import { cargar, nuevo } from "./pruebas/acciones";
 import type { Estado, LocalId } from "./tipos";
@@ -52,6 +53,6 @@ describe("para retirar", () => {
     const { e, id } = lavar(nuevo(), "AE111AA");
     const lavado = e.lavados.find((l) => l.id === id);
     if (!lavado) throw new Error("no está");
-    expect(renglonParaRetirar({ ...lavado, listo: Date.UTC(2026, 11, 8, 17, 32) }, Date.UTC(2026, 11, 8, 18))).toBe("listo 17:32 · avisado");
+    expect(textoDeLaHora({ ...e, ahora: Date.UTC(2026, 11, 8, 18) }, { ...lavado, listo: Date.UTC(2026, 11, 8, 17, 32) })).toBe("Listo 17:32, avisado.");
   });
 });

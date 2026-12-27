@@ -57,7 +57,7 @@ export function hacerLugar(e: Estado, local: LocalId): Estado {
 }
 
 /** Lo que se le dice al encargado al cargar un auto sin lugar. */
-export const NO_HAY_LUGAR = "No hay lugar: queda esperando. Entra cuando se libere uno.";
+export const NO_HAY_LUGAR = "No hay lugar: queda en cola. Entra cuando se libere uno.";
 
 /** «2 de 3 lugares ocupados» */
 export const textoLugares = (ocupados: number, lugares: number) =>
@@ -66,5 +66,5 @@ export const textoLugares = (ocupados: number, lugares: number) =>
 /** Antes de cargar: si el local ya está lleno, el que se cargue va a esperar. */
 export function avisoSinLugar(e: Estado, local: LocalId): string | null {
   if (lugaresLibres(e, local) > 0) return null;
-  return `${textoLugares(lugaresOcupados(e, local), delLocal(e, local).lugares)}: el que cargues queda esperando.`;
+  return `${textoLugares(lugaresOcupados(e, local), delLocal(e, local).lugares)}: el que cargues queda en cola.`;
 }

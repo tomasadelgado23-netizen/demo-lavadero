@@ -34,15 +34,15 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
 
   const error = (campo: keyof DatosSeguimiento) =>
     errores[campo] ? (
-      <p id={`seguimiento-${campo}-error`} className="mt-1 text-sm font-medium text-error">
+      <p id={`seguimiento-${campo}-error`} className="mt-1.5 font-medium text-error">
         {errores[campo]}
       </p>
     ) : null;
 
   const texto = (campo: "textoRecordatorio" | "textoPromo", rotulo: string, marcas: string, ejemplo: string) => (
-    <div className="grid gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
       <div>
-        <label htmlFor={`seguimiento-${campo}`} className="mb-1 block font-medium">{rotulo}</label>
+        <label htmlFor={`seguimiento-${campo}`} className="mb-1.5 block">{rotulo}</label>
         <textarea
           id={`seguimiento-${campo}`}
           value={datos[campo]}
@@ -50,16 +50,16 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
           rows={4}
           maxLength={500}
           aria-invalid={Boolean(errores[campo])}
-          aria-describedby={`seguimiento-${campo}-ayuda seguimiento-${campo}-error`}
-          className="campo h-auto py-2 leading-snug"
+          aria-describedby={`seguimiento-${campo}-marcas seguimiento-${campo}-error`}
+          className="campo block h-auto py-2 leading-snug"
         />
-        <p id={`seguimiento-${campo}-ayuda`} className="mt-1 text-sm text-tinta-suave">
-          Se completan solas: <span className="font-mono">{marcas}</span>. La línea para darse de baja va siempre.
-        </p>
         {error(campo)}
+        <p id={`seguimiento-${campo}-marcas`} className="mt-1.5 font-mono text-sm text-tinta-suave" title="Se completan solas. La línea para darse de baja va siempre">
+          {marcas}
+        </p>
       </div>
       <div>
-        <p className="mb-1 text-sm text-tinta-suave">Así le llega</p>
+        <p className="mb-1.5">Así le llega</p>
         <div className="rounded-lg bg-chat p-3">
           <Burbuja texto={ejemplo} />
         </div>
@@ -68,76 +68,65 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
   );
 
   return (
-    <section aria-labelledby="ajustes-seguimiento">
-      <h2 id="ajustes-seguimiento" className="text-xl font-medium">Seguimiento</h2>
-      <p className="mt-1 text-tinta-suave">
-        Cada cliente tiene su ritmo: cada cuántos días viene. Al pasarse le llega un recordatorio; si sigue sin venir, te avisa a vos.
-      </p>
-      <form
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          guardar(datos, "Seguimiento guardado.");
-        }}
-        noValidate
-        className="mt-5 divide-y divide-borde border-t-2 border-b border-tinta border-b-borde"
-      >
-        <div className="grid gap-x-6 gap-y-4 py-4 sm:grid-cols-2">
-          {PLAZOS.map(({ campo, rotulo, ayuda }) => (
-            <div key={campo}>
-              <label htmlFor={`seguimiento-${campo}`} className="block font-medium">{rotulo}</label>
-              <p id={`seguimiento-${campo}-ayuda`} className="mb-1 text-sm text-tinta-suave">{ayuda}</p>
-              <div className="flex items-center gap-2">
-                <input
-                  id={`seguimiento-${campo}`}
-                  value={datos[campo]}
-                  onChange={(ev) => cambiar({ [campo]: ev.target.value })}
-                  inputMode="numeric"
-                  maxLength={3}
-                  autoComplete="off"
-                  aria-invalid={Boolean(errores[campo])}
-                  aria-describedby={`seguimiento-${campo}-ayuda seguimiento-${campo}-error`}
-                  className="campo w-24 font-mono tabular-nums"
-                />
-                <span className="text-tinta-suave">días</span>
-              </div>
-              {error(campo)}
+    <form
+      aria-label="Seguimiento"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        guardar(datos, "Seguimiento guardado.");
+      }}
+      noValidate
+      className="grid gap-7"
+    >
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:max-w-2xl">
+        {PLAZOS.map(({ campo, rotulo, ayuda }) => (
+          <div key={campo} title={ayuda}>
+            <label htmlFor={`seguimiento-${campo}`} className="mb-1.5 block">{rotulo}</label>
+            <div className="flex items-center gap-2">
+              <input
+                id={`seguimiento-${campo}`}
+                value={datos[campo]}
+                onChange={(ev) => cambiar({ [campo]: ev.target.value })}
+                inputMode="numeric"
+                maxLength={3}
+                autoComplete="off"
+                aria-invalid={Boolean(errores[campo])}
+                aria-describedby={`seguimiento-${campo}-error`}
+                className="campo w-24 tabular-nums"
+              />
+              <span className="text-tinta-suave">días</span>
             </div>
-          ))}
-        </div>
-        <div className="grid gap-2 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-center">
-          <p>
-            <span className="block font-medium">Recordatorio al cliente</span>
-            <span className="text-sm text-tinta-suave">
-              {whatsappManda()
-                ? "Si lo aprobás vos, te aparece en Notificaciones antes de salir."
-                : "Hasta conectar el WhatsApp, cada recordatorio aparece en Notificaciones a las 21 para mandarlo desde el teléfono."}
-            </span>
-          </p>
-          <Opciones
-            nombre="envio-recordatorio"
-            rotulo="Recordatorio al cliente"
-            opciones={ENVIO}
-            valor={datos.automatico ? "solo" : "apruebo"}
-            alCambiar={(v) => cambiar({ automatico: v === "solo" })}
-          />
-        </div>
-        {texto("textoRecordatorio", "Recordatorio", "{saludo} {dias} {patente} {negocio}", recordatorio(JUAN, datos.textoRecordatorio.trim() || " ", 20, "AB123CD", estado.negocio))}
-        {texto("textoPromo", "Promo para recontactar", "{saludo} {descuento} {negocio}", promoRecontacto(JUAN, datos.textoPromo.trim() || " ", DESCUENTO_RECONTACTO, estado.negocio))}
-        <div className="flex flex-wrap gap-2 py-4">
-          <button type="submit" disabled={!cambio} className="boton boton-principal disabled:opacity-40">
-            Guardar
+            {error(campo)}
+          </div>
+        ))}
+      </div>
+      <div className="max-w-sm">
+        <p className="mb-1.5">Envío del recordatorio</p>
+        <Opciones
+          nombre="envio-recordatorio"
+          rotulo="Envío del recordatorio"
+          opciones={ENVIO}
+          valor={datos.automatico ? "solo" : "apruebo"}
+          alCambiar={(v) => cambiar({ automatico: v === "solo" })}
+        />
+        {/* Mientras no salga solo de verdad, se dice: no se promete lo que no pasa. */}
+        {whatsappManda() ? null : <p className="mt-1.5 text-tinta-suave">Hasta conectar WhatsApp, espera en Avisos para mandarlo desde el teléfono.</p>}
+      </div>
+      {texto("textoRecordatorio", "Recordatorio", "{saludo} {dias} {patente} {negocio}", recordatorio(JUAN, datos.textoRecordatorio.trim() || " ", 20, "AB123CD", estado.negocio))}
+      {texto("textoPromo", "Promo para recontactar", "{saludo} {descuento} {negocio}", promoRecontacto(JUAN, datos.textoPromo.trim() || " ", DESCUENTO_RECONTACTO, estado.negocio))}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={!cambio} className="boton boton-fuerte disabled:opacity-40">
+          Guardar cambios
+        </button>
+        {JSON.stringify(seguimiento) !== JSON.stringify(SEGUIMIENTO_INICIAL) ? (
+          <button
+            type="button"
+            onClick={() => guardar(datosDe(SEGUIMIENTO_INICIAL), "Seguimiento: volvió al original.")}
+            className="boton text-tinta-suave hover:text-tinta"
+          >
+            Volver al original
           </button>
-          {JSON.stringify(seguimiento) !== JSON.stringify(SEGUIMIENTO_INICIAL) ? (
-            <button
-              type="button"
-              onClick={() => guardar(datosDe(SEGUIMIENTO_INICIAL), "Seguimiento: volvió a lo de arranque.")}
-              className="boton text-tinta-suave hover:text-tinta"
-            >
-              Volver a lo de arranque
-            </button>
-          ) : null}
-        </div>
-      </form>
-    </section>
+        ) : null}
+      </div>
+    </form>
   );
 }

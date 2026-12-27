@@ -1,12 +1,12 @@
 // QA final, S3 y S4: un doble toque no pasa dos autos ni abre y cierra la pregunta de «Listo».
 import { describe, expect, it, vi } from "vitest";
-import { AutoAdentro } from "@/components/AutoAdentro";
-import { AvisoSalida } from "@/components/FranjaSalidas";
-import { TarjetaDetailing } from "@/components/TarjetaDetailing";
+import { MediosDePago } from "@/components/MediosDePago";
+import { PanelAvisar } from "@/components/PanelAvisar";
+import { BotonDelAuto } from "@/components/TarjetaDelAuto";
+import { useHojaDelAuto } from "@/components/HojaDelAuto";
 import { cargarAuto, pasarASecado } from "./acciones";
-import { SERVICIO_DETAILING } from "./detailing";
 import { vacio } from "./pruebas/locales";
-import { buscarNodo, hayBoton, tocar, usar } from "./pruebas/tocar";
+import { hayBoton, tocar, usar } from "./pruebas/tocar";
 import { crearToques } from "./toques";
 import type { Estado, Lavado } from "./tipos";
 
@@ -23,8 +23,6 @@ function con(cantidad: number, cambio: object = {}) {
   }
   return e;
 }
-const panel = (arbol: Parameters<typeof buscarNodo>[0]) => buscarNodo(arbol, (n) => "sinAvisar" in n.props).props as Record<"avisar" | "sinAvisar", (ev: unknown) => void>;
-
 describe("pausas contra el doble toque", () => {
   it("después de una acción, 700 ms sin tomar toques; después, sí", () => {
     const t = crearToques();
@@ -48,23 +46,13 @@ describe("«A secado» (S3)", () => {
     const [a, b] = con(2).lavados;
     const hacer = vi.fn();
     const t = inicio();
-    const toque = (lavado: Lavado, cuando: number) => usar(AutoAdentro, { lavado, estado: con(2), hacer }, (x) => tocar(x, "A secado", cuando));
+    const toque = (lavado: Lavado, cuando: number) => usar(BotonDelAuto, { lavado, estado: con(2), hacer, abrir: () => {} }, (x) => tocar(x, "A secado", cuando));
     toque(a, t);
     toque(b, t + 150);
     expect(hacer).toHaveBeenCalledTimes(1);
     expect(hacer.mock.calls[0][0]).toEqual({ tipo: "pasarASecado", datos: { lavadoId: a.id } });
     toque(b, t + 800);
     expect(hacer).toHaveBeenCalledTimes(2);
-  });
-  it("lo mismo en el aviso de arriba, y entre el aviso y las tarjetas", () => {
-    const estado = con(2);
-    const hacer = vi.fn();
-    const t = inicio();
-    const aviso = (cuando: number) => usar(AvisoSalida, { estado, local: 1 as const, hacer, verTodas: () => {} }, (x) => tocar(x, "A secado", cuando));
-    aviso(t);
-    aviso(t + 150);
-    usar(AutoAdentro, { lavado: estado.lavados[1], estado, hacer }, (x) => tocar(x, "A secado", t + 200));
-    expect(hacer).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -73,27 +61,53 @@ describe("«Listo» (S3 y S4)", () => {
     const e = con(2);
     return e.lavados.reduce((x, l) => pasarASecado(x, l.id), e);
   };
-  it.each([
-    ["Secado", AutoAdentro, secando],
-    ["Detailing", TarjetaDetailing, () => con(1, { servicio: SERVICIO_DETAILING })],
-  ] as const)("en %s, un doble toque deja la pregunta abierta; «Todavía no» después la cierra", (_n, Tarjeta, armar) => {
-    const estado = armar();
+  it("abrir la hoja pausa: el segundo toque no hace lo que aparece en ese lugar", () => {
+    const estado = secando();
+    const [a] = estado.lavados;
+    const hacer = vi.fn();
     const t = inicio();
-    const props = { lavado: estado.lavados[0], estado, hacer: () => {} };
-    const doble = (x: Parameters<typeof tocar>[0]) => tocar(x, hayBoton(x, "Todavía no") ? "Todavía no" : "Listo", t + 150);
-    expect(hayBoton(usar(Tarjeta, props, (x) => tocar(x, "Listo", t), doble), "Todavía no")).toBe(true);
-    const cerrada = usar(Tarjeta, props, (x) => tocar(x, "Listo", t + 5000), (x) => tocar(x, "Todavía no", t + 5500));
-    expect(hayBoton(cerrada, "Listo")).toBe(true);
+    let abrir!: ReturnType<typeof useHojaDelAuto>["abrir"];
+    const Hoja = () => {
+      abrir = useHojaDelAuto(estado).abrir;
+      return null;
+    };
+    usar(Hoja, {}, () => abrir({ timeStamp: t }, a, "aviso"));
+    const toque = (cuando: number) => usar(PanelAvisar, { lavado: a, estado, hacer }, (x) => tocar(x, "Listo y avisar", cuando));
+    toque(t + 150);
+    expect(hacer).not.toHaveBeenCalled();
+    toque(t + 450);
+    expect(hacer).toHaveBeenCalledTimes(1);
   });
-  it.each(["avisar", "sinAvisar"] as const)("después de «Listo» (%s), el toque de más no abre ni pasa el auto que sube", (cual) => {
+  it.each([["Listo y avisar", true], ["Listo sin avisar", false]] as const)("después de «%s», el toque de más no pasa ni abre el auto que sube", (texto, avisar) => {
     const estado = secando();
     const [a, b] = estado.lavados;
     const hacer = vi.fn();
     const t = inicio();
-    usar(AutoAdentro, { lavado: a, estado, hacer }, (x) => tocar(x, "Listo", t), (x) => panel(x)[cual]({ timeStamp: t + 1000 }), (x) => panel(x)[cual]({ timeStamp: t + 1100 }));
+    const toque = (cuando: number) => usar(PanelAvisar, { lavado: a, estado, hacer }, (x) => tocar(x, texto, cuando));
+    toque(t);
+    toque(t + 100);
     expect(hacer).toHaveBeenCalledTimes(1);
-    expect(hacer.mock.calls[0][0]).toEqual({ tipo: "marcarListo", datos: { lavadoId: a.id, avisar: cual === "avisar" } });
-    const deAbajo = usar(AutoAdentro, { lavado: b, estado, hacer }, (x) => tocar(x, "Listo", t + 1200));
-    expect(hayBoton(deAbajo, "Listo")).toBe(true);
+    expect(hacer.mock.calls[0][0]).toEqual({ tipo: "marcarListo", datos: { lavadoId: a.id, avisar } });
+    let vista: unknown;
+    const Hoja = () => {
+      const h = useHojaDelAuto(estado);
+      vista = h.vista;
+      return BotonDelAuto({ lavado: b, estado, hacer, abrir: h.abrir });
+    };
+    usar(Hoja, {}, (x) => tocar(x, "Listo", t + 200));
+    expect(vista).toBeNull();
+    usar(Hoja, {}, (x) => tocar(x, "Listo", t + 900));
+    expect(vista).toMatchObject({ paso: "aviso", lavado: { id: b.id } });
   });
+});
+
+it("«Transferencia» sin cuentas pregunta antes, y el doble toque no cobra", () => {
+  const alCobrar = vi.fn();
+  const props = { id: "m", patente: "AB100CD", alCobrar, cuentas: [] };
+  const t = inicio();
+  const quedo = usar(MediosDePago, props, (x) => tocar(x, "Transferencia", t), (x) => tocar(x, "Cobrar igual", t + 150));
+  expect(alCobrar).not.toHaveBeenCalled();
+  expect(hayBoton(quedo, "Cobrar igual")).toBe(true);
+  usar(MediosDePago, props, (x) => tocar(x, "Transferencia", t), (x) => tocar(x, "Cobrar igual", t + 500));
+  expect(alCobrar.mock.calls.map((c) => c.slice(1))).toEqual([["transferencia"]]);
 });

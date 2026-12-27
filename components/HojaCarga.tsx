@@ -1,24 +1,22 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { IconoCerrar } from "./Iconos";
 
 /**
- * «Entra un auto», en una hoja al costado (en el celular, a pantalla completa).
- * Es un `dialog` modal: lo de atrás no se toca, el foco queda adentro y Esc lo
- * cierra. Cerrar no borra lo escrito: el borrador vive en el Mostrador.
- * `primerCampo` es adonde va el cursor al abrir. Con `titulo` y `cerrarTexto`,
- * la misma hoja sirve para otra carga (en Caja, el gasto: S23).
+ * La hoja al costado (en el celular, a pantalla completa): cargar un auto, un
+ * gasto, el detalle de un auto. Es un `dialog` modal: lo de atrás no se toca, el
+ * foco queda adentro y Esc lo cierra. Cerrar no borra lo escrito: el borrador
+ * vive en la pantalla. `primerCampo` es adonde va el cursor al abrir.
  */
 export function HojaCarga(props: {
   abierta: boolean;
   cerrar: () => void;
-  /** El nombre del local, para el título de siempre: «Entra un auto a …». */
-  lugar?: string;
   primerCampo: string;
   titulo?: React.ReactNode;
   cerrarTexto?: string;
   children: React.ReactNode;
 }) {
-  const { abierta, cerrar, lugar, primerCampo, children } = props;
-  const { titulo, cerrarTexto = "Cerrar; lo escrito queda" } = props;
+  const { abierta, cerrar, primerCampo, titulo = "Cargar auto", cerrarTexto = "Cerrar; lo escrito queda", children } = props;
+  const idTitulo = useId();
   const hoja = useRef<HTMLDialogElement>(null);
   // Al cerrar, el foco vuelve al botón que la abrió.
   const origen = useRef<HTMLElement | null>(null);
@@ -39,35 +37,29 @@ export function HojaCarga(props: {
 
   const alCerrar = () => {
     cerrar();
+    // Si el auto cambió de columna, el botón que la abrió ya no está (o era de un menú): el foco va al contenido.
     origen.current?.focus();
+    if (document.activeElement !== origen.current) document.querySelector<HTMLElement>("main")?.focus();
   };
 
   return (
     <dialog
       ref={hoja}
-      aria-labelledby="titulo-entra"
+      aria-labelledby={idTitulo}
       onClose={alCerrar}
       // Tocar afuera de la hoja (el velo) también la cierra.
       onClick={(e) => e.target === e.currentTarget && hoja.current?.close()}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-none flex-col bg-superficie p-0 text-tinta open:flex backdrop:bg-lateral/60 lg:w-[30.75rem] lg:shadow-[-1px_0_0_var(--borde-fuerte)]"
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-none flex-col bg-superficie p-0 text-tinta open:flex backdrop:bg-black/60 lg:w-[30rem]"
     >
-      <header className="flex min-h-14 shrink-0 items-center gap-3 border-b border-borde py-2 pr-3 pl-5 max-lg:pl-4">
-        <h2 id="titulo-entra" className="text-xl">
-          {titulo ?? (
-            <>
-              Entra un auto <span className="font-medium text-tinta-tenue">a {lugar}</span>
-            </>
-          )}
-        </h2>
+      <header className="flex min-h-14 shrink-0 items-center gap-3 pt-2 pr-3 pl-7 max-lg:pl-4">
+        <h2 id={idTitulo} className="text-[1.375rem]">{titulo}</h2>
         <button
           type="button"
           onClick={() => hoja.current?.close()}
           aria-label={cerrarTexto}
-          className="ml-auto flex size-11 items-center justify-center rounded-lg bg-hundido shadow-[inset_0_0_0_1px_var(--borde-fuerte)] hover:bg-hundido-hover lg:size-10"
+          className="ml-auto grid size-11 shrink-0 place-items-center rounded-[10px] text-tinta-suave hover:bg-hundido hover:text-tinta"
         >
-          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
+          <IconoCerrar />
         </button>
       </header>
       {abierta ? children : null}

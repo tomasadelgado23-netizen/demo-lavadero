@@ -1,8 +1,8 @@
 import { pesos } from "@/lib/formato";
-import { adicionalesOfrecidos, desglose, servicioDe, serviciosOfrecidos } from "@/lib/negocio";
+import { adicionalesOfrecidos, desglose, serviciosOfrecidos } from "@/lib/negocio";
 import type { Descuento } from "@/lib/consultas";
 import type { Catalogo, ExtraId, ServicioId } from "@/lib/tipos";
-import { Renglon } from "./Renglon";
+import { Error } from "./ErrorDeCampo";
 
 type Props = {
   catalogo: Catalogo;
@@ -15,41 +15,28 @@ type Props = {
 };
 
 const opcion = (elegida: boolean) =>
-  `flex min-h-14 cursor-pointer flex-col justify-center rounded-[10px] px-3 py-2 leading-tight transition-colors ring-inset has-focus-visible:outline-3 has-focus-visible:outline-tinta bajita:min-h-12 bajita:py-1.5 ${
-    elegida ? "bg-hundido ring-2 ring-tinta" : "bg-superficie ring-1 ring-borde-fuerte hover:bg-hundido"
+  `flex min-h-11.5 cursor-pointer flex-wrap items-center justify-between gap-x-2 rounded-[10px] bg-hundido px-3.5 py-1.5 leading-tight transition-colors hover:bg-hundido-hover has-focus-visible:outline-3 has-focus-visible:outline-tinta max-sm:px-2.5 bajita:min-h-10 ${
+    elegida ? "ring-2 ring-tinta ring-inset" : ""
   }`;
+const OPCIONES = "grid grid-cols-2 gap-1.5 [&>:last-child:nth-child(odd)]:col-span-full";
+const PRECIO = "text-tinta-suave tabular-nums";
 
-/**
- * El servicio, con el precio de lista: la promo se descuenta en el total, a la
- * vista. Solo los que ofrece el local. En la hoja «Entra un auto», con más de
- * cuatro van de a tres por fila, para que la carga entre sin bajar.
- */
+/** El servicio, con el precio de lista: la promo se descuenta en el total. Solo los que ofrece el local; la descripción, en el título. */
 export function ElegirServicio({ catalogo, servicio, error, onServicio }: Pick<Props, "catalogo" | "servicio" | "error" | "onServicio">) {
-  const ofrecidos = serviciosOfrecidos(catalogo);
-  const columnas = ofrecidos.length <= 4 ? "" : "@md:grid-cols-3";
   return (
-    <Renglon rotulo="Servicio" describe="error-servicio">
-        <div className={`grid grid-cols-2 gap-2 ${columnas}`}>
-          {ofrecidos.map(({ id, nombre, precio }) => (
-            <label key={id} className={opcion(servicio === id)}>
-              <input
-                id={`servicio-${id}`}
-                type="radio"
-                name="servicio"
-                checked={servicio === id}
-                onChange={() => onServicio(id)}
-                className="sr-only"
-              />
-              <span className="font-medium">{nombre}</span>
-              <span className="font-mono text-sm text-tinta-suave tabular-nums">{pesos(precio)}</span>
-            </label>
-          ))}
-        </div>
-        {servicio && servicioDe(catalogo, servicio)?.descripcion ? (
-          <p className="mt-1.5 text-tinta-suave">{servicioDe(catalogo, servicio)?.descripcion}</p>
-        ) : null}
-        {error ? <p id="error-servicio" className="mt-1.5 font-medium text-error">{error}</p> : null}
-    </Renglon>
+    <fieldset aria-describedby="error-servicio" className="min-w-0">
+      <legend className="mb-1.5">Servicio</legend>
+      <div className={OPCIONES}>
+        {serviciosOfrecidos(catalogo).map(({ id, nombre, precio, descripcion }) => (
+          <label key={id} title={descripcion} className={opcion(servicio === id)}>
+            <input id={`servicio-${id}`} type="radio" name="servicio" checked={servicio === id} onChange={() => onServicio(id)} className="sr-only" />
+            {nombre}
+            <span className={PRECIO}>{pesos(precio)}</span>
+          </label>
+        ))}
+      </div>
+      <Error id="error-servicio" texto={error} />
+    </fieldset>
   );
 }
 
@@ -61,17 +48,18 @@ export function ElegirAdicionales({ catalogo, extras, onExtras }: Pick<Props, "c
   if (ofrecidos.length === 0) return null;
 
   return (
-    <Renglon rotulo="Adicionales" detalle="Opcional">
-        <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:grid-cols-5">
-          {ofrecidos.map(({ id, nombre, precio }) => (
-            <label key={id} className={opcion(extras.includes(id))}>
-              <input type="checkbox" name="adicionales" checked={extras.includes(id)} onChange={() => alternar(id)} className="sr-only" />
-              <span className="font-medium">{nombre}</span>
-              <span className="font-mono text-sm text-tinta-suave tabular-nums">+{pesos(precio)}</span>
-            </label>
-          ))}
-        </div>
-    </Renglon>
+    <fieldset aria-describedby="error-extras" className="min-w-0">
+      <legend className="mb-1.5">Adicionales</legend>
+      <div className={OPCIONES}>
+        {ofrecidos.map(({ id, nombre, precio }) => (
+          <label key={id} className={opcion(extras.includes(id))}>
+            <input type="checkbox" name="adicionales" checked={extras.includes(id)} onChange={() => alternar(id)} className="sr-only" />
+            {nombre}
+            <span className={PRECIO}>{pesos(precio)}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -83,16 +71,13 @@ export function TotalTrabajo({ catalogo, servicio, extras, descuento }: Pick<Pro
   if (servicio) {
     const d = desglose(catalogo, servicio, extras, descuento?.porcentaje ?? null);
     return (
-      <div className="flex flex-col gap-0.5">
+      <div>
         {d.rebaja > 0 ? (
-          <p className="font-mono text-tinta-suave tabular-nums">
-            {pesos(d.lista)} <span className="font-sans">menos {descuento?.porcentaje}% por {descuento?.motivo}:</span> −{pesos(d.rebaja)}
+          <p className="text-tinta-suave tabular-nums">
+            {pesos(d.lista)} menos {descuento?.porcentaje}% por {descuento?.motivo}: −{pesos(d.rebaja)}
           </p>
         ) : null}
-        <p className="flex items-baseline gap-3">
-          <span className="text-tinta-suave">Total</span>
-          <span className="font-mono text-xl font-medium tabular-nums">{pesos(d.total)}</span>
-        </p>
+        <p className="text-[1.625rem] leading-tight font-semibold tabular-nums"><span className="sr-only">Total </span>{pesos(d.total)}</p>
       </div>
     );
   }

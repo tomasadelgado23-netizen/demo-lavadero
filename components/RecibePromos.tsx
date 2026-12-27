@@ -1,11 +1,5 @@
 import type { Cliente } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
-import { Opciones } from "./Opciones";
-
-const OPCIONES = [
-  { valor: "si", texto: "Sí" },
-  { valor: "no", texto: "No" },
-] as const;
 
 /**
  * «Recibe promos» (S14): el encargado lo da de baja o lo vuelve a sumar a mano.
@@ -13,17 +7,14 @@ const OPCIONES = [
  */
 export function RecibePromos({ cliente, hacer }: { cliente: Cliente; hacer: Hacer }) {
   const quien = cliente.nombre ?? cliente.telefono;
-  const cambiar = (valor: "si" | "no") =>
-    hacer({ tipo: "recibirPromos", datos: { clienteId: cliente.id, recibe: valor === "si" } }, {
-      texto: valor === "si" ? `${quien} vuelve a recibir promos.` : `${quien} ya no recibe promos, en los dos locales. No se le escribió.`,
+  const cambiar = (recibe: boolean) =>
+    hacer({ tipo: "recibirPromos", datos: { clienteId: cliente.id, recibe } }, {
+      texto: recibe ? `${quien} vuelve a recibir promos.` : `${quien} ya no recibe promos, en los dos locales. No se le escribió.`,
     });
   return (
-    <div className="mt-5 grid max-w-2xl gap-2 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
-      <p>
-        <span className="block font-medium">Recibe promos</span>
-        <span className="text-sm text-tinta-suave">Promos y recordatorios de los dos locales. El aviso de auto listo le llega igual.</span>
-      </p>
-      <Opciones nombre="recibe-promos" rotulo="Recibe promos" opciones={OPCIONES} valor={cliente.sinPromos ? "no" : "si"} alCambiar={cambiar} />
-    </div>
+    <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3" title="Promos y recordatorios de los dos locales. El aviso de auto listo le llega igual">
+      <input type="checkbox" checked={!cliente.sinPromos} onChange={(e) => cambiar(e.target.checked)} className="size-5.5 accent-tinta" />
+      Recibe promos
+    </label>
   );
 }

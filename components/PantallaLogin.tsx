@@ -22,23 +22,15 @@ export function PantallaLogin(props: { negocio: string; entrar: (email: string, 
   return (
     <main className="sin-barra flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-8 sm:justify-center sm:py-10">
       <section aria-labelledby="entrar" className="flex w-full max-w-[22rem] flex-col items-center gap-7">
-        <p className="flex items-center gap-2.5 font-titulo text-[1.0625rem] font-semibold">
-          <span aria-hidden className="flex size-5.5 items-center justify-center rounded-md bg-tinta">
-            <span className="h-1 w-2.5 rounded-full bg-ambar" />
-          </span>
-          {negocio}
-        </p>
-        <h1 id="entrar" className="text-center text-[1.75rem] leading-tight sm:text-[2rem]">
-          Entrar
-        </h1>
-        {aviso ? <p role="status" className="text-center text-sm text-tinta-suave">{aviso}</p> : null}
+        <h1 id="entrar" className="titulo-pantalla text-center wrap-anywhere">{negocio}</h1>
+        {aviso ? <p role="status" className="text-center text-tinta-suave">{aviso}</p> : null}
         <form onSubmit={enviar} noValidate className="grid w-full gap-3">
           <div>
-            <label htmlFor="email" className="mb-1 block text-sm text-tinta-suave">Mail</label>
+            <label htmlFor="email" className="mb-1.5 block">Mail</label>
             <input id="email" name="email" type="email" autoComplete="username" autoFocus required className="campo w-full" />
           </div>
           <div>
-            <label htmlFor="clave" className="mb-1 block text-sm text-tinta-suave">Clave</label>
+            <label htmlFor="clave" className="mb-1.5 block">Clave</label>
             <input
               id="clave"
               name="clave"
@@ -49,7 +41,7 @@ export function PantallaLogin(props: { negocio: string; entrar: (email: string, 
               aria-describedby="clave-error"
               className="campo w-full"
             />
-            {error ? <p id="clave-error" className="mt-1 text-sm font-medium text-error">{error}</p> : null}
+            {error ? <p id="clave-error" className="mt-1.5 font-medium text-error">{error}</p> : null}
           </div>
           <button type="submit" disabled={entrando} className="boton boton-principal">
             {entrando ? "Entrando…" : "Entrar"}

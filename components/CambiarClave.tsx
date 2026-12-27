@@ -2,14 +2,6 @@ import { useState } from "react";
 import { cambiarMiClave } from "@/lib/usuarios-cliente";
 import { HojaCarga } from "./HojaCarga";
 
-/** Llave (de lucide «key-round»), para «Cambiar mi clave». */
-export const IconoClave = () => (
-  <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-    <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
-    <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
-  </svg>
-);
-
 /**
  * «Cambiar mi clave» (onboarding S1), para cualquiera: la de ahora y la nueva
  * dos veces. Las otras sesiones se cierran; este equipo sigue adentro.
@@ -46,7 +38,7 @@ export function CambiarClave({ abierta, cerrar }: { abierta: boolean; cerrar: ()
 
   return (
     <HojaCarga abierta={abierta} cerrar={alCerrar} primerCampo="#clave-actual" titulo="Cambiar mi clave" cerrarTexto="Cerrar">
-      <div className="sin-barra min-h-0 flex-1 overflow-y-auto px-5 py-5 max-lg:px-4">
+      <div className="sin-barra min-h-0 flex-1 overflow-y-auto px-7 pt-2 pb-5 max-lg:px-4">
         {listo ? (
           <div className="grid gap-4">
             <p role="status" className="font-medium">Listo, tu clave cambió.</p>
@@ -56,17 +48,17 @@ export function CambiarClave({ abierta, cerrar }: { abierta: boolean; cerrar: ()
             </button>
           </div>
         ) : (
-          <form onSubmit={enviar} noValidate className="grid gap-3">
+          <form onSubmit={enviar} noValidate className="grid gap-3.5">
             <div>
-              <label htmlFor="clave-actual" className="mb-1 block text-sm text-tinta-suave">Clave actual</label>
+              <label htmlFor="clave-actual" className="mb-1.5 block">Clave actual</label>
               <input id="clave-actual" name="actual" type="password" autoComplete="current-password" required className="campo w-full" />
             </div>
             <div>
-              <label htmlFor="clave-nueva" className="mb-1 block text-sm text-tinta-suave">Clave nueva (mínimo 8 caracteres)</label>
+              <label htmlFor="clave-nueva" className="mb-1.5 block">Clave nueva (mínimo 8 caracteres)</label>
               <input id="clave-nueva" name="nueva" type="password" autoComplete="new-password" minLength={8} required className="campo w-full" />
             </div>
             <div>
-              <label htmlFor="clave-repetida" className="mb-1 block text-sm text-tinta-suave">Repetí la clave nueva</label>
+              <label htmlFor="clave-repetida" className="mb-1.5 block">Repetí la clave nueva</label>
               <input
                 id="clave-repetida"
                 name="repetida"
@@ -79,7 +71,7 @@ export function CambiarClave({ abierta, cerrar }: { abierta: boolean; cerrar: ()
               />
             </div>
             {error ? (
-              <p id="cambiar-clave-error" role="alert" className="text-sm font-medium text-error">
+              <p id="cambiar-clave-error" role="alert" className="font-medium text-error">
                 {error}
               </p>
             ) : null}
