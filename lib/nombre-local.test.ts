@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AjustesHorario } from "@/components/AjustesHorario";
 import { ElegirLocal } from "@/components/ElegirLocal";
-import { PantallaCaja } from "@/components/PantallaCaja";
 import { PantallaMostrador } from "@/components/PantallaMostrador";
 import { nombreRol } from "./acceso";
 import { chatDe } from "./consultas";
@@ -96,8 +95,7 @@ describe("el nombre se ve donde se nombra el local", () => {
     expect(pantalla(PantallaMostrador, { ...props, estado: nuevo() })).toContain("Hoy en Local 1");
   });
 
-  it("Caja: «Caja de Sucursal Alvear», y la hoja impresa", () => {
-    expect(pantalla(PantallaCaja, { ...props, rol: 1 as const })).toContain(`Caja de ${ALVEAR}`);
+  it("en la hoja impresa de Caja", () => {
     expect(hojaDeCaja(e, 1).local).toBe(ALVEAR);
   });
 

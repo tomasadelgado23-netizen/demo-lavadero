@@ -5,7 +5,7 @@ import type { Estado, LocalDelGasto, LocalId, MedioId } from "../tipos";
 import { cajaDelLocal } from "./movimientos";
 
 /**
- * La nota de una línea de la hoja de gasto (S23): si sale de la caja y, en
+ * El `title` de «Pagado con» en la hoja de gasto (S23): si sale de la caja y, en
  * efectivo, cuánto queda. Al corregir (`editando`), lo que ese gasto ya había
  * sacado de la caja vuelve antes de restar el monto nuevo.
  */
@@ -15,7 +15,7 @@ export function efectoDelGasto(
   datos: { local: LocalDelGasto; monto: string; medio: MedioId },
   editando: string | null,
 ): string {
-  if (datos.local === "ambos") return "Gasto conjunto: no sale de ninguna caja. Va a Finanzas → Los dos.";
+  if (datos.local === "ambos") return "De los dos locales: no sale de ninguna caja.";
   if (datos.medio !== "efectivo") return `Pagado con ${nombreMedio(datos.medio).toLowerCase()}: no sale de la caja.`;
   const lectura = leerPesos(datos.monto);
   if (!lectura.ok || lectura.pesos === 0) return `Sale de la caja de ${nombreLocal(e, local)}.`;
