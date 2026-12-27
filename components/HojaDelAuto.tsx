@@ -30,7 +30,10 @@ export function useHojaDelAuto(estado: Estado) {
   const lavado = hoja ? estado.lavados.find((l) => l.id === hoja.id && !l.cobro) : undefined;
   // Se olvida: si el auto vuelve a aparecer, la hoja no se abre sola.
   if (hoja && !lavado) setHoja(null);
-  const vista = hoja && lavado ? { lavado, paso: hoja.etapa === etapaDeLaHoja(lavado) ? hoja.paso : ("detalle" as const) } : null;
+  const movido = hoja !== null && lavado !== undefined && hoja.etapa !== etapaDeLaHoja(lavado);
+  // También se olvida el paso: si el auto vuelve a esa etapa, «Listo y avisar» no reaparece solo.
+  if (movido) setHoja({ id: hoja.id, paso: "detalle", etapa: etapaDeLaHoja(lavado) });
+  const vista = hoja && lavado ? { lavado, paso: movido ? ("detalle" as const) : hoja.paso } : null;
   /** Con pausa: el segundo toque de un doble toque caería en lo que aparece en ese lugar (QA final, S4). */
   const abrir: AbrirHoja = (ev, l, paso = "detalle") => {
     if (toques.abrir(ev.timeStamp)) setHoja({ id: l.id, paso, etapa: etapaDeLaHoja(l) });

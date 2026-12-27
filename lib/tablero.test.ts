@@ -201,12 +201,16 @@ describe("la hoja del auto (S5, S6)", () => {
       usar(C, {}, (x) => {
         (x as React.ReactElement<{ onClick: ReturnType<typeof useHojaDelAuto>["abrir"] }>).props.onClick({ timeStamp: 1e9 + k++ * 1e6 }, de(estados[0], l.id), "aviso");
         i = 1;
-      });
+      }, ...estados.slice(2).map((_, n) => () => {
+        i = n + 2;
+      }));
       return vista;
     };
     expect(etapaDeLaHoja(de(seco, l.id))).not.toBe(etapaDeLaHoja(de(listo, l.id)));
     expect(ver(seco, seco)?.paso).toBe("aviso");
     expect(ver(seco, listo)).toMatchObject({ paso: "detalle", lavado: { id: l.id } });
+    // Va y vuelve de etapa: «Listo y avisar» no reaparece solo.
+    expect(ver(seco, listo, seco)?.paso).toBe("detalle");
     expect(ver(seco, cobrar(listo, l.id, "efectivo"))).toBeNull();
     expect(ver(seco, { ...seco, lavados: [] })).toBeNull();
   });

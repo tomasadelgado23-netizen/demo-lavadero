@@ -3,7 +3,7 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContarCaja } from "@/components/ContarCaja";
-import { EfectivoEnCaja } from "@/components/CabeceraCaja";
+import { CobradoPorMedio, EfectivoEnCaja } from "@/components/CabeceraCaja";
 import { FilaGasto } from "@/components/FilaGasto";
 import { FilaCobro, FilaPendiente } from "@/components/FilasCaja";
 import { MenuDeFila, moverEnMenu } from "@/components/MenuDeFila";
@@ -24,7 +24,7 @@ const texto = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const sinNada = (): Estado => ({ ...vacio(), gastos: [] });
 
 describe("el efectivo en caja y cómo está el conteo", () => {
-  const ver = (e: Estado, local: 1 | 2 = 1) => html(EfectivoEnCaja, { estado: e, local, contar: nada });
+  const ver = (e: Estado, local: 1 | 2 = 1) => html(EfectivoEnCaja, { estado: e, local, contar: nada, verCobrado: nada });
   it("antes de las 21 y sin contar: la cifra y «Contar la caja», sin avisos", () => {
     const t = texto(ver(diaSinContar()));
     expect(t).toContain("Efectivo en caja $52.000 Contar la caja Cobrado $150.000 Gastos $28.000");
@@ -153,4 +153,12 @@ describe("la pantalla", () => {
     expect(texto(h)).toContain("Falta cobrar $50.000");
     expect(texto(h)).not.toMatch(/·|\|/);
   });
+});
+
+it("lo cobrado se ve por medio y por cuenta, y suma el total (también en el celular)", () => {
+  const t = texto(html(CobradoPorMedio, { estado: diaSinContar(), local: 1 }));
+  const montos = [...t.matchAll(/\$([\d.]+)/g)].map((m) => Number(m[1].replaceAll(".", "")));
+  expect(montos[0]).toBe(150000);
+  expect(montos.slice(1).reduce((a, b) => a + b, 0)).toBe(150000);
+  expect(t).toContain("Efectivo $60.000");
 });

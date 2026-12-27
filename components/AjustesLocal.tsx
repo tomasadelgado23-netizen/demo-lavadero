@@ -29,9 +29,9 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
     detailing: String(cupos.detailing),
     minutos: String(minutosSecadoDe(estado, local)),
   });
-  /** Los días que no abre, si se tocaron. */
-  const [diasTocados, setDiasTocados] = useState<number[] | null>(null);
-  const cerrados = [...(diasTocados ?? horario.cerrados)].sort();
+  /** Solo los días tocados (`true`: cerrado): los demás, como los tenga guardados cualquier equipo. */
+  const [diasTocados, setDiasTocados] = useState<Record<number, boolean>>({});
+  const cerrados = DIAS.map((_, dia) => dia).filter((dia) => diasTocados[dia] ?? horario.cerrados.includes(dia));
   const cambioDias = cerrados.join() !== [...horario.cerrados].sort().join();
   const hayCambios = cambioDias || cambio("nombre", "abre", "cierra", "lugares", "secado", "detailing", "minutos");
 
@@ -47,7 +47,7 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
     const mal = aplicar(pedidos, "Cambios del local guardados.");
     if (mal === null) {
       vaciar();
-      setDiasTocados(null);
+      setDiasTocados({});
       return;
     }
     setErrores(mal);
@@ -94,7 +94,7 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
                   key={dia}
                   type="button"
                   aria-pressed={abre}
-                  onClick={() => setDiasTocados(abre ? [...cerrados, dia] : cerrados.filter((d) => d !== dia))}
+                  onClick={() => setDiasTocados((x) => ({ ...x, [dia]: abre }))}
                   className={`boton min-w-24 ${abre ? "boton-secundario" : "text-tinta-tenue line-through"}`}
                 >
                   {DIAS[dia]}

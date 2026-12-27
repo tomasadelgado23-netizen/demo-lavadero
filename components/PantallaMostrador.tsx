@@ -50,8 +50,15 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
     ...(lugaresLibres(estado, local) === 0 ? { lavando: textoCupo(autos.lavando.length, cupos.lavando) } : {}),
     ...(secadoLibre(estado, local) === 0 ? { secado: textoCupo(autos.secado.length, cupos.secado) } : {}),
   };
-  // En el celular, «En cola» se oculta vacía: si se vació con su pestaña elegida, se ve Lavando.
-  const paso = elegido === "esperando" && autos.esperando.length === 0 ? "lavando" : elegido;
+  // En el celular, «En cola» se oculta vacía: si se vació con su pestaña elegida, se ve Lavando y ahí
+  // se queda, aunque entre otro a la cola (la pantalla no cambia sola debajo del dedo).
+  const hayCola = autos.esperando.length > 0;
+  const [habiaCola, setHabiaCola] = useState(hayCola);
+  if (habiaCola !== hayCola) {
+    setHabiaCola(hayCola);
+    if (!hayCola && elegido === "esperando") setElegido("lavando");
+  }
+  const paso = elegido === "esperando" && !hayCola ? "lavando" : elegido;
 
   const carril = (id: Paso, titulo: string) => (
     <Carril id={`paso-${id}`} titulo={titulo} cuenta={autos[id].length} lleno={llenos[id]} marco={escritorio}>

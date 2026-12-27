@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { MAX_NOMBRE_CATALOGO } from "@/lib/acciones";
 import { pesos } from "@/lib/formato";
 import type { Errores } from "@/lib/probar-todos";
 import type { Adicional, Servicio } from "@/lib/tipos";
-import { Campo, Flecha } from "./AjustesCampos";
+import { Campo, Flecha, useCampos } from "./AjustesCampos";
 
 export type Item = Servicio | Adicional;
 export type DatosItem = { nombre: string; descripcion: string; precio: string };
@@ -42,13 +41,12 @@ export function FormularioCatalogo(props: {
   accion?: { texto: string; hacer: () => Errores | null };
 }) {
   const { prefijo, item, conDescripcion, boton, guardar, cerrar, accion } = props;
-  const [datos, setDatos] = useState<DatosItem>({
+  // Lo que no se toca sigue a lo guardado: si otro equipo cambia el precio, no se lo pisa.
+  const { valores: datos, errores, setErrores, escribir } = useCampos<DatosItem>({
     nombre: item?.nombre ?? "",
     descripcion: item ? descripcionDe(item) : "",
     precio: item ? pesos(item.precio).replace("$", "") : "",
   });
-  const [errores, setErrores] = useState<Errores>({});
-  const escribir = (campo: keyof DatosItem) => (valor: string) => setDatos((d) => ({ ...d, [campo]: valor }));
 
   const terminar = (r: Errores | null) => {
     if (r === null) return cerrar();

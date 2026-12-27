@@ -16,13 +16,22 @@ export function useCampos<T extends Record<string, string>>(guardado: T) {
     valores,
     errores,
     setErrores,
-    escribir: (campo: keyof T) => (valor: string) => setEscrito((x) => ({ ...x, [campo]: valor })),
+    /** Volver a lo guardado es no haber tocado. */
+    escribir: (campo: keyof T) => (valor: string) => setEscrito((x) => sinCampo(x, campo, valor === guardado[campo] ? {} : ({ [campo]: valor } as Partial<T>))),
+    /** Ya se guardó por su cuenta: ese campo vuelve a mostrar lo de ahora. */
+    olvidar: (campo: keyof T) => setEscrito((x) => sinCampo(x, campo, {})),
     vaciar: () => {
       setEscrito({});
       setErrores({});
     },
     cambio: (...campos: (keyof T)[]) => campos.some((c) => valores[c].trim() !== guardado[c].trim()),
   };
+}
+
+function sinCampo<T extends object>(escrito: Partial<T>, campo: keyof T, nuevo: Partial<T>): Partial<T> {
+  const resto = { ...escrito };
+  delete resto[campo];
+  return { ...resto, ...nuevo };
 }
 
 /** Un campo con su rótulo y su error. `largo`: se ve entero y crece (QA 23/12, S8); Enter guarda, como en los demás. */

@@ -23,10 +23,10 @@ S14 — Nada de la lógica cambia: ni comandos, ni reglas, ni la cola sin conexi
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1–S8, S14 | worker A | |
-| T2 | S1, S2, S9, S12, S14 | worker B | |
-| T3 | S1, S2, S10, S11, S13, S14 | worker C | |
-| T4 | todas: Chrome, revisión, guía | padre | |
+| T1 | S1–S8, S14 | worker A | hecho |
+| T2 | S1, S2, S9, S12, S14 | worker B | hecho |
+| T3 | S1, S2, S10, S11, S13, S14 | worker C | hecho |
+| T4 | todas: Chrome, revisión, guía | padre | hecho |
 
 ## Log
 
@@ -34,3 +34,5 @@ L1 — Tomás pegó una guía «ANTI SLOP UI» (resumida en S1, con sus reglas d
 L2 — «me gusta el A, pero como hacemos con los horarios?» → orden por hora en cada columna y la vista «Por hora».
 L3 — «si me gusta, hace las otras y mostramela antes de pushear y pr». Se agregaron los cuadros 10 a 14.
 L4 — «si me gusta, lo UNICO que me hace ruido es el horario en INICIO como se ve nose». Se dibujaron tres formas (hora grande, a la izquierda, cuánto falta). Tomás: «El 1 pero el texto de no llega y eso sacalo».
+L5 — Juntado y probado en Chrome 159 con una copia de la base (compu; celular en 320, 360 y 390 px sin desborde). Cambio sobre el dibujo: en la compu «En cola» queda siempre en su lugar, para que las tarjetas no se corran debajo del dedo.
+L6 — Revisión independiente: sin bloqueantes. Arreglado: Ajustes ya no pisa lo que cambió otro equipo con el formulario abierto; la hoja y la pestaña del celular no vuelven solas a un paso viejo; «Cobrado» se toca y muestra cada medio y cuenta (antes, solo al pasar el mouse). Anotado: los menús usan `popover` (iPhone con iOS 17 o más nuevo).

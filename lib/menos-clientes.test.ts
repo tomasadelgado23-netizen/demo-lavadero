@@ -243,3 +243,38 @@ describe("Ajustes: «Local» y «Mensajes» guardan todo junto (S13)", () => {
     expect([hacer.mock.calls.length, limpiarNovedad.mock.calls.length]).toEqual([0, 1]);
   });
 });
+
+describe("otro equipo cambia algo con el borrador abierto (S13, S14)", () => {
+  const con = (e: Estado, c: object): Estado => ({ ...e, locales: { ...e.locales, 1: { ...e.locales[1], ...c } } });
+  it("los días: no reabre el que cerró el otro", () => {
+    const e = vacio();
+    const aplicar = vi.fn<(x: unknown, y?: unknown) => null>(() => null);
+    const p = { estado: e, local: 1 as const, aplicar };
+    usar(AjustesLocal, p, (x) => tocar(x, "Lunes"), () => { p.estado = con(e, { horario: { ...e.locales[1].horario, cerrados: [0, 2] } }); }, enviar);
+    expect(aplicar.mock.calls[0][0]).toMatchObject([{ datos: { datos: { cerrados: [0, 1, 2] } } }]);
+  });
+  it("volver al valor guardado no cuenta como cambio, y un espacio al final se puede escribir", () => {
+    const e = vacio();
+    const aplicar = vi.fn<(x: unknown, y?: unknown) => null>(() => null);
+    const p = { estado: e, local: 1 as const, aplicar };
+    usar(AjustesMensajes, p, escribir("dias-cera", "45"), escribir("dias-cera", String(e.locales[1].diasCera)),
+      () => { p.estado = con(e, { diasCera: 90 }); }, escribir("nombre-negocio", "Otro"), enviar);
+    expect(aplicar.mock.calls[0][0]).toEqual([{ tipo: "editarNegocio", datos: { texto: "Otro" } }]);
+    const fin = usar(AjustesMensajes, { estado: e, local: 1 as const, aplicar }, escribir("nombre-negocio", `${e.negocio} `));
+    expect(buscarNodo(fin, (n) => n.props.id === "nombre-negocio").props.valor).toBe(`${e.negocio} `);
+  });
+  it("«Volver al original» no reenvía el aviso si después lo cambia otro", () => {
+    const e = con(vacio(), { avisoListo: "Listo {patente}" });
+    const aplicar = vi.fn<(x: unknown, y?: unknown) => null>(() => null);
+    const p = { estado: e, local: 1 as const, aplicar };
+    usar(AjustesMensajes, p, (x) => tocar(x, "Volver al original"), () => { p.estado = con(e, { avisoListo: "Ya está {patente}" }); }, escribir("dias-cera", "45"), enviar);
+    expect(aplicar.mock.calls[1][0]).toEqual([{ tipo: "editarDiasCera", datos: { local: 1, texto: "45" } }]);
+  });
+  it("el catálogo no pisa el precio nuevo", () => {
+    const s = vacio().locales[1].catalogo.servicios[0];
+    const guardar = vi.fn<(x: unknown, y?: unknown) => null>(() => null);
+    const p = { prefijo: "s", item: s, conDescripcion: true, boton: "Guardar cambios", guardar, cerrar: nada };
+    usar(FormularioCatalogo, p, escribir("s-nombre", "Otro"), () => { p.item = { ...s, precio: 99000 }; }, enviar);
+    expect(guardar.mock.calls[0][0]).toMatchObject({ nombre: "Otro", precio: "99.000" });
+  });
+});

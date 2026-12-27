@@ -31,7 +31,7 @@ const CAMPO_DEL_ERROR: Record<string, string> = { negocio: "nombre-negocio", avi
 /** Ajustes → Mensajes: el nombre del negocio (uno para los dos locales), el aviso de auto listo del local y a los cuántos días vence la cera del premium. */
 export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: (pedidos: Pedido[], texto: string) => Errores | null }) {
   const { avisoListo, diasCera } = estado.locales[local];
-  const { valores, errores, setErrores, escribir, vaciar, cambio } = useCampos({ negocio: estado.negocio, aviso: avisoListo, dias: String(diasCera) });
+  const { valores, errores, setErrores, escribir, olvidar, vaciar, cambio } = useCampos({ negocio: estado.negocio, aviso: avisoListo, dias: String(diasCera) });
   const { cliente, lavado } = ejemplo(estado, local);
   const hayCambios = cambio("negocio", "aviso", "dias");
 
@@ -49,7 +49,7 @@ export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; lo
     if (primero) document.getElementById(CAMPO_DEL_ERROR[primero])?.focus();
   };
   const volverAlOriginal = () => {
-    escribir("aviso")(AVISO_LISTO_ORIGINAL);
+    olvidar("aviso");
     setErrores({ ...errores, aviso: undefined });
     aplicar([{ tipo: "editarAvisoListo", datos: { local, texto: AVISO_LISTO_ORIGINAL } }], "Aviso de auto listo: volvió al original.");
   };
