@@ -63,7 +63,6 @@ const horario = {
   cierra: texto,
   cerrados: lista(unoDe(0, 1, 2, 3, 4, 5, 6)),
   lugares: texto,
-  dias: parcial({ 0: booleano, 1: booleano, 2: booleano, 3: booleano, 4: booleano, 5: booleano, 6: booleano }),
 };
 const delAviso = objeto({ local, avisoId: texto });
 const deLocal = (forma: Record<string, Regla>) => objeto({ local, ...forma });

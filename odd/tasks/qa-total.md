@@ -28,6 +28,7 @@ S21 — Dos equipos que guardan casi a la vez campos distintos del mismo servici
 S22 — Al agregar un usuario, la clave temporal y los errores se ven donde se está, también en el celular.
 S23 — No se muestran direcciones inventadas: se saca `DIRECCIONES` y su renglón de Ajustes.
 S24 — Si la patente es de un cliente y el WhatsApp escrito es de otro, además de avisar se ofrece «Pasar el auto a Nora»: la patente queda en su ficha, vienen su nombre y su nota, y la carga sigue. Los lavados anteriores siguen siendo de quien los trajo. Comando nuevo `pasarAuto { patente, clienteId }`, para cualquier rol.
+S25 — Se saca «Días que abre» de Ajustes → Local: se guardaba y no cambiaba nada. Los comandos y datos guardados con esos días se siguen leyendo.
 
 ## Tasks
 
@@ -45,3 +46,4 @@ L3 — Se le ofreció a Tomás dejar el aviso solo o agregar «Cargar a nombre d
 L4 — Segunda vuelta en Chrome de S13–S23: bien, salvo contar sin internet (el conteo ahora lleva lo que decía la pantalla), la clave temporal tapada en el celular y un doble toque en «Quitar» cuenta. Corregidos.
 L5 — Segunda vuelta del día a día: bien, salvo dobles toques sueltos («Cambiar servicio», la ✕ de una hoja) y «Guardando…» sobre el nombre del local en el celular. Se cambió la protección botón por botón por una sola para toda la app (`frenarDobleToque`).
 L6 — Prueba final del día a día y S24: bien; dobles toques al abrir un cliente y al elegir local. Regla general: el segundo toque en el mismo lugar que da en otro botón se ignora (`crearFreno`).
+L7 — Tomás: «si mergea, y sacalo a los dias que abre» → S25.

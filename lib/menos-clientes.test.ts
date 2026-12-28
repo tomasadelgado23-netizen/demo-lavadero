@@ -213,10 +213,10 @@ describe("Ajustes: «Local» y «Mensajes» guardan todo junto (S13)", () => {
   it("Local: manda un pedido por cada cosa que cambió, solo con lo que cambió (QA total, S21)", () => {
     const aplicar = vi.fn(() => null);
     const { lugares } = e.locales[1];
-    usar(AjustesLocal, { estado: e, local: 1 as const, aplicar }, escribir("local-lugares", "6"), escribir("local-minutos", "20"), (x) => tocar(x, "Lunes"), enviar);
+    usar(AjustesLocal, { estado: e, local: 1 as const, aplicar }, escribir("local-lugares", "6"), escribir("local-minutos", "20"), enviar);
     expect(lugares).not.toBe(6);
     expect((aplicar.mock.calls as unknown[][])[0][0]).toEqual([
-      { tipo: "editarHorario", datos: { local: 1, datos: { lugares: "6", dias: { 1: false } } } },
+      { tipo: "editarHorario", datos: { local: 1, datos: { lugares: "6" } } },
       { tipo: "editarMinutosSecado", datos: { local: 1, minutos: "20" } },
     ]);
   });
@@ -248,12 +248,8 @@ describe("Ajustes: «Local» y «Mensajes» guardan todo junto (S13)", () => {
 
 describe("otro equipo cambia algo con el borrador abierto (S13, S14)", () => {
   const con = (e: Estado, c: object): Estado => ({ ...e, locales: { ...e.locales, 1: { ...e.locales[1], ...c } } });
-  it("los días: no reabre el que cerró el otro", () => {
-    const e = vacio();
-    const aplicar = vi.fn<(x: unknown, y?: unknown) => null>(() => null);
-    const p = { estado: e, local: 1 as const, aplicar };
-    usar(AjustesLocal, p, (x) => tocar(x, "Lunes"), () => { p.estado = con(e, { horario: { ...e.locales[1].horario, cerrados: [0, 2] } }); }, enviar);
-    expect(aplicar.mock.calls[0][0]).toEqual([{ tipo: "editarHorario", datos: { local: 1, datos: { dias: { 1: false } } } }]);
+  it("los días que abre ya no se piden: no cambiaban nada (S25)", () => {
+    expect(html(AjustesLocal, { estado: vacio(), local: 1 as const, aplicar: () => null })).not.toMatch(/Días que abre|Lunes/);
   });
   it("volver al valor guardado no cuenta como cambio, y un espacio al final se puede escribir", () => {
     const e = vacio();

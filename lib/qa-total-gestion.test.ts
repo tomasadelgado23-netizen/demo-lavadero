@@ -284,8 +284,8 @@ describe("S21: cada comando manda solo lo que cambió", () => {
     ["editarServicio", { servicio: "tradicional" }, { precio: "33.000" }, { nombre: "Clásico" }, servicio,
       { id: "tradicional", nombre: "Clásico", descripcion: "Carrocería e interior.", precio: 33000, activo: true }],
     ["editarAdicional", { extra: "motor" }, { precio: "21.000" }, { nombre: "Motor completo" }, adicional, { id: "motor", nombre: "Motor completo", precio: 21000, activo: true }],
-    ["editarHorario", {}, { abre: "8", dias: { 1: false } }, { cierra: "20", lugares: "6", dias: { 0: true, 6: false } }, (e) => [e.locales[1].horario, e.locales[1].lugares],
-      [{ abre: 8, cierra: 20, cerrados: [1, 6] }, 6]],
+    ["editarHorario", {}, { abre: "8" }, { cierra: "20", lugares: "6" }, (e) => [e.locales[1].horario, e.locales[1].lugares],
+      [{ abre: 8, cierra: 20, cerrados: [0] }, 6]],
     ["editarCupos", {}, { secado: "6" }, { detailing: "3" }, (e) => e.locales[1].cupos, { secado: 6, detailing: 3 }],
     ["editarSeguimiento", {}, { diasPerdido: "100", automatico: false }, { textoPromo: "Volvé" }, (e) => e.locales[1].seguimiento,
       { ...SEGUIMIENTO_INICIAL, diasPerdido: 100, automatico: false, textoPromo: "Volvé" }],
@@ -299,7 +299,7 @@ describe("S21: cada comando manda solo lo que cambió", () => {
   });
   it.each(CASOS)("%s: sin ningún campo, no corresponde", (tipo, de) => {
     const e = vacio();
-    for (const datos of [{}, ...(tipo === "editarHorario" ? [{ dias: {} }] : [])]) {
+    for (const datos of [{}]) {
       expect(formaValida(tipo, { local: 1, ...de, datos })).toBe(true);
       expect(intentar(e, comando(tipo, { local: 1, ...de, datos }, e.ahora))).toEqual({ ok: false, motivo: NO_CORRESPONDE });
     }
@@ -310,7 +310,9 @@ describe("S21: cada comando manda solo lo que cambió", () => {
     expect(formaValida(tipo, { local: 1, ...de })).toBe(false);
   });
   it("los días: ni otro día ni otro tipo", () => {
-    for (const dias of [{ 7: true }, { 1: "no" }, [], null]) expect(formaValida("editarHorario", { local: 1, datos: { dias } })).toBe(false);
+    // «Días que abre» se sacó (S25): ese campo ya no entra; la lista entera de antes, sí.
+    expect(formaValida("editarHorario", { local: 1, datos: { dias: { 1: false } } })).toBe(false);
+    expect(formaValida("editarHorario", { local: 1, datos: { abre: "9", cierra: "19", cerrados: [0], lugares: "5" } })).toBe(true);
   });
   it("para crear sigue haciendo falta todo", () => {
     expect(formaValida("crearServicio", { local: 1, datos: { nombre: "Motos" } })).toBe(false);
@@ -320,7 +322,7 @@ describe("S21: cada comando manda solo lo que cambió", () => {
     const e = vacio();
     const motivo = (tipo: TipoComando, datos: object) => intentar(e, comando(tipo, { local: 1, ...datos }, e.ahora));
     expect(motivo("editarHorario", { datos: { cierra: "8" } })).toEqual({ ok: false, motivo: "Cierra después de abrir: poné horas de 0 a 24, por ejemplo de 9 a 19." });
-    expect(motivo("editarHorario", { datos: { dias: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false } } })).toEqual({ ok: false, motivo: "Tiene que abrir al menos un día." });
+    expect(motivo("editarHorario", { datos: { cerrados: [0, 1, 2, 3, 4, 5, 6] } })).toEqual({ ok: false, motivo: "Tiene que abrir al menos un día." });
     expect(motivo("editarServicio", { servicio: "tradicional", datos: { nombre: "Premium" } })).toEqual({ ok: false, motivo: "Ya hay un servicio «Premium» en Local 1." });
     expect(motivo("editarServicio", { servicio: "no-esta", datos: { precio: "1" } })).toEqual({ ok: false, motivo: "Ese servicio no está en Local 1." });
     expect(motivo("editarCupos", { datos: { secado: "0" } })).toEqual({ ok: false, motivo: "Poné cuántos autos entran en secado, de 1 a 20." });
@@ -334,7 +336,7 @@ describe("S21: cada comando manda solo lo que cambió", () => {
       ["editarCupos", { local: 1, datos: { secado: "5", detailing: "2" } }],
       ["editarSeguimiento", { local: 1, datos: { diasPrimeraVez: "10", diasRecontactar: "11", diasPerdido: "40", diasEntreMensajes: "5", automatico: false, textoRecordatorio: " Hola ", textoPromo: "Promo" } }],
     ];
-    const antes = aplicar(aplicar(vacio(), "editarHorario", { local: 1, datos: { dias: { 2: false } } }), "editarServicio", { local: 1, servicio: "tradicional", datos: { nombre: "Otro" } });
+    const antes = aplicar(aplicar(vacio(), "editarHorario", { local: 1, datos: { abre: "7" } }), "editarServicio", { local: 1, servicio: "tradicional", datos: { nombre: "Otro" } });
     const e = VIEJOS.reduce((x, [tipo, datos]) => aplicar(x, tipo, datos), antes);
     const l = antes.locales[1];
     expect(e).toEqual({
@@ -355,12 +357,12 @@ describe("S21: cada comando manda solo lo que cambió", () => {
       },
     });
   });
-  it("la pantalla manda solo lo tocado: el precio, un día, un cupo", () => {
+  it("la pantalla manda solo lo tocado: el precio, la hora, un cupo", () => {
     const e = vacio();
     const manda = vi.fn<(p: Pedido[], t: string) => null>(() => null);
-    usar(AjustesLocal, { estado: e, local: 1 as const, aplicar: manda }, escribir("local-secado", "6"), (x) => tocar(x, "Lunes"), (x) => tocar(x, "Martes"), (x) => tocar(x, "Martes"), enviar);
+    usar(AjustesLocal, { estado: e, local: 1 as const, aplicar: manda }, escribir("local-secado", "6"), escribir("local-abre", "8"), enviar);
     expect(manda.mock.calls[0][0]).toEqual([
-      { tipo: "editarHorario", datos: { local: 1, datos: { dias: { 1: false } } } },
+      { tipo: "editarHorario", datos: { local: 1, datos: { abre: "8" } } },
       { tipo: "editarCupos", datos: { local: 1, entran: true, datos: { secado: "6" } } },
     ]);
     const { servicios, extras } = e.locales[1].catalogo;
