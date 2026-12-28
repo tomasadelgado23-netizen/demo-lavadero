@@ -42,3 +42,4 @@ S24 — Si la patente es de un cliente y el WhatsApp escrito es de otro, además
 L1 — Tomás: «Manda un QA a probar TODO el lavadero, todas las funciones deben funcionar bien».
 L2 — Revisión del código. Corregido: el cupo de detailing hace entrar al que espera solo con la marca `entran` (los comandos de antes se reaplican igual, si no podían perderse cobros); el faltante anotado al contar no desaparece del reporte ni de la hoja si después hubo movimientos; la nota escrita a mano se suma a la que el cliente ya tenía.
 L3 — Se le ofreció a Tomás dejar el aviso solo o agregar «Cargar a nombre de Nora». Tomás: «dale la segunda». → S24.
+L4 — Segunda vuelta en Chrome de S13–S23: bien, salvo contar sin internet (el conteo ahora lleva lo que decía la pantalla), la clave temporal tapada en el celular y un doble toque en «Quitar» cuenta. Corregidos.

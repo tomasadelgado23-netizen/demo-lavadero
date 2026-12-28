@@ -83,14 +83,14 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
   const resultadoEn = (donde: string) => (
     <>
       {error?.donde === donde ? (
-        <ALaVista de={error}>
+        <ALaVista de={error} lista={lista}>
           <p role="alert" className="font-medium text-error">
             {error.texto}
           </p>
         </ALaVista>
       ) : null}
       {temporal?.donde === donde ? (
-        <ALaVista de={temporal}>
+        <ALaVista de={temporal} lista={lista}>
           <div className="grid gap-2 rounded-xl bg-superficie px-4 py-3">
             <p>
               Clave temporal de <span className="font-medium wrap-anywhere">{temporal.email}</span>:
@@ -197,12 +197,13 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
 }
 
 /** Lo que acaba de pasar: baja hasta ahí y toma el foco, también en el celular. `de`: uno nuevo, aunque diga lo mismo, vuelve a hacerlo. */
-function ALaVista({ de, children }: { de: object; children: React.ReactNode }) {
+function ALaVista({ de, lista, children }: { de: object; lista: object | null; children: React.ReactNode }) {
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     caja.current?.focus({ preventScroll: true });
     caja.current?.scrollIntoView({ block: "nearest" });
-  }, [de]);
+    // La lista nueva llega después y es más larga: sin volver a bajar, la clave quedaba tapada.
+  }, [de, lista]);
   return (
     <div ref={caja} tabIndex={-1} className="mt-3 scroll-my-24">
       {children}

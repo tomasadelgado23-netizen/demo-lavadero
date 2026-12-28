@@ -106,7 +106,7 @@ const FORMAS: Record<TipoComando, Regla> = {
   cargarGasto: gasto,
   editarGasto: objeto({ gastoId: texto, datos: gasto }),
   anularGasto: objeto({ gastoId: texto }),
-  arquear: deLocal({ contado: texto, nota: texto }),
+  arquear: deLocal({ contado: texto, nota: texto, esperado: opcional(numero) }),
   crearServicio: deLocal({ datos: objeto(servicio) }),
   editarServicio: deLocal({ servicio: texto, datos: parcial(servicio) }),
   ofrecerServicio: deLocal({ servicio: texto, ofrecer: booleano }),

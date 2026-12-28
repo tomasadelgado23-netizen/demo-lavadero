@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MAX_CUENTA } from "@/lib/acciones/cuentas";
 import { pedir, probar } from "@/lib/comandos";
 import { cuentasDe } from "@/lib/cuentas";
+import { toques } from "@/lib/toques";
 import type { Estado } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
 
@@ -49,11 +50,14 @@ export function AjustesCuentas({ estado, hacer, limpiarNovedad }: { estado: Esta
     });
     setEdicion(null);
   };
-  const quitar = (cuenta: string) =>
+  const quitar = (ev: { timeStamp: number }, cuenta: string) => {
+    // La de abajo sube a este lugar: el segundo toque quitaba otra.
+    if (!toques.accion(ev.timeStamp)) return;
     hacer(
       { tipo: "quitarCuenta", datos: { nombre: cuenta } },
       { texto: `Cuenta quitada: ${cuenta}.`, deshacer: { tipo: "restaurarCuentas", datos: { cuentas } } },
     );
+  };
 
   return (
     <section aria-label="Cuentas" className="max-w-3xl">
@@ -100,7 +104,7 @@ export function AjustesCuentas({ estado, hacer, limpiarNovedad }: { estado: Esta
                 >
                   Editar
                 </button>
-                <button type="button" onClick={() => quitar(c)} className="boton text-tinta-suave hover:text-tinta" aria-label={`Quitar ${c}`}>
+                <button type="button" onClick={(ev) => quitar(ev, c)} className="boton text-tinta-suave hover:text-tinta" aria-label={`Quitar ${c}`}>
                   Quitar
                 </button>
               </span>

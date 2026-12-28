@@ -51,7 +51,7 @@ export function ContarCaja({ estado, local, hacer, alTerminar }: { estado: Estad
 
   const guardar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    const pedido = pedir("arquear", { local, contado, nota });
+    const pedido = pedir("arquear", { local, contado, nota, esperado: enCaja });
     const r = probar(estado, pedido);
     if (!r.ok) {
       setErrores(r.errores);

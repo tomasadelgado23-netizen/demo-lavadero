@@ -62,7 +62,7 @@ describe("contar la caja", () => {
     usar(ContarCaja, props, escribir("campo-contado", "50.000"), guardar);
     expect([hacer.mock.calls.length, cerrar.mock.calls.length]).toEqual([0, 0]);
     usar(ContarCaja, props, escribir("campo-contado", "50.000"), escribir("campo-nota", "faltó cambio"), guardar);
-    expect(hacer.mock.calls[0][0]).toEqual({ tipo: "arquear", datos: { local: 1, contado: "50.000", nota: "faltó cambio" } });
+    expect(hacer.mock.calls[0][0]).toEqual({ tipo: "arquear", datos: { local: 1, contado: "50.000", nota: "faltó cambio", esperado: 52000 } });
     expect(cerrar).toHaveBeenCalledTimes(1);
   });
   it("ya contada, muestra el conteo y deja volver a contar", () => {

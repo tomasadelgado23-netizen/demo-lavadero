@@ -2,6 +2,7 @@
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AjustesCuentas } from "@/components/AjustesCuentas";
 import { AjustesLocal } from "@/components/AjustesLocal";
 import { AjustesSeguimiento } from "@/components/AjustesSeguimiento";
 import { AjustesUsuarios } from "@/components/AjustesUsuarios";
@@ -422,4 +423,24 @@ describe("S22: la clave temporal y los errores, donde se está", () => {
 
 it("S23: no se muestran direcciones inventadas", () => {
   for (const local of [1, 2] as LocalId[]) expect(html(AjustesLocal, { estado: vacio(), local, aplicar: () => null })).not.toMatch(/Dirección|Córdoba/);
+});
+
+describe("segunda vuelta del QA", () => {
+  it("contar sin internet: vale lo que decía la pantalla; si otro movió la caja, «Volvé a contar» y el conteo no se pierde", () => {
+    const e = diaSinContar();
+    const movida = anularGasto(e, "g1");
+    const datos = { local: 1, contado: "52.000", nota: "", esperado: 52000 };
+    const r = aplicar(movida, "arquear", datos);
+    expect(r.arqueos.at(-1)).toMatchObject({ contado: 52000, esperado: 52000 });
+    expect(estadoDeLaCaja(r, 1)).toMatchObject({ estado: "recontar" });
+    expect(estadoDeLaCaja(aplicar(e, "arquear", datos), 1)).toMatchObject({ texto: "Coincide" });
+    expect(formaValida("arquear", { ...datos, esperado: "52000" })).toBe(false);
+  });
+  it("doble toque en «Quitar» quita una sola cuenta", () => {
+    const hacer = vi.fn();
+    const e = { ...vacio(), cuentas: ["Galicia", "Naranja X"] };
+    const t = 9e9;
+    usar(AjustesCuentas, { estado: e, hacer, limpiarNovedad: nada }, (x) => tocar(x, "Quitar", t), (x) => tocar(x, "Quitar", t + 200));
+    expect(hacer).toHaveBeenCalledTimes(1);
+  });
 });
