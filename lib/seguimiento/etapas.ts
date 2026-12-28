@@ -64,5 +64,9 @@ export const puedeContactar = (e: Estado, local: LocalId, clienteId: string) =>
     ),
   );
 
+/** Si la promo de recontacto le llegó hace menos de `diasEntreMensajes` (S17). Otro mensaje no cuenta. */
+export const tienePromo = (e: Estado, local: LocalId, { promoEn }: Cliente) =>
+  promoEn !== null && e.ahora - promoEn < delLocal(e, local).seguimiento.diasEntreMensajes * DIA;
+
 export const anotarContacto = (e: Estado, local: LocalId, clienteId: string, tipo: Contacto["tipo"]): Estado =>
   cambiarLocal(e, local, (d) => ({ contactos: [...d.contactos, { clienteId, tipo, hora: e.ahora }] }));

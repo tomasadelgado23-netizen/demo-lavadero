@@ -1,4 +1,4 @@
-import type { DatosSeguimiento } from "@/lib/seguimiento";
+import { datosDelSeguimiento, type DatosSeguimiento } from "@/lib/seguimiento";
 import type { AjustesSeguimiento as Ajustes, Cliente } from "@/lib/tipos";
 
 export const JUAN: Cliente = {
@@ -17,14 +17,12 @@ export const ENVIO = [
   { valor: "apruebo", texto: "Lo apruebo yo" },
 ] as const;
 
-export const datosDe = (s: Ajustes): DatosSeguimiento => {
-  return {
-    diasPrimeraVez: String(s.diasPrimeraVez),
-    diasRecontactar: String(s.diasRecontactar),
-    diasPerdido: String(s.diasPerdido),
-    diasEntreMensajes: String(s.diasEntreMensajes),
-    automatico: s.automatico,
-    textoRecordatorio: s.textoRecordatorio,
-    textoPromo: s.textoPromo,
-  };
+/** Lo guardado, como lo muestra el formulario: el envío, con el valor de `ENVIO`. */
+export const camposDe = (s: Ajustes) => {
+  const { automatico, ...resto } = datosDelSeguimiento(s);
+  return { ...resto, automatico: automatico ? "solo" : "apruebo" };
 };
+
+/** Lo que cambió en el formulario, como lo pide `editarSeguimiento`. */
+export const cambioDe = ({ automatico, ...resto }: Partial<ReturnType<typeof camposDe>>): Partial<DatosSeguimiento> =>
+  automatico === undefined ? resto : { ...resto, automatico: automatico === "solo" };

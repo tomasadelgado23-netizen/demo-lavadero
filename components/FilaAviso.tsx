@@ -1,9 +1,10 @@
-import { useId } from "react";
+import { useId, type MouseEvent } from "react";
 import { probar, type Pedido } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
 import { patenteDelAviso, razonDelAviso } from "@/lib/razon-aviso";
 import { enlaceChat } from "@/lib/telefono";
 import type { Aviso, Estado, LocalId } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./tipos-app";
 
@@ -16,6 +17,10 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
   const idAviso = useId();
   /** Lo que llevan los pedidos sobre este aviso. */
   const delAviso = { local, avisoId: aviso.id };
+  /** El aviso se va y el de abajo sube: el segundo toque le caería a otro (QA total, S13). */
+  const alTocar = (que: () => void) => (ev: MouseEvent) => {
+    if (toques.accion(ev.timeStamp)) que();
+  };
   /** Un WhatsApp a este cliente: se manda desde el teléfono, con el texto escrito (S7). */
   const alCliente = (tipo: "aprobarRecordatorio" | "mandarPromoRecontacto" | "ofrecerPremium", que: string) => {
     const pedido: Pedido = { tipo, datos: delAviso };
@@ -57,17 +62,17 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
         <button
           type="button"
           aria-describedby={idAviso}
-          onClick={() => hacer({ tipo: "resolverAviso", datos: delAviso }, { texto: "Aviso descartado." })}
+          onClick={alTocar(() => hacer({ tipo: "resolverAviso", datos: delAviso }, { texto: "Aviso descartado." }))}
           className="boton text-tinta-suave hover:text-tinta"
         >
           Descartar
         </button>
         {aviso.tipo === "recontactar" ? (
-          <button type="button" aria-describedby={idAviso} onClick={escribir} className="boton text-tinta-suave hover:text-tinta">
+          <button type="button" aria-describedby={idAviso} onClick={alTocar(escribir)} className="boton text-tinta-suave hover:text-tinta">
             Escribirle
           </button>
         ) : null}
-        <button type="button" aria-describedby={idAviso} onClick={accion.hacer} className="boton boton-secundario min-w-48 @max-3xl:flex-1">
+        <button type="button" aria-describedby={idAviso} onClick={alTocar(accion.hacer)} className="boton boton-secundario min-w-48 @max-3xl:flex-1">
           {accion.texto}
         </button>
       </div>

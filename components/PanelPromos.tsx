@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { destinatariosDelLocal } from "@/lib/acciones";
 import { textoParaTodos } from "@/lib/acciones/promos";
 import { pedir, probar } from "@/lib/comandos";
@@ -7,10 +7,11 @@ import { DIA, diaCorto, inicioDelDia } from "@/lib/formato";
 import * as mensajes from "@/lib/mensajes";
 import { nombreLocal } from "@/lib/negocio";
 import type { Cliente, Estado, LocalId, NuevaPromo } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { Burbuja } from "./Burbuja";
 import type { Hacer } from "./tipos-app";
 import { Opciones } from "./Opciones";
-import { PromosActivas, clientes, describirPromo, paraTodos } from "./PromosActivas";
+import { AQuienes, PromosActivas, clientes, describirPromo, paraTodos } from "./PromosActivas";
 import { Renglon } from "./Renglon";
 
 type Tipo = NuevaPromo["tipo"] | "traeTuAuto" | "libre";
@@ -53,7 +54,11 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
   const nueva: NuevaPromo | null =
     tipo === "segundoAuto" ? { tipo, descuento } : tipo === "cadaN" ? { tipo, cada, descuento } : tipo === "unDia" ? { tipo, dia, descuento } : null;
 
-  const activar = () => {
+  /** Lo que se manda ahora necesita a quién (QA total, S16); una promo se puede activar igual. */
+  const sinNadie = !nueva && destinatarios.length === 0;
+
+  const activar = (ev: MouseEvent) => {
+    if (sinNadie || !toques.accion(ev.timeStamp)) return;
     if (tipo === "libre") {
       const pedido = pedir("mandarMensajeLibre", { local, texto: libre });
       const r = probar(estado, pedido);
@@ -130,8 +135,15 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
               </div>
             </Renglon>
           ) : null}
+          {!nueva && destinatarios.length > 0 ? (
+            <Renglon rotulo="A quiénes">
+              <div className="md:max-w-xl @2xl:pt-2.5">
+                <AQuienes gente={destinatarios} />
+              </div>
+            </Renglon>
+          ) : null}
           <div className="pt-5 @2xl:pl-[calc(9rem+1.5rem)] bajita:pt-4">
-            <button type="button" onClick={activar} className="boton boton-fuerte max-sm:w-full">
+            <button type="button" onClick={activar} disabled={sinNadie} className="boton boton-fuerte max-sm:w-full disabled:opacity-40">
               {nueva ? "Activar promo" : `Mandar a ${clientes(destinatarios.length)}`}
             </button>
             {error ? <p role="alert" className="mt-2 font-medium text-error">{error}</p> : null}

@@ -39,6 +39,8 @@ const objeto =
     !Array.isArray(v) &&
     Object.keys(v).every((k) => Object.hasOwn(forma, k)) &&
     Object.entries(forma).every(([k, r]) => r((v as Record<string, unknown>)[k]));
+/** Solo los campos que cambiaron (QA total, S21): puede faltar cualquiera, ninguno de más. */
+const parcial = (forma: Record<string, Regla>) => objeto(Object.fromEntries(Object.entries(forma).map(([k, r]) => [k, opcional(r)])));
 const algunaDe =
   (...reglas: Regla[]): Regla =>
   (v) =>
@@ -54,11 +56,18 @@ const gasto = objeto({
   categoria: unoDe("insumos", "personal", "servicios", "otro"),
   tipo: opcional(unoDe("diario", "fijo")),
 });
-const servicio = objeto({ nombre: texto, descripcion: texto, precio: texto });
-const adicional = objeto({ nombre: texto, precio: texto });
+const servicio = { nombre: texto, descripcion: texto, precio: texto };
+const adicional = { nombre: texto, precio: texto };
+const horario = {
+  abre: texto,
+  cierra: texto,
+  cerrados: lista(unoDe(0, 1, 2, 3, 4, 5, 6)),
+  lugares: texto,
+  dias: parcial({ 0: booleano, 1: booleano, 2: booleano, 3: booleano, 4: booleano, 5: booleano, 6: booleano }),
+};
 const delAviso = objeto({ local, avisoId: texto });
 const deLocal = (forma: Record<string, Regla>) => objeto({ local, ...forma });
-const seguimiento = objeto({
+const seguimiento = parcial({
   diasPrimeraVez: texto,
   diasRecontactar: texto,
   diasPerdido: texto,
@@ -98,14 +107,14 @@ const FORMAS: Record<TipoComando, Regla> = {
   editarGasto: objeto({ gastoId: texto, datos: gasto }),
   anularGasto: objeto({ gastoId: texto }),
   arquear: deLocal({ contado: texto, nota: texto }),
-  crearServicio: deLocal({ datos: servicio }),
-  editarServicio: deLocal({ servicio: texto, datos: servicio }),
+  crearServicio: deLocal({ datos: objeto(servicio) }),
+  editarServicio: deLocal({ servicio: texto, datos: parcial(servicio) }),
   ofrecerServicio: deLocal({ servicio: texto, ofrecer: booleano }),
-  crearAdicional: deLocal({ datos: adicional }),
-  editarAdicional: deLocal({ extra: texto, datos: adicional }),
+  crearAdicional: deLocal({ datos: objeto(adicional) }),
+  editarAdicional: deLocal({ extra: texto, datos: parcial(adicional) }),
   ofrecerAdicional: deLocal({ extra: texto, ofrecer: booleano }),
-  editarHorario: deLocal({ datos: objeto({ abre: texto, cierra: texto, cerrados: lista(unoDe(0, 1, 2, 3, 4, 5, 6)), lugares: texto }) }),
-  editarCupos: deLocal({ datos: objeto({ secado: texto, detailing: texto }) }),
+  editarHorario: deLocal({ datos: parcial(horario) }),
+  editarCupos: deLocal({ datos: parcial({ secado: texto, detailing: texto }) }),
   editarMinutosSecado: deLocal({ minutos: texto }),
   editarNegocio: objeto({ texto }),
   nombrarLocal: deLocal({ nombre: texto }),

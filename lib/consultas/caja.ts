@@ -82,7 +82,7 @@ export type ArqueoDelDia = {
   hora: number;
   /** Contado menos efectivo en caja: negativo si falta. */
   diferencia: number;
-  /** Se cobró o se gastó en efectivo después de contar: hay que volver a contar. */
+  /** Cambió el efectivo después de contar (un cobro, un gasto o una corrección): hay que volver a contar. */
   cambioDespues: boolean;
 };
 /**
@@ -120,6 +120,7 @@ export function cierreDelDia(e: Estado): Cierre {
           hora: contado.hora,
           diferencia: contado.contado - enCaja,
           cambioDespues:
+            (contado.esperado !== undefined && contado.esperado !== enCaja) ||
             cobrados.some((l) => l.cobro?.medio === "efectivo" && l.cobro.hora > contado.hora) ||
             gastosLocal.some((g) => g.medio === "efectivo" && g.hora > contado.hora),
         }

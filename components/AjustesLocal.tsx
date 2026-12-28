@@ -3,7 +3,7 @@ import { MAX_NOMBRE_LOCAL } from "@/lib/acciones";
 import type { Pedido } from "@/lib/comandos";
 import { minutosSecadoDe } from "@/lib/estimacion";
 import { cuposDe } from "@/lib/etapas";
-import { DIRECCIONES, nombreLocal } from "@/lib/negocio";
+import { nombreLocal } from "@/lib/negocio";
 import type { Errores } from "@/lib/probar-todos";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Campo, useCampos } from "./AjustesCampos";
@@ -20,7 +20,7 @@ const NO_SACA = "Bajarlo no saca a nadie";
 export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: (pedidos: Pedido[], texto: string) => Errores | null }) {
   const { horario, lugares } = estado.locales[local];
   const cupos = cuposDe(estado, local);
-  const { valores, errores, setErrores, escribir, vaciar, cambio } = useCampos({
+  const { valores, errores, setErrores, escribir, vaciar, cambio, cambios } = useCampos({
     nombre: nombreLocal(estado, local),
     abre: String(horario.abre),
     cierra: String(horario.cierra),
@@ -32,18 +32,21 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
   /** Solo los días tocados (`true`: cerrado): los demás, como los tenga guardados cualquier equipo. */
   const [diasTocados, setDiasTocados] = useState<Record<number, boolean>>({});
   const cerrados = DIAS.map((_, dia) => dia).filter((dia) => diasTocados[dia] ?? horario.cerrados.includes(dia));
-  const cambioDias = cerrados.join() !== [...horario.cerrados].sort().join();
+  /** Los que cambian de verdad, como se mandan: `true` si abre. */
+  const dias = Object.fromEntries(DIAS.map((_, dia) => dia).filter((dia) => cerrados.includes(dia) !== horario.cerrados.includes(dia)).map((dia) => [dia, !cerrados.includes(dia)]));
+  const cambioDias = Object.keys(dias).length > 0;
   const hayCambios = cambioDias || cambio("nombre", "abre", "cierra", "lugares", "secado", "detailing", "minutos");
 
   const guardar = (evento: React.FormEvent) => {
     evento.preventDefault();
     if (!hayCambios) return;
-    const { nombre, abre, cierra, secado, detailing, minutos } = valores;
+    // Cada pedido lleva solo lo que cambió: dos equipos no se pisan (QA total, S21).
+    const { nombre, abre, cierra, lugares: lavando, secado, detailing, minutos } = cambios();
     const pedidos: Pedido[] = [];
-    if (cambio("nombre")) pedidos.push({ tipo: "nombrarLocal", datos: { local, nombre } });
-    if (cambioDias || cambio("abre", "cierra", "lugares")) pedidos.push({ tipo: "editarHorario", datos: { local, datos: { abre, cierra, cerrados, lugares: valores.lugares } } });
+    if (nombre !== undefined) pedidos.push({ tipo: "nombrarLocal", datos: { local, nombre } });
+    if (cambioDias || cambio("abre", "cierra", "lugares")) pedidos.push({ tipo: "editarHorario", datos: { local, datos: { abre, cierra, lugares: lavando, ...(cambioDias ? { dias } : {}) } } });
     if (cambio("secado", "detailing")) pedidos.push({ tipo: "editarCupos", datos: { local, datos: { secado, detailing } } });
-    if (cambio("minutos")) pedidos.push({ tipo: "editarMinutosSecado", datos: { local, minutos } });
+    if (minutos !== undefined) pedidos.push({ tipo: "editarMinutosSecado", datos: { local, minutos } });
     const mal = aplicar(pedidos, "Cambios del local guardados.");
     if (mal === null) {
       vaciar();
@@ -61,7 +64,7 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
 
   return (
     <form onSubmit={guardar} noValidate aria-label="Local" className="grid max-w-3xl gap-7">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="sm:max-w-sm">
         <Campo
           id="local-nombre"
           rotulo="Nombre"
@@ -71,10 +74,6 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
           max={MAX_NOMBRE_LOCAL}
           titulo="Se ve arriba, en la caja y en los mensajes"
         />
-        <div>
-          <p className="mb-1.5">Dirección</p>
-          <p className="flex min-h-11 items-center text-tinta-suave">{DIRECCIONES[local]}</p>
-        </div>
       </div>
       <div className="grid gap-4">
         <div className="grid grid-cols-2 gap-x-4 sm:max-w-xs">

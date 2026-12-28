@@ -3,6 +3,7 @@ import type { Pedido } from "@/lib/comandos";
 import { erroresDe } from "@/lib/probar-todos";
 import { avisoDeFallidas } from "@/lib/sincronizacion/conexion";
 import type { Estado, LocalId } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import type { Hacer } from "./tipos-app";
 import { AjustesCuentas } from "./AjustesCuentas";
 import { AjustesLocal } from "./AjustesLocal";
@@ -57,7 +58,14 @@ export function PantallaAjustes({ estado, local, hacer, cambiarClave, limpiarNov
       <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
         <h1 className="titulo-pantalla">Ajustes</h1>
         {agregar && abierto !== NUEVO ? (
-          <button id={ID_AGREGAR} type="button" onClick={() => setAbierto(NUEVO)} className="boton boton-fuerte">
+          <button
+            id={ID_AGREGAR}
+            type="button"
+            onClick={(ev) => {
+              if (toques.abrir(ev.timeStamp)) setAbierto(NUEVO);
+            }}
+            className="boton boton-fuerte"
+          >
             {agregar}
           </button>
         ) : null}

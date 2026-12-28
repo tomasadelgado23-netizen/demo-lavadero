@@ -38,9 +38,10 @@ describe("arqueo (S14)", () => {
     expect(cierreDelDia(e).locales[0].arqueo).toBeNull();
   });
 
-  it("se guarda solo lo contado: el esperado y la diferencia se calculan", () => {
+  it("se guarda lo contado y lo que tenía que haber (QA total, S15); la diferencia se calcula", () => {
     const e = contar(nuevo(), 1, "100000");
-    expect(Object.keys(e.arqueos[0]).sort()).toEqual(["contado", "hora", "local", "nota"]);
+    expect(Object.keys(e.arqueos[0]).sort()).toEqual(["contado", "esperado", "hora", "local", "nota"]);
+    expect(e.arqueos[0].esperado).toBe(esperado(nuevo(), 0));
   });
 
   it("volver a contar pisa el arqueo anterior del local", () => {
