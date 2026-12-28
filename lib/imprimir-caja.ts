@@ -1,7 +1,7 @@
 import { cierreDelDia, porCobrarDe } from "./consultas/caja";
 import { resumenDelDia } from "./consultas/resumen";
 import type { MontoCuenta } from "./cuentas";
-import { fechaLarga, hora } from "./formato";
+import { fechaLarga, hora, pesos } from "./formato";
 import { nombreLocal } from "./negocio";
 import type { Estado, LocalId, MedioId } from "./tipos";
 
@@ -45,6 +45,7 @@ export function hojaDeCaja(e: Estado, local: LocalId): HojaDeCaja {
     esperado: c.enCaja,
     contado: conteo?.contado ?? null,
     diferencia: conteo?.diferencia ?? null,
-    nota: conteo?.nota ?? null,
+    // Si hay que volver a contar, el faltante de aquel conteo no se pierde: queda en la nota.
+    nota: conteo ? conteo.nota : c.arqueo?.alContar ? `Al contar ${c.arqueo.alContar < 0 ? "faltaban" : "sobraban"} ${pesos(Math.abs(c.arqueo.alContar))}${c.arqueo.nota ? `: ${c.arqueo.nota}` : ""}` : null,
   };
 }

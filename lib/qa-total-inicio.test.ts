@@ -103,6 +103,9 @@ describe("S1: la nota del cliente no se borra al cargarle otro auto", () => {
     // De Rita a Nora: la de Rita, ni tocada, pasa a la ficha de Nora.
     expect(carga(e, (x) => x.escribirPatente("AB123CD"), (x) => x.setNota("De Rita"), (x) => x.escribirPatente("AC456DE")).b.nota).toBe("");
   });
+  it("lo escrito a mano antes de reconocerlo no se pierde: se suma a la nota que ya tenía", () => {
+    expect(carga(e, (x) => x.escribirTelefono("351 612 000"), (x) => x.setNota("rayón puerta izq"), (x) => x.escribirTelefono("351 612 0000")).b.nota).toBe("Sin siliconas, rayón puerta izq");
+  });
   it("un cliente nuevo con nota la guarda", () => {
     const { datos } = carga(e, (x) => x.escribirPatente("AD789FG"), (x) => x.escribirTelefono("3516120009"), (x) => x.escribirNombre("Leo"), (x) => x.setNota("Apurado"), completar, enviar);
     expect(datos?.nota).toBe("Apurado");

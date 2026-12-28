@@ -93,7 +93,7 @@ const ACCIONES = {
   ofrecerAdicional: (e: Estado, d: Local & { extra: ExtraId; ofrecer: boolean }) => ofrecerAdicional(e, d.local, d.extra, d.ofrecer),
   // Ajustes → horario, cupos, mensajes, seguimiento y cuentas
   editarHorario: (e: Estado, d: Local & { datos: CambioHorario }) => editarHorario(e, d.local, d.datos),
-  editarCupos: (e: Estado, d: Local & { datos: Partial<DatosCupos> }) => editarCupos(e, d.local, d.datos),
+  editarCupos: (e: Estado, d: Local & { datos: Partial<DatosCupos>; entran?: boolean }) => editarCupos(e, d.local, d.datos, d.entran),
   editarMinutosSecado: (e: Estado, d: Local & { minutos: string }) => editarMinutosSecado(e, d.local, d.minutos),
   editarNegocio: (e: Estado, d: { texto: string }) => editarNegocio(e, d.texto),
   nombrarLocal: (e: Estado, d: Local & { nombre: string }) => nombrarLocal(e, d.local, d.nombre),

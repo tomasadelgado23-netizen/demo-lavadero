@@ -149,6 +149,11 @@ describe("S15: si cambia el efectivo después de contar, «Volvé a contar»", (
     const linea = resumenDeAhora(e).split("\n").find((l) => l.includes("Local 1") && l.includes("en caja"));
     expect(linea).toMatch(/en caja · hubo movimientos después de contar$/);
   });
+  it("lo que faltaba al contar, con su nota, no se pierde en el reporte ni en la hoja", () => {
+    const e = anularGasto(luego(bien(arquear(diaSinContar(), { local: 1, contado: "40.000", nota: "faltó cambio" }))), "g1");
+    expect(resumenDeAhora(e)).toContain("al contar faltaban $12.000 (faltó cambio) · hubo movimientos después de contar");
+    expect(hojaDeCaja(e, 1)).toMatchObject({ contado: null, diferencia: null, nota: "Al contar faltaban $12.000: faltó cambio" });
+  });
   it("si el efectivo vuelve a ser el que se contó, vale el conteo", () => {
     const e = luego(contar(diaSinContar()));
     const ida = bien(editarGasto(e, "g1", shampoo("3.000")));
@@ -222,10 +227,20 @@ describe("S19: subir el cupo de detailing hace entrar al que espera", () => {
   it("entra el primero de la fila, a esa hora, y nunca más que el cupo", () => {
     const e = tres();
     expect(etapas(e)).toEqual(["lavando", "esperando", "esperando"]);
-    const r = aplicar(e, "editarCupos", { local: 1, datos: { secado: "4", detailing: "2" } }, e.ahora + MINUTO);
+    const r = aplicar(e, "editarCupos", { local: 1, datos: { detailing: "2" }, entran: true }, e.ahora + MINUTO);
     expect(etapas(r)).toEqual(["lavando", "lavando", "esperando"]);
     expect(r.lavados[1].empezo).toBe(e.ahora + MINUTO);
-    expect(etapas(aplicar(r, "editarCupos", { local: 1, datos: { secado: "4", detailing: "1" } }))).toEqual(["lavando", "lavando", "esperando"]);
+    expect(etapas(aplicar(r, "editarCupos", { local: 1, datos: { detailing: "1" }, entran: true }))).toEqual(["lavando", "lavando", "esperando"]);
+  });
+  it("un comando de antes, sin `entran`, se reaplica igual: no mueve la fila", () => {
+    const e = tres();
+    expect(etapas(aplicar(e, "editarCupos", { local: 1, datos: { secado: "4", detailing: "2" } }, e.ahora + MINUTO))).toEqual(["lavando", "esperando", "esperando"]);
+  });
+  it("Ajustes lo manda", () => {
+    const aplicarA = vi.fn<(x: unknown, y?: unknown) => null>(() => null);
+    usar(AjustesLocal, { estado: vacio(), local: 1 as const, aplicar: aplicarA }, (x) => (buscarNodo(x, (y) => y.props.id === "local-detailing").props.alCambiar as (v: string) => void)("2"),
+      (x) => (buscarNodo(x, (y) => y.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada, timeStamp: 1e7 }));
+    expect(aplicarA.mock.calls[0][0]).toEqual([{ tipo: "editarCupos", datos: { local: 1, entran: true, datos: { detailing: "2" } } }]);
   });
 });
 
@@ -345,7 +360,7 @@ describe("S21: cada comando manda solo lo que cambió", () => {
     usar(AjustesLocal, { estado: e, local: 1 as const, aplicar: manda }, escribir("local-secado", "6"), (x) => tocar(x, "Lunes"), (x) => tocar(x, "Martes"), (x) => tocar(x, "Martes"), enviar);
     expect(manda.mock.calls[0][0]).toEqual([
       { tipo: "editarHorario", datos: { local: 1, datos: { dias: { 1: false } } } },
-      { tipo: "editarCupos", datos: { local: 1, datos: { secado: "6" } } },
+      { tipo: "editarCupos", datos: { local: 1, entran: true, datos: { secado: "6" } } },
     ]);
     const { servicios, extras } = e.locales[1].catalogo;
     const editar = (props: object, id: string) => {

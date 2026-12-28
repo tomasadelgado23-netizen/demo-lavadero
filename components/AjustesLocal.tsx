@@ -45,7 +45,7 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
     const pedidos: Pedido[] = [];
     if (nombre !== undefined) pedidos.push({ tipo: "nombrarLocal", datos: { local, nombre } });
     if (cambioDias || cambio("abre", "cierra", "lugares")) pedidos.push({ tipo: "editarHorario", datos: { local, datos: { abre, cierra, lugares: lavando, ...(cambioDias ? { dias } : {}) } } });
-    if (cambio("secado", "detailing")) pedidos.push({ tipo: "editarCupos", datos: { local, datos: { secado, detailing } } });
+    if (cambio("secado", "detailing")) pedidos.push({ tipo: "editarCupos", datos: { local, entran: true, datos: { secado, detailing } } });
     if (minutos !== undefined) pedidos.push({ tipo: "editarMinutosSecado", datos: { local, minutos } });
     const mal = aplicar(pedidos, "Cambios del local guardados.");
     if (mal === null) {

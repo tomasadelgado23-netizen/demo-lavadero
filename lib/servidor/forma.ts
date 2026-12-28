@@ -114,7 +114,7 @@ const FORMAS: Record<TipoComando, Regla> = {
   editarAdicional: deLocal({ extra: texto, datos: parcial(adicional) }),
   ofrecerAdicional: deLocal({ extra: texto, ofrecer: booleano }),
   editarHorario: deLocal({ datos: parcial(horario) }),
-  editarCupos: deLocal({ datos: parcial({ secado: texto, detailing: texto }) }),
+  editarCupos: deLocal({ datos: parcial({ secado: texto, detailing: texto }), entran: opcional(booleano) }),
   editarMinutosSecado: deLocal({ minutos: texto }),
   editarNegocio: objeto({ texto }),
   nombrarLocal: deLocal({ nombre: texto }),

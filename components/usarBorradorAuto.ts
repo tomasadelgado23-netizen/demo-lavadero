@@ -21,13 +21,15 @@ export function telefonoAlCambiarPatente(estado: Estado, antes: { patente: strin
 /**
  * La nota del borrador cuando cambia el cliente reconocido, por patente o por
  * teléfono (QA total, S1): entra la suya. Si deja de reconocerse, se va la que
- * vino sola (`guardada`) y queda lo escrito a mano; la de uno nunca pasa a otro.
+ * vino sola (`guardada`) y queda lo escrito a mano; la guardada de uno nunca pasa a otro.
  */
 function notaAlCambiarCliente(nota: string, guardada: string, antes: Cliente | undefined, ahora: Cliente | undefined): string {
   // El mismo: sin tocar, la de ahora (otro equipo pudo cambiarla); escrita a mano, queda.
   if (antes?.id === ahora?.id) return nota === guardada ? (ahora?.nota ?? "") : nota;
-  if (ahora && (antes || ahora.nota)) return ahora.nota ?? "";
-  return nota === guardada ? "" : nota;
+  const suya = ahora?.nota ?? "";
+  // Sin tocar, o la del otro corregida: se va con el otro. Escrita de cero, no se pierde: se suma a la suya.
+  if (nota === guardada || guardada !== "") return suya;
+  return suya && nota.trim() ? `${suya}, ${nota.trim()}` : suya || nota;
 }
 
 /**

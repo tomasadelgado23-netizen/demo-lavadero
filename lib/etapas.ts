@@ -52,9 +52,10 @@ const entero = (texto: string) => (/^\d+$/.test(texto.trim()) ? Number(texto.tri
 
 /**
  * El dueño cambia los cupos de secado y detailing de un local; trae solo lo que
- * cambió (S21). Con más cupo entra el que espera en detailing (S19); bajarlos no saca a nadie.
+ * cambió (S21). Bajarlos no saca a nadie. `entran`: con más cupo pasa el que espera en detailing (S19);
+ * los comandos de antes no lo traen y se reaplican igual: si no, cobros ya aceptados quedarían afuera.
  */
-export function editarCupos(e: Estado, local: LocalId, cambio: Partial<DatosCupos>): ResultadoCupos {
+export function editarCupos(e: Estado, local: LocalId, cambio: Partial<DatosCupos>, entran = false): ResultadoCupos {
   const ahora = cuposDe(e, local);
   const datos = completarCon({ secado: String(ahora.secado), detailing: String(ahora.detailing) }, cambio);
   if (!datos) return { ok: true, estado: e };
@@ -64,5 +65,6 @@ export function editarCupos(e: Estado, local: LocalId, cambio: Partial<DatosCupo
   if (!(secado >= 1 && secado <= 20)) errores.secado = "Poné cuántos autos entran en secado, de 1 a 20.";
   if (!(detailing >= 1 && detailing <= 20)) errores.detailing = "Poné cuántos autos entran en detailing, de 1 a 20.";
   if (Object.keys(errores).length > 0) return { ok: false, errores };
-  return { ok: true, estado: hacerLugarDetailing(cambiarLocal(e, local, { cupos: { secado, detailing } }), local) };
+  const conCupos = cambiarLocal(e, local, { cupos: { secado, detailing } });
+  return { ok: true, estado: entran ? hacerLugarDetailing(conCupos, local) : conCupos };
 }

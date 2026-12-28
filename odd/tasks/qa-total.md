@@ -39,3 +39,4 @@ S23 — No se muestran direcciones inventadas: se saca `DIRECCIONES` y su rengl�
 ## Log
 
 L1 — Tomás: «Manda un QA a probar TODO el lavadero, todas las funciones deben funcionar bien».
+L2 — Revisión del código. Corregido: el cupo de detailing hace entrar al que espera solo con la marca `entran` (los comandos de antes se reaplican igual, si no podían perderse cobros); el faltante anotado al contar no desaparece del reporte ni de la hoja si después hubo movimientos; la nota escrita a mano se suma a la que el cliente ya tenía.
