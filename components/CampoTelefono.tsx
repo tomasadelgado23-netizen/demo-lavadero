@@ -9,8 +9,10 @@ export function CampoTelefono(props: {
   error?: string;
   porTelefono: Cliente[];
   escribirPatente: (valor: string) => void;
+  /** El número es de otro cliente que el del auto: ofrece pasárselo (QA total, S24). */
+  pasar: { a: string; hacer: (ev: { timeStamp: number }) => void } | null;
 }) {
-  const { telefono, setTelefono, error, porTelefono, escribirPatente } = props;
+  const { telefono, setTelefono, error, porTelefono, escribirPatente, pasar } = props;
   return (
     <Renglon rotulo="WhatsApp" para="campo-telefono">
       <input
@@ -40,6 +42,11 @@ export function CampoTelefono(props: {
         ))}
       </div>
       <Error id="error-telefono" texto={error} />
+      {pasar ? (
+        <button type="button" onClick={pasar.hacer} className="boton boton-secundario mt-2 min-h-11 px-3 whitespace-normal">
+          Pasar el auto a {pasar.a}
+        </button>
+      ) : null}
     </Renglon>
   );
 }

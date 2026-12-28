@@ -27,6 +27,7 @@ S20 — Seguimiento (Ajustes) no pisa lo que guardó otro equipo ni habilita «G
 S21 — Dos equipos que guardan casi a la vez campos distintos del mismo servicio, adicional, horario, cupos o seguimiento no se pisan: cada comando manda solo los campos que cambiaron y el reductor completa con lo de ahora. Los comandos completos (viejos) siguen valiendo.
 S22 — Al agregar un usuario, la clave temporal y los errores se ven donde se está, también en el celular.
 S23 — No se muestran direcciones inventadas: se saca `DIRECCIONES` y su renglón de Ajustes.
+S24 — Si la patente es de un cliente y el WhatsApp escrito es de otro, además de avisar se ofrece «Pasar el auto a Nora»: la patente queda en su ficha, vienen su nombre y su nota, y la carga sigue. Los lavados anteriores siguen siendo de quien los trajo. Comando nuevo `pasarAuto { patente, clienteId }`, para cualquier rol.
 
 ## Tasks
 
@@ -40,3 +41,4 @@ S23 — No se muestran direcciones inventadas: se saca `DIRECCIONES` y su rengl�
 
 L1 — Tomás: «Manda un QA a probar TODO el lavadero, todas las funciones deben funcionar bien».
 L2 — Revisión del código. Corregido: el cupo de detailing hace entrar al que espera solo con la marca `entran` (los comandos de antes se reaplican igual, si no podían perderse cobros); el faltante anotado al contar no desaparece del reporte ni de la hoja si después hubo movimientos; la nota escrita a mano se suma a la que el cliente ya tenía.
+L3 — Se le ofreció a Tomás dejar el aviso solo o agregar «Cargar a nombre de Nora». Tomás: «dale la segunda». → S24.

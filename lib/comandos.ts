@@ -27,6 +27,7 @@ import {
   ofrecerPremium,
   ofrecerServicio,
   pasarASecado,
+  pasarAuto,
   recibirPromos,
   terminarPromo,
   type DatosAdicional,
@@ -113,6 +114,7 @@ const ACCIONES = {
   // Clientes
   nombrarCliente: (e: Estado, d: { clienteId: string; nombre: string }) => hecho(nombrarCliente(e, d.clienteId, d.nombre)),
   corregirTelefono: (e: Estado, d: { clienteId: string; telefono: string }) => corregirTelefono(e, d.clienteId, d.telefono),
+  pasarAuto: (e: Estado, d: { patente: string; clienteId: string }) => hecho(pasarAuto(e, d.patente, d.clienteId)),
   recibirPromos: (e: Estado, d: { clienteId: string; recibe: boolean }) => hecho(recibirPromos(e, d.clienteId, d.recibe)),
   // Importar la planilla (S6): solo el dueño.
   altaCliente: (e: Estado, d: DatosAltaCliente, id: string) => altaCliente(e, d, id),

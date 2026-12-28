@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarASecado, recibirPromos, terminarPromo } from "./acciones";
+import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarASecado, pasarAuto, recibirPromos, terminarPromo } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
 import { anularLavado, volverEtapa } from "./acciones/anular";
@@ -122,6 +122,7 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   mandarMensajeLibre: { datos: { local: 1, texto: "{saludo} Abrimos el domingo." }, directo: (e, id) => bien(mandarMensajeLibre(e, 1, "{saludo} Abrimos el domingo.", id)) },
   nombrarCliente: { datos: { clienteId, nombre: "Juana" }, directo: (e) => nombrarCliente(e, clienteId, "Juana") },
   corregirTelefono: { datos: { clienteId, telefono: "351 612 9999" }, directo: (e) => bien(corregirTelefono(e, clienteId, "351 612 9999")) },
+  pasarAuto: { datos: { patente: "zz 999 zz", clienteId }, directo: (e) => pasarAuto(e, "zz 999 zz", clienteId) },
   recibirPromos: { datos: { clienteId, recibe: false }, directo: (e) => recibirPromos(e, clienteId, false) },
   altaCliente: { datos: ALTA, directo: (e, id) => bien(altaCliente(e, ALTA, id)) },
   resolverAviso: { datos: { local: 2, avisoId: aviso(2, "premium").id }, directo: (e) => resolverAviso(e, 2, aviso(2, "premium").id) },
@@ -179,6 +180,7 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
   mandarAPerdidos: 1,
   nombrarCliente: "todos",
   corregirTelefono: "todos",
+  pasarAuto: "todos",
   recibirPromos: "todos",
   altaCliente: "dueno",
   resolverAviso: 2,

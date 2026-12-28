@@ -1,5 +1,4 @@
 import { cargarAuto, type DatosAuto, type ErroresAuto } from "@/lib/acciones";
-import { corregirTelefono } from "@/lib/acciones/clientes";
 import { pedir, probar } from "@/lib/comandos";
 import { YA_PARA_RETIRAR, clienteDeLaCarga, descuentoDeLaCarga, yaParaRetirar } from "@/lib/consultas";
 import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
@@ -9,7 +8,8 @@ import { haceCuanto, hora } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
 import { NO_HAY_LUGAR, avisoSinLugar } from "@/lib/lugares";
-import type { Estado, LocalId } from "@/lib/tipos";
+import { normalizarTelefono } from "@/lib/telefono";
+import type { Cliente, Estado, LocalId } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
 import type { Hacer } from "./tipos-app";
 import { CampoNombre } from "./CampoNombre";
@@ -39,14 +39,14 @@ export function erroresDelRechazo(estado: Estado, datos: DatosAuto, errores: Err
 }
 
 /**
- * La patente es de un cliente y el WhatsApp escrito, de otro (QA total, S2): lo
- * mismo que diría corregirlo en su ficha. Solo acá, nunca en `admitir`: un auto
- * cargado sin internet se perdería.
+ * La patente es de un cliente y el WhatsApp escrito, de este otro (QA total, S2):
+ * no se pisa ninguno. Solo acá, nunca en `admitir`: un auto cargado sin internet se perdería.
  */
-function telefonoDeOtro(estado: Estado, patente: string, telefono: string): ErroresAuto {
-  const cliente = clienteDeLaCarga(estado, patente, telefono);
-  const r = cliente ? corregirTelefono(estado, cliente.id, telefono) : null;
-  return r && !r.ok ? r.errores : {};
+function otroConEseTelefono(estado: Estado, patente: string, escrito: string): Cliente | undefined {
+  const telefono = normalizarTelefono(escrito);
+  const cliente = clienteDeLaCarga(estado, patente, escrito);
+  if (!telefono || !cliente || cliente.telefono === telefono) return undefined;
+  return estado.clientes.find((c) => c.id !== cliente.id && c.telefono === telefono);
 }
 
 /**
@@ -69,6 +69,15 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   // «Espera en el local» (S6): lo retira a la hora sugerida. El detailing no pide hora: puede quedarse días.
   const esperaEnLocal = b.esperaEnLocal && !detailing;
 
+  const otro = otroConEseTelefono(estado, b.patente, b.telefono);
+  const deOtro: ErroresAuto = otro ? { telefono: `Ese WhatsApp ya es de ${otro.nombre ?? otro.telefono}.` } : {};
+  /** Se vendió, o lo trae otra persona: el auto pasa a su nombre y la carga sigue (S24). */
+  const pasarAlOtro = (cliente: Cliente) => (ev: { timeStamp: number }) => {
+    if (!toques.accion(ev.timeStamp)) return;
+    b.alPasar(cliente);
+    hacer({ tipo: "pasarAuto", datos: { patente: b.patente, clienteId: cliente.id } }, { texto: `${normalizarPatente(b.patente)} ahora es de ${cliente.nombre ?? cliente.telefono}.` });
+  };
+
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
     // El segundo toque del que abrió la hoja (QA total, S3).
@@ -79,7 +88,6 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     const resultado = probar(estado, pedido);
     // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
     const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
-    const deOtro = telefonoDeOtro(estado, patente, telefono);
     if (!resultado.ok || pasada || deOtro.telefono) {
       const { campos, motivo } = resultado.ok ? { campos: {}, motivo: null } : erroresDelRechazo(estado, pedido.datos, resultado.errores);
       const errores: ErroresAuto = { ...campos, ...deOtro, ...(pasada ? { salida: ERROR_HORA_PASADA } : {}) };
@@ -117,7 +125,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           <CampoTelefono
             telefono={b.telefono}
             setTelefono={b.escribirTelefono}
-            error={b.errores.telefono}
+            error={b.errores.telefono ?? deOtro.telefono}
+            pasar={otro ? { a: otro.nombre ?? "ese cliente", hacer: pasarAlOtro(otro) } : null}
             porTelefono={b.porTelefono}
             escribirPatente={b.escribirPatente}
           />

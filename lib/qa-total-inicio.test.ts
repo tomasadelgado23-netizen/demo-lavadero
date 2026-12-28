@@ -22,6 +22,8 @@ import { DIA, MINUTO, inicioDelDia } from "./formato";
 import { vacio } from "./pruebas/locales";
 import { boton, buscarNodo, nodos, tocar, usar } from "./pruebas/tocar";
 import { textoDeRechazos } from "./rechazos";
+import { formaValida } from "./servidor/forma";
+import { autorizar } from "./servidor/permisos";
 import type { Foto } from "./sincronizacion/sincronizador";
 import { textoDeLaHora } from "./tablero";
 import { enlaceChat, enlaceWhatsApp } from "./telefono";
@@ -59,7 +61,7 @@ function carga(estado: Estado, ...pasos: Paso[]) {
     return conocida;
   };
   usar(Carga, {}, ...pasos.map((p) => (x: ReactNode) => p(b, x)));
-  return { b, hacer, enfocado, datos: hacer.mock.calls[0]?.[0].datos as DatosAuto | undefined };
+  return { b, hacer, enfocado, arbol: () => conocida, datos: hacer.mock.calls[0]?.[0].datos as DatosAuto | undefined };
 }
 const enviar: Paso = (_, x) => (buscarNodo(x, (n) => n.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada, timeStamp: inicio() });
 const completar: Paso = (b) => {
@@ -404,5 +406,43 @@ describe("S12: el aviso de un rechazo dice de qué es", () => {
   it("la carga rechazada arrastra lo que se le hizo: un auto solo, con el motivo de la carga", () => {
     const rs = [rechazo("cargarAuto", { patente: "AD789FG" }, "Ese auto ya está adentro.", "c1"), rechazo("pasarASecado", { lavadoId: "c1" }, "Ya no corresponde.")];
     expect(textoDeRechazos(rs, e)).toBe("No se guardaron 2 cambios (AD789FG): Ese auto ya está adentro.");
+  });
+});
+
+describe("S24: pasar un auto a otro cliente", () => {
+  const e = { ...dos(), lavados: [] };
+  const NORA = e.clientes[1];
+  const pasar = (estado: Estado, clienteId: string, patente = "AB 123 CD") => intentar(estado, { tipo: "pasarAuto", datos: { patente, clienteId }, id: "p", hora: estado.ahora, local: 1 });
+  it("la patente queda solo en el nuevo; lo demás de los dos no cambia", () => {
+    const r = pasar(e, NORA.id);
+    expect(r.ok && r.estado.clientes).toEqual([{ ...e.clientes[0], autos: [] }, { ...NORA, autos: ["AC456DE", "AB123CD"] }]);
+  });
+  it("si ya es suyo, no está o la patente no vale, no corresponde", () => {
+    for (const r of [pasar(e, NORA.id, "AC456DE"), pasar(e, "nadie"), pasar(e, NORA.id, "x")]) expect(r.ok).toBe(false);
+  });
+  it("lo puede hacer el encargado, y el servidor lo acepta con esa forma sola", () => {
+    const c = { tipo: "pasarAuto", datos: { patente: "AB123CD", clienteId: NORA.id }, id: "p", hora: e.ahora, local: 1 } as Comando;
+    expect(autorizar(1, e, c)).toBeNull();
+    expect(formaValida(c.tipo, c.datos)).toBe(true);
+    expect(formaValida(c.tipo, { patente: "AB123CD" })).toBe(false);
+  });
+  it("con el WhatsApp de otra se ofrece enseguida; al tocarlo se pasa, vienen su nombre y su nota, y la carga entra a su nombre", () => {
+    let vivo: Estado = { ...e, clientes: [e.clientes[0], { ...NORA, nota: "Cuidado el espejo" }] };
+    const estado = new Proxy({} as Estado, { get: (_, k) => vivo[k as keyof Estado], ownKeys: () => Reflect.ownKeys(vivo), getOwnPropertyDescriptor: (_, k) => ({ value: vivo[k as keyof Estado], enumerable: true, configurable: true }) });
+    const escrito = carga(estado, (x) => x.escribirPatente("AB123CD"), (x) => x.escribirTelefono("351 612 0001"));
+    const campo = () => buscarNodo(escrito.arbol(), (n) => "pasar" in n.props);
+    expect(campo().props.error).toBe("Ese WhatsApp ya es de Nora.");
+    const todo = carga(estado, (x) => x.escribirPatente("AB123CD"), (x) => x.escribirTelefono("351 612 0001"), (_, x) => {
+      const { pasar: ofrecer } = buscarNodo(x, (n) => "pasar" in n.props).props as { pasar: { a: string; hacer: (ev: { timeStamp: number }) => void } };
+      expect(ofrecer.a).toBe("Nora");
+      ofrecer.hacer({ timeStamp: inicio() });
+      const r = pasar(vivo, NORA.id);
+      if (r.ok) vivo = r.estado;
+    }, completar, enviar);
+    expect(todo.hacer.mock.calls.map((c) => c[0].tipo)).toEqual(["pasarAuto", "cargarAuto"]);
+    const datos = todo.hacer.mock.calls[1][0].datos as DatosAuto;
+    expect(datos.nombre).toBe("Nora");
+    expect(datos).not.toHaveProperty("nota");
+    expect(mandado(vivo, datos).lavados[0].clienteId).toBe(NORA.id);
   });
 });

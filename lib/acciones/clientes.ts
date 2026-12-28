@@ -1,6 +1,7 @@
 import { buscarCliente, cambiarCliente, cambiarLocal } from "../cambios";
 import { recortar } from "../formato";
 import { LOCALES } from "../negocio";
+import { analizarPatente } from "../patente";
 import { normalizarTelefono } from "../telefono";
 import type { Estado } from "../tipos";
 import { ERROR_TELEFONO } from "./datos-cliente";
@@ -24,6 +25,23 @@ export function corregirTelefono(e: Estado, clienteId: string, entrada: string):
   const otro = e.clientes.find((c) => c.id !== clienteId && c.telefono === telefono);
   if (otro) return { ok: false, errores: { telefono: `Ese WhatsApp ya es de ${otro.nombre ?? otro.telefono}.` } };
   return { ok: true, estado: cambiarCliente(e, clienteId, { telefono }) };
+}
+
+/**
+ * El auto pasa a otro cliente (se vendió, o lo trae otra persona; QA total, S24):
+ * la patente queda solo en el nuevo. Los lavados de antes siguen siendo de quien
+ * los trajo. Si ya es suyo o el cliente no está, el mismo estado (no corresponde).
+ */
+export function pasarAuto(e: Estado, patenteEscrita: string, clienteId: string): Estado {
+  const { normalizada: patente, error } = analizarPatente(patenteEscrita);
+  const destino = buscarCliente(e, clienteId);
+  if (error || !destino || destino.autos.includes(patente)) return e;
+  return {
+    ...e,
+    clientes: e.clientes.map((c) =>
+      c.id === clienteId ? { ...c, autos: [...c.autos, patente] } : c.autos.includes(patente) ? { ...c, autos: c.autos.filter((a) => a !== patente) } : c,
+    ),
+  };
 }
 
 /**

@@ -46,7 +46,7 @@ function deQueEs({ comando }: Rechazo, e: Estado | null, todos: Rechazo[]): stri
     const lavado = [...(e?.lavados ?? []), ...(e?.anulados ?? [])].find((l) => l.id === d.lavadoId);
     return lavado?.patente ?? (normalizarPatente(carga?.patente ?? "") || "un auto");
   }
-  if (tipo === "cargarAuto") return normalizarPatente(texto(d.patente)) || "un auto";
+  if (tipo === "cargarAuto" || tipo === "pasarAuto") return normalizarPatente(texto(d.patente)) || "un auto";
   if (tipo === "cargarGasto" || tipo === "editarGasto" || tipo === "anularGasto") {
     const concepto = e?.gastos.find((g) => g.id === d.gastoId)?.concepto ?? texto(d.concepto);
     return concepto ? `el gasto ${concepto}` : "un gasto";

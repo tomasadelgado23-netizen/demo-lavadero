@@ -117,6 +117,15 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     precargar(nueva, tel);
   };
 
+  /** El auto pasa a este cliente (QA total, S24): vienen su nombre y su nota, como al reconocerlo. */
+  const alPasar = (cliente: Cliente) => {
+    corregir("telefono", "nombre");
+    setNombre(cliente.nombre ?? "");
+    setPrecargado(cliente.nombre ?? "");
+    setNota(notaAlCambiarCliente(nota, notaGuardada, conocido, cliente));
+    setNotaGuardada(cliente.nota ?? "");
+  };
+
   const vaciar = () => {
     setPatente("");
     setTelefono("");
@@ -145,7 +154,7 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   return {
     patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, esperaEnLocal, masAbierto, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar, alPasar,
   };
 }
 
