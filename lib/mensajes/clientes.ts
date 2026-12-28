@@ -33,7 +33,14 @@ export const ceraVencida = (c: Cliente, l: Lavado, dias: number, catalogo: Catal
   `${c.nombre ?? "Este cliente"} hizo ${(servicioDe(catalogo, l.servicio)?.nombre ?? l.servicio).toLowerCase()} al ${l.patente} hace ${dias} días. ` +
   "La cera ya no protege: es buen momento para ofrecerle otro.";
 
-export const ofertaPremium = (c: Cliente, patente: string) =>
-  `${hola(c)} Ya pasaron dos meses del premium del ${patente} y la cera se va gastando. ` +
+const MESES = ["un mes", "dos meses", "tres meses", "cuatro meses", "cinco meses", "seis meses", "siete meses", "ocho meses", "nueve meses", "diez meses", "once meses", "un año"];
+/** «pasó un mes», «pasaron dos meses», «pasaron 45 días»: los días de la cera que puso el dueño (QA total, S18). */
+function pasaron(dias: number) {
+  const meses = dias % 30 === 0 ? MESES[dias / 30 - 1] : undefined;
+  return `${meses?.startsWith("un ") ? "pasó" : "pasaron"} ${meses ?? `${dias} días`}`;
+}
+
+export const ofertaPremium = (c: Cliente, patente: string, diasCera: number) =>
+  `${hola(c)} Ya ${pasaron(diasCera)} del premium del ${patente} y la cera se va gastando. ` +
   "Si querés otro, traelo cuando quieras: no hace falta turno.\n\n" +
   BAJA;

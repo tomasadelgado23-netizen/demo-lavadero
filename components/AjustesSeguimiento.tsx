@@ -1,24 +1,24 @@
-import { useState } from "react";
 import { promoRecontacto, recordatorio } from "@/lib/mensajes";
 import { DESCUENTO_RECONTACTO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
 import { pedir, probar } from "@/lib/comandos";
-import type { DatosSeguimiento, ErroresSeguimiento } from "@/lib/seguimiento";
+import { datosDelSeguimiento, type DatosSeguimiento } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { whatsappManda } from "@/lib/whatsapp";
+import { useCampos } from "./AjustesCampos";
 import { Burbuja } from "./Burbuja";
 import type { Hacer } from "./tipos-app";
 import { Opciones } from "./Opciones";
-import { ENVIO, JUAN, PLAZOS, datosDe } from "./AjustesSeguimientoDatos";
+import { ENVIO, JUAN, PLAZOS, cambioDe, camposDe } from "./AjustesSeguimientoDatos";
 
 /** Ajustes → Seguimiento del local: los plazos de cada etapa, los dos textos y si el recordatorio sale solo. */
 export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { estado: Estado; local: LocalId; hacer: Hacer; limpiarNovedad: () => void }) {
   const { seguimiento } = estado.locales[local];
-  const [datos, setDatos] = useState(datosDe(seguimiento));
-  const [errores, setErrores] = useState<ErroresSeguimiento>({});
-  const cambiar = (cambio: Partial<DatosSeguimiento>) => setDatos({ ...datos, ...cambio });
-  const cambio = JSON.stringify(datos) !== JSON.stringify(datosDe(seguimiento));
+  // Lo que no se toca sigue a lo guardado: no se pisa lo de otro equipo (QA total, S20 y S21).
+  const { valores: datos, errores, setErrores, escribir, vaciar, cambios } = useCampos(camposDe(seguimiento));
+  const cambiado = cambioDe(cambios());
+  const cambio = Object.keys(cambiado).length > 0;
 
-  const guardar = (nuevos: DatosSeguimiento, texto: string) => {
+  const guardar = (nuevos: Partial<DatosSeguimiento>, texto: string) => {
     const pedido = pedir("editarSeguimiento", { local, datos: nuevos });
     const r = probar(estado, pedido);
     if (!r.ok) {
@@ -27,8 +27,7 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
       document.getElementById(`seguimiento-${Object.keys(r.errores)[0]}`)?.focus();
       return;
     }
-    setErrores({});
-    setDatos(datosDe(r.estado.locales[local].seguimiento));
+    vaciar();
     hacer(pedido, { texto });
   };
 
@@ -46,7 +45,7 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
         <textarea
           id={`seguimiento-${campo}`}
           value={datos[campo]}
-          onChange={(ev) => cambiar({ [campo]: ev.target.value })}
+          onChange={(ev) => escribir(campo)(ev.target.value)}
           rows={4}
           maxLength={500}
           aria-invalid={Boolean(errores[campo])}
@@ -72,7 +71,7 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
       aria-label="Seguimiento"
       onSubmit={(ev) => {
         ev.preventDefault();
-        guardar(datos, "Seguimiento guardado.");
+        if (cambio) guardar(cambiado, "Seguimiento guardado.");
       }}
       noValidate
       className="grid gap-7"
@@ -85,7 +84,7 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
               <input
                 id={`seguimiento-${campo}`}
                 value={datos[campo]}
-                onChange={(ev) => cambiar({ [campo]: ev.target.value })}
+                onChange={(ev) => escribir(campo)(ev.target.value)}
                 inputMode="numeric"
                 maxLength={3}
                 autoComplete="off"
@@ -105,8 +104,8 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
           nombre="envio-recordatorio"
           rotulo="Envío del recordatorio"
           opciones={ENVIO}
-          valor={datos.automatico ? "solo" : "apruebo"}
-          alCambiar={(v) => cambiar({ automatico: v === "solo" })}
+          valor={datos.automatico}
+          alCambiar={escribir("automatico")}
         />
         {/* Mientras no salga solo de verdad, se dice: no se promete lo que no pasa. */}
         {whatsappManda() ? null : <p className="mt-1.5 text-tinta-suave">Hasta conectar WhatsApp, espera en Avisos para mandarlo desde el teléfono.</p>}
@@ -120,7 +119,7 @@ export function AjustesSeguimiento({ estado, local, hacer, limpiarNovedad }: { e
         {JSON.stringify(seguimiento) !== JSON.stringify(SEGUIMIENTO_INICIAL) ? (
           <button
             type="button"
-            onClick={() => guardar(datosDe(SEGUIMIENTO_INICIAL), "Seguimiento: volvió al original.")}
+            onClick={() => guardar(datosDelSeguimiento(SEGUIMIENTO_INICIAL), "Seguimiento: volvió al original.")}
             className="boton text-tinta-suave hover:text-tinta"
           >
             Volver al original

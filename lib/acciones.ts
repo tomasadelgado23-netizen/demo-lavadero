@@ -22,4 +22,4 @@ export { arquear, type DatosArqueo, type ResultadoArqueo } from "./acciones/arqu
 export { cerrarDia, cerrarDiaDelSistema } from "./acciones/cierre";
 export { ofrecerPremium } from "./acciones/premium";
 export { avisarPromo, crearPromo, destinatariosDelLocal, mandarMensajeLibre, terminarPromo, type ResultadoPromo } from "./acciones/promos";
-export { editarHorario, type DatosHorario, type ErroresHorario, type ResultadoHorario } from "./acciones/horario";
+export { editarHorario, type CambioHorario, type DatosHorario, type ErroresHorario, type ResultadoHorario } from "./acciones/horario";

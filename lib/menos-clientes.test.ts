@@ -24,7 +24,9 @@ const html = <P extends object>(C: ComponentType<P>, props: P) => renderToStatic
 const texto = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 /** Escribe en un campo por su id. */
 const escribir = (id: string, valor: string) => (x: ReactNode) => (buscarNodo(x, (n) => n.props.id === id).props.alCambiar as (v: string) => void)(valor);
-const enviar = (x: ReactNode) => (buscarNodo(x, (n) => n.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada });
+/** Cada envío, un minuto después: el doble toque no cuenta (QA total, S13). */
+let reloj = 0;
+const enviar = (x: ReactNode) => (buscarNodo(x, (n) => n.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada, timeStamp: (reloj += 60_000) });
 const error = (x: ReactNode, id: string) => buscarNodo(x, (n) => n.props.id === id).props.error;
 
 beforeEach(() => vi.stubGlobal("document", { getElementById: () => null }));
@@ -175,7 +177,7 @@ describe("Ajustes: el catálogo se edita de a uno (S13)", () => {
     expect(h).not.toContain('id="servicio-premium-nombre"');
   });
   it("«Agregar servicio» abre el mismo formulario, vacío, y es el único botón lleno", () => {
-    const x = usar(PantallaAjustes, props, (y) => lista(y).abrir("premium"), (y) => tocar(y, "Agregar servicio"));
+    const x = usar(PantallaAjustes, props, (y) => lista(y).abrir("premium"), (y) => tocar(y, "Agregar servicio", (reloj += 60_000)));
     expect(hayBoton(x, "Agregar servicio")).toBe(false);
     const h = html(ListaCatalogo, lista(x));
     expect(formularios(h)).toBe(1);
@@ -208,13 +210,13 @@ describe("Ajustes: el catálogo se edita de a uno (S13)", () => {
 
 describe("Ajustes: «Local» y «Mensajes» guardan todo junto (S13)", () => {
   const e = vacio();
-  it("Local: manda un pedido por cada cosa que cambió, con lo demás como estaba", () => {
+  it("Local: manda un pedido por cada cosa que cambió, solo con lo que cambió (QA total, S21)", () => {
     const aplicar = vi.fn(() => null);
-    const { horario, lugares } = e.locales[1];
+    const { lugares } = e.locales[1];
     usar(AjustesLocal, { estado: e, local: 1 as const, aplicar }, escribir("local-lugares", "6"), escribir("local-minutos", "20"), (x) => tocar(x, "Lunes"), enviar);
     expect(lugares).not.toBe(6);
     expect((aplicar.mock.calls as unknown[][])[0][0]).toEqual([
-      { tipo: "editarHorario", datos: { local: 1, datos: { abre: String(horario.abre), cierra: String(horario.cierra), cerrados: [0, 1], lugares: "6" } } },
+      { tipo: "editarHorario", datos: { local: 1, datos: { lugares: "6", dias: { 1: false } } } },
       { tipo: "editarMinutosSecado", datos: { local: 1, minutos: "20" } },
     ]);
   });
@@ -251,7 +253,7 @@ describe("otro equipo cambia algo con el borrador abierto (S13, S14)", () => {
     const aplicar = vi.fn<(x: unknown, y?: unknown) => null>(() => null);
     const p = { estado: e, local: 1 as const, aplicar };
     usar(AjustesLocal, p, (x) => tocar(x, "Lunes"), () => { p.estado = con(e, { horario: { ...e.locales[1].horario, cerrados: [0, 2] } }); }, enviar);
-    expect(aplicar.mock.calls[0][0]).toMatchObject([{ datos: { datos: { cerrados: [0, 1, 2] } } }]);
+    expect(aplicar.mock.calls[0][0]).toEqual([{ tipo: "editarHorario", datos: { local: 1, datos: { dias: { 1: false } } } }]);
   });
   it("volver al valor guardado no cuenta como cambio, y un espacio al final se puede escribir", () => {
     const e = vacio();

@@ -8,8 +8,6 @@ export const nombreDeArranque = (local: LocalId) => `Local ${local}`;
 /** El nombre de un local: el que le puso el dueño o, sin nombre, «Local N». */
 export const nombreLocal = (e: { locales: Record<LocalId, Pick<DatosLocal, "nombre">> }, local: LocalId) =>
   e.locales[local].nombre ?? nombreDeArranque(local);
-/** Dónde queda cada local. Inventadas: se ven en Ajustes → Horario y lugares. */
-export const DIRECCIONES: Record<LocalId, string> = { 1: "Av. Colón 1234, Córdoba", 2: "Bv. San Juan 850, Córdoba" };
 /** Cuánto se tarda en cada servicio de arranque; los que crea el dueño, 45. Lo usa el cierre. */
 const MINUTOS_DE_LAVADO: Record<string, number> = { tradicional: 30, intermedio: 40, premium: 50, superPremium: 60 };
 export const minutosDeLavado = (servicio: ServicioId) => MINUTOS_DE_LAVADO[servicio] ?? 45;

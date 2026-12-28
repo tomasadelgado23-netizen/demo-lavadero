@@ -17,7 +17,7 @@ export function arquear(e: Estado, datos: DatosArqueo): ResultadoArqueo {
   if (lectura.pesos !== enCaja && nota === "") {
     return { ok: false, errores: { nota: "No coincide: anotá por qué, por ejemplo «faltó cambio»." } };
   }
-  const arqueo = { local: datos.local, contado: lectura.pesos, nota: nota === "" ? null : nota, hora: e.ahora };
+  const arqueo = { local: datos.local, contado: lectura.pesos, nota: nota === "" ? null : nota, hora: e.ahora, esperado: enCaja };
   const otros = e.arqueos.filter((a) => a.local !== datos.local || inicioDelDia(a.hora) !== inicioDelDia(e.ahora));
   return { ok: true, estado: { ...e, arqueos: [...otros, arqueo] } };
 }

@@ -12,6 +12,7 @@ export function useCampos<T extends Record<string, string>>(guardado: T) {
   const [escrito, setEscrito] = useState<Partial<T>>({});
   const [errores, setErrores] = useState<Errores>({});
   const valores: T = { ...guardado, ...escrito };
+  const distinto = (c: keyof T) => valores[c].trim() !== guardado[c].trim();
   return {
     valores,
     errores,
@@ -24,7 +25,9 @@ export function useCampos<T extends Record<string, string>>(guardado: T) {
       setEscrito({});
       setErrores({});
     },
-    cambio: (...campos: (keyof T)[]) => campos.some((c) => valores[c].trim() !== guardado[c].trim()),
+    cambio: (...campos: (keyof T)[]) => campos.some(distinto),
+    /** Solo lo que cambió: es lo que se manda, así no se pisa lo que guardó otro equipo (QA total, S21). */
+    cambios: (): Partial<T> => Object.fromEntries(Object.entries(valores).filter(([c]) => distinto(c))) as Partial<T>,
   };
 }
 

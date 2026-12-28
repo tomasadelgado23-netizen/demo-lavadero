@@ -7,8 +7,8 @@
  * Los días se cuentan desde la última visita a cualquiera de los dos: si lavó
  * en cualquier local, está al día (S36).
  */
-export { anotarContacto, paraRecontactar, paraRecontactarEnTotal, pasadosDeRitmo, perdidos, puedeContactar, ritmoDe, seguimientoDe, seguimientos } from "./seguimiento/etapas";
+export { anotarContacto, paraRecontactar, paraRecontactarEnTotal, pasadosDeRitmo, perdidos, puedeContactar, ritmoDe, seguimientoDe, seguimientos, tienePromo } from "./seguimiento/etapas";
 export type { Etapa, Seguimiento } from "./seguimiento/etapas";
 export { cortarEnLosDos, seguir, textoDelAviso } from "./seguimiento/seguir";
 export { aprobarRecordatorio, escribirle, mandarAPerdidos, mandarPromoRecontacto, textoPerdidosParaTodos } from "./seguimiento/respuestas";
-export { editarSeguimiento, resultadoDelMes, type DatosSeguimiento, type ErroresSeguimiento, type Resultado } from "./seguimiento/ajustes";
+export { datosDelSeguimiento, editarSeguimiento, resultadoDelMes, type DatosSeguimiento, type ErroresSeguimiento, type Resultado } from "./seguimiento/ajustes";

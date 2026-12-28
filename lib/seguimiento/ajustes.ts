@@ -1,4 +1,4 @@
-import { cambiarLocal, delLocal } from "../cambios";
+import { cambiarLocal, completarCon, delLocal } from "../cambios";
 import { DIA, recortar } from "../formato";
 import type { AjustesSeguimiento, Estado, Lavado, LocalId } from "../tipos";
 
@@ -35,12 +35,25 @@ const RANGOS = {
   diasEntreMensajes: [1, 60],
 } as const;
 
-/** Los plazos son días enteros dentro de su rango; los textos no quedan vacíos. */
+/** Lo guardado, como se escribe en Ajustes. */
+export const datosDelSeguimiento = (s: AjustesSeguimiento): DatosSeguimiento => ({
+  diasPrimeraVez: String(s.diasPrimeraVez),
+  diasRecontactar: String(s.diasRecontactar),
+  diasPerdido: String(s.diasPerdido),
+  diasEntreMensajes: String(s.diasEntreMensajes),
+  automatico: s.automatico,
+  textoRecordatorio: s.textoRecordatorio,
+  textoPromo: s.textoPromo,
+});
+
+/** Los plazos son días enteros dentro de su rango; los textos no quedan vacíos. Trae solo lo que cambió (S21). */
 export function editarSeguimiento(
   e: Estado,
   local: LocalId,
-  datos: DatosSeguimiento,
+  cambio: Partial<DatosSeguimiento>,
 ): { ok: true; estado: Estado } | { ok: false; errores: ErroresSeguimiento } {
+  const datos = completarCon(datosDelSeguimiento(delLocal(e, local).seguimiento), cambio);
+  if (!datos) return { ok: true, estado: e };
   const errores: ErroresSeguimiento = {};
   const dias = {} as Record<keyof typeof RANGOS, number>;
   for (const campo of Object.keys(RANGOS) as (keyof typeof RANGOS)[]) {

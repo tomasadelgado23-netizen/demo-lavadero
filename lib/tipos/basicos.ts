@@ -109,11 +109,13 @@ export type Gasto = {
 
 export type TipoGasto = "diario" | "fijo";
 
-/** Lo que el encargado contó en la caja. El esperado y la diferencia se calculan. */
+/** Lo que el encargado contó en la caja. La diferencia se calcula. */
 export type Arqueo = {
   local: LocalId;
   /** Pesos enteros, sin el fondo para dar cambio. */
   contado: number;
   nota: string | null;
   hora: number;
+  /** El efectivo que tenía que haber al contar (QA total, S15): si después cambia, hay que volver a contar. Los conteos viejos no lo tienen. */
+  esperado?: number;
 };
