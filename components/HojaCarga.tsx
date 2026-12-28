@@ -28,6 +28,8 @@ export function HojaCarga(props: {
     if (abierta && !d.open) {
       origen.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       d.showModal();
+      // La abra quien la abra: el segundo toque no elige lo que quedó debajo del dedo. Mismo reloj que `ev.timeStamp`.
+      toques.abrir(performance.now());
       d.querySelector<HTMLElement>(primerCampo)?.focus();
     } else if (!abierta && d.open) {
       d.close();

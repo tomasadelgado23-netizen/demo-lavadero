@@ -1,4 +1,5 @@
 // QA final, S3 y S4: un doble toque no pasa dos autos ni abre y cierra la pregunta de «Listo».
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { MediosDePago } from "@/components/MediosDePago";
 import { PanelAvisar } from "@/components/PanelAvisar";
@@ -7,7 +8,7 @@ import { useHojaDelAuto } from "@/components/HojaDelAuto";
 import { cargarAuto, pasarASecado } from "./acciones";
 import { vacio } from "./pruebas/locales";
 import { hayBoton, tocar, usar } from "./pruebas/tocar";
-import { crearToques } from "./toques";
+import { crearToques, frenarDobleToque } from "./toques";
 import type { Estado, Lavado } from "./tipos";
 
 /** Cada prueba, un minuto después de la anterior: la pausa es de toda la pantalla. */
@@ -110,4 +111,21 @@ it("«Transferencia» sin cuentas pregunta antes, y el doble toque no cobra", ()
   expect(hayBoton(quedo, "Cobrar igual")).toBe(true);
   usar(MediosDePago, props, (x) => tocar(x, "Transferencia", t), (x) => tocar(x, "Cobrar igual", t + 500));
   expect(alCobrar.mock.calls.map((c) => c.slice(1))).toEqual([["transferencia"]]);
+});
+
+describe("frenarDobleToque: una sola protección para toda la app", () => {
+  const clic = (timeStamp: number, detail = 1) => ({ timeStamp, detail, preventDefault: vi.fn(), stopPropagation: vi.fn() });
+  const frenado = (c: ReturnType<typeof clic>) => [c.preventDefault.mock.calls.length, c.stopPropagation.mock.calls.length];
+  it("dentro de la pausa no llega a ningún botón; después, sí; el teclado pasa siempre", () => {
+    const t = crearToques();
+    const [antes, segundo, teclado, luego] = [clic(0), clic(200), clic(200, 0), clic(400)];
+    frenarDobleToque(antes, t);
+    t.abrir(0);
+    for (const c of [segundo, teclado, luego]) frenarDobleToque(c, t);
+    expect([antes, segundo, teclado, luego].map(frenado)).toEqual([[0, 0], [1, 1], [0, 0], [0, 0]]);
+  });
+  it("la app la engancha antes que cualquier botón, y la hoja avisa al abrirse", () => {
+    expect(readFileSync("components/App.tsx", "utf8")).toContain('window.addEventListener("click", frenar, true)');
+    expect(readFileSync("components/HojaCarga.tsx", "utf8")).toMatch(/showModal\(\);[\s\S]{0,200}toques\.abrir\(performance\.now\(\)\)/);
+  });
 });

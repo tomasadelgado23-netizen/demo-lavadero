@@ -15,6 +15,7 @@ import { crearSalida } from "@/lib/sincronizacion/salida";
 import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
+import { frenarDobleToque } from "@/lib/toques";
 import { BarraNovedad } from "./BarraNovedad";
 import { CambiarClave } from "./CambiarClave";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
@@ -89,6 +90,12 @@ export function Secciones(props: { seccion: Seccion; estado: Estado; local: Loca
 
 /** La app: entrar con la cuenta (S3) y trabajar sobre el estado del servidor con lo pendiente encima (S1, S4). */
 export function App() {
+  useEffect(() => {
+    // En la captura: también frena los menús del navegador (`popover`) y los enlaces.
+    const frenar = (ev: MouseEvent) => frenarDobleToque(ev);
+    window.addEventListener("click", frenar, true);
+    return () => window.removeEventListener("click", frenar, true);
+  }, []);
   const [novedad, setNovedad] = useState<Novedad | null>(null);
   const sync = useSincronizacion((rechazos, estado) => setNovedad({ texto: textoDeRechazos(rechazos, estado) }));
   // La hora de la pantalla es la del reloj del equipo, en Córdoba (S5): avanza sola.

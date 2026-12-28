@@ -34,3 +34,14 @@ export function crearToques() {
 
 /** Una sola pausa para toda la pantalla: las tarjetas, las hojas, el aviso y la barra de abajo. */
 export const toques = crearToques();
+
+/**
+ * Para toda la app, antes que cualquier botón: el segundo toque de un doble toque
+ * no le llega a lo que apareció en ese lugar (un adicional, el menú «⋯», otra
+ * hoja). El teclado (`detail` 0) pasa: cada botón cuida su Enter sostenido.
+ */
+export function frenarDobleToque(ev: Pick<MouseEvent, "detail" | "timeStamp" | "preventDefault" | "stopPropagation">, pausa = toques) {
+  if (ev.detail === 0 || pausa.vale(ev.timeStamp)) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+}
