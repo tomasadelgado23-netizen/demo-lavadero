@@ -1,7 +1,9 @@
-/** «Cargar auto», o «Seguir con AB 123 CD» si quedó una carga a medias. */
+import { toques } from "@/lib/toques";
+
+/** «Cargar auto», o «Seguir con AB 123 CD» si quedó una carga a medias. Con pausa: el segundo toque caería en el botón que carga. */
 export function BotonCargar({ aMedias, abrir, ancho = false }: { aMedias: string; abrir: () => void; ancho?: boolean }) {
   return (
-    <button type="button" onClick={abrir} aria-haspopup="dialog" className={`boton boton-principal whitespace-nowrap ${ancho ? "w-full text-lg" : "ml-auto min-w-36"}`}>
+    <button type="button" onClick={(ev) => toques.abrir(ev.timeStamp) && abrir()} aria-haspopup="dialog" className={`boton boton-principal whitespace-nowrap ${ancho ? "w-full text-lg" : "ml-auto min-w-36"}`}>
       {aMedias ? `Seguir con ${aMedias}` : "Cargar auto"}
     </button>
   );

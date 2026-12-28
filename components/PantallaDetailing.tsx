@@ -11,7 +11,7 @@ import { FormularioAuto } from "./FormularioAuto";
 import { HojaCarga } from "./HojaCarga";
 import { HojaDelAuto, useHojaDelAuto } from "./HojaDelAuto";
 import { TarjetaDelAuto } from "./TarjetaDelAuto";
-import { useBorradorAuto } from "./usarBorradorAuto";
+import { useBorradorAuto, type BorradorAuto } from "./usarBorradorAuto";
 import { useEsEscritorio } from "./usarEscritorio";
 
 /**
@@ -19,10 +19,11 @@ import { useEsEscritorio } from "./usarEscritorio";
  * de 1 a 3 días, con su propio cupo. Lleno, el auto espera acá y entra solo
  * cuando se libera. Al cierre del día no se termina. Listo, se cobra acá o en Inicio.
  */
-export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: LocalId }) {
+export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: LocalId; /** El de `Secciones`, que no se pierde al ir a otra (QA total, S4). */ borrador?: BorradorAuto }) {
   const { estado, hacer, local } = props;
   const escritorio = useEsEscritorio();
-  const borrador = useBorradorAuto(estado, SERVICIO_DETAILING);
+  const propio = useBorradorAuto(estado, SERVICIO_DETAILING);
+  const borrador = props.borrador ?? propio;
   const { vista, abrir, cerrar } = useHojaDelAuto(estado);
   const [cargando, setCargando] = useState(false);
 

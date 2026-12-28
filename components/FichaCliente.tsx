@@ -35,7 +35,7 @@ export function FichaCliente(props: {
   const cambioNombre = cambio("nombre");
   // Escrito de otra forma (con 0 y 15) es el mismo número.
   const cambioTelefono = cambio("telefono") && normalizarTelefono(valores.telefono) !== cliente.telefono;
-  // Sin chats en pantalla (S22): se le escribe desde el WhatsApp propio. Nunca a un teléfono de ejemplo.
+  // Sin chats en pantalla (S22): se le escribe desde el WhatsApp propio.
   const chat = enlaceChat(cliente.telefono);
 
   /** Un solo «Guardar cambios»: manda lo que cambió, y nada si algo está mal. */

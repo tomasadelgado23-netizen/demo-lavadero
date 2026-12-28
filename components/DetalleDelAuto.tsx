@@ -12,7 +12,8 @@ import type { AbrirHoja } from "./HojaDelAuto";
 import { BotonDelAuto } from "./TarjetaDelAuto";
 import type { Hacer } from "./tipos-app";
 
-const QUIETO = "boton boton-quieto -mx-4.5 justify-start disabled:opacity-60";
+/** Alineado con el texto de la hoja; en el celular su relleno es menor y se saldría de costado (QA total, S11). */
+const QUIETO = "boton boton-quieto -mx-4.5 max-lg:-mx-4 max-lg:px-4 justify-start disabled:opacity-60";
 
 /** Todo lo de un auto (S5): la hora, lo que sigue, el WhatsApp, lo cargado y las correcciones. */
 export function DetalleDelAuto({ lavado: l, estado, hacer, ir }: { lavado: Lavado; estado: Estado; hacer: Hacer; ir: AbrirHoja }) {

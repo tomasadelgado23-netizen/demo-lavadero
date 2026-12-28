@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import { SIN_LUGAR_SECADO, avisoSecadoLleno } from "@/lib/etapas";
 import { pesos } from "@/lib/formato";
 import { estadoDe } from "@/lib/lugares";
@@ -20,12 +20,37 @@ function Hora({ lavado, estado }: { lavado: Lavado; estado: Estado }) {
   const h = horaDeSalida(estado, lavado);
   if (!h) return null;
   return (
-    <span className={`${GRANDE} ${COLOR[h.semaforo]}`}>
+    <span className={`${GRANDE} inline-block text-right ${COLOR[h.semaforo]}`}>
       <span aria-hidden>{h.hora}</span>
+      {h.dia ? <span aria-hidden className="block text-sm font-normal text-tinta-suave">{h.dia}</span> : null}
       <span className="sr-only">{h.enPalabras}</span>
     </span>
   );
 }
+
+/**
+ * «A secado» saca la tarjeta de la columna y, con teclado, el foco quedaría en
+ * `body` (QA total, S6): sigue en la acción del auto de al lado, en ese auto o en
+ * el contenido. Mira los autos antes de sacarla y mueve el foco después.
+ */
+function seguirConElFoco(boton: HTMLElement | null) {
+  if (!boton || document.activeElement !== boton) return;
+  const tarjeta = boton.closest("li");
+  const vecina = tarjeta?.nextElementSibling ?? tarjeta?.previousElementSibling;
+  requestAnimationFrame(() => {
+    // En «Por hora» la fila sigue en su lugar y no hay nada que mover.
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const destinos = [...(vecina?.isConnected ? [...vecina.querySelectorAll("button")].reverse() : []), document.querySelector<HTMLElement>("main")];
+    for (const d of destinos) {
+      d?.focus({ preventScroll: true });
+      if (d && document.activeElement === d) return;
+    }
+  });
+}
+/** Con Enter apretado, el foco que sigue pasaría un auto atrás de otro. */
+const sinRepetir = (ev: KeyboardEvent) => {
+  if (ev.repeat) ev.preventDefault();
+};
 
 type Props = { lavado: Lavado; estado: Estado; hacer: Hacer; abrir: AbrirHoja };
 
@@ -42,10 +67,13 @@ export function BotonDelAuto({ lavado: l, estado, hacer, abrir, principal = fals
     const lleno = avisoSecadoLleno(estado, l.local);
     /** El segundo toque le caería al auto que sube a este lugar (QA final, S3). */
     const aSecado = (ev: MouseEvent) => {
-      if (toques.accion(ev.timeStamp)) hacer({ tipo: "pasarASecado", datos: { lavadoId: l.id } }, { texto: `${l.patente} pasó a secado.` });
+      if (!toques.accion(ev.timeStamp)) return;
+      // En la hoja, el foco lo devuelve ella al cerrarse.
+      if (!principal) seguirConElFoco(ev.currentTarget as HTMLElement | null);
+      hacer({ tipo: "pasarASecado", datos: { lavadoId: l.id } }, { texto: `${l.patente} pasó a secado.` });
     };
     return (
-      <button type="button" onClick={aSecado} title={lleno ?? undefined} aria-label={lleno ? `${lleno} ${l.patente}` : `A secado, ${l.patente}`} className={`${clase} disabled:opacity-60`} disabled={lleno !== null}>
+      <button type="button" onClick={aSecado} onKeyDown={sinRepetir} title={lleno ?? undefined} aria-label={lleno ? `${lleno} ${l.patente}` : `A secado, ${l.patente}`} className={`${clase} disabled:opacity-60`} disabled={lleno !== null}>
         {lleno ? SIN_LUGAR_SECADO : "A secado"}
       </button>
     );
@@ -110,14 +138,17 @@ export function TarjetaDelAuto({ lavado: l, estado, hacer, abrir }: Props) {
           <Hora lavado={l} estado={estado} />
         )}
       </div>
-      <div className="flex min-h-11 items-center gap-1 leading-snug">
-        <p className="min-w-0 flex-1 wrap-anywhere">
+      {/* Si la palabra más larga no entra al lado del botón, el botón baja de renglón (QA total, S10). */}
+      <div className="flex min-h-11 flex-wrap items-center gap-1 leading-snug">
+        <p className="max-w-full flex-[1_1_6rem] wrap-break-word">
           {l.modelo ? <span className="block font-medium">{l.modelo}</span> : null}
           <span className="block text-tinta-suave">{trabajoDe(estado, l)}</span>
           {otroDia ? <span className="block text-tinta-suave">{otroDia}</span> : null}
         </p>
-        <AvisoDeDemora lavado={l} estado={estado} />
-        <BotonDelAuto lavado={l} estado={estado} hacer={hacer} abrir={abrir} />
+        <span className="ml-auto flex items-center gap-1 empty:hidden">
+          <AvisoDeDemora lavado={l} estado={estado} />
+          <BotonDelAuto lavado={l} estado={estado} hacer={hacer} abrir={abrir} />
+        </span>
       </div>
       <Nota lavado={l} estado={estado} />
     </li>

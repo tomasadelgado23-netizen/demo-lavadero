@@ -24,8 +24,8 @@ describe("enlaceWhatsApp", () => {
     );
   });
 
-  it("nunca arma un enlace a un teléfono de ejemplo", () => {
-    expect(enlaceWhatsApp("3541555001", "Hola")).toBeNull();
+  it("también a un 3541-555, que es una característica real (QA total, S8)", () => {
+    expect(enlaceWhatsApp("3541555001", "Hola")).toBe("https://api.whatsapp.com/send?phone=5493541555001&text=Hola");
   });
 });
 

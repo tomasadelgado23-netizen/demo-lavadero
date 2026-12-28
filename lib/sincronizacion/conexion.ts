@@ -1,5 +1,8 @@
 import type { EstadoReloj } from "./reloj";
 
+/** Lo único que dura un momento: se muestra sin correr la pantalla (QA total, S9). */
+export const GUARDANDO = "Guardando…";
+
 /**
  * Lo que se muestra de la conexión: nada si está todo guardado en el servidor (S4).
  * Si no se pudo guardar la cola en el equipo, eso primero: al recargar se perdería.
@@ -13,7 +16,7 @@ export function textoDeConexion(f: { conectado: boolean; guardando: boolean; pen
   const trabados = n === 1 ? "Un cambio no se pudo guardar todavía. Se sigue intentando." : n > 1 ? `${n} cambios no se pudieron guardar todavía. Se sigue intentando.` : null;
   if (f.reloj) return [`El reloj de este equipo está ${f.reloj}. Corregí la fecha y hora de la compu.`, trabados].filter(Boolean).join(" ");
   if (trabados) return trabados;
-  return f.guardando || f.pendientes > 0 ? "Guardando…" : null;
+  return f.guardando || f.pendientes > 0 ? GUARDANDO : null;
 }
 
 /** Para el dueño, en Ajustes: acciones que el servidor aceptó y ya no pudo volver a aplicar (siguen guardadas). */

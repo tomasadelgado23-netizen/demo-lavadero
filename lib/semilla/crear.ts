@@ -1,6 +1,5 @@
 import { DIA, MINUTO } from "../formato";
 import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, HORARIO_INICIAL, LOCALES, LUGARES_INICIAL, NEGOCIO, SEGUIMIENTO_INICIAL, precioCon } from "../negocio";
-import { PREFIJO_EJEMPLO } from "../telefono";
 import { seguimientoDe, textoDelAviso } from "../seguimiento";
 import type { Aviso, Cliente, DatosLocal, Estado, Lavado, LocalId } from "../tipos";
 import { crearActividad, horaDelRecordatorio } from "./chats";
@@ -22,7 +21,7 @@ export function crearSemilla(hoy: number): Estado {
       // "AH" no lo usa ninguna primera patente y el número es único: no se repiten.
       ...(CON_DOS_AUTOS.includes(i) ? [`AH${100 + i}${letra()}${letra()}`] : []),
     ],
-    telefono: `${PREFIJO_EJEMPLO}${String(i + 1).padStart(3, "0")}`,
+    telefono: `3541555${String(i + 1).padStart(3, "0")}`,
     habitual: i >= NO_HABITUALES.length,
     sinPromos: false,
     descuento: null,

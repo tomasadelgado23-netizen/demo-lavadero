@@ -15,7 +15,7 @@ import { ListaSalidas } from "./ListaSalidas";
 import { Opciones } from "./Opciones";
 import { PestanasMostrador, type Paso } from "./PestanasMostrador";
 import { TarjetaDelAuto } from "./TarjetaDelAuto";
-import { useBorradorAuto } from "./usarBorradorAuto";
+import { useBorradorAuto, type BorradorAuto } from "./usarBorradorAuto";
 import { useEsEscritorio } from "./usarEscritorio";
 import { irAlHash, useHash } from "./usarHash";
 
@@ -30,10 +30,11 @@ const VISTAS = [
  * orden de cada columna es solo de la pantalla. En el celular, una etapa por
  * vez con pestañas y «Cargar auto» fijo abajo.
  */
-export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId }) {
+export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId; /** El de `Secciones`, que no se pierde al ir a otra (QA total, S4). */ borrador?: BorradorAuto }) {
   const { estado, hacer, local } = props;
   const escritorio = useEsEscritorio();
-  const borrador = useBorradorAuto(estado);
+  const propio = useBorradorAuto(estado);
+  const borrador = props.borrador ?? propio;
   const { porHora } = leerRuta(useHash());
   const { vista, abrir, cerrar } = useHojaDelAuto(estado);
   const [cargando, setCargando] = useState(false);

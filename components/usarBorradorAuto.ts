@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { ErroresAuto } from "@/lib/acciones";
-import { clientesConTelefono, nombreDeLaCarga, ultimoLavado } from "@/lib/consultas";
+import { clienteDeLaCarga, clientesConTelefono, nombreDeLaCarga, ultimoLavado } from "@/lib/consultas";
 import { analizarPatente, normalizarPatente } from "@/lib/patente";
-import type { Estado, ExtraId, ServicioId } from "@/lib/tipos";
+import { normalizarTelefono } from "@/lib/telefono";
+import type { Cliente, Estado, ExtraId, ServicioId } from "@/lib/tipos";
 
 /**
  * El teléfono del borrador cuando cambia la patente. Si el auto ya vino, va el
@@ -18,8 +19,20 @@ export function telefonoAlCambiarPatente(estado: Estado, antes: { patente: strin
 }
 
 /**
- * Lo que el encargado va escribiendo del auto que entra. Vive en la
- * pantalla y no en la hoja: cerrar «Cargar auto» no borra lo escrito («Seguir con …»). `servicioInicial`: el que viene
+ * La nota del borrador cuando cambia el cliente reconocido, por patente o por
+ * teléfono (QA total, S1): entra la suya. Si deja de reconocerse, se va la que
+ * vino sola (`guardada`) y queda lo escrito a mano; la de uno nunca pasa a otro.
+ */
+function notaAlCambiarCliente(nota: string, guardada: string, antes: Cliente | undefined, ahora: Cliente | undefined): string {
+  // El mismo: sin tocar, la de ahora (otro equipo pudo cambiarla); escrita a mano, queda.
+  if (antes?.id === ahora?.id) return nota === guardada ? (ahora?.nota ?? "") : nota;
+  if (ahora && (antes || ahora.nota)) return ahora.nota ?? "";
+  return nota === guardada ? "" : nota;
+}
+
+/**
+ * Lo que el encargado va escribiendo del auto que entra. Vive arriba de las
+ * secciones (QA total, S4): ni cerrar «Cargar auto» ni ir a otra borra lo escrito («Seguir con …»). `servicioInicial`: el que viene
  * elegido (en Detailing, «Detailing»), también después de vaciar.
  */
 export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | null = null) {
@@ -30,6 +43,8 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const [servicio, setServicio] = useState<ServicioId | null>(servicioInicial);
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
+  // La nota del cliente reconocido, como vino: sin tocarla, la carga no la manda.
+  const [notaGuardada, setNotaGuardada] = useState("");
   const [nombre, setNombre] = useState("");
   // Opcional (reunión 16/12): el modelo, como lo reconoce el equipo.
   const [modelo, setModelo] = useState("");
@@ -43,26 +58,40 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const [masAbierto, setMasAbierto] = useState(false);
   const [errores, setErrores] = useState<ErroresAuto>({});
 
+  /** El error se va al corregir su campo (QA total, S5). */
+  const corregir = (...campos: (keyof ErroresAuto)[]) => {
+    if (campos.some((c) => errores[c])) setErrores((previos) => ({ ...previos, ...Object.fromEntries(campos.map((c) => [c, undefined])) }));
+  };
+
   const conocido = estado.clientes.find((c) => c.autos.includes(normalizarPatente(patente)));
   const ultimo = conocido && ultimoLavado(estado, conocido.id);
   // Con la patente todavía sin reconocer, el teléfono dice quién es.
   const porTelefono = conocido ? [] : clientesConTelefono(estado, telefono);
   const guardado = nombreDeLaCarga(estado, patente, telefono);
 
-  // El nombre guardado del cliente que se reconoce, sin pisar lo que escribió el encargado.
+  // El nombre guardado del cliente que se reconoce, sin pisar lo que escribió el encargado, y su nota.
   const precargar = (p: string, t: string) => {
     const nuevo = nombreDeLaCarga(estado, p, t);
     if (nombre === precargado) setNombre(nuevo);
     setPrecargado(nuevo);
+    const cliente = clienteDeLaCarga(estado, p, t);
+    setNota(notaAlCambiarCliente(nota, notaGuardada, clienteDeLaCarga(estado, patente, telefono), cliente));
+    setNotaGuardada(cliente?.nota ?? "");
+    if (nuevo) corregir("nombre");
   };
   const escribirTelefono = (valor: string) => {
     setTelefono(valor);
     setEscrito(valor);
+    corregir("telefono");
     precargar(patente, valor);
   };
   const escribirNombre = (valor: string) => {
     setNombre(valor);
-    if (errores.nombre) setErrores((previos) => ({ ...previos, nombre: undefined }));
+    corregir("nombre");
+  };
+  const elegirServicio = (id: ServicioId) => {
+    setServicio(id);
+    corregir("servicio");
   };
 
   /** El modelo con que vino la última vez ese auto, si se anotó. */
@@ -74,15 +103,14 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     const previo = modeloAnterior(nueva);
     if (previo) setModelo(previo);
     else if (modelo === modeloAnterior(patente)) setModelo("");
-    const cliente = estado.clientes.find((c) => c.autos.includes(normalizarPatente(nueva)));
     setPatente(nueva);
     // El error era de la patente anterior: si se corrige, no puede quedar pegado.
-    if (errores.patente) setErrores((previos) => ({ ...previos, patente: undefined }));
+    corregir("patente");
     // Si el auto ya vino, el teléfono no se vuelve a pedir; si la patente dejó de
     // ser la de ese cliente, su teléfono y su nota se van (vuelve lo escrito a mano).
     const tel = telefonoAlCambiarPatente(estado, { patente, telefono, escrito }, nueva);
-    if (cliente) setNota(cliente.nota ?? "");
-    else if (conocido && nota === (conocido.nota ?? "")) setNota("");
+    // Uno bien escrito ya no está mal: era de otro cliente que el de la patente (S2).
+    if (normalizarTelefono(tel)) corregir("telefono");
     setTelefono(tel);
     precargar(nueva, tel);
   };
@@ -94,6 +122,7 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     setServicio(servicioInicial);
     setExtras([]);
     setNota("");
+    setNotaGuardada("");
     setNombre("");
     setModelo("");
     setSalida("");
@@ -112,9 +141,9 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 
   return {
-    patente, telefono, servicio, extras, nota, nombre, modelo, salida, esperaEnLocal, masAbierto, errores,
+    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, esperaEnLocal, masAbierto, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar,
   };
 }
 

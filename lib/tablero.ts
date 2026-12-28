@@ -11,17 +11,19 @@ export const ordenarPorSalida = (lavados: Lavado[]) =>
   lavados.toSorted((a, b) => (a.salida ?? Infinity) - (b.salida ?? Infinity) || a.entro - b.entro);
 
 export type Semaforo = "sale" | "justo" | "noLlega";
-export type HoraDeSalida = { hora: string; semaforo: Semaforo; /** El color, en palabras: «sale 17:00, no llega». */ enPalabras: string };
+export type HoraDeSalida = { hora: string; /** «del 26/12», solo si es de otro día (QA total, S7). */ dia: string | null; semaforo: Semaforo; /** El color, en palabras: «sale 17:00, no llega». */ enPalabras: string };
 
 /** La hora de salida y si llega. `null` sin hora. */
 export function horaDeSalida(e: Estado, l: Lavado): HoraDeSalida | null {
   if (l.salida === undefined) return null;
   const listo = l.listo === null ? listoDe(e, l) : null;
   const s = listo === null ? null : semaforo(l.salida, listo);
-  const h = hora(l.salida);
-  if (s === "noLlega") return { hora: h, semaforo: "noLlega", enPalabras: `sale ${h}, no llega` };
-  if (s === "justo") return { hora: h, semaforo: "justo", enPalabras: `sale ${h}, justo` };
-  return { hora: h, semaforo: "sale", enPalabras: `sale ${h}` };
+  const dia = diasEntre(l.salida, e.ahora) === 0 ? null : `del ${diaMes(l.salida)}`;
+  const h = { hora: hora(l.salida), dia };
+  const sale = `sale ${h.hora}${dia ? ` ${dia}` : ""}`;
+  if (s === "noLlega") return { ...h, semaforo: "noLlega", enPalabras: `${sale}, no llega` };
+  if (s === "justo") return { ...h, semaforo: "justo", enPalabras: `${sale}, justo` };
+  return { ...h, semaforo: "sale", enPalabras: sale };
 }
 
 /** Con «No llega», el WhatsApp que avisa a qué hora va a estar. Si llega, o sin a quién mandarlo, `null`. */
@@ -54,7 +56,7 @@ export function textoDeLaHora(e: Estado, l: Lavado): string {
   const h = horaDeSalida(e, l);
   const listo = listoDe(e, l);
   return [
-    h ? `${FRASE[h.semaforo]} ${h.hora}.` : "",
+    h ? `${FRASE[h.semaforo]} ${h.hora}${h.dia ? ` ${h.dia}` : ""}.` : "",
     l.detailing ? `Entró ${horaConDia(l.entro, e.ahora)}.` : "",
     listo === null ? "" : `Va a estar ${hora(listo)}.`,
     l.esperaEnLocal ? "Espera en el local." : "",

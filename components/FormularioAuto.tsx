@@ -1,6 +1,7 @@
 import { cargarAuto, type DatosAuto, type ErroresAuto } from "@/lib/acciones";
+import { corregirTelefono } from "@/lib/acciones/clientes";
 import { pedir, probar } from "@/lib/comandos";
-import { YA_PARA_RETIRAR, descuentoDeLaCarga, yaParaRetirar } from "@/lib/consultas";
+import { YA_PARA_RETIRAR, clienteDeLaCarga, descuentoDeLaCarga, yaParaRetirar } from "@/lib/consultas";
 import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
 import { useState } from "react";
 import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar, ultimaHora } from "@/lib/estimacion";
@@ -9,6 +10,7 @@ import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
 import { NO_HAY_LUGAR, avisoSinLugar } from "@/lib/lugares";
 import type { Estado, LocalId } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import type { Hacer } from "./tipos-app";
 import { CampoNombre } from "./CampoNombre";
 import { CampoPatente } from "./CampoPatente";
@@ -37,6 +39,17 @@ export function erroresDelRechazo(estado: Estado, datos: DatosAuto, errores: Err
 }
 
 /**
+ * La patente es de un cliente y el WhatsApp escrito, de otro (QA total, S2): lo
+ * mismo que diría corregirlo en su ficha. Solo acá, nunca en `admitir`: un auto
+ * cargado sin internet se perdería.
+ */
+function telefonoDeOtro(estado: Estado, patente: string, telefono: string): ErroresAuto {
+  const cliente = clienteDeLaCarga(estado, patente, telefono);
+  const r = cliente ? corregirTelefono(estado, cliente.id, telefono) : null;
+  return r && !r.ok ? r.errores : {};
+}
+
+/**
  * La carga del auto, dentro de la hoja «Cargar auto»: los campos se desplazan y
  * abajo quedan siempre a la vista el total y «Cargar auto». `alCargar` corre después
  * de cargar y dice si quedó esperando (S13).
@@ -58,15 +71,18 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
+    // El segundo toque del que abrió la hoja (QA total, S3).
+    if (!toques.vale(evento.timeStamp)) return;
     const { patente, telefono, servicio, extras, nota, nombre, modelo } = b;
     const salida = esperaEnLocal ? hora(desde) : b.salida;
-    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida, ...(esperaEnLocal ? { esperaEnLocal } : {}) });
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(esperaEnLocal ? { esperaEnLocal } : {}) });
     const resultado = probar(estado, pedido);
     // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
     const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
-    if (!resultado.ok || pasada) {
+    const deOtro = telefonoDeOtro(estado, patente, telefono);
+    if (!resultado.ok || pasada || deOtro.telefono) {
       const { campos, motivo } = resultado.ok ? { campos: {}, motivo: null } : erroresDelRechazo(estado, pedido.datos, resultado.errores);
-      const errores: ErroresAuto = pasada ? { ...campos, salida: ERROR_HORA_PASADA } : campos;
+      const errores: ErroresAuto = { ...campos, ...deOtro, ...(pasada ? { salida: ERROR_HORA_PASADA } : {}) };
       b.setErrores(errores);
       setMotivo(motivo);
       if (motivo) return;
@@ -79,6 +95,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     const donde = detailing ? `Detailing de ${nombreLocal(estado, local)}` : nombreLocal(estado, local);
     const espera = detailing ? " Detailing lleno: queda en cola." : ` ${NO_HAY_LUGAR}`;
     setMotivo(null);
+    // La hoja se cierra: el segundo toque le caería a la barra de abajo (S3).
+    toques.accion(evento.timeStamp);
     hacer(pedido, { texto: `${normalizarPatente(patente)} cargado en ${donde}.${resultado.esperando ? espera : ""}` });
     b.vaciar();
     // El detailing que espera lo hace en su pestaña, no en la cola de Inicio.

@@ -13,15 +13,17 @@ export const PAUSA_TRAS_ABRIR = 400;
 export function crearToques() {
   let ultimaAccion = -Infinity;
   let ultimoAbrir = -Infinity;
-  const vale = (t: number) => t - ultimaAccion >= PAUSA_TRAS_ACCION && t - ultimoAbrir >= PAUSA_TRAS_ABRIR;
+  const vale = (t: number) => !(t - ultimaAccion < PAUSA_TRAS_ACCION || t - ultimoAbrir < PAUSA_TRAS_ABRIR);
   return {
+    /** Solo mira, sin pausar nada: ir a otra sección, «Deshacer». */
+    vale,
     /** Algo que saca la tarjeta de su lugar: «A secado», «Listo y avisar». */
     accion(t: number) {
       if (!vale(t)) return false;
       ultimaAccion = t;
       return true;
     },
-    /** Abrir o cerrar la pregunta de «Listo». */
+    /** Abrir o cerrar una hoja o una pregunta. */
     abrir(t: number) {
       if (!vale(t)) return false;
       ultimoAbrir = t;
@@ -30,5 +32,5 @@ export function crearToques() {
   };
 }
 
-/** Una sola pausa para todas las tarjetas y el aviso de arriba. */
+/** Una sola pausa para toda la pantalla: las tarjetas, las hojas, el aviso y la barra de abajo. */
 export const toques = crearToques();
