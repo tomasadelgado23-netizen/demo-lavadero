@@ -47,7 +47,8 @@ export function FichaCliente(props: {
     if (cambioTelefono)
       cambios.push([
         pedir("corregirTelefono", { clienteId: cliente.id, telefono: valores.telefono }),
-        { texto: `WhatsApp corregido: ${normalizarTelefono(valores.telefono) ?? valores.telefono}.` },
+        // Se ve el último aviso: con los dos, dice los dos.
+        { texto: `${cambioNombre && nombre ? `Guardado: ${nombre}. ` : ""}WhatsApp corregido: ${normalizarTelefono(valores.telefono) ?? valores.telefono}.` },
       ]);
     if (cambios.length === 0) return;
     const mal = erroresDe(estado, cambios.map(([pedido]) => pedido));
