@@ -1,6 +1,6 @@
 import { cargarAuto, type DatosAuto, type ErroresAuto } from "@/lib/acciones";
 import { pedir, probar } from "@/lib/comandos";
-import { YA_PARA_RETIRAR, descuentoDeLaCarga, yaParaRetirar } from "@/lib/consultas";
+import { YA_PARA_RETIRAR, clienteDeLaCarga, descuentoDeLaCarga, yaParaRetirar } from "@/lib/consultas";
 import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
 import { useState } from "react";
 import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar, ultimaHora } from "@/lib/estimacion";
@@ -8,7 +8,9 @@ import { haceCuanto, hora } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
 import { NO_HAY_LUGAR, avisoSinLugar } from "@/lib/lugares";
-import type { Estado, LocalId } from "@/lib/tipos";
+import { normalizarTelefono } from "@/lib/telefono";
+import type { Cliente, Estado, LocalId } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import type { Hacer } from "./tipos-app";
 import { CampoNombre } from "./CampoNombre";
 import { CampoPatente } from "./CampoPatente";
@@ -37,6 +39,17 @@ export function erroresDelRechazo(estado: Estado, datos: DatosAuto, errores: Err
 }
 
 /**
+ * La patente es de un cliente y el WhatsApp escrito, de este otro (QA total, S2):
+ * no se pisa ninguno. Solo acá, nunca en `admitir`: un auto cargado sin internet se perdería.
+ */
+function otroConEseTelefono(estado: Estado, patente: string, escrito: string): Cliente | undefined {
+  const telefono = normalizarTelefono(escrito);
+  const cliente = clienteDeLaCarga(estado, patente, escrito);
+  if (!telefono || !cliente || cliente.telefono === telefono) return undefined;
+  return estado.clientes.find((c) => c.id !== cliente.id && c.telefono === telefono);
+}
+
+/**
  * La carga del auto, dentro de la hoja «Cargar auto»: los campos se desplazan y
  * abajo quedan siempre a la vista el total y «Cargar auto». `alCargar` corre después
  * de cargar y dice si quedó esperando (S13).
@@ -56,17 +69,28 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   // «Espera en el local» (S6): lo retira a la hora sugerida. El detailing no pide hora: puede quedarse días.
   const esperaEnLocal = b.esperaEnLocal && !detailing;
 
+  const otro = otroConEseTelefono(estado, b.patente, b.telefono);
+  const deOtro: ErroresAuto = otro ? { telefono: `Ese WhatsApp ya es de ${otro.nombre ?? otro.telefono}.` } : {};
+  /** Se vendió, o lo trae otra persona: el auto pasa a su nombre y la carga sigue (S24). */
+  const pasarAlOtro = (cliente: Cliente) => (ev: { timeStamp: number }) => {
+    if (!toques.accion(ev.timeStamp)) return;
+    b.alPasar(cliente);
+    hacer({ tipo: "pasarAuto", datos: { patente: b.patente, clienteId: cliente.id } }, { texto: `${normalizarPatente(b.patente)} ahora es de ${cliente.nombre ?? cliente.telefono}.` });
+  };
+
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
+    // El segundo toque del que abrió la hoja (QA total, S3).
+    if (!toques.vale(evento.timeStamp)) return;
     const { patente, telefono, servicio, extras, nota, nombre, modelo } = b;
     const salida = esperaEnLocal ? hora(desde) : b.salida;
-    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nota, nombre, modelo, salida, ...(esperaEnLocal ? { esperaEnLocal } : {}) });
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(esperaEnLocal ? { esperaEnLocal } : {}) });
     const resultado = probar(estado, pedido);
     // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
     const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
-    if (!resultado.ok || pasada) {
+    if (!resultado.ok || pasada || deOtro.telefono) {
       const { campos, motivo } = resultado.ok ? { campos: {}, motivo: null } : erroresDelRechazo(estado, pedido.datos, resultado.errores);
-      const errores: ErroresAuto = pasada ? { ...campos, salida: ERROR_HORA_PASADA } : campos;
+      const errores: ErroresAuto = { ...campos, ...deOtro, ...(pasada ? { salida: ERROR_HORA_PASADA } : {}) };
       b.setErrores(errores);
       setMotivo(motivo);
       if (motivo) return;
@@ -79,6 +103,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     const donde = detailing ? `Detailing de ${nombreLocal(estado, local)}` : nombreLocal(estado, local);
     const espera = detailing ? " Detailing lleno: queda en cola." : ` ${NO_HAY_LUGAR}`;
     setMotivo(null);
+    // La hoja se cierra: el segundo toque le caería a la barra de abajo (S3).
+    toques.accion(evento.timeStamp);
     hacer(pedido, { texto: `${normalizarPatente(patente)} cargado en ${donde}.${resultado.esperando ? espera : ""}` });
     b.vaciar();
     // El detailing que espera lo hace en su pestaña, no en la cola de Inicio.
@@ -99,7 +125,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           <CampoTelefono
             telefono={b.telefono}
             setTelefono={b.escribirTelefono}
-            error={b.errores.telefono}
+            error={b.errores.telefono ?? deOtro.telefono}
+            pasar={otro ? { a: otro.nombre ?? "ese cliente", hacer: pasarAlOtro(otro) } : null}
             porTelefono={b.porTelefono}
             escribirPatente={b.escribirPatente}
           />

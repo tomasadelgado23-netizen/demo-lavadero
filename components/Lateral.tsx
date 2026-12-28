@@ -2,6 +2,7 @@ import { nombreRol, puedeCambiarLocal, seccionesDelMenu, type Seccion } from "@/
 import { avisosAbiertos } from "@/lib/consultas";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { IconoCambiar } from "./Iconos";
 
 export type { Seccion };
@@ -86,7 +87,9 @@ export function Lateral(props: {
           key={id}
           type="button"
           aria-current={seccion === id ? "page" : undefined}
-          onClick={() => irA(id)}
+          onClick={(ev) => {
+            if (toques.vale(ev.timeStamp)) irA(id);
+          }}
           className={`${FILA} ${id === "ajustes" ? "mt-auto" : ""} ${seccion === id ? "bg-hundido text-tinta" : QUIETA}`}
         >
           {texto}

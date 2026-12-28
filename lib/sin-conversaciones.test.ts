@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { enlaceParaMandar } from "./consultas";
 import { LOCALES } from "./negocio";
 import { cargarYTerminar, nuevo } from "./pruebas/locales";
-import { PREFIJO_EJEMPLO, enlaceChat } from "./telefono";
+import { enlaceChat } from "./telefono";
 
 /** S22: sin Conversaciones. Lo que sale por WhatsApp se abre en el WhatsApp propio, sin pasar por un chat en pantalla. */
 const fuentes = readdirSync("components").map((f) => [f, readFileSync(`components/${f}`, "utf8")] as const);
@@ -16,10 +16,6 @@ describe("enlaceChat: «Escribirle» abre el chat de ese cliente en WhatsApp (S2
   it("abre el chat del número, sin texto", () => {
     expect(enlaceChat("3515551234")).toBe("https://api.whatsapp.com/send?phone=5493515551234");
   });
-
-  it("nunca a un teléfono de ejemplo", () => {
-    expect(enlaceChat(`${PREFIJO_EJEMPLO}001`)).toBeNull();
-  });
 });
 
 describe("enlaceParaMandar: lo último que salió solo, para mandarlo desde el WhatsApp propio (S22)", () => {
@@ -31,12 +27,8 @@ describe("enlaceParaMandar: lo último que salió solo, para mandarlo desde el W
     expect(decodificar(enlace)).toEqual({ telefono: "5493515551234", texto: aviso?.texto });
   });
 
-  it("con un teléfono de ejemplo o sin mensajes automáticos, no hay enlace", () => {
-    const e = nuevo();
-    const deEjemplo = e.clientes.find((c) => (e.locales[1].chats[c.id] ?? []).some((m) => m.de === "bot"));
-    expect(deEjemplo).toBeDefined();
-    expect(enlaceParaMandar(e, 1, deEjemplo?.id ?? "")).toBeNull();
-    expect(enlaceParaMandar(e, 1, "nadie")).toBeNull();
+  it("sin mensajes automáticos, no hay enlace", () => {
+    expect(enlaceParaMandar(nuevo(), 1, "nadie")).toBeNull();
   });
 });
 

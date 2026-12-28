@@ -1,5 +1,6 @@
 import { puedeCambiarLocal, puedeVer, type Seccion } from "@/lib/acceso";
 import type { Rol } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { IconoAuto, IconoAvisos, IconoCaja, IconoCambiar, IconoClientes, IconoDetailing, IconoMas } from "./Iconos";
 import { EnMenu, Menu, SECCIONES } from "./Lateral";
 
@@ -66,7 +67,10 @@ export function NavegacionMovil({ vista, irA, pendientes }: { vista: Seccion; ir
             key={id}
             type="button"
             aria-current={vista === id ? "page" : undefined}
-            onClick={() => irA(id)}
+            // El segundo toque de «Cargar auto» cae acá al cerrarse la hoja (QA total, S3).
+            onClick={(ev) => {
+              if (toques.vale(ev.timeStamp)) irA(id);
+            }}
             className={`relative grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 text-xs ${vista === id ? "text-tinta" : "text-tinta-suave"}`}
           >
             <Icono />

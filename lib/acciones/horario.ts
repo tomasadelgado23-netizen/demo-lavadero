@@ -1,20 +1,26 @@
-import { cambiarLocal } from "../cambios";
+import { cambiarLocal, completarCon, delLocal } from "../cambios";
 import { hacerLugar } from "../lugares";
 import type { Estado, LocalId } from "../tipos";
 
 /** Lo que llega de Ajustes → Horario y lugares: las horas y los lugares como se escribieron. */
 export type DatosHorario = { abre: string; cierra: string; cerrados: number[]; lugares: string };
+/** Lo que cambió (S21). `cerrados` ya no se edita (no cambiaba nada): lo traen los comandos de antes, que se reaplican igual. */
+export type CambioHorario = Partial<DatosHorario>;
 export type ErroresHorario = Partial<Record<"horario" | "lugares" | "cerrados", string>>;
 export type ResultadoHorario = { ok: true; estado: Estado } | { ok: false; errores: ErroresHorario };
 
 const entero = (texto: string) => (/^\d+$/.test(texto.trim()) ? Number(texto.trim()) : NaN);
 
 /**
- * El dueño cambia el horario, los días cerrados y cuántos autos se lavan a la
+ * El dueño cambia el horario y cuántos autos se lavan a la
  * vez en un local (S13). Con más lugares entran los que esperan; con menos, no
  * se saca a nadie de Lavando: los que llegan esperan hasta que haya lugar.
  */
-export function editarHorario(e: Estado, local: LocalId, datos: DatosHorario): ResultadoHorario {
+export function editarHorario(e: Estado, local: LocalId, cambio: CambioHorario): ResultadoHorario {
+  const { horario, lugares: lugaresDeAhora } = delLocal(e, local);
+  const ahora: DatosHorario = { abre: String(horario.abre), cierra: String(horario.cierra), cerrados: horario.cerrados, lugares: String(lugaresDeAhora) };
+  const datos = completarCon(ahora, cambio);
+  if (!datos) return { ok: true, estado: e };
   const abre = entero(datos.abre);
   const cierra = entero(datos.cierra);
   const lugares = entero(datos.lugares);

@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { promoRecontacto } from "@/lib/mensajes";
 import { DESCUENTO_RECONTACTO } from "@/lib/negocio";
-import { pasadosDeRitmo, perdidos as losPerdidos, puedeContactar, textoPerdidosParaTodos, type Seguimiento } from "@/lib/seguimiento";
+import { pasadosDeRitmo, perdidos as losPerdidos, puedeContactar, textoPerdidosParaTodos, tienePromo, type Seguimiento } from "@/lib/seguimiento";
 import type { Estado, LocalId } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { explicacionDelRitmo, whatsappManda } from "@/lib/whatsapp";
 import { Flecha } from "./AjustesCampos";
 import { Burbuja } from "./Burbuja";
 import { Chapa } from "./Chapa";
 import type { Hacer } from "./tipos-app";
-import { clientes, paraTodos } from "./PromosActivas";
+import { AQuienes, clientes, paraTodos } from "./PromosActivas";
 
 /** Los clientes se muestran de a tantos. */
 const TANDA = 50;
@@ -33,7 +34,9 @@ function Lista({ gente, detalle, verFicha }: { gente: Seguimiento[]; detalle?: (
           <li key={s.cliente.id}>
             <button
               type="button"
-              onClick={() => verFicha(s.cliente.id)}
+              onClick={(ev) => {
+                if (toques.abrir(ev.timeStamp)) verFicha(s.cliente.id);
+              }}
               className="-mx-3 flex min-h-16 w-[calc(100%+1.5rem)] items-center gap-4 rounded-[10px] px-3 py-2.5 text-left hover:bg-superficie"
             >
               <Chapa patente={s.ultimo.patente} />
@@ -70,6 +73,13 @@ export function PanelSeguimiento(props: { estado: Estado; local: LocalId; hacer:
   const aMandar = perdidos.filter((s) => puedeContactar(estado, local, s.cliente.id));
   const { diasPerdido, diasEntreMensajes, textoPromo } = estado.locales[local].seguimiento;
 
+  const plazo = diasEntreMensajes === 1 ? "1 día" : `${diasEntreMensajes} días`;
+  /** Por qué a este perdido no se le manda ahora; vacío si se le manda (QA total, S17). */
+  const porQueNo = (s: Seguimiento) => (puedeContactar(estado, local, s.cliente.id) ? "" : tienePromo(estado, local, s.cliente) ? "Ya tiene la promo" : "Le llegó otro mensaje");
+  const mandar = (ev: MouseEvent) => {
+    if (toques.accion(ev.timeStamp)) hacer({ tipo: "mandarAPerdidos", datos: { local } }, paraTodos(aMandar.length, textoPerdidosParaTodos(estado, local)));
+  };
+
   if (atrasados.length === 0 && perdidos.length === 0) return <p className="text-tinta-suave">Todos vienen a su ritmo.</p>;
 
   return (
@@ -93,18 +103,19 @@ export function PanelSeguimiento(props: { estado: Estado; local: LocalId; hacer:
               <Burbuja texto={promoRecontacto(perdidos[0].cliente, textoPromo, DESCUENTO_RECONTACTO, estado.negocio)} />
             </div>
             {aMandar.length > 0 ? (
-              <button
-                type="button"
-                className="boton boton-fuerte"
-                onClick={() => hacer({ tipo: "mandarAPerdidos", datos: { local } }, paraTodos(aMandar.length, textoPerdidosParaTodos(estado, local)))}
-              >
-                {`Mandar promo a ${clientes(aMandar.length)}`}
-              </button>
+              <div className="grid max-w-md justify-items-start gap-3">
+                <AQuienes gente={aMandar.map((s) => s.cliente)} />
+                <button type="button" className="boton boton-fuerte" onClick={mandar}>
+                  {`Mandar promo a ${clientes(aMandar.length)}`}
+                </button>
+              </div>
             ) : (
-              <p className="text-tinta-suave">Ya tienen la promo. No se les manda otra por {diasEntreMensajes} días.</p>
+              <p className="text-tinta-suave">
+                {perdidos.every((s) => tienePromo(estado, local, s.cliente)) ? `Ya tienen la promo. No se les manda otra por ${plazo}.` : `Ya les llegó otro mensaje hace menos de ${plazo}.`}
+              </p>
             )}
           </div>
-          <Lista gente={perdidos} verFicha={verFicha} />
+          <Lista gente={perdidos} detalle={porQueNo} verFicha={verFicha} />
         </section>
       ) : null}
     </div>

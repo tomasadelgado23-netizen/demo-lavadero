@@ -1,3 +1,4 @@
+import { toques } from "@/lib/toques";
 import type { Novedad } from "./tipos-app";
 
 /**
@@ -18,7 +19,7 @@ export function BarraNovedad(props: { novedad: Novedad | null; deshacer: () => v
             </a>
           ) : null}
           {novedad.deshacer ? (
-            <button type="button" onClick={deshacer} className="boton min-h-11 shrink-0 bg-hundido-hover">
+            <button type="button" onClick={(ev) => toques.vale(ev.timeStamp) && deshacer()} className="boton min-h-11 shrink-0 bg-hundido-hover">
               Deshacer
             </button>
           ) : null}

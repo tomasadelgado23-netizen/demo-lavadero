@@ -1,6 +1,3 @@
-/** Los teléfonos inventados de la semilla empiezan así. */
-export const PREFIJO_EJEMPLO = "3541555";
-
 /**
  * Deja el celular argentino en 10 dígitos (área + número), como lo escriba el
  * encargado: con 0, con 15, con +54 9. Devuelve `null` si no es un teléfono.
@@ -25,18 +22,13 @@ export function normalizarTelefono(entrada: string): string | null {
  */
 const ENVIAR = "https://api.whatsapp.com/send";
 
-/**
- * Enlace para mandar el mensaje desde el WhatsApp del teléfono (S7). Nunca a un
- * teléfono de ejemplo (los de la semilla de los tests): podría ser el de alguien.
- */
-export function enlaceWhatsApp(telefono: string, texto: string): string | null {
-  if (telefono.startsWith(PREFIJO_EJEMPLO)) return null;
+/** Enlace para mandar el mensaje desde el WhatsApp del teléfono (S7). */
+export function enlaceWhatsApp(telefono: string, texto: string): string {
   return `${ENVIAR}?phone=549${telefono}&text=${encodeURIComponent(texto)}`;
 }
 
-/** «Escribirle» (S22): abre el chat de ese cliente en el WhatsApp propio, sin texto. Nunca a un teléfono de ejemplo. */
-export const enlaceChat = (telefono: string): string | null =>
-  telefono.startsWith(PREFIJO_EJEMPLO) ? null : `${ENVIAR}?phone=549${telefono}`;
+/** «Escribirle» (S22): abre el chat de ese cliente en el WhatsApp propio, sin texto. */
+export const enlaceChat = (telefono: string): string => `${ENVIAR}?phone=549${telefono}`;
 
 /** Abre WhatsApp con el texto escrito y deja elegir a quién mandárselo: no lleva ningún número. */
 export const enlaceParaElegir = (texto: string) => `${ENVIAR}?text=${encodeURIComponent(texto)}`;

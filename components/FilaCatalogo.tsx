@@ -2,6 +2,7 @@ import { MAX_NOMBRE_CATALOGO } from "@/lib/acciones";
 import { pesos } from "@/lib/formato";
 import type { Errores } from "@/lib/probar-todos";
 import type { Adicional, Servicio } from "@/lib/tipos";
+import { toques } from "@/lib/toques";
 import { Campo, Flecha, useCampos } from "./AjustesCampos";
 
 export type Item = Servicio | Adicional;
@@ -9,13 +10,15 @@ export type DatosItem = { nombre: string; descripcion: string; precio: string };
 
 const descripcionDe = (x: Item) => ("descripcion" in x ? x.descripcion : "");
 
-/** Un servicio o adicional: toda la fila lo abre para editarlo. */
+/** Un servicio o adicional: toda la fila lo abre para editarlo. El toque de más de «Guardar cambios» no abre la que sube (QA total, S13). */
 export function FilaCatalogo({ id, item, conDescripcion, abrir }: { id: string; item: Item; conDescripcion: boolean; abrir: () => void }) {
   return (
     <button
       id={id}
       type="button"
-      onClick={abrir}
+      onClick={(ev) => {
+        if (toques.abrir(ev.timeStamp)) abrir();
+      }}
       className={`-mx-3 grid min-h-14 w-[calc(100%+1.5rem)] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 rounded-[10px] px-3 py-2 text-left hover:bg-superficie @3xl:gap-x-5 ${
         conDescripcion ? "@3xl:grid-cols-[11rem_minmax(0,1fr)_7rem_6.5rem_auto]" : "@3xl:grid-cols-[minmax(0,1fr)_7rem_6.5rem_auto]"
       }`}
@@ -29,20 +32,20 @@ export function FilaCatalogo({ id, item, conDescripcion, abrir }: { id: string; 
   );
 }
 
-/** El mismo formulario para editar uno y para agregar (`item` en `null`). `guardar` devuelve los errores, o `null` si guardó. */
+/** El mismo formulario para editar uno y para agregar (`item` en `null`). `guardar` recibe lo escrito y solo lo que cambió, y devuelve los errores, o `null` si guardó. */
 export function FormularioCatalogo(props: {
   prefijo: string;
   item: Item | null;
   conDescripcion: boolean;
   boton: string;
-  guardar: (datos: DatosItem) => Errores | null;
+  guardar: (datos: DatosItem, cambios: Partial<DatosItem>) => Errores | null;
   cerrar: () => void;
   /** «Dejar de ofrecer» o «Volver a ofrecer». */
   accion?: { texto: string; hacer: () => Errores | null };
 }) {
   const { prefijo, item, conDescripcion, boton, guardar, cerrar, accion } = props;
   // Lo que no se toca sigue a lo guardado: si otro equipo cambia el precio, no se lo pisa.
-  const { valores: datos, errores, setErrores, escribir } = useCampos<DatosItem>({
+  const { valores: datos, errores, setErrores, escribir, cambios } = useCampos<DatosItem>({
     nombre: item?.nombre ?? "",
     descripcion: item ? descripcionDe(item) : "",
     precio: item ? pesos(item.precio).replace("$", "") : "",
@@ -59,7 +62,9 @@ export function FormularioCatalogo(props: {
     <form
       onSubmit={(evento) => {
         evento.preventDefault();
-        terminar(guardar(datos));
+        if (!toques.accion(evento.timeStamp)) return;
+        const cambiado = cambios();
+        terminar(item && Object.keys(cambiado).length === 0 ? null : guardar(datos, cambiado));
       }}
       noValidate
       className={`my-1.5 grid items-start gap-x-3 gap-y-4 rounded-xl bg-superficie p-4 sm:px-5 ${
@@ -82,11 +87,23 @@ export function FormularioCatalogo(props: {
       />
       <div className="col-span-full flex flex-wrap gap-2">
         {accion ? (
-          <button type="button" onClick={() => terminar(accion.hacer())} className="boton text-tinta-suave hover:text-tinta sm:-ml-4.5">
+          <button
+            type="button"
+            onClick={(ev) => {
+              if (toques.accion(ev.timeStamp)) terminar(accion.hacer());
+            }}
+            className="boton text-tinta-suave hover:text-tinta sm:-ml-4.5"
+          >
             {accion.texto}
           </button>
         ) : null}
-        <button type="button" onClick={cerrar} className="boton ml-auto text-tinta-suave hover:text-tinta">
+        <button
+          type="button"
+          onClick={(ev) => {
+            if (toques.abrir(ev.timeStamp)) cerrar();
+          }}
+          className="boton ml-auto text-tinta-suave hover:text-tinta"
+        >
           Cancelar
         </button>
         <button type="submit" className={`boton ${item ? "boton-secundario" : "boton-fuerte"}`}>

@@ -112,7 +112,7 @@ export function textoDemora(e: Estado, { lavado, listo }: Demora): string {
   return `${saludo} Tu auto ${lavado.patente} va a estar listo a las ${hora(listo)}. Te avisamos apenas esté.`;
 }
 
-/** El enlace que abre WhatsApp con ese texto, como el aviso de listo. `null` sin cliente o con un teléfono de ejemplo. */
+/** El enlace que abre WhatsApp con ese texto, como el aviso de listo. `null` sin cliente. */
 export function enlaceDemora(e: Estado, demora: Demora): string | null {
   const cliente = buscarCliente(e, demora.lavado.clienteId);
   return cliente ? enlaceWhatsApp(cliente.telefono, textoDemora(e, demora)) : null;

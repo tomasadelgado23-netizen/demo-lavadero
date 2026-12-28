@@ -1,4 +1,5 @@
-import { cambiarLocal, delLocal } from "./cambios";
+import { cambiarLocal, completarCon, delLocal } from "./cambios";
+import { hacerLugarDetailing } from "./detailing";
 import { deLocal, estadoDe, hacerLugar } from "./lugares";
 import type { Estado, LocalId } from "./tipos";
 
@@ -49,13 +50,21 @@ export type ResultadoCupos = { ok: true; estado: Estado } | { ok: false; errores
 
 const entero = (texto: string) => (/^\d+$/.test(texto.trim()) ? Number(texto.trim()) : NaN);
 
-/** El dueño cambia los cupos de secado y detailing de un local. Bajarlos no saca a nadie. */
-export function editarCupos(e: Estado, local: LocalId, datos: DatosCupos): ResultadoCupos {
+/**
+ * El dueño cambia los cupos de secado y detailing de un local; trae solo lo que
+ * cambió (S21). Bajarlos no saca a nadie. `entran`: con más cupo pasa el que espera en detailing (S19);
+ * los comandos de antes no lo traen y se reaplican igual: si no, cobros ya aceptados quedarían afuera.
+ */
+export function editarCupos(e: Estado, local: LocalId, cambio: Partial<DatosCupos>, entran = false): ResultadoCupos {
+  const ahora = cuposDe(e, local);
+  const datos = completarCon({ secado: String(ahora.secado), detailing: String(ahora.detailing) }, cambio);
+  if (!datos) return { ok: true, estado: e };
   const secado = entero(datos.secado);
   const detailing = entero(datos.detailing);
   const errores: ErroresCupos = {};
   if (!(secado >= 1 && secado <= 20)) errores.secado = "Poné cuántos autos entran en secado, de 1 a 20.";
   if (!(detailing >= 1 && detailing <= 20)) errores.detailing = "Poné cuántos autos entran en detailing, de 1 a 20.";
   if (Object.keys(errores).length > 0) return { ok: false, errores };
-  return { ok: true, estado: cambiarLocal(e, local, { cupos: { secado, detailing } }) };
+  const conCupos = cambiarLocal(e, local, { cupos: { secado, detailing } });
+  return { ok: true, estado: entran ? hacerLugarDetailing(conCupos, local) : conCupos };
 }

@@ -1,4 +1,5 @@
 // QA final, S3 y S4: un doble toque no pasa dos autos ni abre y cierra la pregunta de «Listo».
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { MediosDePago } from "@/components/MediosDePago";
 import { PanelAvisar } from "@/components/PanelAvisar";
@@ -7,7 +8,7 @@ import { useHojaDelAuto } from "@/components/HojaDelAuto";
 import { cargarAuto, pasarASecado } from "./acciones";
 import { vacio } from "./pruebas/locales";
 import { hayBoton, tocar, usar } from "./pruebas/tocar";
-import { crearToques } from "./toques";
+import { crearFreno, crearToques } from "./toques";
 import type { Estado, Lavado } from "./tipos";
 
 /** Cada prueba, un minuto después de la anterior: la pausa es de toda la pantalla. */
@@ -110,4 +111,47 @@ it("«Transferencia» sin cuentas pregunta antes, y el doble toque no cobra", ()
   expect(hayBoton(quedo, "Cobrar igual")).toBe(true);
   usar(MediosDePago, props, (x) => tocar(x, "Transferencia", t), (x) => tocar(x, "Cobrar igual", t + 500));
   expect(alCobrar.mock.calls.map((c) => c.slice(1))).toEqual([["transferencia"]]);
+});
+
+describe("crearFreno: una sola protección para toda la app", () => {
+  /** Un botón de mentira: lo que se toca adentro lleva a él. */
+  const cosa = (control?: object) => {
+    const x: { closest: () => unknown; contains: (o: unknown) => boolean; control?: object } = { closest: () => x, contains: (o) => o === x, control };
+    return x;
+  };
+  const clic = (timeStamp: number, target: unknown, cambio: object = {}) => ({ timeStamp, target: target as EventTarget, detail: 1, clientX: 100, clientY: 100, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...cambio });
+  const pasa = (c: ReturnType<typeof clic>, freno: (c: never) => void) => {
+    freno(c as never);
+    expect(c.preventDefault.mock.calls.length).toBe(c.stopPropagation.mock.calls.length);
+    return c.preventDefault.mock.calls.length === 0;
+  };
+  it("dentro de una pausa no llega a ningún botón; después, sí; el teclado pasa siempre", () => {
+    const t = crearToques();
+    const freno = crearFreno(t);
+    const x = cosa();
+    expect(pasa(clic(0, x), freno)).toBe(true);
+    t.abrir(0);
+    expect(pasa(clic(200, x), freno)).toBe(false);
+    expect(pasa(clic(200, x, { detail: 0 }), freno)).toBe(true);
+    expect(pasa(clic(650, x), freno)).toBe(true);
+  });
+  it("si la pantalla cambió, el segundo toque en el mismo lugar no le da al botón nuevo", () => {
+    const fila = cosa();
+    const promos = cosa();
+    const freno = crearFreno(crearToques());
+    expect([pasa(clic(0, fila), freno), pasa(clic(200, promos, { clientX: 108 }), freno), pasa(clic(1200, promos), freno)]).toEqual([true, false, true]);
+    // Tres toques seguidos.
+    expect([pasa(clic(5000, fila), freno), pasa(clic(5200, promos), freno), pasa(clic(5400, promos), freno)]).toEqual([true, false, false]);
+  });
+  it("no frena el mismo botón, otro lugar, ni el clic que el rótulo le pasa a su campo", () => {
+    const freno = crearFreno(crearToques());
+    const [a, b, campo] = [cosa(), cosa(), cosa()];
+    const rotulo = cosa(campo);
+    expect([pasa(clic(0, a), freno), pasa(clic(150, a), freno), pasa(clic(300, b, { clientX: 220 }), freno)]).toEqual([true, true, true]);
+    expect([pasa(clic(1000, rotulo), freno), pasa(clic(1001, campo), freno)]).toEqual([true, true]);
+  });
+  it("la app lo engancha antes que cualquier botón, y la hoja avisa al abrirse", () => {
+    expect(readFileSync("components/App.tsx", "utf8")).toContain('window.addEventListener("click", frenar, true)');
+    expect(readFileSync("components/HojaCarga.tsx", "utf8")).toMatch(/showModal\(\);[\s\S]{0,200}toques\.abrir\(performance\.now\(\)\)/);
+  });
 });

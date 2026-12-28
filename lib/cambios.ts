@@ -16,6 +16,16 @@ export const cambiarLocal = (
   return { ...e, locales: { ...e.locales, [local]: { ...actual, ...nuevo } } };
 };
 
+/**
+ * Un comando trae solo los campos que cambiaron (QA total, S21) y el resto queda
+ * como está ahora: dos equipos no se pisan. Uno completo, de los de antes, pisa
+ * todo como siempre. `null`: no trae ninguno, no hay nada que cambiar.
+ */
+export function completarCon<T extends object>(ahora: T, cambio: Partial<T>): T | null {
+  const trae = Object.entries(cambio).filter(([, valor]) => valor !== undefined);
+  return trae.length === 0 ? null : { ...ahora, ...(Object.fromEntries(trae) as Partial<T>) };
+}
+
 type Nuevo = Pick<Mensaje, "de" | "texto">;
 
 const armar = (e: Estado, m: Nuevo, id = `m${e.secuencia}`): Mensaje => ({ ...m, id, hora: e.ahora });

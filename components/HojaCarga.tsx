@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef } from "react";
+import { toques } from "@/lib/toques";
 import { IconoCerrar } from "./Iconos";
 
 /**
  * La hoja al costado (en el celular, a pantalla completa): cargar un auto, un
  * gasto, el detalle de un auto. Es un `dialog` modal: lo de atrás no se toca, el
  * foco queda adentro y Esc lo cierra. Cerrar no borra lo escrito: el borrador
- * vive en la pantalla. `primerCampo` es adonde va el cursor al abrir.
+ * vive más arriba. `primerCampo` es adonde va el cursor al abrir.
  */
 export function HojaCarga(props: {
   abierta: boolean;
@@ -27,6 +28,8 @@ export function HojaCarga(props: {
     if (abierta && !d.open) {
       origen.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       d.showModal();
+      // La abra quien la abra: el segundo toque no elige lo que quedó debajo del dedo. Mismo reloj que `ev.timeStamp`.
+      toques.abrir(performance.now());
       d.querySelector<HTMLElement>(primerCampo)?.focus();
     } else if (!abierta && d.open) {
       d.close();
@@ -35,7 +38,9 @@ export function HojaCarga(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierta]);
 
-  const alCerrar = () => {
+  const alCerrar = (ev: Pick<React.SyntheticEvent, "timeStamp">) => {
+    // Se cierre como se cierre, el segundo toque no le cae a lo de atrás (QA total, S3).
+    toques.abrir(ev.timeStamp);
     cerrar();
     // Si el auto cambió de columna, el botón que la abrió ya no está (o era de un menú): el foco va al contenido.
     origen.current?.focus();

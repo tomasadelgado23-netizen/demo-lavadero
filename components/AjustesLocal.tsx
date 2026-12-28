@@ -1,17 +1,13 @@
-import { useState } from "react";
 import { MAX_NOMBRE_LOCAL } from "@/lib/acciones";
 import type { Pedido } from "@/lib/comandos";
 import { minutosSecadoDe } from "@/lib/estimacion";
 import { cuposDe } from "@/lib/etapas";
-import { DIRECCIONES, nombreLocal } from "@/lib/negocio";
+import { nombreLocal } from "@/lib/negocio";
 import type { Errores } from "@/lib/probar-todos";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Campo, useCampos } from "./AjustesCampos";
 import { Error } from "./ErrorDeCampo";
 
-const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-/** De lunes a domingo, como se lee una semana de trabajo. */
-const EN_ORDEN = [1, 2, 3, 4, 5, 6, 0];
 /** Dónde se corrige cada error. */
 const CAMPO_DEL_ERROR: Record<string, string> = { local: "nombre", horario: "abre", lugares: "lugares", secado: "secado", detailing: "detailing", minutos: "minutos" };
 const NO_SACA = "Bajarlo no saca a nadie";
@@ -20,7 +16,7 @@ const NO_SACA = "Bajarlo no saca a nadie";
 export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local: LocalId; aplicar: (pedidos: Pedido[], texto: string) => Errores | null }) {
   const { horario, lugares } = estado.locales[local];
   const cupos = cuposDe(estado, local);
-  const { valores, errores, setErrores, escribir, vaciar, cambio } = useCampos({
+  const { valores, errores, setErrores, escribir, vaciar, cambio, cambios } = useCampos({
     nombre: nombreLocal(estado, local),
     abre: String(horario.abre),
     cierra: String(horario.cierra),
@@ -29,27 +25,20 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
     detailing: String(cupos.detailing),
     minutos: String(minutosSecadoDe(estado, local)),
   });
-  /** Solo los días tocados (`true`: cerrado): los demás, como los tenga guardados cualquier equipo. */
-  const [diasTocados, setDiasTocados] = useState<Record<number, boolean>>({});
-  const cerrados = DIAS.map((_, dia) => dia).filter((dia) => diasTocados[dia] ?? horario.cerrados.includes(dia));
-  const cambioDias = cerrados.join() !== [...horario.cerrados].sort().join();
-  const hayCambios = cambioDias || cambio("nombre", "abre", "cierra", "lugares", "secado", "detailing", "minutos");
+  const hayCambios = cambio("nombre", "abre", "cierra", "lugares", "secado", "detailing", "minutos");
 
   const guardar = (evento: React.FormEvent) => {
     evento.preventDefault();
     if (!hayCambios) return;
-    const { nombre, abre, cierra, secado, detailing, minutos } = valores;
+    // Cada pedido lleva solo lo que cambió: dos equipos no se pisan (QA total, S21).
+    const { nombre, abre, cierra, lugares: lavando, secado, detailing, minutos } = cambios();
     const pedidos: Pedido[] = [];
-    if (cambio("nombre")) pedidos.push({ tipo: "nombrarLocal", datos: { local, nombre } });
-    if (cambioDias || cambio("abre", "cierra", "lugares")) pedidos.push({ tipo: "editarHorario", datos: { local, datos: { abre, cierra, cerrados, lugares: valores.lugares } } });
-    if (cambio("secado", "detailing")) pedidos.push({ tipo: "editarCupos", datos: { local, datos: { secado, detailing } } });
-    if (cambio("minutos")) pedidos.push({ tipo: "editarMinutosSecado", datos: { local, minutos } });
+    if (nombre !== undefined) pedidos.push({ tipo: "nombrarLocal", datos: { local, nombre } });
+    if (cambio("abre", "cierra", "lugares")) pedidos.push({ tipo: "editarHorario", datos: { local, datos: { abre, cierra, lugares: lavando } } });
+    if (cambio("secado", "detailing")) pedidos.push({ tipo: "editarCupos", datos: { local, entran: true, datos: { secado, detailing } } });
+    if (minutos !== undefined) pedidos.push({ tipo: "editarMinutosSecado", datos: { local, minutos } });
     const mal = aplicar(pedidos, "Cambios del local guardados.");
-    if (mal === null) {
-      vaciar();
-      setDiasTocados({});
-      return;
-    }
+    if (mal === null) return vaciar();
     setErrores(mal);
     const primero = Object.keys(CAMPO_DEL_ERROR).find((k) => mal[k]);
     if (primero) document.getElementById(`local-${CAMPO_DEL_ERROR[primero]}`)?.focus();
@@ -61,7 +50,7 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
 
   return (
     <form onSubmit={guardar} noValidate aria-label="Local" className="grid max-w-3xl gap-7">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="sm:max-w-sm">
         <Campo
           id="local-nombre"
           rotulo="Nombre"
@@ -71,10 +60,6 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
           max={MAX_NOMBRE_LOCAL}
           titulo="Se ve arriba, en la caja y en los mensajes"
         />
-        <div>
-          <p className="mb-1.5">Dirección</p>
-          <p className="flex min-h-11 items-center text-tinta-suave">{DIRECCIONES[local]}</p>
-        </div>
       </div>
       <div className="grid gap-4">
         <div className="grid grid-cols-2 gap-x-4 sm:max-w-xs">
@@ -84,26 +69,6 @@ export function AjustesLocal({ estado, local, aplicar }: { estado: Estado; local
             <Error id="local-horario-error" texto={errores.horario} />
           </div>
         </div>
-        <fieldset aria-describedby={errores.cerrados ? "local-cerrados-error" : undefined}>
-          <legend className="mb-1.5">Días que abre</legend>
-          <div className="flex flex-wrap gap-2">
-            {EN_ORDEN.map((dia) => {
-              const abre = !cerrados.includes(dia);
-              return (
-                <button
-                  key={dia}
-                  type="button"
-                  aria-pressed={abre}
-                  onClick={() => setDiasTocados((x) => ({ ...x, [dia]: abre }))}
-                  className={`boton min-w-24 ${abre ? "boton-secundario" : "text-tinta-tenue line-through"}`}
-                >
-                  {DIAS[dia]}
-                </button>
-              );
-            })}
-          </div>
-          <Error id="local-cerrados-error" texto={errores.cerrados} />
-        </fieldset>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {numero("lugares", "Autos lavando", `Los que se lavan a la vez. ${NO_SACA}`)}

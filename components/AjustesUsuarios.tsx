@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { nombreRol } from "@/lib/acceso";
 import type { Estado, Rol } from "@/lib/tipos";
 import { agregarUsuario, cambiarRol, darDeBaja, restablecerClave, traerUsuarios, type UsuarioDeLaLista } from "@/lib/usuarios-cliente";
@@ -11,8 +11,11 @@ const ROLES: { valor: string; rol: Rol }[] = [
 const leerRol = (valor: string): Rol => ROLES.find((r) => r.valor === valor)?.rol ?? 1;
 const valorDe = (rol: Rol) => String(rol);
 
-/** La clave temporal recién hecha: se muestra una sola vez. */
-type Temporal = { email: string; clave: string };
+/** Dónde se muestra lo que pasó (QA total, S22): el formulario de alta, la lista o el usuario, por su id. */
+const ALTA = "alta";
+const LISTA = "lista";
+/** La clave temporal recién hecha: se muestra una sola vez, donde se la pidió. */
+type Temporal = { donde: string; email: string; clave: string };
 
 /**
  * Los usuarios (onboarding S1), solo del dueño: quién entra y con qué rol.
@@ -23,14 +26,13 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
   // «Cambiar mi clave» también acá: en el celular, el dueño no la tiene arriba (no entra al lado de Ajustes).
   // Abre la hoja de la app: una sola en la página, sin ids repetidos.
   const [lista, setLista] = useState<{ usuarios: UsuarioDeLaLista[]; yo: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ donde: string; texto: string } | null>(null);
   const [temporal, setTemporal] = useState<Temporal | null>(null);
   const [editando, setEditando] = useState<{ id: string; valor: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [alta, setAlta] = useState({ nombre: "", email: "", rol: "1" });
 
-  const mostrar = (r: Awaited<ReturnType<typeof traerUsuarios>>) => (r.ok ? setLista(r.datos) : setError(r.error));
-  const recargar = async () => mostrar(await traerUsuarios());
+  const mostrar = (r: Awaited<ReturnType<typeof traerUsuarios>>) => (r.ok ? setLista(r.datos) : setError({ donde: LISTA, texto: r.error }));
   useEffect(() => {
     // La lista llega del servidor: al entrar a la pestaña, una vez.
     let activo = true;
@@ -40,64 +42,79 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
     };
   }, []);
 
-  /** Hace el pedido; si sale bien, sigue con `luego` y vuelve a traer la lista. */
-  const correr = async <T,>(pedido: Promise<{ ok: true; datos: T } | { ok: false; error: string }>, luego: (datos: T) => void) => {
+  /** Hace el pedido; si sale bien, sigue con `luego` y vuelve a traer la lista. El error queda en `donde`. */
+  const correr = <T,>(donde: string, pedido: Promise<{ ok: true; datos: T } | { ok: false; error: string }>, luego: (datos: T) => void) => {
     setOcupado(true);
-    const r = await pedido;
-    setOcupado(false);
-    if (!r.ok) {
-      setError(r.error);
-      return;
-    }
-    setError(null);
-    luego(r.datos);
-    await recargar();
+    void pedido.then((r) => {
+      setOcupado(false);
+      if (!r.ok) return setError({ donde, texto: r.error });
+      setError(null);
+      luego(r.datos);
+      return traerUsuarios().then(mostrar);
+    });
   };
 
   const agregar = (evento: React.FormEvent) => {
     evento.preventDefault();
-    void correr(agregarUsuario({ nombre: alta.nombre, email: alta.email, rol: leerRol(alta.rol) }), ({ usuario, clave }) => {
-      setTemporal({ email: usuario.email, clave });
+    correr(ALTA, agregarUsuario({ nombre: alta.nombre, email: alta.email, rol: leerRol(alta.rol) }), ({ usuario, clave }) => {
+      setTemporal({ donde: ALTA, email: usuario.email, clave });
       setAlta({ nombre: "", email: "", rol: "1" });
     });
   };
   const guardarRol = (evento: React.FormEvent) => {
     evento.preventDefault();
     if (!editando) return;
-    void correr(cambiarRol(editando.id, leerRol(editando.valor)), () => setEditando(null));
+    correr(editando.id, cambiarRol(editando.id, leerRol(editando.valor)), () => setEditando(null));
   };
   const restablecer = (u: UsuarioDeLaLista) => {
     if (!window.confirm(`¿Restablecer la clave de ${u.nombre}? Su clave de ahora deja de andar y se le cierra la sesión en todos los equipos.`)) return;
-    void correr(restablecerClave(u.id), ({ clave }) => setTemporal({ email: u.email, clave }));
+    correr(u.id, restablecerClave(u.id), ({ clave }) => setTemporal({ donde: u.id, email: u.email, clave }));
   };
   const bajar = (u: UsuarioDeLaLista) => {
     if (!window.confirm(`¿Dar de baja a ${u.nombre}? No va a poder entrar más. Lo que hizo queda guardado, y con «Agregar usuario» y su mail se lo vuelve a habilitar.`)) return;
-    void correr(darDeBaja(u.id), () => setTemporal(null));
+    correr(u.id, darDeBaja(u.id), () => setTemporal((t) => (t?.email === u.email ? null : t)));
   };
+  const escribirAlta = (cambio: Partial<typeof alta>) => {
+    setAlta({ ...alta, ...cambio });
+    setError((x) => (x?.donde === ALTA ? null : x));
+  };
+
+  /** El error o la clave de ese lugar, a la vista y con el foco. */
+  const resultadoEn = (donde: string) => (
+    <>
+      {error?.donde === donde ? (
+        <ALaVista de={error} lista={lista}>
+          <p role="alert" className="font-medium text-error">
+            {error.texto}
+          </p>
+        </ALaVista>
+      ) : null}
+      {temporal?.donde === donde ? (
+        <ALaVista de={temporal} lista={lista}>
+          <div className="grid gap-2 rounded-xl bg-superficie px-4 py-3">
+            <p>
+              Clave temporal de <span className="font-medium wrap-anywhere">{temporal.email}</span>:
+            </p>
+            <p className="flex flex-wrap items-center gap-3">
+              <code className="font-mono text-lg tracking-wide select-all">{temporal.clave}</code>
+              <Copiar texto={temporal.clave} />
+            </p>
+            <p className="text-tinta-suave">Pasásela en privado: se muestra una sola vez.</p>
+            <button type="button" onClick={() => setTemporal(null)} className="boton justify-self-start text-tinta-suave hover:text-tinta">
+              Listo, ya la pasé
+            </button>
+          </div>
+        </ALaVista>
+      ) : null}
+    </>
+  );
 
   return (
     <section aria-label="Usuarios">
-
-      {error ? (
+      {error?.donde === LISTA ? (
         <p role="alert" className="mb-4 font-medium text-error">
-          {error}
+          {error.texto}
         </p>
-      ) : null}
-
-      {temporal ? (
-        <div className="mb-4 grid gap-2 rounded-xl bg-superficie px-4 py-3">
-          <p>
-            Clave temporal de <span className="font-medium">{temporal.email}</span>:
-          </p>
-          <p className="flex flex-wrap items-center gap-3">
-            <code className="font-mono text-lg tracking-wide select-all">{temporal.clave}</code>
-            <Copiar texto={temporal.clave} />
-          </p>
-          <p className="text-tinta-suave">Pasásela en privado: se muestra una sola vez.</p>
-          <button type="button" onClick={() => setTemporal(null)} className="boton justify-self-start text-tinta-suave hover:text-tinta">
-            Listo, ya la pasé
-          </button>
-        </div>
       ) : null}
 
       <ul className="divide-y divide-borde">
@@ -147,6 +164,7 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
                   )}
                 </div>
               )}
+              {resultadoEn(u.id)}
             </li>
           );
         })}
@@ -154,26 +172,42 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
       <form onSubmit={agregar} noValidate className="mt-6 grid gap-3 sm:grid-cols-2 sm:items-end @4xl:grid-cols-[1fr_1fr_1fr_auto]">
         <div className="min-w-0">
           <label htmlFor="usuario-nombre" className="mb-1.5 block">Nombre</label>
-          <input id="usuario-nombre" value={alta.nombre} onChange={(e) => setAlta({ ...alta, nombre: e.target.value })} autoComplete="off" className="campo w-full" />
+          <input id="usuario-nombre" value={alta.nombre} onChange={(e) => escribirAlta({ nombre: e.target.value })} autoComplete="off" className="campo w-full" />
         </div>
         <div className="min-w-0">
           <label htmlFor="usuario-email" className="mb-1.5 block">Mail</label>
-          <input id="usuario-email" type="email" value={alta.email} onChange={(e) => setAlta({ ...alta, email: e.target.value })} autoComplete="off" className="campo w-full" />
+          <input id="usuario-email" type="email" value={alta.email} onChange={(e) => escribirAlta({ email: e.target.value })} autoComplete="off" className="campo w-full" />
         </div>
         <div className="min-w-0">
           <label htmlFor="usuario-rol" className="mb-1.5 block">Rol</label>
-          <select id="usuario-rol" value={alta.rol} onChange={(e) => setAlta({ ...alta, rol: e.target.value })} className="campo w-full">
+          <select id="usuario-rol" value={alta.rol} onChange={(e) => escribirAlta({ rol: e.target.value })} className="campo w-full">
             {ROLES.map((r) => (
               <option key={r.valor} value={r.valor}>{nombreRol(r.rol, estado)}</option>
             ))}
           </select>
         </div>
         <button type="submit" disabled={ocupado} className="boton boton-fuerte" title="Se le arma una clave temporal, que después puede cambiar">Agregar usuario</button>
+        <div className="col-span-full empty:hidden">{resultadoEn(ALTA)}</div>
       </form>
       <button type="button" onClick={cambiarClave} className="boton mt-3 -ml-4.5 text-tinta-suave hover:text-tinta">
         Cambiar mi clave
       </button>
     </section>
+  );
+}
+
+/** Lo que acaba de pasar: baja hasta ahí y toma el foco, también en el celular. `de`: uno nuevo, aunque diga lo mismo, vuelve a hacerlo. */
+function ALaVista({ de, lista, children }: { de: object; lista: object | null; children: React.ReactNode }) {
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    caja.current?.focus({ preventScroll: true });
+    caja.current?.scrollIntoView({ block: "nearest" });
+    // La lista nueva llega después y es más larga: sin volver a bajar, la clave quedaba tapada.
+  }, [de, lista]);
+  return (
+    <div ref={caja} tabIndex={-1} className="mt-3 scroll-my-24">
+      {children}
+    </div>
   );
 }
 

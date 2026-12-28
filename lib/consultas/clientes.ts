@@ -43,8 +43,10 @@ export function buscarClientes(e: Estado, local: LocalId, texto: string): Client
 
 function coincide(e: Estado, texto: string) {
   const patente = normalizarPatente(texto);
-  const telefono = normalizarTelefono(texto);
-  const digitos = texto.replace(/\D/g, "");
+  // Con letras es una patente o un nombre: sus números no se buscan como teléfono (QA total, S14).
+  const comoTelefono = /\p{L}/u.test(texto) ? "" : texto;
+  const telefono = normalizarTelefono(comoTelefono);
+  const digitos = comoTelefono.replace(/\D/g, "");
   const nombre = sinAcentos(texto);
   // También por el modelo de cualquiera de sus autos, como lo reconoce el equipo (reunión 16/12, S6).
   const porModelo = new Set(e.lavados.filter((l) => l.modelo !== undefined && sinAcentos(l.modelo).includes(nombre)).map((l) => l.clienteId));

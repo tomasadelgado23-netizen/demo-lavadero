@@ -5,14 +5,17 @@ import { localQueVe, vistaQueVe, type Seccion } from "@/lib/acceso";
 import { authCliente } from "@/lib/auth-cliente";
 import { admitir, type Comando } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
+import { SERVICIO_DETAILING } from "@/lib/detailing";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import { NEGOCIO, nombreLocal } from "@/lib/negocio";
+import { textoDeRechazos } from "@/lib/rechazos";
 import { hashDe, leerRuta } from "@/lib/rutas";
 import { nuevoId } from "@/lib/sincronizacion/id";
 import { crearSalida } from "@/lib/sincronizacion/salida";
 import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
-import type { LocalId } from "@/lib/tipos";
+import type { Estado, LocalId, Rol } from "@/lib/tipos";
+import { crearFreno } from "@/lib/toques";
 import { BarraNovedad } from "./BarraNovedad";
 import { CambiarClave } from "./CambiarClave";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
@@ -30,6 +33,7 @@ import { PantallaLogin } from "./PantallaLogin";
 import { PantallaMostrador } from "./PantallaMostrador";
 import { limpiarCacheDeLaApp } from "./RegistrarSW";
 import type { Hacer, Novedad } from "./tipos-app";
+import { useBorradorAuto } from "./usarBorradorAuto";
 import { irAlHash, useHash } from "./usarHash";
 import { useAhora } from "./usarReloj";
 import { useSincronizacion } from "./usarSincronizacion";
@@ -54,12 +58,46 @@ function useNombreDeUsuario(adentro: boolean) {
   return nombre;
 }
 
+/**
+ * La sección elegida. Lo escrito en «Cargar auto» vive acá, uno para Inicio y
+ * otro para Detailing: ir a otra sección no lo pierde (QA total, S4).
+ */
+export function Secciones(props: { seccion: Seccion; estado: Estado; local: LocalId; rol: Rol; hacer: Hacer; cambiarClave: () => void; limpiarNovedad: () => void }) {
+  const { seccion, estado, local, rol, hacer, cambiarClave, limpiarNovedad } = props;
+  const enInicio = useBorradorAuto(estado);
+  const enDetailing = useBorradorAuto(estado, SERVICIO_DETAILING);
+  return (
+    // Con la `key`, cambiar de sección arranca arriba de todo.
+    <main key={seccion} tabIndex={-1} className="outline-none @container max-lg:sin-barra lg:barra-visible relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
+      {seccion === "finanzas" ? (
+        <PantallaFinanzas estado={estado} local={local} />
+      ) : seccion === "ajustes" ? (
+        <PantallaAjustes estado={estado} local={local} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={limpiarNovedad} />
+      ) : seccion === "clientes" ? (
+        <PantallaClientes estado={estado} local={local} hacer={hacer} />
+      ) : seccion === "caja" ? (
+        <PantallaCaja estado={estado} local={local} rol={rol} hacer={hacer} />
+      ) : seccion === "detailing" ? (
+        <PantallaDetailing estado={estado} hacer={hacer} local={local} borrador={enDetailing} />
+      ) : seccion === "avisos" ? (
+        <PantallaAvisos estado={estado} local={local} hacer={hacer} />
+      ) : (
+        <PantallaMostrador estado={estado} hacer={hacer} local={local} borrador={enInicio} />
+      )}
+    </main>
+  );
+}
+
 /** La app: entrar con la cuenta (S3) y trabajar sobre el estado del servidor con lo pendiente encima (S1, S4). */
 export function App() {
+  useEffect(() => {
+    // En la captura: también frena los menús del navegador (`popover`) y los enlaces.
+    const frenar = crearFreno();
+    window.addEventListener("click", frenar, true);
+    return () => window.removeEventListener("click", frenar, true);
+  }, []);
   const [novedad, setNovedad] = useState<Novedad | null>(null);
-  const sync = useSincronizacion((rechazos) =>
-    setNovedad({ texto: rechazos.length === 1 ? `No se guardó: ${rechazos[0].motivo}` : `No se guardaron ${rechazos.length} cambios: ${rechazos[0].motivo}` }),
-  );
+  const sync = useSincronizacion((rechazos, estado) => setNovedad({ texto: textoDeRechazos(rechazos, estado) }));
   // La hora de la pantalla es la del reloj del equipo, en Córdoba (S5): avanza sola.
   const ahora = useAhora();
   const delServidor = sync.foto.estado;
@@ -145,9 +183,10 @@ export function App() {
   const hacer: Hacer = (pedido, nueva) => {
     // Lo que una regla de lo nuevo no deja (por ejemplo, Listo sin pasar por secado) no se encola: lo dice, como un rechazo.
     const motivo = admitir(estado, pedido);
-    if (motivo) return setNovedad({ texto: `No se guardó: ${motivo}` });
     // La hora la pone el equipo: sin internet el comando espera en la cola con la hora en que se hizo.
-    sync.hacer({ ...pedido, id: nuevoId(), hora: horaDePared(new Date()), local } as Comando);
+    const comando = { ...pedido, id: nuevoId(), hora: horaDePared(new Date()), local } as Comando;
+    if (motivo) return setNovedad({ texto: textoDeRechazos([{ comando, motivo }], estado) });
+    sync.hacer(comando);
     setNovedad(nueva ?? null);
   };
   const barra = <EstadoConexion foto={sync.foto} />;
@@ -190,24 +229,8 @@ export function App() {
         <Lateral estado={estado} local={local} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} usuario={usuario} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
         <div className="flex min-h-0 flex-1 flex-col">
           <CabeceraMovil lugar={nombreLocal(estado, local)} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} usuario={usuario} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
-          {/* Con la `key`, cambiar de sección o de local arranca arriba de todo y Finanzas vuelve al local elegido. */}
-          <main key={`${izquierda}-${local}`} tabIndex={-1} className="outline-none @container max-lg:sin-barra lg:barra-visible relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
-            {izquierda === "finanzas" ? (
-              <PantallaFinanzas estado={estado} local={local} />
-            ) : izquierda === "ajustes" ? (
-              <PantallaAjustes estado={estado} local={local} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={() => setNovedad(null)} />
-            ) : izquierda === "clientes" ? (
-              <PantallaClientes estado={estado} local={local} hacer={hacer} />
-            ) : izquierda === "caja" ? (
-              <PantallaCaja estado={estado} local={local} rol={rol} hacer={hacer} />
-            ) : izquierda === "detailing" ? (
-              <PantallaDetailing estado={estado} hacer={hacer} local={local} />
-            ) : izquierda === "avisos" ? (
-              <PantallaAvisos estado={estado} local={local} hacer={hacer} />
-            ) : (
-              <PantallaMostrador estado={estado} hacer={hacer} local={local} />
-            )}
-          </main>
+          {/* La `key`: al cambiar de local (o salir) se vacía lo escrito y todo vuelve al local elegido. */}
+          <Secciones key={local} seccion={izquierda} estado={estado} local={local} rol={rol} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={() => setNovedad(null)} />
         </div>
       </div>
 

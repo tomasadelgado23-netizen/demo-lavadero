@@ -35,7 +35,7 @@ export function FichaCliente(props: {
   const cambioNombre = cambio("nombre");
   // Escrito de otra forma (con 0 y 15) es el mismo número.
   const cambioTelefono = cambio("telefono") && normalizarTelefono(valores.telefono) !== cliente.telefono;
-  // Sin chats en pantalla (S22): se le escribe desde el WhatsApp propio. Nunca a un teléfono de ejemplo.
+  // Sin chats en pantalla (S22): se le escribe desde el WhatsApp propio.
   const chat = enlaceChat(cliente.telefono);
 
   /** Un solo «Guardar cambios»: manda lo que cambió, y nada si algo está mal. */
@@ -47,7 +47,8 @@ export function FichaCliente(props: {
     if (cambioTelefono)
       cambios.push([
         pedir("corregirTelefono", { clienteId: cliente.id, telefono: valores.telefono }),
-        { texto: `WhatsApp corregido: ${normalizarTelefono(valores.telefono) ?? valores.telefono}.` },
+        // Se ve el último aviso: con los dos, dice los dos.
+        { texto: `${cambioNombre && nombre ? `Guardado: ${nombre}. ` : ""}WhatsApp corregido: ${normalizarTelefono(valores.telefono) ?? valores.telefono}.` },
       ]);
     if (cambios.length === 0) return;
     const mal = erroresDe(estado, cambios.map(([pedido]) => pedido));

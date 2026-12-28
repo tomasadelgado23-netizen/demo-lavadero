@@ -1,7 +1,7 @@
 import { cierreDelDia, porCobrarDe } from "./consultas/caja";
 import { resumenDelDia } from "./consultas/resumen";
 import type { MontoCuenta } from "./cuentas";
-import { fechaLarga, hora } from "./formato";
+import { fechaLarga, hora, pesos } from "./formato";
 import { nombreLocal } from "./negocio";
 import type { Estado, LocalId, MedioId } from "./tipos";
 
@@ -21,7 +21,7 @@ export type HojaDeCaja = {
   costosFijos: number;
   /** El efectivo que tiene que haber en la caja. */
   esperado: number;
-  /** `null` si todavía no se contó: en la hoja queda el lugar para escribirlo. */
+  /** `null` si no se contó o hay que volver a contar (QA total, S15): en la hoja queda el lugar para escribirlo. */
   contado: number | null;
   diferencia: number | null;
   nota: string | null;
@@ -30,6 +30,7 @@ export type HojaDeCaja = {
 /** La hoja diaria de la caja de un local para imprimir y archivar (S9): los mismos números que Caja. */
 export function hojaDeCaja(e: Estado, local: LocalId): HojaDeCaja {
   const c = cierreDelDia(e).locales.find((l) => l.local === local) ?? cierreDelDia(e).locales[0];
+  const conteo = c.arqueo?.cambioDespues ? null : c.arqueo;
   return {
     negocio: e.negocio,
     local: nombreLocal(e, local),
@@ -42,8 +43,9 @@ export function hojaDeCaja(e: Estado, local: LocalId): HojaDeCaja {
     gastosDelDia: c.porTipo.diario,
     costosFijos: c.porTipo.fijo,
     esperado: c.enCaja,
-    contado: c.arqueo?.contado ?? null,
-    diferencia: c.arqueo?.diferencia ?? null,
-    nota: c.arqueo?.nota ?? null,
+    contado: conteo?.contado ?? null,
+    diferencia: conteo?.diferencia ?? null,
+    // Si hay que volver a contar, el faltante de aquel conteo no se pierde: queda en la nota.
+    nota: conteo ? conteo.nota : c.arqueo?.alContar ? `Al contar ${c.arqueo.alContar < 0 ? "faltaban" : "sobraban"} ${pesos(Math.abs(c.arqueo.alContar))}${c.arqueo.nota ? `: ${c.arqueo.nota}` : ""}` : null,
   };
 }

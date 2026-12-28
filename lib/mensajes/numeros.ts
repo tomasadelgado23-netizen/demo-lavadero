@@ -53,10 +53,10 @@ const raro = (l: CierreLocal) => l.faltaContar || (l.arqueo !== null && (l.arque
 function estadoCaja(l: CierreLocal): string[] {
   const a = l.arqueo;
   if (!a) return l.faltaContar ? ["todavía no contó la caja"] : [];
-  return [
-    a.diferencia === 0 ? "contada, coincide" : `${diferencia(a.diferencia)}${a.nota ? ` (${a.nota})` : ""}`,
-    ...(a.cambioDespues ? ["hubo movimientos después de contar"] : []),
-  ];
+  // Lo contado ya no se compara con el efectivo de ahora: no «sobra» ni «falta» (QA total, S15).
+  // Lo que faltaba o sobraba al contar, con su nota, sí se dice.
+  if (a.cambioDespues) return [...(a.alContar ? [`al contar ${a.alContar < 0 ? "faltaban" : "sobraban"} ${pesos(Math.abs(a.alContar))}${a.nota ? ` (${a.nota})` : ""}`] : []), "hubo movimientos después de contar"];
+  return [a.diferencia === 0 ? "contada, coincide" : `${diferencia(a.diferencia)}${a.nota ? ` (${a.nota})` : ""}`];
 }
 
 function detalle(l: CierreLocal): string {

@@ -39,11 +39,11 @@ export function ListaCatalogo(props: Props) {
   }, [abierto, prefijo]);
 
   const cerrar = () => abrir(null);
-  const editar = (x: Item, datos: DatosItem) => {
-    const { nombre, precio } = datos;
+  /** Manda solo lo que cambió: lo demás, como lo tenga guardado cualquier equipo (QA total, S21). */
+  const editar = (x: Item, { nombre }: DatosItem, datos: Partial<DatosItem>) => {
     const pedido: Pedido = esServicio
       ? { tipo: "editarServicio", datos: { local, servicio: x.id, datos } }
-      : { tipo: "editarAdicional", datos: { local, extra: x.id, datos: { nombre, precio } } };
+      : { tipo: "editarAdicional", datos: { local, extra: x.id, datos } };
     return aplicar([pedido], `${nombre.trim()}: guardado.`);
   };
   const crear = (datos: DatosItem) => {
@@ -74,7 +74,7 @@ export function ListaCatalogo(props: Props) {
                 item={x}
                 conDescripcion={esServicio}
                 boton="Guardar cambios"
-                guardar={(datos) => editar(x, datos)}
+                guardar={(datos, cambios) => editar(x, datos, cambios)}
                 cerrar={cerrar}
                 accion={{ texto: x.activo ? "Dejar de ofrecer" : "Volver a ofrecer", hacer: () => ofrecer(x, !x.activo) }}
               />

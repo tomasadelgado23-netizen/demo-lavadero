@@ -1,4 +1,4 @@
-import { cambiarLocal, delLocal } from "../cambios";
+import { cambiarLocal, completarCon, delLocal } from "../cambios";
 import { adicionalDe, nombreLocal, servicioDe } from "../negocio";
 import { leerPesos } from "../pesos";
 import type { Estado, ExtraId, LocalId, ServicioId } from "../tipos";
@@ -74,11 +74,14 @@ export function crearServicio(e: Estado, local: LocalId, datos: DatosServicio, o
 /**
  * El dueño cambia nombre, descripción y precio en un local; el otro queda como
  * estaba. Vale para lo que se cargue después: cada lavado ya guardó su importe
- * (el historial lo nombra como se llama hoy).
+ * (el historial lo nombra como se llama hoy). Trae solo lo que cambió (S21).
  */
-export function editarServicio(e: Estado, local: LocalId, servicio: ServicioId, datos: DatosServicio): ResultadoCatalogo {
+export function editarServicio(e: Estado, local: LocalId, servicio: ServicioId, cambio: Partial<DatosServicio>): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  if (!servicioDe(catalogo, servicio)) return noEsta(e, "servicios", local);
+  const actual = servicioDe(catalogo, servicio);
+  if (!actual) return noEsta(e, "servicios", local);
+  const datos = completarCon({ nombre: actual.nombre, descripcion: actual.descripcion, precio: String(actual.precio) }, cambio);
+  if (!datos) return { ok: true, estado: e };
   const leido = leerItem(e, "servicios", local, datos, servicio);
   if (!leido.ok) return leido;
   const servicios = catalogo.servicios.map((s) =>
@@ -110,9 +113,12 @@ export function crearAdicional(e: Estado, local: LocalId, datos: DatosAdicional,
   return { ok: true, estado };
 }
 
-export function editarAdicional(e: Estado, local: LocalId, extra: ExtraId, datos: DatosAdicional): ResultadoCatalogo {
+export function editarAdicional(e: Estado, local: LocalId, extra: ExtraId, cambio: Partial<DatosAdicional>): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  if (!adicionalDe(catalogo, extra)) return noEsta(e, "extras", local);
+  const actual = adicionalDe(catalogo, extra);
+  if (!actual) return noEsta(e, "extras", local);
+  const datos = completarCon({ nombre: actual.nombre, precio: String(actual.precio) }, cambio);
+  if (!datos) return { ok: true, estado: e };
   const leido = leerItem(e, "extras", local, datos, extra);
   if (!leido.ok) return leido;
   const extras = catalogo.extras.map((x) => (x.id === extra ? { ...x, nombre: leido.nombre, precio: leido.precio } : x));

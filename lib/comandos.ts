@@ -27,14 +27,15 @@ import {
   ofrecerPremium,
   ofrecerServicio,
   pasarASecado,
+  pasarAuto,
   recibirPromos,
   terminarPromo,
   type DatosAdicional,
   type DatosArqueo,
   type DatosAuto,
+  type CambioHorario,
   type DatosCupos,
   type DatosGasto,
-  type DatosHorario,
   type DatosServicio,
 } from "./acciones";
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
@@ -84,22 +85,22 @@ const ACCIONES = {
   editarGasto: (e: Estado, d: { gastoId: string; datos: DatosGasto }) => editarGasto(e, d.gastoId, d.datos),
   anularGasto: (e: Estado, d: { gastoId: string }) => hecho(anularGasto(e, d.gastoId)),
   arquear: (e: Estado, d: DatosArqueo) => arquear(e, d),
-  // Ajustes → catálogo
+  // Ajustes → catálogo. Los «editar» de Ajustes traen solo los campos que cambiaron (QA total, S21).
   crearServicio: (e: Estado, d: Local & { datos: DatosServicio }, id: string) => crearServicio(e, d.local, d.datos, id),
-  editarServicio: (e: Estado, d: Local & { servicio: ServicioId; datos: DatosServicio }) => editarServicio(e, d.local, d.servicio, d.datos),
+  editarServicio: (e: Estado, d: Local & { servicio: ServicioId; datos: Partial<DatosServicio> }) => editarServicio(e, d.local, d.servicio, d.datos),
   ofrecerServicio: (e: Estado, d: Local & { servicio: ServicioId; ofrecer: boolean }) => ofrecerServicio(e, d.local, d.servicio, d.ofrecer),
   crearAdicional: (e: Estado, d: Local & { datos: DatosAdicional }, id: string) => crearAdicional(e, d.local, d.datos, id),
-  editarAdicional: (e: Estado, d: Local & { extra: ExtraId; datos: DatosAdicional }) => editarAdicional(e, d.local, d.extra, d.datos),
+  editarAdicional: (e: Estado, d: Local & { extra: ExtraId; datos: Partial<DatosAdicional> }) => editarAdicional(e, d.local, d.extra, d.datos),
   ofrecerAdicional: (e: Estado, d: Local & { extra: ExtraId; ofrecer: boolean }) => ofrecerAdicional(e, d.local, d.extra, d.ofrecer),
   // Ajustes → horario, cupos, mensajes, seguimiento y cuentas
-  editarHorario: (e: Estado, d: Local & { datos: DatosHorario }) => editarHorario(e, d.local, d.datos),
-  editarCupos: (e: Estado, d: Local & { datos: DatosCupos }) => editarCupos(e, d.local, d.datos),
+  editarHorario: (e: Estado, d: Local & { datos: CambioHorario }) => editarHorario(e, d.local, d.datos),
+  editarCupos: (e: Estado, d: Local & { datos: Partial<DatosCupos>; entran?: boolean }) => editarCupos(e, d.local, d.datos, d.entran),
   editarMinutosSecado: (e: Estado, d: Local & { minutos: string }) => editarMinutosSecado(e, d.local, d.minutos),
   editarNegocio: (e: Estado, d: { texto: string }) => editarNegocio(e, d.texto),
   nombrarLocal: (e: Estado, d: Local & { nombre: string }) => nombrarLocal(e, d.local, d.nombre),
   editarAvisoListo: (e: Estado, d: Local & { texto: string }) => editarAvisoListo(e, d.local, d.texto),
   editarDiasCera: (e: Estado, d: Local & { texto: string }) => editarDiasCera(e, d.local, d.texto),
-  editarSeguimiento: (e: Estado, d: Local & { datos: DatosSeguimiento }) => editarSeguimiento(e, d.local, d.datos),
+  editarSeguimiento: (e: Estado, d: Local & { datos: Partial<DatosSeguimiento> }) => editarSeguimiento(e, d.local, d.datos),
   agregarCuenta: (e: Estado, d: { nombre: string }) => agregarCuenta(e, d.nombre),
   editarCuenta: (e: Estado, d: { anterior: string; nueva: string }) => editarCuenta(e, d.anterior, d.nueva),
   quitarCuenta: (e: Estado, d: { nombre: string }) => hecho(quitarCuenta(e, d.nombre)),
@@ -113,6 +114,7 @@ const ACCIONES = {
   // Clientes
   nombrarCliente: (e: Estado, d: { clienteId: string; nombre: string }) => hecho(nombrarCliente(e, d.clienteId, d.nombre)),
   corregirTelefono: (e: Estado, d: { clienteId: string; telefono: string }) => corregirTelefono(e, d.clienteId, d.telefono),
+  pasarAuto: (e: Estado, d: { patente: string; clienteId: string }) => hecho(pasarAuto(e, d.patente, d.clienteId)),
   recibirPromos: (e: Estado, d: { clienteId: string; recibe: boolean }) => hecho(recibirPromos(e, d.clienteId, d.recibe)),
   // Importar la planilla (S6): solo el dueño.
   altaCliente: (e: Estado, d: DatosAltaCliente, id: string) => altaCliente(e, d, id),

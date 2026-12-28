@@ -40,7 +40,7 @@ export function EfectivoEnCaja({ estado, local, contar, verCobrado }: { estado: 
         <p className="flex flex-wrap items-baseline gap-x-4">
           <span className="text-[2.5rem] leading-tight font-semibold tracking-tight tabular-nums lg:text-[3.25rem]">{pesos(b.enCaja)}</span>
           {b.texto ? (
-            <span className={`font-medium tabular-nums ${color}`} title={b.estado === "recontar" ? "Se cobró o se gastó en efectivo después de contar." : undefined}>
+            <span className={`font-medium tabular-nums ${color}`} title={b.estado === "recontar" ? "Cambió el efectivo después de contar." : undefined}>
               {b.texto}
             </span>
           ) : null}
