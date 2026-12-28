@@ -15,7 +15,7 @@ import { crearSalida } from "@/lib/sincronizacion/salida";
 import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
-import { frenarDobleToque } from "@/lib/toques";
+import { crearFreno } from "@/lib/toques";
 import { BarraNovedad } from "./BarraNovedad";
 import { CambiarClave } from "./CambiarClave";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
@@ -92,7 +92,7 @@ export function Secciones(props: { seccion: Seccion; estado: Estado; local: Loca
 export function App() {
   useEffect(() => {
     // En la captura: también frena los menús del navegador (`popover`) y los enlaces.
-    const frenar = (ev: MouseEvent) => frenarDobleToque(ev);
+    const frenar = crearFreno();
     window.addEventListener("click", frenar, true);
     return () => window.removeEventListener("click", frenar, true);
   }, []);

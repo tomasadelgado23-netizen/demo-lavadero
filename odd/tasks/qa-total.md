@@ -44,3 +44,4 @@ L2 — Revisión del código. Corregido: el cupo de detailing hace entrar al que
 L3 — Se le ofreció a Tomás dejar el aviso solo o agregar «Cargar a nombre de Nora». Tomás: «dale la segunda». → S24.
 L4 — Segunda vuelta en Chrome de S13–S23: bien, salvo contar sin internet (el conteo ahora lleva lo que decía la pantalla), la clave temporal tapada en el celular y un doble toque en «Quitar» cuenta. Corregidos.
 L5 — Segunda vuelta del día a día: bien, salvo dobles toques sueltos («Cambiar servicio», la ✕ de una hoja) y «Guardando…» sobre el nombre del local en el celular. Se cambió la protección botón por botón por una sola para toda la app (`frenarDobleToque`).
+L6 — Prueba final del día a día y S24: bien; dobles toques al abrir un cliente y al elegir local. Regla general: el segundo toque en el mismo lugar que da en otro botón se ignora (`crearFreno`).
