@@ -15,6 +15,17 @@ export function clientesDe(e: Estado, local: LocalId): Cliente[] {
   return e.clientes.filter((c) => conLavado.has(c.id) || (chats[c.id]?.length ?? 0) > 0);
 }
 
+/**
+ * Los que se ven en Clientes: los del local y los importados de la planilla que
+ * todavía no vinieron a ninguno. Las promos van solo a `clientesDe`.
+ */
+export function clientesALaVista(e: Estado, local: LocalId): Cliente[] {
+  const delLocal = new Set(clientesDe(e, local).map((c) => c.id));
+  const conAlgo = new Set([...e.lavados, ...(e.anulados ?? [])].map((l) => l.clienteId));
+  for (const { chats } of Object.values(e.locales)) for (const id of Object.keys(chats)) if (chats[id].length > 0) conAlgo.add(id);
+  return e.clientes.filter((c) => delLocal.has(c.id) || !conAlgo.has(c.id));
+}
+
 /** El chat del cliente con el WhatsApp de ese local. */
 export const chatDe = (e: Estado, local: LocalId, clienteId: string): Mensaje[] => e.locales[local].chats[clienteId] ?? [];
 
@@ -34,10 +45,10 @@ const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g,
 
 /**
  * Lo primero que le pregunten al cliente trae su ficha: patente, teléfono,
- * nombre o modelo, enteros o un pedazo. Busca entre los clientes del local; sin texto, los trae a todos.
+ * nombre o modelo, enteros o un pedazo. Busca entre los que se ven en ese local; sin texto, los trae a todos.
  */
 export function buscarClientes(e: Estado, local: LocalId, texto: string): Cliente[] {
-  const delLocal = clientesDe(e, local);
+  const delLocal = clientesALaVista(e, local);
   return texto.trim() === "" ? delLocal : delLocal.filter(coincide(e, texto));
 }
 
@@ -52,6 +63,7 @@ function coincide(e: Estado, texto: string) {
   const porModelo = new Set(e.lavados.filter((l) => l.modelo !== undefined && sinAcentos(l.modelo).includes(nombre)).map((l) => l.clienteId));
   return (c: Cliente) =>
     porModelo.has(c.id) ||
+    (c.modelo !== undefined && sinAcentos(c.modelo).includes(nombre)) ||
     (patente !== "" && c.autos.some((a) => a.includes(patente))) ||
     (telefono !== null && c.telefono === telefono) ||
     (digitos.length >= 3 && c.telefono.includes(digitos)) ||

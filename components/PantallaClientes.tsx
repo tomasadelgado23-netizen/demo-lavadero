@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { buscarClientes, clientesDe, ultimosLavados } from "@/lib/consultas";
+import { buscarClientes, clientesALaVista, ultimosLavados } from "@/lib/consultas";
 import { haceCuanto } from "@/lib/formato";
 import type { Estado, LocalId } from "@/lib/tipos";
 import { Flecha } from "./AjustesCampos";
@@ -17,7 +17,7 @@ const TANDA = 50;
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** Los clientes del local: los que lavaron ahí o le escribieron a su WhatsApp. El que fue a los dos está en los dos. */
+/** Los clientes del local: los que lavaron ahí o le escribieron a su WhatsApp. El que fue a los dos está en los dos, igual que el importado que todavía no vino. */
 export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer: Hacer }) {
   const { estado, local, hacer } = props;
   const [filtro, setFiltro] = useState<Filtro>("todos");
@@ -27,7 +27,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
   const ultimos = ultimosLavados(estado, local);
   const adentro = new Set(estado.lavados.filter((l) => l.listo === null && l.local === local).map((l) => l.clienteId));
   const orden = (id: string) => (adentro.has(id) ? Infinity : (ultimos.get(id)?.listo ?? 0));
-  const hayClientes = clientesDe(estado, local).length > 0;
+  const hayClientes = clientesALaVista(estado, local).length > 0;
   const lista = buscarClientes(estado, local, buscar).toSorted((a, b) => (orden(b.id) > orden(a.id) ? 1 : -1));
   const ficha = fichaId ? estado.clientes.find((c) => c.id === fichaId) : undefined;
 
@@ -97,6 +97,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
                     {c.autos.map((p) => (
                       <Chapa key={p} patente={p} />
                     ))}
+                    {c.autos.length === 0 && c.modelo ? <span className="text-tinta-suave">{c.modelo}</span> : null}
                   </span>
                   <span className="text-tinta-suave @max-4xl:order-2">{cuandoVino(c.id)}</span>
                   <span className="@max-4xl:order-3">
