@@ -35,7 +35,15 @@ export type Cliente = {
 };
 
 /** Un servicio de un local. Si no se ofrece, no aparece al cargar, pero los lavados lo siguen nombrando. */
-export type Servicio = { id: ServicioId; nombre: string; descripcion: string; precio: number; activo: boolean };
+export type Servicio = {
+  id: ServicioId;
+  nombre: string;
+  descripcion: string;
+  precio: number;
+  activo: boolean;
+  /** Cuánto tarda en promedio el lavado, sin el secado. Sin dato: ver `minutosDeLavado`. */
+  minutos?: number;
+};
 export type Adicional = { id: ExtraId; nombre: string; precio: number; activo: boolean };
 
 /**

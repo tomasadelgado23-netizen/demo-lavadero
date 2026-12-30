@@ -1,11 +1,13 @@
 import { cambiarLocal, completarCon, delLocal } from "../cambios";
-import { adicionalDe, nombreLocal, servicioDe } from "../negocio";
+import { SERVICIO_DETAILING } from "../detailing";
+import { adicionalDe, esDeArranque, nombreLocal, servicioDe } from "../negocio";
 import { leerPesos } from "../pesos";
-import type { Estado, ExtraId, LocalId, ServicioId } from "../tipos";
+import type { Estado, ExtraId, LocalId, Servicio, ServicioId } from "../tipos";
 
-export type DatosServicio = { nombre: string; descripcion: string; precio: string };
+/** `minutos`: cuánto tarda el lavado. Falta en los comandos de antes: no lo cambian. */
+export type DatosServicio = { nombre: string; descripcion: string; precio: string; minutos?: string };
 export type DatosAdicional = { nombre: string; precio: string };
-type ErroresCatalogo = { nombre?: string; precio?: string; oferta?: string };
+type ErroresCatalogo = { nombre?: string; precio?: string; minutos?: string; oferta?: string };
 export type ResultadoCatalogo = { ok: true; estado: Estado } | { ok: false; errores: ErroresCatalogo };
 
 /** Más largo no entra en la tarjeta de Cargar auto. */
@@ -17,6 +19,19 @@ function leerPrecio(texto: string): { ok: true; precio: number } | { ok: false; 
   if (!lectura.ok) return { ok: false, errores: { precio: lectura.error } };
   if (lectura.pesos === 0) return { ok: false, errores: { precio: "Poné el precio en pesos, por ejemplo 30.000." } };
   return { ok: true, precio: lectura.pesos };
+}
+
+/**
+ * Los minutos de lavado de un servicio. Vacío (`null`) vale solo en los que crea
+ * el dueño: vuelven a los de sin dato. El detailing no lleva: no entra en la estimación.
+ */
+function leerMinutos(texto: string, servicio: ServicioId | null): { ok: true; minutos: number | null } | { ok: false; error: string } {
+  if (servicio === SERVICIO_DETAILING) return { ok: false, error: "El detailing no lleva minutos de lavado." };
+  const t = texto.trim();
+  if (t === "" && (servicio === null || !esDeArranque(servicio))) return { ok: true, minutos: null };
+  const minutos = /^\d+$/.test(t) ? Number(t) : NaN;
+  if (!(minutos >= 1 && minutos <= 480)) return { ok: false, error: "Poné cuántos minutos tarda el lavado, de 1 a 480." };
+  return { ok: true, minutos };
 }
 
 /** Para comparar nombres: sin acentos, mayúsculas ni espacios de más. */
@@ -54,6 +69,28 @@ function leerItem(
   return { ok: true, nombre, precio: leido.precio };
 }
 
+/** Lo de `leerItem` más los minutos, con todos los errores juntos. `minutos` sin dato: el comando no los trae. */
+function leerServicio(
+  e: Estado,
+  local: LocalId,
+  datos: DatosServicio,
+  propio: ServicioId | null,
+): { ok: true; nombre: string; precio: number; minutos?: number | null } | { ok: false; errores: ErroresCatalogo } {
+  const leido = leerItem(e, "servicios", local, datos, propio);
+  if (datos.minutos === undefined) return leido;
+  const tiempo = leerMinutos(datos.minutos, propio);
+  if (!tiempo.ok) return { ok: false, errores: { ...(leido.ok ? {} : leido.errores), minutos: tiempo.error } };
+  return leido.ok ? { ...leido, minutos: tiempo.minutos } : leido;
+}
+
+/** El servicio con los minutos leídos: sin dato queda como estaba; `null` los saca. */
+function conMinutos(s: Servicio, minutos: number | null | undefined): Servicio {
+  if (minutos === undefined) return s;
+  const resto = { ...s };
+  delete resto.minutos;
+  return minutos === null ? resto : { ...resto, minutos };
+}
+
 const noEsta = (e: Estado, tipo: Tipo, local: LocalId): ResultadoCatalogo => ({
   ok: false,
   errores: { nombre: `Ese ${PALABRA[tipo]} no está en ${nombreLocal(e, local)}.` },
@@ -64,15 +101,18 @@ const descripcionDe = (texto: string) => texto.trim().slice(0, 120);
 /** Un servicio nuevo, solo en el local donde estás (S37). Se ofrece desde ya, al final de la lista. `origen`: el id del comando, que pasa a ser el suyo. */
 export function crearServicio(e: Estado, local: LocalId, datos: DatosServicio, origen?: string): ResultadoCatalogo {
   const { catalogo } = delLocal(e, local);
-  const leido = leerItem(e, "servicios", local, datos, null);
+  const leido = leerServicio(e, local, datos, null);
   if (!leido.ok) return leido;
-  const servicio = { id: origen ?? `s${e.secuencia}`, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio, activo: true };
+  const servicio = conMinutos(
+    { id: origen ?? `s${e.secuencia}`, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio, activo: true },
+    leido.minutos,
+  );
   const estado = cambiarLocal({ ...e, secuencia: e.secuencia + 1 }, local, { catalogo: { ...catalogo, servicios: [...catalogo.servicios, servicio] } });
   return { ok: true, estado };
 }
 
 /**
- * El dueño cambia nombre, descripción y precio en un local; el otro queda como
+ * El dueño cambia nombre, descripción, precio y minutos de lavado en un local; el otro queda como
  * estaba. Vale para lo que se cargue después: cada lavado ya guardó su importe
  * (el historial lo nombra como se llama hoy). Trae solo lo que cambió (S21).
  */
@@ -80,12 +120,13 @@ export function editarServicio(e: Estado, local: LocalId, servicio: ServicioId, 
   const { catalogo } = delLocal(e, local);
   const actual = servicioDe(catalogo, servicio);
   if (!actual) return noEsta(e, "servicios", local);
-  const datos = completarCon({ nombre: actual.nombre, descripcion: actual.descripcion, precio: String(actual.precio) }, cambio);
+  // Los minutos no se completan: si el comando no los trae, no se tocan (ni se guardan los de arranque).
+  const datos = completarCon<DatosServicio>({ nombre: actual.nombre, descripcion: actual.descripcion, precio: String(actual.precio) }, cambio);
   if (!datos) return { ok: true, estado: e };
-  const leido = leerItem(e, "servicios", local, datos, servicio);
+  const leido = leerServicio(e, local, datos, servicio);
   if (!leido.ok) return leido;
   const servicios = catalogo.servicios.map((s) =>
-    s.id === servicio ? { ...s, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio } : s,
+    s.id === servicio ? conMinutos({ ...s, nombre: leido.nombre, descripcion: descripcionDe(datos.descripcion), precio: leido.precio }, leido.minutos) : s,
   );
   return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, servicios } }) };
 }

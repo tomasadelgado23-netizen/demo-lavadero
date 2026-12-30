@@ -56,7 +56,8 @@ const gasto = objeto({
   categoria: unoDe("insumos", "personal", "servicios", "otro"),
   tipo: opcional(unoDe("diario", "fijo")),
 });
-const servicio = { nombre: texto, descripcion: texto, precio: texto };
+// `minutos` es opcional también al crear: los comandos de antes no lo traen.
+const servicio = { nombre: texto, descripcion: texto, precio: texto, minutos: opcional(texto) };
 const adicional = { nombre: texto, precio: texto };
 const horario = {
   abre: texto,
