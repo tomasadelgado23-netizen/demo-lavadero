@@ -79,6 +79,8 @@ export type Lavado = {
   modelo?: string;
   /** Hora a la que el cliente lo quiere retirar. Obligatoria al cargar desde la hora de salida (S6); los de antes pueden no tenerla: sin hora va al final. */
   salida?: number;
+  /** Minutos que va a tardar hasta estar listo, con el secado incluido, si se eligió al cargar. Reemplaza al promedio de su servicio (`tiemposDe`). */
+  duracion?: number;
   /** «Espera en el local»: el cliente se queda esperando; su salida es la hora sugerida al cargar. */
   esperaEnLocal?: true;
   /** Cuándo pasó a secado: ahí libera su lugar de lavado y ocupa uno de secado. */

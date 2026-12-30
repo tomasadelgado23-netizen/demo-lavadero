@@ -41,7 +41,7 @@ import {
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { primeroSecar } from "./acciones/listo";
 import { yaParaRetirar } from "./consultas/lavados";
-import { editarMinutosSecado, faltaHora, faltaHoraAlCambiar } from "./estimacion";
+import { duracionInvalida, editarMinutosSecado, faltaHora, faltaHoraAlCambiar } from "./estimacion";
 import { anularLavado, volverEtapa } from "./acciones/anular";
 import { cambiarServicio, type SalidaDelCambio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
@@ -191,7 +191,7 @@ const REGLAS_NUEVAS = {
   marcarListo: (e: Estado, d: DatosDe<"marcarListo">) => primeroSecar(e, d.lavadoId),
   // Hora de salida (S6): «hora obligatoria, con botón Espera en el local». Lo cargado antes sin hora se reaplica igual.
   // «Si bloqueala» (Tomás): la patente que está en «Para retirar» no se carga de nuevo hasta cobrarla.
-  cargarAuto: (e: Estado, d: DatosDe<"cargarAuto">) => yaParaRetirar(e, d.local, d.patente) ?? faltaHora(d),
+  cargarAuto: (e: Estado, d: DatosDe<"cargarAuto">) => yaParaRetirar(e, d.local, d.patente) ?? faltaHora(d) ?? duracionInvalida(d),
   // Prueba profunda, DEF-B2: el que pasa de Detailing al lavado necesita la hora, como una carga nueva.
   cambiarServicio: (e: Estado, d: DatosDe<"cambiarServicio">) => faltaHoraAlCambiar(e, d),
 } satisfies { [T in TipoComando]?: (e: Estado, d: DatosDe<T>) => string | null };

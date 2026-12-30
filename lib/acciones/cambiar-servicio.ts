@@ -57,6 +57,8 @@ export function cambiarServicio(e: Estado, lavadoId: string, servicio: ServicioI
     ...(salida !== null ? { salida } : {}),
     ...(hora.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),
   };
+  // La duración elegida al cargar era de ese trabajo: con otro servicio vuelve a valer el promedio. La hora de retiro queda.
+  if (servicio !== lavado.servicio) delete cambiado.duracion;
   if (cruza) {
     // Pasa a la fila del otro tablero y entra solo si hay lugar, como cualquiera que espera.
     delete cambiado.secado;

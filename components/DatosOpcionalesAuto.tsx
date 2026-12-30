@@ -76,11 +76,30 @@ export function CampoModelo(props: { modelo: string; setModelo: (valor: string) 
 
 const RAPIDA = "boton min-h-11.5 bg-hundido px-2 tabular-nums hover:bg-hundido-hover aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-tinta bajita:min-h-11";
 
+const DURACIONES = [[30, "30 min"], [45, "45 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"]] as const;
+
+/** Cuánto va a tardar el auto, opcional: de ahí sale la hora de retiro. Tocar la elegida la saca. */
+export function CampoDuracion({ duracion, setDuracion }: { duracion?: number; setDuracion: (minutos?: number) => void }) {
+  return (
+    <div role="group" aria-labelledby="rotulo-duracion" className="min-w-0">
+      <span id="rotulo-duracion" className="mb-1.5 block">Duración</span>
+      <div className="grid grid-cols-3 gap-1.5">
+        {DURACIONES.map(([minutos, texto]) => (
+          <button key={minutos} type="button" onClick={() => setDuracion(duracion === minutos ? undefined : minutos)} aria-pressed={duracion === minutos} className={RAPIDA}>
+            {texto}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * «Hora de retiro» (hora de salida, S4 y S6), abajo de Servicio y obligatoria:
  * la hora posible con el tablero de ahora («Puede estar 17:40», un toque la
  * pone), dos horas rápidas y «Espera en el local», que deja la hora sugerida.
- * `sugerida`: `puedeEstar` del servicio elegido; `null` sin servicio. Elegir
+ * `sugerida`: `puedeEstar` del servicio o la duración elegida; `null` sin ninguno.
+ * `alSugerida`: qué hace tocar «Puede estar», si no es dejar escrita esa hora. Elegir
  * una hora o «Espera en el local» saca el error (`limpiarError`). `id`: para los
  * ids de los campos, si hay más de uno en la pantalla (por defecto «salida»).
  */
@@ -89,19 +108,26 @@ export function CampoHoraSalida(props: {
   rapidas: number[];
   salida: string;
   setSalida: (valor: string) => void;
+  alSugerida?: () => void;
   esperaEnLocal: boolean;
   setEsperaEnLocal: (espera: boolean) => void;
   error?: string;
   limpiarError?: () => void;
   id?: string;
 }) {
-  const { sugerida, rapidas, salida, setSalida, esperaEnLocal, setEsperaEnLocal, error, limpiarError, id = "salida" } = props;
+  const { sugerida, rapidas, salida, setSalida, alSugerida, esperaEnLocal, setEsperaEnLocal, error, limpiarError, id = "salida" } = props;
   const limpiar = () => {
     if (error) limpiarError?.();
   };
   const elegir = (valor: string) => {
     setEsperaEnLocal(false);
     setSalida(valor);
+    limpiar();
+  };
+  const tomarSugerida = (h: number) => {
+    if (!alSugerida) return elegir(hora(h));
+    setEsperaEnLocal(false);
+    alSugerida();
     limpiar();
   };
   const esperar = () => {
@@ -115,7 +141,7 @@ export function CampoHoraSalida(props: {
         <span id={`rotulo-${id}`}>Hora de retiro</span>
         {/* El alto lo da el rótulo: aparece al elegir el servicio sin correr los campos. */}
         {sugerida === null ? null : (
-          <button type="button" onClick={() => elegir(hora(sugerida))} className="-my-2.5 min-h-11 text-tinta-suave tabular-nums hover:text-tinta">
+          <button type="button" onClick={() => tomarSugerida(sugerida)} className="-my-2.5 min-h-11 text-tinta-suave tabular-nums hover:text-tinta">
             Puede estar {hora(sugerida)}
           </button>
         )}

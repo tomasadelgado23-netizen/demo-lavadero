@@ -73,7 +73,7 @@ describe("Inicio, por etapa (S4)", () => {
     const hora = (color: string, visible: string, oculto: string) =>
       expect(h).toMatch(new RegExp(`${color}"><span aria-hidden="true">${visible}</span><span class="sr-only">${oculto}</span>`));
     hora("text-tinta", "18:15", "sale 18:15");
-    hora("text-ambar-texto", "10:50", "sale 10:50, justo");
+    hora("text-tinta", "10:50", "sale 10:50");
     hora("text-error", "10:30", "sale 10:30, no llega");
     expect(h).toContain('title="Sale 10:30, no llega. Entró 10:00."');
     expect(h.replace(/<span class="sr-only">[^<]*<\/span>/g, "").replace(/<[^>]+>/g, " ")).not.toMatch(/Sale|Justo|No llega/i);
