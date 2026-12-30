@@ -279,7 +279,7 @@ describe("S10: un error en Ajustes saca la confirmación anterior", () => {
   it("si el cambio no vale, se limpia; si vale, no", () => {
     const limpiar = vi.fn();
     const manda = vi.fn();
-    const props = { estado: vacio(), local: 1 as const, hacer: manda, cambiarClave: nada, limpiarNovedad: limpiar };
+    const props = { estado: vacio(), local: 1 as const, rol: "dueno" as const, hacer: manda, cambiarClave: nada, limpiarNovedad: limpiar };
     const aplicar = (precio: string) => (x: Parameters<typeof nodos>[0]) =>
       (buscarNodo(x, (y) => "aplicar" in y.props).props.aplicar as (p: unknown, t: string) => unknown)([pedir("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio } })], "Listo.");
     usar(PantallaAjustes, props, aplicar("no"));

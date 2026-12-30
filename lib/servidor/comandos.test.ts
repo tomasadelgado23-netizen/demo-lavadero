@@ -159,7 +159,7 @@ describe("POST /api/comandos", () => {
     expect([...a.resultados, ...b.resultados].find((r) => !r.aceptada)?.motivo).toBe("Ya no corresponde: el dato cambió en otro equipo.");
   });
 
-  it("el encargado de L1 no puede cargar, cobrar ni cargar gastos en L2, ni tocar ajustes generales: quedan rechazados y el estado no cambia", async () => {
+  it("el encargado de L1 no puede cargar, cobrar ni cargar gastos en L2, ni tocar sus ajustes ni dar de alta la planilla: quedan rechazados y el estado no cambia", async () => {
     const enL2 = auto(2, "AB123CD");
     await mandar(enc2, [enL2, comando("pasarASecado", { lavadoId: enL2.id }, 2), comando("marcarListo", { lavadoId: enL2.id, avisar: false }, 2)]);
     const antes = await estadoDe(dueno);
@@ -170,14 +170,11 @@ describe("POST /api/comandos", () => {
       comando("cargarGasto", { local: 2, ...gasto }, 1),
       comando("cargarGasto", { local: "ambos", ...gasto }, 1),
       comando("arquear", { local: 2, contado: "0", nota: "" }, 1),
-      comando("editarNegocio", { texto: "Otro nombre" }, 1),
-      comando("editarDiasCera", { local: 1, texto: "45" }, 1),
-      comando("agregarCuenta", { nombre: "Galicia" }, 1),
-      comando("editarCuenta", { anterior: "Santander", nueva: "Galicia" }, 1),
-      comando("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio: "9.000" } }, 1),
-      comando("editarHorario", { local: 1, datos: { abre: "8", cierra: "20", cerrados: [0], lugares: "3" } }, 1),
-      comando("editarCupos", { local: 1, datos: { secado: "5", detailing: "2" } }, 1),
-      comando("editarAvisoListo", { local: 1, texto: "Listo {patente}." }, 1),
+      comando("editarDiasCera", { local: 2, texto: "45" }, 1),
+      comando("crearServicio", { local: 2, datos: { nombre: "Motos", descripcion: "", precio: "9.000" } }, 1),
+      comando("editarHorario", { local: 2, datos: { abre: "8", cierra: "20", cerrados: [0], lugares: "3" } }, 1),
+      comando("editarCupos", { local: 2, datos: { secado: "5", detailing: "2" } }, 1),
+      comando("editarAvisoListo", { local: 2, texto: "Listo {patente}." }, 1),
       comando("altaCliente", { nombre: "Cliente Prueba", telefono: "3515550001" }, 1),
     ];
     const { status, resultados } = await mandar(enc1, intentos);
@@ -602,7 +599,7 @@ describe("el local sale de los datos o de lo nombrado, nunca de `comando.local` 
     };
   };
 
-  it("con `comando.local` = 1, el encargado de L1 no cambia nada de L2 ni lo general", async () => {
+  it("con `comando.local` = 1, el encargado de L1 no cambia nada de L2", async () => {
     const { lavando, listo, gasto, aviso } = delL2();
     const g = { concepto: "Agua", monto: "1.500", medio: "efectivo", categoria: "insumos" };
     const intentos = [
@@ -616,9 +613,6 @@ describe("el local sale de los datos o de lo nombrado, nunca de `comando.local` 
       comando("resolverAviso", { local: 2, avisoId: aviso.id }, 1),
       comando("terminarPromo", { local: 2, promoId: "promo-l2" }, 1),
       comando("mandarAPerdidos", { local: 2 }, 1),
-      comando("editarNegocio", { texto: "Otro" }, 1),
-      comando("quitarCuenta", { nombre: "Santander" }, 1),
-      comando("editarCuenta", { anterior: "Santander", nueva: "Santander Río" }, 1),
     ];
     const { resultados } = await mandar(enc1, intentos);
     expect(resultados.map((r) => r.aceptada)).toEqual(intentos.map(() => false));
@@ -670,9 +664,9 @@ describe("el local sale de los datos o de lo nombrado, nunca de `comando.local` 
   });
 
   it("el veredicto, el autor y el seq los pone el servidor: lo que diga el pedido se ignora", async () => {
-    const trucho = { ...comando("editarNegocio", { texto: "Otro" }), aceptada: true, motivo: null, usuarioId: "usr_dueno@lavadero.test", seq: 1 };
+    const trucho = { ...comando("editarDiasCera", { local: 2, texto: "45" }), aceptada: true, motivo: null, usuarioId: "usr_dueno@lavadero.test", seq: 1 };
     const { resultados } = await mandar(enc1, [trucho]);
-    expect(resultados[0]).toMatchObject({ aceptada: false, motivo: "Eso lo cambia solo el dueño." });
+    expect(resultados[0]).toMatchObject({ aceptada: false, motivo: "Eso es de otro local." });
     const [fila] = await base.db.select().from(acciones);
     expect(fila).toMatchObject({ usuarioId: "usr_l1@lavadero.test", aceptada: false });
   });
@@ -712,7 +706,7 @@ describe("GET /api/estado", () => {
     expect((await traer(enc1, String(cuerpo!.seq))).status).toBe(204);
 
     // Uno rechazado no cambia el estado: sigue 204.
-    await mandar(enc1, [comando("editarNegocio", { texto: "Otro" })]);
+    await mandar(enc1, [comando("editarDiasCera", { local: 2, texto: "45" })]);
     expect((await traer(enc1, String(cuerpo!.seq))).status).toBe(204);
 
     const otro = await mandar(enc2, [auto(2, "AC456DE")]);
@@ -758,12 +752,12 @@ describe("GET /api/estado", () => {
 });
 
 describe("el tiempo de lavado de cada servicio", () => {
-  it("lo cambia solo el dueño, y un cambio de antes, sin ese dato, no lo borra", async () => {
+  it("lo cambian el dueño y el encargado de ese local, y un cambio de antes, sin ese dato, no lo borra", async () => {
     const minutos = (valor: string) => comando("editarServicio", { local: 1, servicio: "premium", datos: { minutos: valor } }, 1);
     const premium = async () => (await estadoDe(dueno)).locales[1].catalogo.servicios.find((s) => s.id === "premium");
-    expect((await mandar(enc1, [minutos("90")])).resultados[0]).toMatchObject({ aceptada: false, motivo: "Eso lo cambia solo el dueño." });
+    expect((await mandar(enc2, [minutos("90")])).resultados[0]).toMatchObject({ aceptada: false, motivo: "Eso es de otro local." });
     expect(await premium()).not.toHaveProperty("minutos");
-    expect((await mandar(dueno, [minutos("90")])).resultados[0].aceptada).toBe(true);
+    expect((await mandar(enc1, [minutos("90")])).resultados[0].aceptada).toBe(true);
     expect((await mandar(dueno, [minutos("481")])).resultados[0]).toMatchObject({ aceptada: false, motivo: "Poné cuántos minutos tarda el lavado, de 1 a 480." });
     const deAntes = comando("editarServicio", { local: 1, servicio: "premium", datos: { nombre: "Premium", descripcion: "", precio: "60.000" } }, 1);
     expect((await mandar(dueno, [deAntes])).resultados[0].aceptada).toBe(true);

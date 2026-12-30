@@ -164,7 +164,7 @@ describe("Avisos (S11)", () => {
 });
 
 describe("Ajustes: el catálogo se edita de a uno (S13)", () => {
-  const props = { estado: nuevo(), local: 1 as const, hacer: nada, cambiarClave: nada, limpiarNovedad: nada };
+  const props = { estado: nuevo(), local: 1 as const, rol: "dueno" as const, hacer: nada, cambiarClave: nada, limpiarNovedad: nada };
   type Lista = ComponentProps<typeof ListaCatalogo>;
   const lista = (x: ReactNode) => buscarNodo(x, (n) => n.type === ListaCatalogo).props as unknown as Lista;
   const formularios = (h: string) => h.match(/<form/g)?.length ?? 0;
@@ -236,7 +236,7 @@ describe("Ajustes: «Local» y «Mensajes» guardan todo junto (S13)", () => {
   it("si uno está mal, no se manda ninguno y se saca la confirmación anterior", () => {
     const hacer = vi.fn();
     const limpiarNovedad = vi.fn();
-    const props = { estado: e, local: 1 as const, hacer, cambiarClave: nada, limpiarNovedad };
+    const props = { estado: e, local: 1 as const, rol: "dueno" as const, hacer, cambiarClave: nada, limpiarNovedad };
     usar(PantallaAjustes, props, (x) =>
       (buscarNodo(x, (n) => "aplicar" in n.props).props.aplicar as (p: unknown, t: string) => unknown)(
         [{ tipo: "editarNegocio", datos: { texto: "Sierras" } }, { tipo: "editarDiasCera", datos: { local: 1, texto: "1" } }],

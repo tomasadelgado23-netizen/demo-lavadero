@@ -121,7 +121,7 @@ describe("S13: un doble toque actúa una sola vez", () => {
     const fila = (cuando: number) => (buscarNodo(FilaCatalogo({ id: "x", item, conDescripcion: true, abrir }), (y) => y.type === "button").props.onClick as (ev: unknown) => void)({ timeStamp: cuando });
     fila(t + 200);
     expect(abrir).not.toHaveBeenCalled();
-    const props = { estado: nuevo(), local: 1 as const, hacer: nada, cambiarClave: nada, limpiarNovedad: nada };
+    const props = { estado: nuevo(), local: 1 as const, rol: "dueno" as const, hacer: nada, cambiarClave: nada, limpiarNovedad: nada };
     expect(hayBoton(usar(PantallaAjustes, props, (x) => tocar(x, "Agregar servicio", t + 300)), "Agregar servicio")).toBe(true);
     fila(t + 900);
     expect(abrir).toHaveBeenCalledTimes(1);
