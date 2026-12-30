@@ -24,14 +24,14 @@ function finesDelLocal(e: Estado, local: LocalId): Fin[] {
   // Lo que entró después de ahora (cargado después de las 21, antes de que corra el cierre) no se termina.
   const adentro = deLocal(e, local).filter((l) => l.listo === null && l.entro <= e.ahora);
   const tope = (l: Lavado) => Math.max(inicioDelDia(l.entro) + HORA_REPORTE * MINUTO, e.ahora);
-  const fin = (l: Lavado, desde: number) => Math.max(desde, Math.min(desde + minutosDeLavado(l.servicio) * MINUTO, tope(l)));
+  const { catalogo, lugares } = delLocal(e, local);
+  const fin = (l: Lavado, desde: number) => Math.max(desde, Math.min(desde + minutosDeLavado(catalogo, l.servicio) * MINUTO, tope(l)));
   const fines: Fin[] = adentro
     .filter((l) => !l.esperando)
     .map((l) => ({ id: l.id, empezo: empezoA(l), listo: fin(l, empezoA(l)) }));
   // Cuándo se libera cada lugar. Si hay más lavándose que lugares, el primero que termina no libera ninguno.
   const lavando = new Set(adentro.filter((l) => estadoDe(l) === "lavando").map((l) => l.id));
   const ocupan = fines.filter((f) => lavando.has(f.id)).map((f) => f.listo);
-  const lugares = delLocal(e, local).lugares;
   const libres = [...ocupan.sort((a, b) => a - b).slice(Math.max(0, ocupan.length - lugares)), ...Array<number>(Math.max(0, lugares - ocupan.length)).fill(0)];
   for (const l of esperandoEn(e, local).filter((x) => x.entro <= e.ahora)) {
     libres.sort((a, b) => a - b);

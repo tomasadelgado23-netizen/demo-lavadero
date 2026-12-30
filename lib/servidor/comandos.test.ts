@@ -756,3 +756,17 @@ describe("GET /api/estado", () => {
     expect(todo.estado.chatDueno).toHaveLength(1);
   });
 });
+
+describe("el tiempo de lavado de cada servicio", () => {
+  it("lo cambia solo el dueño, y un cambio de antes, sin ese dato, no lo borra", async () => {
+    const minutos = (valor: string) => comando("editarServicio", { local: 1, servicio: "premium", datos: { minutos: valor } }, 1);
+    const premium = async () => (await estadoDe(dueno)).locales[1].catalogo.servicios.find((s) => s.id === "premium");
+    expect((await mandar(enc1, [minutos("90")])).resultados[0]).toMatchObject({ aceptada: false, motivo: "Eso lo cambia solo el dueño." });
+    expect(await premium()).not.toHaveProperty("minutos");
+    expect((await mandar(dueno, [minutos("90")])).resultados[0].aceptada).toBe(true);
+    expect((await mandar(dueno, [minutos("481")])).resultados[0]).toMatchObject({ aceptada: false, motivo: "Poné cuántos minutos tarda el lavado, de 1 a 480." });
+    const deAntes = comando("editarServicio", { local: 1, servicio: "premium", datos: { nombre: "Premium", descripcion: "", precio: "60.000" } }, 1);
+    expect((await mandar(dueno, [deAntes])).resultados[0].aceptada).toBe(true);
+    expect(await premium()).toMatchObject({ precio: 60000, minutos: 90 });
+  });
+});

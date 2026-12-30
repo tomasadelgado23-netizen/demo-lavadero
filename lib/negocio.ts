@@ -8,9 +8,14 @@ export const nombreDeArranque = (local: LocalId) => `Local ${local}`;
 /** El nombre de un local: el que le puso el dueño o, sin nombre, «Local N». */
 export const nombreLocal = (e: { locales: Record<LocalId, Pick<DatosLocal, "nombre">> }, local: LocalId) =>
   e.locales[local].nombre ?? nombreDeArranque(local);
-/** Cuánto se tarda en cada servicio de arranque; los que crea el dueño, 45. Lo usa el cierre. */
-const MINUTOS_DE_LAVADO: Record<string, number> = { tradicional: 30, intermedio: 40, premium: 50, superPremium: 60 };
-export const minutosDeLavado = (servicio: ServicioId) => MINUTOS_DE_LAVADO[servicio] ?? 45;
+/** Lo que tarda cada servicio de arranque mientras el dueño no lo cambie. */
+const MINUTOS_DE_ARRANQUE: Record<string, number> = { tradicional: 30, intermedio: 40, premium: 50, superPremium: 60 };
+export const esDeArranque = (servicio: ServicioId) => Object.hasOwn(MINUTOS_DE_ARRANQUE, servicio);
+/** Lo que tarda uno creado por el dueño si no le puso el suyo. */
+export const MINUTOS_SIN_DATO = 45;
+/** Cuánto tarda el lavado de un servicio: lo que puso el dueño en Ajustes → Servicios o, sin dato, lo de arranque. Lo usan la estimación y el cierre. */
+export const minutosDeLavado = (catalogo: Catalogo, servicio: ServicioId) =>
+  servicioDe(catalogo, servicio)?.minutos ?? (esDeArranque(servicio) ? MINUTOS_DE_ARRANQUE[servicio] : MINUTOS_SIN_DATO);
 
 /**
  * Con lo que arranca cada local. Nombres y descripciones son los del dueño; los

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Pedido } from "@/lib/comandos";
-import { nombreLocal } from "@/lib/negocio";
+import { SERVICIO_DETAILING } from "@/lib/detailing";
+import { MINUTOS_SIN_DATO, minutosDeLavado, nombreLocal } from "@/lib/negocio";
 import type { Errores } from "@/lib/probar-todos";
 import type { Adicional, Estado, LocalId, Servicio } from "@/lib/tipos";
 import { FilaCatalogo, FormularioCatalogo, type DatosItem, type Item } from "./FilaCatalogo";
@@ -30,6 +31,9 @@ export function ListaCatalogo(props: Props) {
   const items: Item[] = props.items;
   const enOrden = [...items.filter((x) => x.activo), ...items.filter((x) => !x.activo)];
   const en = nombreLocal(estado, local);
+  /** Lo que tarda hoy, guardado o de arranque. El detailing y los adicionales no llevan. */
+  const minutosDe = (x: Item) =>
+    esServicio && x.id !== SERVICIO_DETAILING ? minutosDeLavado(estado.locales[local].catalogo, x.id) : undefined;
 
   // Al cerrar el formulario, el foco vuelve a la fila (o al botón) que lo abrió.
   const previo = useRef(abierto);
@@ -63,7 +67,7 @@ export function ListaCatalogo(props: Props) {
   return (
     <section aria-label={esServicio ? "Servicios" : "Adicionales"}>
       {abierto === NUEVO ? (
-        <FormularioCatalogo prefijo={`${prefijo}-${NUEVO}`} item={null} conDescripcion={esServicio} boton={`Agregar ${prefijo}`} guardar={crear} cerrar={cerrar} />
+        <FormularioCatalogo prefijo={`${prefijo}-${NUEVO}`} item={null} conDescripcion={esServicio} minutos={esServicio ? MINUTOS_SIN_DATO : undefined} boton={`Agregar ${prefijo}`} guardar={crear} cerrar={cerrar} />
       ) : null}
       <ul className="grid gap-0.5">
         {enOrden.map((x) => (
@@ -73,6 +77,7 @@ export function ListaCatalogo(props: Props) {
                 prefijo={`${prefijo}-${x.id}`}
                 item={x}
                 conDescripcion={esServicio}
+                minutos={minutosDe(x)}
                 boton="Guardar cambios"
                 guardar={(datos, cambios) => editar(x, datos, cambios)}
                 cerrar={cerrar}

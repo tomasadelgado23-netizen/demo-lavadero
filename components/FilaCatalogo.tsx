@@ -6,7 +6,7 @@ import { toques } from "@/lib/toques";
 import { Campo, Flecha, useCampos } from "./AjustesCampos";
 
 export type Item = Servicio | Adicional;
-export type DatosItem = { nombre: string; descripcion: string; precio: string };
+export type DatosItem = { nombre: string; descripcion: string; precio: string; minutos?: string };
 
 const descripcionDe = (x: Item) => ("descripcion" in x ? x.descripcion : "");
 
@@ -37,24 +37,27 @@ export function FormularioCatalogo(props: {
   prefijo: string;
   item: Item | null;
   conDescripcion: boolean;
+  /** Lo que tarda el lavado. Sin dato no se pide (detailing, adicionales). */
+  minutos?: number;
   boton: string;
   guardar: (datos: DatosItem, cambios: Partial<DatosItem>) => Errores | null;
   cerrar: () => void;
   /** «Dejar de ofrecer» o «Volver a ofrecer». */
   accion?: { texto: string; hacer: () => Errores | null };
 }) {
-  const { prefijo, item, conDescripcion, boton, guardar, cerrar, accion } = props;
+  const { prefijo, item, conDescripcion, minutos, boton, guardar, cerrar, accion } = props;
   // Lo que no se toca sigue a lo guardado: si otro equipo cambia el precio, no se lo pisa.
-  const { valores: datos, errores, setErrores, escribir, cambios } = useCampos<DatosItem>({
+  const { valores: datos, errores, setErrores, escribir, cambios } = useCampos<Required<DatosItem>>({
     nombre: item?.nombre ?? "",
     descripcion: item ? descripcionDe(item) : "",
     precio: item ? pesos(item.precio).replace("$", "") : "",
+    minutos: minutos === undefined ? "" : String(minutos),
   });
 
   const terminar = (r: Errores | null) => {
     if (r === null) return cerrar();
     setErrores(r);
-    const campo = (["nombre", "precio"] as const).find((c) => r[c]);
+    const campo = (["nombre", "precio", "minutos"] as const).find((c) => r[c]);
     if (campo) document.getElementById(`${prefijo}-${campo}`)?.focus();
   };
 
@@ -64,11 +67,17 @@ export function FormularioCatalogo(props: {
         evento.preventDefault();
         if (!toques.accion(evento.timeStamp)) return;
         const cambiado = cambios();
-        terminar(item && Object.keys(cambiado).length === 0 ? null : guardar(datos, cambiado));
+        const { minutos: tiempo, ...resto } = datos;
+        const escrito: DatosItem = minutos === undefined ? resto : { ...resto, minutos: tiempo };
+        terminar(item && Object.keys(cambiado).length === 0 ? null : guardar(escrito, cambiado));
       }}
       noValidate
       className={`my-1.5 grid items-start gap-x-3 gap-y-4 rounded-xl bg-superficie p-4 sm:px-5 ${
-        conDescripcion ? "@3xl:grid-cols-[12.5rem_minmax(0,1fr)_9rem]" : "@3xl:grid-cols-[minmax(0,1fr)_9rem]"
+        !conDescripcion
+          ? "@3xl:grid-cols-[minmax(0,1fr)_9rem]"
+          : minutos === undefined
+            ? "@3xl:grid-cols-[12.5rem_minmax(0,1fr)_9rem]"
+            : "@3xl:grid-cols-[12.5rem_minmax(0,1fr)_9rem_9rem]"
       }`}
     >
       <Campo id={`${prefijo}-nombre`} rotulo="Nombre" valor={datos.nombre} alCambiar={escribir("nombre")} error={errores.nombre} max={MAX_NOMBRE_CATALOGO} enfocar />
@@ -85,6 +94,18 @@ export function FormularioCatalogo(props: {
         numerico
         titulo="Un precio nuevo vale para los autos que se carguen después"
       />
+      {minutos !== undefined ? (
+        <Campo
+          id={`${prefijo}-minutos`}
+          rotulo="Minutos de lavado"
+          valor={datos.minutos}
+          alCambiar={escribir("minutos")}
+          error={errores.minutos}
+          max={3}
+          numerico
+          titulo="Promedio, sin el secado. Para calcular a qué hora queda listo cada auto"
+        />
+      ) : null}
       <div className="col-span-full flex flex-wrap gap-2">
         {accion ? (
           <button

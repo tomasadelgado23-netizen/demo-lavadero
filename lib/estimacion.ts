@@ -30,7 +30,8 @@ export const minutosSecadoDe = (e: Estado, local: LocalId) => delLocal(e, local)
 function simular(e: Estado, local: LocalId, nuevo?: ServicioId): { listos: Map<string, number>; nuevo: number | null } {
   const { ahora } = e;
   const secado = minutosSecadoDe(e, local) * MINUTO;
-  const lava = (servicio: ServicioId) => minutosDeLavado(servicio) * MINUTO;
+  const { catalogo } = delLocal(e, local);
+  const lava = (servicio: ServicioId) => minutosDeLavado(catalogo, servicio) * MINUTO;
   const listos = new Map<string, number>();
 
   for (const l of deLocal(e, local).filter((x) => estadoDe(x) === "secado")) listos.set(l.id, Math.max((l.secado ?? ahora) + secado, ahora));
