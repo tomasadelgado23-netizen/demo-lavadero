@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { nombreRol, puedeCambiarLocal, seccionesDelMenu, type Seccion } from "@/lib/acceso";
 import { avisosAbiertos } from "@/lib/consultas";
 import { nombreLocal } from "@/lib/negocio";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
 import { IconoCambiar } from "./Iconos";
+import { useOcupado } from "./usarOcupado";
 
 export type { Seccion };
 
@@ -29,8 +31,10 @@ const QUIETA = "text-tinta-suave";
  * navegador, que también devuelve el foco). `donde`: su lugar en la pantalla.
  */
 export function Menu({ id, donde, children }: { id: string; donde: string; children: React.ReactNode }) {
+  const [abierto, setAbierto] = useState(false);
+  useOcupado("menu", abierto);
   return (
-    <div id={id} popover="auto" className={`fixed inset-auto m-0 min-w-52 rounded-xl bg-hundido p-1.5 text-tinta shadow-[0_8px_24px_rgb(0_0_0/0.5)] ${donde}`}>
+    <div id={id} popover="auto" onToggle={(ev) => setAbierto(ev.newState === "open")} className={`fixed inset-auto m-0 min-w-52 rounded-xl bg-hundido p-1.5 text-tinta shadow-[0_8px_24px_rgb(0_0_0/0.5)] ${donde}`}>
       {children}
     </div>
   );

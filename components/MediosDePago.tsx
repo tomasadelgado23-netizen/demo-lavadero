@@ -3,6 +3,7 @@ import { AYUDA_SIN_CUENTAS, PREGUNTA_SIN_CUENTAS, pideConfirmarSinCuenta } from 
 import { nombreMedio } from "@/lib/negocio";
 import type { MedioId } from "@/lib/tipos";
 import { PAUSA_TRAS_ABRIR } from "@/lib/toques";
+import { useOcupado } from "./usarOcupado";
 
 export type AlCobrar = (ev: MouseEvent, medio: MedioId, cuenta?: string) => void;
 const SIN_TRANSFERENCIA: MedioId[] = ["efectivo", "debito", "credito"];
@@ -18,6 +19,8 @@ export function MediosDePago(props: { id: string; patente: string; alCobrar: AlC
   const { id, patente, alCobrar, cuentas, angosto = false } = props;
   const [sinCuenta, setSinCuenta] = useState(false);
   const abrio = useRef(-Infinity);
+  // Acá y no en `useCobro`: si otro equipo cobra ese auto, los medios se van y el cobro ya no está abierto.
+  useOcupado("cobro", true);
   const boton = `boton boton-secundario min-w-0 px-2 leading-tight ${angosto ? "min-h-14 text-lg" : ""}`;
   const grilla = `grid gap-2 ${angosto ? "" : "grid-cols-2 sm:grid-cols-4"}`;
 

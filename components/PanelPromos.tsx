@@ -13,6 +13,7 @@ import type { Hacer } from "./tipos-app";
 import { Opciones } from "./Opciones";
 import { AQuienes, PromosActivas, clientes, describirPromo, paraTodos } from "./PromosActivas";
 import { Renglon } from "./Renglon";
+import { useOcupado } from "./usarOcupado";
 
 type Tipo = NuevaPromo["tipo"] | "traeTuAuto" | "libre";
 
@@ -25,6 +26,9 @@ const TIPOS: { valor: Tipo; texto: string }[] = [
 ];
 const DESCUENTOS = [10, 15, 20, 30, 50].map((d) => ({ valor: d, texto: `${d}%` }));
 const CADA = [4, 5, 6, 10].map((n) => ({ valor: n, texto: `Cada ${n}` }));
+
+const DESCUENTO_INICIAL = 30;
+const LIBRE_INICIAL = "{saludo} ";
 
 /** Lo que le llega a un cliente: el mismo texto que manda `avisarPromo`. */
 function textoPara(e: Estado, local: LocalId, c: Cliente, p: NuevaPromo | null) {
@@ -41,12 +45,14 @@ function textoPara(e: Estado, local: LocalId, c: Cliente, p: NuevaPromo | null) 
  */
 export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: LocalId; hacer: Hacer }) {
   const [tipo, setTipo] = useState<Tipo>("segundoAuto");
-  const [descuento, setDescuento] = useState(30);
+  const [descuento, setDescuento] = useState(DESCUENTO_INICIAL);
   const [cada, setCada] = useState(5);
   const hoy = inicioDelDia(estado.ahora);
   const [dia, setDia] = useState(hoy + DIA);
   const [error, setError] = useState<string | null>(null);
-  const [libre, setLibre] = useState("{saludo} ");
+  const [libre, setLibre] = useState(LIBRE_INICIAL);
+  useOcupado("mensajeLibre", libre.trim() !== LIBRE_INICIAL.trim());
+  useOcupado("promo", tipo !== "segundoAuto" || descuento !== DESCUENTO_INICIAL);
   const destinatarios = destinatariosDelLocal(estado, local);
   const { promos } = estado.locales[local];
   const dias = Array.from({ length: 8 }, (_, i) => hoy + i * DIA);
@@ -64,7 +70,7 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
       const r = probar(estado, pedido);
       if (!r.ok) return setError(r.errores.mensaje ?? "Revisá el mensaje.");
       setError(null);
-      setLibre("{saludo} ");
+      setLibre(LIBRE_INICIAL);
       hacer(pedido, paraTodos(destinatarios.length, mensajes.libre(mensajes.PARA_TODOS, libre.trim())));
       return;
     }

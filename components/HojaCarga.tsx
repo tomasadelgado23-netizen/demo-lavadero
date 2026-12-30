@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { toques } from "@/lib/toques";
 import { IconoCerrar } from "./Iconos";
+import { useOcupado } from "./usarOcupado";
 
 /**
  * La hoja al costado (en el celular, a pantalla completa): cargar un auto, un
@@ -17,6 +18,7 @@ export function HojaCarga(props: {
   children: React.ReactNode;
 }) {
   const { abierta, cerrar, primerCampo, titulo = "Cargar auto", cerrarTexto = "Cerrar; lo escrito queda", children } = props;
+  useOcupado("hoja", abierta);
   const idTitulo = useId();
   const hoja = useRef<HTMLDialogElement>(null);
   // Al cerrar, el foco vuelve al botón que la abrió.

@@ -5,6 +5,7 @@ import { cuentasDe } from "@/lib/cuentas";
 import { toques } from "@/lib/toques";
 import type { Estado } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
+import { useOcupado } from "./usarOcupado";
 
 /**
  * Las cuentas donde entran las transferencias (S7), las mismas para los dos
@@ -17,6 +18,7 @@ export function AjustesCuentas({ estado, hacer, limpiarNovedad }: { estado: Esta
   const [error, setError] = useState<string | null>(null);
   /** La cuenta que se está editando, con lo que se va escribiendo. */
   const [edicion, setEdicion] = useState<{ cuenta: string; nombre: string; error: string | null } | null>(null);
+  useOcupado("cuenta", nombre.trim() !== "" || edicion !== null);
 
   const agregar = (evento: React.FormEvent) => {
     evento.preventDefault();

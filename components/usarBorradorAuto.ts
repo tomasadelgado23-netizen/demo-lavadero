@@ -4,6 +4,7 @@ import { clienteDeLaCarga, clientesConTelefono, nombreDeLaCarga, ultimoLavado } 
 import { analizarPatente, normalizarPatente } from "@/lib/patente";
 import { normalizarTelefono } from "@/lib/telefono";
 import type { Cliente, Estado, ExtraId, ServicioId } from "@/lib/tipos";
+import { useOcupado } from "./usarOcupado";
 
 /**
  * El teléfono del borrador cuando cambia la patente. Si el auto ya vino, va el
@@ -170,6 +171,8 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const aMedias = p.error === null
     ? (p.normalizada.match(/[A-Z]+|\d+/g) ?? []).join(" ")
     : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || duracion !== undefined || esperaEnLocal || servicio !== servicioInicial ? "la carga" : "");
+  // Lo escrito vive en la memoria: recargar lo perdería, esté o no abierta la hoja.
+  useOcupado("auto", aMedias !== "" || extras.length > 0 || nota.trim() !== notaGuardada.trim());
   // Al abrir, el cursor va a lo que falta: la patente, el teléfono o, si ya vino, el servicio.
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 

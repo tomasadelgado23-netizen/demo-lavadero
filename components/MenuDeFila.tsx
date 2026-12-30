@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useOcupado } from "./usarOcupado";
 
 /** `confirmar`: antes de hacerlo, el mismo menú pregunta (lo que no se deshace). */
 export type OpcionDeFila = { texto: string; hacer: () => void; confirmar?: { si: string; no: string } };
@@ -18,6 +19,7 @@ const OPCION = "flex min-h-11 w-full items-center rounded-lg px-3 text-left whit
 /** «⋯» de una fila: un menú chico que se maneja con el teclado y se cierra con Esc o tocando afuera. */
 export function MenuDeFila({ rotulo, opciones }: { rotulo: string; opciones: OpcionDeFila[] }) {
   const [abierto, setAbierto] = useState(false);
+  useOcupado("menu", abierto);
   const [arriba, setArriba] = useState(false);
   const [pregunta, setPregunta] = useState<OpcionDeFila | null>(null);
   const raiz = useRef<HTMLDivElement>(null);

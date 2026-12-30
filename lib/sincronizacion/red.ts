@@ -1,3 +1,4 @@
+import { CABECERA_VERSION } from "@/lib/actualizacion/version";
 import { authCliente } from "@/lib/auth-cliente";
 import type { Comando } from "@/lib/comandos";
 import type { Base, Desde, Resultado } from "./cola";
@@ -53,6 +54,16 @@ export function suscribirReloj(oyente: () => void) {
   return () => void oyentesDelReloj.delete(oyente);
 }
 
+/*
+ * La versión que corre en el servidor, para actualizarse sola (`lib/actualizacion`).
+ * Solo de una respuesta buena; si esa no la dice, no se sabe.
+ */
+let version: string | null = null;
+function anotarVersion(r: Response) {
+  if (r.ok) version = r.headers.get(CABECERA_VERSION);
+}
+export const versionDelServidor = () => version;
+
 /**
  * 401: sin sesión; 403 `sin_perfil`: el usuario no tiene local; 400/403: el
  * lote no va; cualquier otro error (`FallaDelServidor`) se reintenta en la vuelta siguiente.
@@ -104,6 +115,7 @@ export const redHttp: Red = {
         signal,
       });
       anotarReloj(r);
+      anotarVersion(r);
       await revisar(r);
       return ((await r.json()) as { resultados: Resultado[] }).resultados;
     });
@@ -113,6 +125,7 @@ export const redHttp: Red = {
     return conPlazo(PLAZO_SERVIDOR_MS, async (signal) => {
       const r = await fetch(`/api/estado${consulta}`, { cache: "no-store", signal });
       anotarReloj(r);
+      anotarVersion(r);
       if (r.status === 204) return null;
       await revisar(r);
       return (await r.json()) as Base;

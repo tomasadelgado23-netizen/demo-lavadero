@@ -1,3 +1,4 @@
+import { conVersion } from "@/lib/actualizacion/version";
 import { atenderComandos } from "@/lib/servidor/comandos";
 import { getDb } from "@/lib/servidor/db";
 import { contextoDelPedido } from "@/lib/servidor/sesion";
@@ -9,5 +10,5 @@ import { contextoDelPedido } from "@/lib/servidor/sesion";
 export async function POST(request: Request) {
   const ctx = await contextoDelPedido(request);
   const cuerpo = await request.json().catch(() => null);
-  return atenderComandos(getDb(), ctx, cuerpo);
+  return conVersion(await atenderComandos(getDb(), ctx, cuerpo));
 }

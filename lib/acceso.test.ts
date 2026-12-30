@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localesDe, localQueVe, nombreRol, puedeCambiarLocal, puedeEditarUsuario, puedeVer, rolesQueDa, seccionesDelMenu, vistaQueVe, type Seccion } from "./acceso";
+import { esRolConocido, localesDe, localQueVe, nombreRol, puedeCambiarLocal, puedeEditarUsuario, puedeVer, rolesQueDa, seccionesDelMenu, vistaQueVe, type Seccion } from "./acceso";
 
 const TODAS: Seccion[] = ["mostrador", "detailing", "avisos", "clientes", "caja", "finanzas", "ajustes"];
 
@@ -72,5 +72,31 @@ describe("el desarrollador", () => {
     expect(puedeEditarUsuario("dueno", 1)).toBe(true);
     expect(puedeEditarUsuario("desarrollador", "desarrollador")).toBe(true);
     expect(puedeEditarUsuario(1, 2)).toBe(false);
+  });
+});
+
+// Una pestaña de ayer recibió «desarrollador», que no conocía, y se trabó toda la pantalla.
+describe("S7: un rol que la app no conoce", () => {
+  const e = { locales: { 1: {}, 2: {} } as never };
+  it.each(["supervisor", 3, null, undefined, "toString", "1"])("%s: «Otro rol», y no da nada", (raro) => {
+    const rol = raro as never;
+    expect(esRolConocido(raro)).toBe(false);
+    expect(nombreRol(rol, e)).toBe("Otro rol");
+    for (const s of TODAS) {
+      expect(puedeVer(rol, s)).toBe(false);
+      expect(vistaQueVe(rol, s)).toBe("mostrador");
+    }
+    expect(seccionesDelMenu(rol)).toEqual([]);
+    expect(localesDe(rol)).toEqual([]);
+    expect(localQueVe(rol, 1)).toBeNull();
+    expect(puedeCambiarLocal(rol)).toBe(false);
+    expect(rolesQueDa(rol)).toEqual([]);
+    expect(puedeEditarUsuario(rol, 1)).toBe(false);
+    // Al guardar, el formulario lo bajaría a un rol conocido sin que nadie lo pida.
+    expect(puedeEditarUsuario("dueno", rol)).toBe(false);
+    expect(puedeEditarUsuario("desarrollador", rol)).toBe(false);
+  });
+  it("los de siempre se conocen", () => {
+    for (const rol of [1, 2, "dueno", "desarrollador"]) expect(esRolConocido(rol)).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Errores } from "@/lib/probar-todos";
 import { Error } from "./ErrorDeCampo";
+import { useOcupado } from "./usarOcupado";
 
 /** Lo que comparten los formularios de Ajustes y la ficha del cliente. */
 
@@ -13,6 +14,7 @@ export function useCampos<T extends Record<string, string>>(guardado: T) {
   const [errores, setErrores] = useState<Errores>({});
   const valores: T = { ...guardado, ...escrito };
   const distinto = (c: keyof T) => valores[c].trim() !== guardado[c].trim();
+  useOcupado("campos", Object.keys(valores).some(distinto));
   return {
     valores,
     errores,
