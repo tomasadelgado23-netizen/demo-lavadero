@@ -1,12 +1,14 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { ContenidoFinanzas } from "@/components/HojaFinanzas";
+import { describe, expect, it, vi } from "vitest";
+import { ContenidoFinanzas, HojaFinanzas } from "@/components/HojaFinanzas";
+import { Opciones } from "@/components/Opciones";
 import { PantallaFinanzas } from "@/components/PantallaFinanzas";
 import { cargarGasto } from "./acciones/gastos";
 import { finanzas, gananciaPorDia, inicioDelPeriodo } from "./finanzas";
 import { diaCorto, fechaLarga, hora, pesos } from "./formato";
 import { hojaDeFinanzas } from "./imprimir-finanzas";
+import { buscarNodo, tocar, usar } from "./pruebas/tocar";
 import { crearSemilla } from "./semilla";
 
 const e = crearSemilla(Date.UTC(2026, 11, 9));
@@ -55,5 +57,22 @@ describe("hoja para imprimir Finanzas", () => {
 
   it("Finanzas tiene el botón «Imprimir finanzas»", () => {
     expect(renderToStaticMarkup(createElement(PantallaFinanzas, { estado: e, local: 1 }))).toContain(">Imprimir finanzas</button>");
+  });
+
+  it("el botón imprime, y la hoja sigue el local y el período elegidos en pantalla", () => {
+    const print = vi.fn();
+    vi.stubGlobal("window", { print });
+    try {
+      const elegir = (nombre: string, valor: string) => (arbol: ReactNode) =>
+        (buscarNodo(arbol, (n) => n.type === Opciones && n.props.nombre === nombre).props.alCambiar as (v: string) => void)(valor);
+      const hoja = (arbol: ReactNode) => buscarNodo(arbol, (n) => n.type === HojaFinanzas).props;
+      expect(hoja(usar(PantallaFinanzas, { estado: e, local: 1 }))).toMatchObject({ local: 1, periodo: "semana" });
+      const arbol = usar(PantallaFinanzas, { estado: e, local: 1 }, elegir("finanzas-local", "ambos"), elegir("finanzas-periodo", "mes"));
+      expect(hoja(arbol)).toMatchObject({ estado: e, local: "ambos", periodo: "mes" });
+      tocar(arbol, "Imprimir finanzas");
+      expect(print).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
