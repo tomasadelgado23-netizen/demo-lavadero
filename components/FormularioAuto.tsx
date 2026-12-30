@@ -15,7 +15,7 @@ import type { Hacer } from "./tipos-app";
 import { CampoNombre } from "./CampoNombre";
 import { CampoPatente } from "./CampoPatente";
 import { CampoTelefono } from "./CampoTelefono";
-import { CampoDuracion, CampoHoraSalida, CampoModelo, DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
+import { CampoHoraSalida, CampoModelo, DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
 import { ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
 import type { BorradorAuto } from "./usarBorradorAuto";
 
@@ -61,20 +61,10 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   // Con todos los lugares ocupados se carga igual, pero queda esperando (S13). El detailing mira su cupo (S3).
   const detailing = b.servicio === SERVICIO_DETAILING;
   const sinLugar = detailing ? avisoDetailingLleno(estado, local) : avisoSinLugar(estado, local);
-  // Hora de salida (S4): la hora posible con el tablero de ahora, y las rápidas a partir de ella. El detailing no lleva duración.
-  const duracion = detailing ? undefined : b.duracion;
-  const desde = puedeEstar(estado, local, b.servicio, duracion);
-  const haySugerida = b.servicio !== null || duracion !== undefined;
-  // La que sale de la duración sigue al reloj y a la fila hasta cargar.
-  const horaCalculada = duracion !== undefined && b.horaCalculada;
-  const horaElegida = horaCalculada ? hora(desde) : b.salida;
+  // Hora de salida (S4): la hora posible con el tablero de ahora, y las rápidas a partir de ella.
+  const desde = puedeEstar(estado, local, b.servicio);
   // Las sugerencias van de 5 en 5 min: 23:59 solo sale del tope de hoy.
-  const tope = haySugerida && desde === ultimaHora(estado.ahora);
-  /** En el celular la hora queda abajo: al elegir la duración se la trae a la vista, que es lo que se le promete al cliente. */
-  const elegirDuracion = (minutos?: number) => {
-    b.setDuracion(minutos);
-    if (minutos !== undefined) document.getElementById("campo-salida")?.scrollIntoView({ block: "nearest" });
-  };
+  const tope = b.servicio !== null && desde === ultimaHora(estado.ahora);
   const [motivo, setMotivo] = useState<string | null>(null);
   // «Espera en el local» (S6): lo retira a la hora sugerida. El detailing no pide hora: puede quedarse días.
   const esperaEnLocal = b.esperaEnLocal && !detailing;
@@ -93,8 +83,8 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     // El segundo toque del que abrió la hoja (QA total, S3).
     if (!toques.vale(evento.timeStamp)) return;
     const { patente, telefono, servicio, extras, nota, nombre, modelo } = b;
-    const salida = esperaEnLocal ? hora(desde) : horaElegida;
-    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(duracion === undefined ? {} : { duracion }), ...(esperaEnLocal ? { esperaEnLocal } : {}) });
+    const salida = esperaEnLocal ? hora(desde) : b.salida;
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(esperaEnLocal ? { esperaEnLocal } : {}) });
     const resultado = probar(estado, pedido);
     // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
     const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
@@ -145,15 +135,13 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
         </div>
 
         <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />
-        {/* El detailing no pide hora ni duración: puede quedarse varios días. */}
-        {detailing ? null : <CampoDuracion duracion={duracion} setDuracion={elegirDuracion} />}
+        {/* El detailing no pide hora: puede quedarse varios días. */}
         {detailing ? null : (
           <CampoHoraSalida
-            sugerida={haySugerida ? desde : null}
+            sugerida={b.servicio ? desde : null}
             rapidas={horasRapidas(desde)}
-            salida={horaElegida}
+            salida={b.salida}
             setSalida={b.setSalida}
-            alSugerida={duracion === undefined ? undefined : b.calcularHora}
             esperaEnLocal={b.esperaEnLocal}
             setEsperaEnLocal={b.setEsperaEnLocal}
             error={b.errores.salida}
