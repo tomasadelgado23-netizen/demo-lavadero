@@ -1,7 +1,7 @@
 import { pesos } from "@/lib/formato";
+import type { FilaMonto } from "@/lib/imprimir-finanzas";
 
-/** `detalle`, para el título de la fila: lo que no hace falta leer siempre. */
-export type FilaMonto = { clave: string; texto: string; monto: number; detalle?: string };
+export type { FilaMonto };
 
 /** Una lista de montos con su total arriba, dicho una sola vez (S12). */
 export function ListaMontos({ titulo, total, detalle, filas }: { titulo: string; total: number; detalle?: string; filas: FilaMonto[] }) {
