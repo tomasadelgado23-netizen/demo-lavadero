@@ -4,10 +4,14 @@ import { hojaDeCaja } from "@/lib/imprimir-caja";
 import { autos } from "@/lib/mensajes/comun";
 import type { Estado, LocalId } from "@/lib/tipos";
 
-const FILA = "flex justify-between gap-4 border-b border-black/20 py-1";
-const Linea = ({ texto, monto, sub = false, fuerte = false }: { texto: string; monto: string; sub?: boolean; fuerte?: boolean }) => (
+const FILA = "flex justify-between gap-4 border-b border-black/20 py-1 break-inside-avoid";
+/** Una fila de las hojas para imprimir (Caja y Finanzas). */
+export const Linea = ({ texto, monto, detalle, sub = false, fuerte = false }: { texto: string; monto: string; detalle?: string; sub?: boolean; fuerte?: boolean }) => (
   <div className={`${FILA} ${sub ? "pl-5 text-sm" : ""} ${fuerte ? "font-semibold" : ""}`}>
-    <dt>{texto}</dt>
+    <dt>
+      {texto}
+      {detalle ? <span className="block text-sm font-normal">{detalle}</span> : null}
+    </dt>
     <dd className="font-mono tabular-nums">{monto}</dd>
   </div>
 );
