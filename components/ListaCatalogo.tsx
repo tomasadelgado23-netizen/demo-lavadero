@@ -84,7 +84,7 @@ export function ListaCatalogo(props: Props) {
                 accion={{ texto: x.activo ? "Dejar de ofrecer" : "Volver a ofrecer", hacer: () => ofrecer(x, !x.activo) }}
               />
             ) : (
-              <FilaCatalogo id={`${prefijo}-${x.id}`} item={x} conDescripcion={esServicio} abrir={() => abrir(x.id)} />
+              <FilaCatalogo id={`${prefijo}-${x.id}`} item={x} conDescripcion={esServicio} minutos={minutosDe(x)} abrir={() => abrir(x.id)} />
             )}
           </li>
         ))}

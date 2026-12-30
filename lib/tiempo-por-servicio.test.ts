@@ -1,5 +1,6 @@
 // Tiempo promedio de lavado de cada servicio, editable en Ajustes → Servicios.
-import { type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FormularioCatalogo } from "@/components/FilaCatalogo";
 import { ListaCatalogo, NUEVO } from "@/components/ListaCatalogo";
@@ -181,4 +182,16 @@ it("cada local usa sus minutos: los del 1 no mueven la estimación ni el cierre 
   expect(listoDe(r.estado, r.estado.lavados[0])).toBe(e.ahora + 65 * MINUTO);
   const alas21 = { ...r.estado, ahora: inicioDelDia(e.ahora) + 21 * 60 * MINUTO };
   expect(terminarTodos(alas21, false).lavados[0].listo).toBe(e.ahora + 50 * MINUTO);
+});
+
+it("los minutos se ven en la lista sin abrir el servicio, con lo guardado; el detailing y los adicionales, sin minutos", () => {
+  const e = bien(editarServicio(base(), 1, "premium", { minutos: "90" }));
+  const { catalogo } = e.locales[1];
+  const lista = (tipo: "servicios" | "adicionales") =>
+    renderToStaticMarkup(createElement(ListaCatalogo, { estado: e, local: 1, aplicar: () => null, abierto: null, abrir: () => {}, ...(tipo === "servicios" ? { tipo, items: catalogo.servicios } : { tipo, items: catalogo.extras }) }));
+  const fila = (nombre: string) => lista("servicios").split("<li>").find((x) => x.includes(nombre)) ?? "";
+  expect(fila(">Premium")).toContain("90 min");
+  expect(fila(">Tradicional")).toContain("30 min");
+  expect(fila(">Detailing")).not.toContain(" min<");
+  expect(lista("adicionales")).not.toContain(" min<");
 });
