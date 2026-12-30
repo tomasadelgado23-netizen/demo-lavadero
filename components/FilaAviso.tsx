@@ -1,6 +1,6 @@
 import { useId, type MouseEvent } from "react";
 import { abrirWhatsApp } from "@/lib/abrir-whatsapp";
-import { probar, type Pedido } from "@/lib/comandos";
+import { ensayar, type Pedido } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
 import { patenteDelAviso, razonDelAviso } from "@/lib/razon-aviso";
 import { enlaceChat } from "@/lib/telefono";
@@ -25,8 +25,10 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
   /** Un WhatsApp a este cliente: se manda desde el teléfono, con el texto escrito (S7). */
   const alCliente = (tipo: "aprobarRecordatorio" | "mandarPromoRecontacto" | "ofrecerPremium", que: string) => {
     const pedido: Pedido = { tipo, datos: delAviso };
-    const r = probar(estado, pedido);
-    hacer(pedido, abrirWhatsApp(r.ok ? enlaceParaMandar(r.estado, local, aviso.clienteId) : null, `${que} para ${nombre}.`));
+    const queda = ensayar(estado, pedido);
+    const texto = `${que} para ${nombre}.`;
+    // Si no entra, no se abre nada: lo último escrito sería un mensaje viejo. `hacer` dice por qué.
+    hacer(pedido, queda ? abrirWhatsApp(enlaceParaMandar(queda, local, aviso.clienteId), texto) : { texto });
   };
   /** «Escribirle» abre su chat en el WhatsApp propio; queda anotado como recontactado. */
   const chat = cliente ? enlaceChat(cliente.telefono) : null;

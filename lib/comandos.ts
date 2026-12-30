@@ -218,5 +218,12 @@ export const probar = <T extends TipoComando>(e: Estado, p: PedidoDe<T>): Result
   return motivo ? ({ ok: false, errores: { lavado: motivo } } as Vetado<T>) : correr(e, { ...p, id: ID_PRUEBA, hora: e.ahora });
 };
 
+/** Cómo queda el estado si el pedido entra; `null` si no entra o ya no cambia nada (lo hizo otro equipo). */
+export function ensayar(e: Estado, p: Pedido): Estado | null {
+  if (admitir(e, p)) return null;
+  const r = intentar(e, { ...p, id: ID_PRUEBA, hora: e.ahora } as Comando);
+  return r.ok ? r.estado : null;
+}
+
 /** Un pedido con su tipo, para probarlo y después mandarlo. */
 export const pedir = <T extends TipoComando>(tipo: T, datos: DatosDe<T>): PedidoDe<T> => ({ tipo, datos });

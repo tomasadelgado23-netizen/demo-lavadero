@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { pedir, probar } from "@/lib/comandos";
+import { ensayar, pedir } from "@/lib/comandos";
 import { abrirWhatsApp } from "@/lib/abrir-whatsapp";
 import { enlaceParaMandar } from "@/lib/consultas";
 import type { Estado, Lavado } from "@/lib/tipos";
@@ -15,8 +15,10 @@ export function PanelAvisar({ lavado, estado, hacer }: { lavado: Lavado; estado:
   const avisar = (ev: MouseEvent) => {
     if (!toques.accion(ev.timeStamp)) return;
     const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
-    const r = probar(estado, pedido);
-    hacer(pedido, abrirWhatsApp(r.ok ? enlaceParaMandar(r.estado, lavado.local, lavado.clienteId) : null, `${lavado.patente} listo.`));
+    const queda = ensayar(estado, pedido);
+    const texto = `${lavado.patente} listo.`;
+    // Si no entra (otro equipo ya lo marcó), no se abre un mensaje viejo: `hacer` dice por qué.
+    hacer(pedido, queda ? abrirWhatsApp(enlaceParaMandar(queda, lavado.local, lavado.clienteId), texto) : { texto });
   };
   const sinAvisar = (ev: MouseEvent) => {
     if (toques.accion(ev.timeStamp)) hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });

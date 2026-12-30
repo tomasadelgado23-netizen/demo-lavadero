@@ -155,7 +155,7 @@ export function CampoHoraSalida(props: {
           onChange={(e) => elegir(e.target.value)}
           disabled={esperaEnLocal}
           aria-invalid={Boolean(error)}
-          className="campo min-h-11.5 px-2.5 tabular-nums disabled:opacity-50 bajita:min-h-11"
+          className="campo min-h-11.5 scroll-my-3 px-2.5 tabular-nums disabled:opacity-50 bajita:min-h-11"
         />
         {rapidas.map((h) => (
           <button key={h} type="button" onClick={() => elegir(hora(h))} aria-pressed={!esperaEnLocal && salida === hora(h)} className={RAPIDA}>
