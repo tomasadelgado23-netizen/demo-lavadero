@@ -28,6 +28,8 @@ export type DatosAuto = {
   salida?: string;
   /** «Espera en el local»: el cliente se queda; va con la hora sugerida en `salida`. */
   esperaEnLocal?: boolean;
+  /** Cuánto va a tardar hasta estar listo, en minutos y con el secado incluido. Qué valores entran lo mira `admitir` (`duracionInvalida`). */
+  duracion?: number;
   /** Va a la pestaña Detailing, con su cupo (reunión 16/12, S3). Elegir el servicio «Detailing» también lo marca. */
   detailing?: boolean;
 };
@@ -94,6 +96,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         entro: e.ahora,
         ...(modelo ? { modelo } : {}),
         ...(salida !== null ? { salida } : {}),
+        ...(datos.duracion !== undefined && !detailing ? { duracion: datos.duracion } : {}),
         ...(datos.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),
         ...(detailing ? { detailing: true as const } : {}),
         ...(esperando ? { esperando: true as const } : {}),

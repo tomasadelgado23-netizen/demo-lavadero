@@ -12,13 +12,27 @@ import type { Estado, Lavado, LocalId, ServicioId } from "./tipos";
 /**
  * Hora de salida que organiza el día (odd/tasks/hora-salida.md, la «franja
  * simple»). A qué hora queda listo cada auto: lo que le falta de su servicio
- * (`minutosDeLavado`), el secado del local y, si espera, hasta que se libere un
+ * (`minutosDeLavado`) y el secado del local, o de la duración que se eligió al cargarlo, y, si espera, hasta que se libere un
  * lugar. Todo sale de `Estado.ahora`: el mismo estado da lo mismo en cualquier equipo.
  */
 
 /** Supuesto de la reunión: el secado tarda 15 min. Cada local lo cambia en Ajustes → Cupos. */
 export const MINUTOS_SECADO = 15;
 export const minutosSecadoDe = (e: Estado, local: LocalId) => delLocal(e, local).minutosSecado ?? MINUTOS_SECADO;
+
+type Trabajo = Pick<Lavado, "local" | "duracion"> & { servicio: ServicioId | null };
+
+/**
+ * Lo que tarda un auto desde que empieza, en milisegundos: `lavado`, lo que ocupa
+ * el lugar; `total`, hasta estar listo. La duración elegida al cargar es el
+ * total: el secado sale de ahí y no se suma. Sin ella, el promedio de su servicio más el secado.
+ */
+export function tiemposDe(e: Estado, { local, servicio, duracion }: Trabajo): { lavado: number; total: number } {
+  const secado = minutosSecadoDe(e, local) * MINUTO;
+  if (duracion !== undefined) return { lavado: Math.max(0, duracion * MINUTO - secado), total: duracion * MINUTO };
+  const lavado = servicio === null ? 0 : minutosDeLavado(delLocal(e, local).catalogo, servicio) * MINUTO;
+  return { lavado, total: lavado + secado };
+}
 
 /**
  * Cuándo queda listo cada auto de lavado que sigue adentro (Esperando, Lavando,
@@ -27,11 +41,9 @@ export const minutosSecadoDe = (e: Estado, local: LocalId) => delLocal(e, local)
  * fila (el que sale antes primero); `nuevo`, el auto que se está por cargar, al
  * final de la fila. El cupo de secado no se simula: secar es corto.
  */
-function simular(e: Estado, local: LocalId, nuevo?: ServicioId): { listos: Map<string, number>; nuevo: number | null } {
+function simular(e: Estado, local: LocalId, nuevo?: Trabajo): { listos: Map<string, number>; nuevo: number | null } {
   const { ahora } = e;
   const secado = minutosSecadoDe(e, local) * MINUTO;
-  const { catalogo } = delLocal(e, local);
-  const lava = (servicio: ServicioId) => minutosDeLavado(catalogo, servicio) * MINUTO;
   const listos = new Map<string, number>();
 
   for (const l of deLocal(e, local).filter((x) => estadoDe(x) === "secado")) listos.set(l.id, Math.max((l.secado ?? ahora) + secado, ahora));
@@ -41,19 +53,22 @@ function simular(e: Estado, local: LocalId, nuevo?: ServicioId): { listos: Map<s
   const lavando = lavandoEn(e, local);
   const lugares = delLocal(e, local).lugares;
   const fines = lavando.map((l) => {
-    const fin = Math.max(empezoA(l) + lava(l.servicio), ahora);
-    listos.set(l.id, fin + secado);
+    const { lavado, total } = tiemposDe(e, l);
+    const fin = Math.max(empezoA(l) + lavado, ahora);
+    // Con una duración que no pasa del secado no hay lavado que esperar: vale la duración, sin correrse a cada minuto.
+    listos.set(l.id, lavado === 0 ? Math.max(empezoA(l) + total, ahora) : fin + total - lavado);
     return fin;
   });
   const libres = [...fines.sort((a, b) => a - b).slice(Math.max(0, fines.length - lugares)), ...Array<number>(Math.max(0, lugares - fines.length)).fill(ahora)];
 
-  const entra = (servicio: ServicioId) => {
+  const entra = (trabajo: Trabajo) => {
     libres.sort((a, b) => a - b);
-    const fin = Math.max(libres.shift() ?? ahora, ahora) + lava(servicio);
-    libres.push(fin);
-    return fin + secado;
+    const { lavado, total } = tiemposDe(e, trabajo);
+    const empieza = Math.max(libres.shift() ?? ahora, ahora);
+    libres.push(empieza + lavado);
+    return empieza + total;
   };
-  for (const l of esperandoEn(e, local)) listos.set(l.id, entra(l.servicio));
+  for (const l of esperandoEn(e, local)) listos.set(l.id, entra(l));
   return { listos, nuevo: nuevo === undefined ? null : entra(nuevo) };
 }
 
@@ -74,11 +89,14 @@ export const listoDe = (e: Estado, l: Lavado) => listosEstimados(e, l.local).get
 const CINCO = 5 * MINUTO;
 /**
  * «Puede estar 17:40»: un auto nuevo de ese servicio, al final de la fila de hoy,
- * redondeado a 5 min. Sin servicio elegido, ahora (redondeado): de ahí salen las horas rápidas.
+ * redondeado a 5 min. Con `duracion` (minutos), tarda eso y no el promedio del servicio.
+ * Sin servicio ni duración, ahora (redondeado): de ahí salen las horas rápidas.
  * Nunca pasa de hoy: si no llega antes de medianoche, `ULTIMA_HORA` (23:59).
  */
-export const puedeEstar = (e: Estado, local: LocalId, servicio: ServicioId | null) =>
-  Math.min(Math.ceil((servicio === null ? e.ahora : (simular(e, local, servicio).nuevo ?? e.ahora)) / CINCO) * CINCO, ultimaHora(e.ahora));
+export function puedeEstar(e: Estado, local: LocalId, servicio: ServicioId | null, duracion?: number): number {
+  const listo = servicio === null && duracion === undefined ? e.ahora : (simular(e, local, { local, servicio, duracion }).nuevo ?? e.ahora);
+  return Math.min(Math.ceil(listo / CINCO) * CINCO, ultimaHora(e.ahora));
+}
 
 /** 23:59 del día de `t`: la última hora de salida que se puede cargar hoy. */
 export const ultimaHora = (t: number) => inicioDelDia(t) + DIA - MINUTO;
@@ -144,6 +162,19 @@ export function horaPasada(texto: string, ahora: number): boolean {
   return salida !== null && Math.floor(salida / MINUTO) < Math.floor(ahora / MINUTO);
 }
 
+const MAX_DURACION = 720;
+export const ERROR_DURACION = `La duración va en minutos enteros, de 1 a ${MAX_DURACION}.`;
+export const ERROR_DURACION_DETAILING = "Un detailing no lleva duración.";
+
+const esDetailing = (d: DatosAuto) => d.detailing === true || d.servicio === SERVICIO_DETAILING;
+
+/** Qué duración entra en una carga NUEVA. Solo en `admitir`, como `faltaHora`. */
+export function duracionInvalida(d: DatosAuto): string | null {
+  if (d.duracion === undefined) return null;
+  if (esDetailing(d)) return ERROR_DURACION_DETAILING;
+  return Number.isInteger(d.duracion) && d.duracion >= 1 && d.duracion <= MAX_DURACION ? null : ERROR_DURACION;
+}
+
 /**
  * Hora obligatoria (S6): una carga NUEVA sin hora no entra, tampoco con «Espera
  * en el local» (el formulario manda la hora sugerida; sin ella no habría semáforo
@@ -151,7 +182,7 @@ export function horaPasada(texto: string, ahora: number): boolean {
  * cargado antes sin hora se sigue reaplicando. El detailing no la pide: puede quedarse días.
  */
 export function faltaHora(d: DatosAuto): string | null {
-  if (d.detailing === true || d.servicio === SERVICIO_DETAILING) return null;
+  if (esDetailing(d)) return null;
   return (d.salida ?? "").trim() === "" ? ERROR_HORA_OBLIGATORIA : null;
 }
 
