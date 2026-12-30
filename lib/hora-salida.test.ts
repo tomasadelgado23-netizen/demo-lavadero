@@ -24,7 +24,7 @@ import {
 import { MINUTO, hora, inicioDelDia } from "./formato";
 import { vacio } from "./pruebas/locales";
 import { formaValida } from "./servidor/forma";
-import { SOLO_EL_DUENO, autorizar } from "./servidor/permisos";
+import { DE_OTRO_LOCAL, autorizar } from "./servidor/permisos";
 import { cargarEstado } from "./servidor/comandos";
 import type { Estado, Lavado } from "./tipos";
 
@@ -140,14 +140,15 @@ describe("Ajustes → Cupos: «Minutos de secado» (solo el dueño)", () => {
       expect(r.locales[2]).toEqual(e.locales[2]);
     }
   });
-  it("es un comando: forma, permisos (solo el dueño) y se aplica", () => {
+  it("es un comando: forma, permisos (el dueño y el encargado de ese local) y se aplica", () => {
     const e = base();
     const c = { id: "ms1", tipo: "editarMinutosSecado", datos: { local: 1, minutos: "25" }, hora: e.ahora, local: 1 } as Comando;
     expect(formaValida("editarMinutosSecado", c.datos)).toBe(true);
     expect(formaValida("editarMinutosSecado", { local: 1, minutos: 25 })).toBe(false);
     expect(formaValida("editarMinutosSecado", { local: 1, minutos: "25", otro: 1 })).toBe(false);
     expect(autorizar("dueno", e, c)).toBeNull();
-    expect(autorizar(1, e, c)).toBe(SOLO_EL_DUENO);
+    expect(autorizar(1, e, c)).toBeNull();
+    expect(autorizar(2, e, c)).toBe(DE_OTRO_LOCAL);
     const r = intentar(e, c);
     expect(r.ok && r.estado.locales[1].minutosSecado).toBe(25);
   });

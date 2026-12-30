@@ -29,13 +29,13 @@ export function nombreRol(rol: Rol, e: Pick<Estado, "locales">) {
   return nombre === nombreDeArranque(rol) ? `Encargado del ${nombre}` : `Encargado de ${nombre}`;
 }
 
-/** Finanzas y Ajustes son del dueño (y del desarrollador); lo demás, de cualquiera. */
-export const puedeVer = (rol: Rol, seccion: Seccion) => veTodo(rol) || (seccion !== "finanzas" && seccion !== "ajustes");
+/** Finanzas es del dueño (y del desarrollador); lo demás, de cualquiera. En Ajustes, el encargado no tiene Usuarios. */
+export const puedeVer = (rol: Rol, seccion: Seccion) => veTodo(rol) || seccion !== "finanzas";
 
 /** El dueño ve los dos locales; el encargado, solo el suyo. */
 export const localesDe = (rol: Rol): readonly LocalId[] => (veTodo(rol) ? LOCALES : [rol]);
 
-/** La sección que se muestra: lo que el rol no ve (Finanzas y Ajustes para el encargado) vuelve a Inicio. */
+/** La sección que se muestra: lo que el rol no ve (Finanzas para el encargado) vuelve a Inicio. */
 export const vistaQueVe = (rol: Rol, vista: Seccion): Seccion => (puedeVer(rol, vista) ? vista : "mostrador");
 
 /** Las secciones que van en el menú de cada rol (la barra lateral y las del celular). */

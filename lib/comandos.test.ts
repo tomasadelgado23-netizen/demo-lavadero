@@ -138,10 +138,11 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
 const TIPOS = Object.keys(CASOS) as TipoComando[];
 
 /**
- * Quién puede mandar cada caso de arriba: "dueno" (ajustes generales y del
- * catálogo), el local que toca (su encargado y el dueño) o "todos" (lo compartido).
+ * Quién puede mandar cada caso de arriba: "dueno", "suLocal"
+ * (los ajustes del local que dicen los datos: su encargado y el dueño), el local que
+ * toca (lo mismo) o "todos" (lo compartido, el nombre del negocio y las cuentas).
  */
-const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
+const QUIEN: Record<TipoComando, LocalId | "dueno" | "suLocal" | "todos" | "sistema"> = {
   cargarAuto: DATOS.local,
   pasarASecado: lavando.local,
   marcarListo: secando.local,
@@ -155,24 +156,24 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "todos" | "sistema"> = {
   editarGasto: "dueno",
   anularGasto: 2,
   arquear: 1,
-  crearServicio: "dueno",
-  editarServicio: "dueno",
-  ofrecerServicio: "dueno",
-  crearAdicional: "dueno",
-  editarAdicional: "dueno",
-  ofrecerAdicional: "dueno",
-  editarHorario: "dueno",
-  editarCupos: "dueno",
-  editarMinutosSecado: "dueno",
-  editarNegocio: "dueno",
-  nombrarLocal: "dueno",
-  editarAvisoListo: "dueno",
-  editarDiasCera: "dueno",
-  editarSeguimiento: "dueno",
-  agregarCuenta: "dueno",
-  editarCuenta: "dueno",
-  quitarCuenta: "dueno",
-  restaurarCuentas: "dueno",
+  crearServicio: "suLocal",
+  editarServicio: "suLocal",
+  ofrecerServicio: "suLocal",
+  crearAdicional: "suLocal",
+  editarAdicional: "suLocal",
+  ofrecerAdicional: "suLocal",
+  editarHorario: "suLocal",
+  editarCupos: "suLocal",
+  editarMinutosSecado: "suLocal",
+  editarNegocio: "todos",
+  nombrarLocal: "suLocal",
+  editarAvisoListo: "suLocal",
+  editarDiasCera: "suLocal",
+  editarSeguimiento: "suLocal",
+  agregarCuenta: "todos",
+  editarCuenta: "todos",
+  quitarCuenta: "todos",
+  restaurarCuentas: "todos",
   crearPromo: 1,
   terminarPromo: 2,
   avisarPromo: 2,
@@ -237,11 +238,11 @@ describe("comandos: cada acción del usuario es un dato que se aplica con la fun
     const c = comando(tipo, (CASOS[tipo] as Caso<TipoComando>).datos);
     const quien = QUIEN[tipo];
     const datos = c.datos as { local?: LocalId };
-    expect(localQueToca(base, c)).toBe(tipo in LOCAL_DE_DUENO ? LOCAL_DE_DUENO[tipo] : quien === "todos" || quien === "sistema" ? null : quien === "dueno" ? (datos.local ?? null) : quien);
+    expect(localQueToca(base, c)).toBe(tipo in LOCAL_DE_DUENO ? LOCAL_DE_DUENO[tipo] : quien === "todos" || quien === "sistema" ? null : quien === "dueno" || quien === "suLocal" ? (datos.local ?? null) : quien);
     expect(autorizar("dueno", base, c) === null).toBe(quien !== "sistema");
     expect(autorizar("sistema", base, c)).toBe(quien === "sistema" ? null : SOLO_EL_SISTEMA);
     for (const rol of [1, 2] as const) {
-      const puede = quien === "todos" || quien === rol;
+      const puede = quien === "todos" || quien === rol || (quien === "suLocal" && datos.local === rol);
       expect(autorizar(rol, base, c) === null).toBe(puede);
     }
   });

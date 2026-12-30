@@ -14,7 +14,7 @@ import { bien } from "./pruebas/abm-servicios";
 import { vacio } from "./pruebas/locales";
 import { buscarNodo, nodos, usar } from "./pruebas/tocar";
 import { formaValida } from "./servidor/forma";
-import { SOLO_EL_DUENO, autorizar } from "./servidor/permisos";
+import { DE_OTRO_LOCAL, autorizar } from "./servidor/permisos";
 import type { Estado, LocalId } from "./tipos";
 
 /** A las 10:00, sin nadie adentro y con el secado de siempre (15). */
@@ -114,7 +114,7 @@ describe("comandos de antes y de otros equipos", () => {
     expect(creado.ok && servicio(creado.estado, "motos")).not.toHaveProperty("minutos");
   });
 
-  it("la forma: texto y opcional; solo el dueño", () => {
+  it("la forma: texto y opcional; el dueño y el encargado de ese local", () => {
     const e = base();
     const de = (minutos: unknown) => ({ local: 1, servicio: "premium", datos: { minutos } });
     expect(formaValida("editarServicio", de("60"))).toBe(true);
@@ -123,7 +123,8 @@ describe("comandos de antes y de otros equipos", () => {
     expect(formaValida("editarAdicional", { local: 1, extra: "motor", datos: { minutos: "20" } })).toBe(false);
     const c = comando("editarServicio", de("60"), e.ahora);
     expect(autorizar("dueno", e, c)).toBeNull();
-    expect(autorizar(1, e, c)).toBe(SOLO_EL_DUENO);
+    expect(autorizar(1, e, c)).toBeNull();
+    expect(autorizar(2, e, c)).toBe(DE_OTRO_LOCAL);
   });
 });
 

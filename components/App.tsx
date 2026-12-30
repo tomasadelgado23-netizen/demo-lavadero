@@ -73,7 +73,7 @@ export function Secciones(props: { seccion: Seccion; estado: Estado; local: Loca
       {seccion === "finanzas" ? (
         <PantallaFinanzas estado={estado} local={local} />
       ) : seccion === "ajustes" ? (
-        <PantallaAjustes estado={estado} local={local} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={limpiarNovedad} />
+        <PantallaAjustes estado={estado} local={local} rol={rol} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={limpiarNovedad} />
       ) : seccion === "clientes" ? (
         <PantallaClientes estado={estado} local={local} hacer={hacer} />
       ) : seccion === "caja" ? (
@@ -226,7 +226,7 @@ export function App() {
   const cambiarClave = () => setCambiandoClave(true);
 
   const pendientes = avisosAbiertos(estado, local).length;
-  // Lo que el rol no ve (Finanzas y Ajustes para el encargado) vuelve a Inicio.
+  // Lo que el rol no ve (Finanzas para el encargado) vuelve a Inicio.
   const izquierda = vistaQueVe(rol, vista);
 
   return (

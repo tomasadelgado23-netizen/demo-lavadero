@@ -15,7 +15,7 @@ import { resumenDeAhora } from "./pruebas/caja";
 import { proyeccion } from "./proyeccion";
 import { estadoInicial } from "./servidor/comandos";
 import { formaValida } from "./servidor/forma";
-import { SOLO_EL_DUENO, autorizar } from "./servidor/permisos";
+import { DE_OTRO_LOCAL, autorizar } from "./servidor/permisos";
 import type { Estado, LocalId } from "./tipos";
 import { secarYListo } from "./pruebas/listo";
 
@@ -71,12 +71,12 @@ describe("nombre de cada local", () => {
     expect(nombreLocal(conNombre(nuevo(), 1, "x".repeat(40)), 1)).toBe("x".repeat(40));
   });
 
-  it("solo lo cambia el dueño, y el servidor revisa la forma", () => {
+  it("lo cambian el dueño y el encargado de ese local, y el servidor revisa la forma", () => {
     const e = nuevo();
     const c = nombrar(1, ALVEAR);
     expect(autorizar("dueno", e, c)).toBeNull();
-    expect(autorizar(1, e, c)).toBe(SOLO_EL_DUENO);
-    expect(autorizar(2, e, c)).toBe(SOLO_EL_DUENO);
+    expect(autorizar(1, e, c)).toBeNull();
+    expect(autorizar(2, e, c)).toBe(DE_OTRO_LOCAL);
     expect(formaValida("nombrarLocal", { local: 1, nombre: ALVEAR })).toBe(true);
     expect(formaValida("nombrarLocal", { local: 3, nombre: ALVEAR })).toBe(false);
     expect(formaValida("nombrarLocal", { local: 1, nombre: ALVEAR, otro: 1 })).toBe(false);
@@ -98,7 +98,8 @@ describe("el nombre se ve donde se nombra el local", () => {
       for (const h of [menu, movil]) {
         expect(texto(h)).toContain(ALVEAR);
         expect(h.includes('title="Cambiar de local"')).toBe(rol === "dueno");
-        expect(h.includes(">Ajustes<")).toBe(rol === "dueno");
+        expect(h.includes(">Ajustes<")).toBe(true);
+        expect(h.includes(">Finanzas<")).toBe(rol === "dueno");
         expect(texto(h)).toContain("Cambiar mi clave");
         expect(texto(h)).toContain("Salir");
       }
