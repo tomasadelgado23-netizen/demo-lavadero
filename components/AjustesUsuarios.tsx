@@ -156,19 +156,15 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
                       <span>{nombreRol(u.rol, estado)}</span>
                     </p>
                   </div>
-                  {/* El propio rol y la propia baja no se tocan; a un desarrollador, el dueño solo lo da de baja. */}
-                  {soyYo ? null : (
+                  {/* El propio rol y la propia baja no se tocan; a un desarrollador, solo otro. */}
+                  {soyYo || !puedeEditarUsuario(miRol, u.rol) ? null : (
                     <span className="flex flex-wrap gap-1">
-                      {puedeEditarUsuario(miRol, u.rol) ? (
-                        <>
-                          <button type="button" disabled={ocupado} onClick={() => setEditando({ id: u.id, valor: valorDe(u.rol) })} className="boton text-tinta-suave hover:text-tinta" aria-label={`Cambiar rol de ${u.nombre}`}>
-                            Cambiar rol
-                          </button>
-                          <button type="button" disabled={ocupado} onClick={() => restablecer(u)} className="boton text-tinta-suave hover:text-tinta" aria-label={`Restablecer clave de ${u.nombre}`}>
-                            Restablecer clave
-                          </button>
-                        </>
-                      ) : null}
+                      <button type="button" disabled={ocupado} onClick={() => setEditando({ id: u.id, valor: valorDe(u.rol) })} className="boton text-tinta-suave hover:text-tinta" aria-label={`Cambiar rol de ${u.nombre}`}>
+                        Cambiar rol
+                      </button>
+                      <button type="button" disabled={ocupado} onClick={() => restablecer(u)} className="boton text-tinta-suave hover:text-tinta" aria-label={`Restablecer clave de ${u.nombre}`}>
+                        Restablecer clave
+                      </button>
                       <button type="button" disabled={ocupado} onClick={() => bajar(u)} className="boton text-tinta-suave hover:text-tinta" aria-label={`Dar de baja a ${u.nombre}`}>
                         Dar de baja
                       </button>

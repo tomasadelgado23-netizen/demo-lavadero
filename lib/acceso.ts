@@ -19,8 +19,8 @@ export const veTodo = (rol: Rol): rol is "dueno" | "desarrollador" => rol === "d
 export const rolesQueDa = (rol: Rol): Rol[] => (rol === "desarrollador" ? [1, 2, "dueno", "desarrollador"] : rol === "dueno" ? [1, 2, "dueno"] : []);
 
 /**
- * Cambiarle el rol o la clave a otro usuario. A un desarrollador, solo otro:
- * con su clave se entraría como él. Darlo de baja sí puede el dueño. A uno con un
+ * Cambiarle el rol o la clave a otro usuario, o darlo de baja. A un
+ * desarrollador, solo otro: el dueño lo ve en la lista y nada más. A uno con un
  * rol que no se conoce, nadie: el formulario no lo ofrece y al guardar se lo cambiaría.
  */
 export const puedeEditarUsuario = (yo: Rol, otro: Rol) => veTodo(yo) && esRolConocido(otro) && (yo === "desarrollador" || otro !== "desarrollador");
