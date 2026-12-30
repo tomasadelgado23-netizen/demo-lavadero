@@ -182,7 +182,7 @@ describe("S4: la duración reemplaza al promedio de su servicio", () => {
     const { e, l } = cargado(base(), { duracion: 90, salida: "11:30" });
     expect(listo(e, l)).toBe("11:30");
     expect(listo(reloj(e, 11), l)).toBe("11:30");
-    expect(semaforo(l.salida, listoDe(e, l) as number)).toBe("justo");
+    expect(semaforo(l.salida, listoDe(e, l) as number)).toBe("llega");
     // Pasó la hora de secarlo y sigue en Lavando: como hoy, le falta el secado.
     expect(listo(reloj(e, 11, 20), l)).toBe("11:35");
   });

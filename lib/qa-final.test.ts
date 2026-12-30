@@ -306,7 +306,7 @@ describe("S11: la guía del encargado dice lo que hace la app", () => {
     expect(sinNumero(pagina)).toBe(sinNumero(md));
   });
   it("con los nombres y las reglas de hoy", () => {
-    for (const t of ["Cargar auto", "En cola", "Listos", "Avisos", "Hora de retiro", "Agregar adicional o nota", "Espera en el local", "Cambiar servicio", "Volver a …", "Anular lavado", "Guardar cambios", "Contar la caja", "Guardar conteo", "Imprimir caja", "Cambiar mi clave", "blanco, llega bien; amarillo, viene justo; rojo, no llega"]) expect(md).toContain(t);
+    for (const t of ["Cargar auto", "En cola", "Listos", "Avisos", "Hora de retiro", "Agregar adicional o nota", "Espera en el local", "Cambiar servicio", "Volver a …", "Anular lavado", "Guardar cambios", "Contar la caja", "Guardar conteo", "Imprimir caja", "Cambiar mi clave", "blanco, llega bien; rojo, no llega"]) expect(md).toContain(t);
     for (const t of ["Entra un auto", "Para retirar", "Notificaciones", "¿A qué hora lo retira?", "Corregir en el auto", "Guardar WhatsApp", "Ver ficha", "Esperando", "Igual podés tocar Listo", "Lo retira a las"]) expect(md).not.toContain(t);
   });
 });

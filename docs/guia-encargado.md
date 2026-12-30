@@ -17,7 +17,7 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 - **Por etapa**: **En cola**, **Lavando**, **Secado** y **Listos**.
 - **Por hora**: los que siguen adentro, primero el que se retira antes.
 - Tocá un auto para ver su detalle.
-- El color de la hora: **blanco**, llega bien; **amarillo**, viene justo; **rojo**, no llega. En rojo aparece el botón de WhatsApp: tocalo para avisarle al cliente.
+- El color de la hora: **blanco**, llega bien; **rojo**, no llega. En rojo aparece el botón de WhatsApp: tocalo para avisarle al cliente.
 
 ## 4. Pasar a secado
 1. En el auto que está en **Lavando**, tocá **A secado**. Se libera el lugar de lavado.

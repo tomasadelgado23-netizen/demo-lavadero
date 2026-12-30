@@ -10,7 +10,7 @@ import type { Estado, Lavado } from "./tipos";
 export const ordenarPorSalida = (lavados: Lavado[]) =>
   lavados.toSorted((a, b) => (a.salida ?? Infinity) - (b.salida ?? Infinity) || a.entro - b.entro);
 
-export type Semaforo = "sale" | "justo" | "noLlega";
+export type Semaforo = "sale" | "noLlega";
 export type HoraDeSalida = { hora: string; /** «del 26/12», solo si es de otro día (QA total, S7). */ dia: string | null; semaforo: Semaforo; /** El color, en palabras: «sale 17:00, no llega». */ enPalabras: string };
 
 /** La hora de salida y si llega. `null` sin hora. */
@@ -22,7 +22,6 @@ export function horaDeSalida(e: Estado, l: Lavado): HoraDeSalida | null {
   const h = { hora: hora(l.salida), dia };
   const sale = `sale ${h.hora}${dia ? ` ${dia}` : ""}`;
   if (s === "noLlega") return { ...h, semaforo: "noLlega", enPalabras: `${sale}, no llega` };
-  if (s === "justo") return { ...h, semaforo: "justo", enPalabras: `${sale}, justo` };
   return { ...h, semaforo: "sale", enPalabras: sale };
 }
 
@@ -48,7 +47,7 @@ export function detalleDeLlegada(l: Lavado, ahora: number): string {
   return `Entró ${horaConDia(l.entro, ahora)}${desde}.${l.esperaEnLocal ? " Espera en el local." : ""}`;
 }
 
-const FRASE: Record<Semaforo, string> = { sale: "Sale", justo: "Justo a las", noLlega: "No llega a las" };
+const FRASE: Record<Semaforo, string> = { sale: "Sale", noLlega: "No llega a las" };
 
 /** El renglón de la hora en el detalle: «No llega a las 17:00. Va a estar 17:20.» */
 export function textoDeLaHora(e: Estado, l: Lavado): string {

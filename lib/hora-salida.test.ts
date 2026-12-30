@@ -106,8 +106,8 @@ describe("semáforo contra la hora de salida", () => {
   it.each([
     [10, "llega"],
     [30, "llega"],
-    [9, "justo"],
-    [0, "justo"],
+    [9, "llega"],
+    [0, "llega"],
     [-1, "noLlega"],
   ] as const)("con %i min de margen: %s", (margen, esperado) => {
     expect(semaforo(listo + margen * MINUTO, listo)).toBe(esperado);
@@ -115,12 +115,12 @@ describe("semáforo contra la hora de salida", () => {
   it("sin hora de salida, sin semáforo", () => {
     expect(semaforo(undefined, listo)).toBeNull();
   });
-  // El «listo ~» lleva los segundos de la carga; la tarjeta muestra minutos: «20:20 · listo ~20:20» es justo.
+  // El «listo ~» lleva los segundos de la carga; la tarjeta muestra minutos: «20:20 · listo ~20:20» llega.
   it.each([
-    [0, 30, "justo"],
+    [0, 30, "llega"],
     [1, 0, "noLlega"],
     [-10, 30, "llega"],
-    [-9, 30, "justo"],
+    [-9, 30, "llega"],
   ] as const)("con el listo %i min y %i s después de la salida, por minutos a la vista: %s", (min, seg, esperado) => {
     const salida = Date.UTC(2026, 0, 1, 20, 20);
     expect(semaforo(salida, salida + min * MINUTO + seg * 1000)).toBe(esperado);

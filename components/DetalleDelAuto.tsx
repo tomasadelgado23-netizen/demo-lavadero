@@ -45,7 +45,7 @@ export function DetalleDelAuto({ lavado: l, estado, hacer, ir }: { lavado: Lavad
         <Chapa patente={l.patente} grande />
         <div>
           <p className="text-[1.375rem] leading-tight font-semibold wrap-anywhere">{[l.modelo, cliente?.nombre].filter(Boolean).join(" de ")}</p>
-          <p title={detalleDeLlegada(l, estado.ahora)} className={`mt-1 tabular-nums ${semaforo === "noLlega" ? "text-error" : semaforo === "justo" ? "text-ambar-texto" : "text-tinta-suave"}`}>
+          <p title={detalleDeLlegada(l, estado.ahora)} className={`mt-1 tabular-nums ${semaforo === "noLlega" ? "text-error" : "text-tinta-suave"}`}>
             {textoDeLaHora(estado, l)}
           </p>
         </div>

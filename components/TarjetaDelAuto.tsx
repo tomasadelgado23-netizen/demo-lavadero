@@ -11,7 +11,7 @@ import type { AbrirHoja } from "./HojaDelAuto";
 import { IconoFlecha, IconoWhatsApp } from "./Iconos";
 import type { Hacer } from "./tipos-app";
 
-const COLOR: Record<Semaforo, string> = { sale: "text-tinta", justo: "text-ambar-texto", noLlega: "text-error" };
+const COLOR: Record<Semaforo, string> = { sale: "text-tinta", noLlega: "text-error" };
 /** El dato que manda en la tarjeta: la hora o, en Listos, el importe. */
 const GRANDE = "text-[1.375rem] leading-tight font-semibold tabular-nums whitespace-nowrap";
 

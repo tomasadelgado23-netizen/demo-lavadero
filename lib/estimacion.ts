@@ -111,14 +111,14 @@ export function horasRapidas(desde: number): number[] {
   return [redonda, redonda + HORA].filter((h) => h < inicioDelDia(desde) + DIA);
 }
 
-export type Semaforo = "llega" | "justo" | "noLlega";
+export type Semaforo = "llega" | "noLlega";
 
-/** Llega con 10 min o más de margen; justo, de 0 a 9; no llega si no le da el tiempo. Sin hora, nada. */
+/** Si llega o no a la hora de salida. Sin hora, nada. No hay un «justo»: la hora que calcula la app sale sin margen y casi todos entrarían avisando. */
 export function semaforo(salida: number | undefined, listo: number): Semaforo | null {
   if (salida === undefined) return null;
   // En minutos enteros, los que se ven: «listo ~» lleva los segundos de la carga y la salida no.
   const margen = Math.floor(salida / MINUTO) - Math.floor(listo / MINUTO);
-  return margen >= 10 ? "llega" : margen >= 0 ? "justo" : "noLlega";
+  return margen >= 0 ? "llega" : "noLlega";
 }
 
 /** Lo que hace falta para avisar una demora: el auto y a qué hora va a estar. */
