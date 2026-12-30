@@ -3,6 +3,7 @@ import { AjustesMensajes } from "@/components/AjustesMensajes";
 import { EditorAviso } from "@/components/EditorAviso";
 import { PanelAvisar } from "@/components/PanelAvisar";
 import { patentesALaVista } from "@/components/PantallaClientes";
+import { abrirWhatsApp } from "./abrir-whatsapp";
 import { cargarAuto, pasarASecado } from "./acciones";
 import { datosQueFaltan, leerAviso, partesDelAviso, type NodoDelAviso } from "./aviso-editable";
 import { AVISO_LISTO_ORIGINAL } from "./negocio";
@@ -79,6 +80,10 @@ describe("«Listo y avisar» abre WhatsApp en el mismo toque", () => {
     const { estado, lavado } = enSecado();
     tocar(usar(PanelAvisar, { lavado, estado, hacer }), "Listo y avisar", 1000);
     expect(hacer.mock.calls[0][1]).toEqual({ texto: "AB123CD listo. Falta mandarle el mensaje.", enlace: abrir.mock.calls[0][0] });
+  });
+  it("sin teléfono no abre nada y lo dice", () => {
+    expect(abrirWhatsApp(null, "AB123CD listo.")).toEqual({ texto: "AB123CD listo. No se abrió WhatsApp: falta el teléfono." });
+    expect(abrir).not.toHaveBeenCalled();
   });
   it("«Listo sin avisar» no abre nada, y un doble toque avisa una sola vez", () => {
     abrir.mockReturnValue({});

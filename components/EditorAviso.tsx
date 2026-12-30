@@ -50,10 +50,14 @@ export function EditorAviso(props: {
   useEffect(() => {
     const c = caja.current;
     if (!c) return;
+    // Un navegador viejo no conoce «plaintext-only»: que igual se pueda escribir (`leerAviso` toma solo el texto).
+    if (c.contentEditable !== "plaintext-only") c.contentEditable = "true";
     const frenar = (ev: InputEvent) => {
       if (!ev.inputType.startsWith("insert")) return;
       const nuevo = ev.data ?? ev.dataTransfer?.getData("text/plain") ?? "\n";
-      if (leerAviso(c).length + nuevo.length > max) ev.preventDefault();
+      // Lo seleccionado se reemplaza: no cuenta.
+      const sale = window.getSelection()?.toString().length ?? 0;
+      if (leerAviso(c).length - sale + nuevo.length > max) ev.preventDefault();
     };
     c.addEventListener("beforeinput", frenar);
     return () => c.removeEventListener("beforeinput", frenar);
@@ -65,10 +69,16 @@ export function EditorAviso(props: {
     if (!c || leerAviso(c).length + marca.length + 3 > max) return;
     const seleccion = window.getSelection();
     const dato = crearDato(marca, datos[marca] ?? "");
+    const rango = seleccion?.rangeCount && c.contains(seleccion.anchorNode) ? seleccion.getRangeAt(0).cloneRange() : null;
     c.focus();
-    if (seleccion?.rangeCount && c.contains(seleccion.anchorNode) && seleccion.anchorNode !== c) {
-      const rango = seleccion.getRangeAt(0);
-      rango.deleteContents();
+    if (rango) {
+      // Con el cursor dentro de otro dato, va después: adentro no se guardaría.
+      const nodo = rango.startContainer;
+      const adentro = (nodo instanceof Element ? nodo : nodo.parentElement)?.closest("[data-marca]");
+      if (adentro) {
+        rango.setStartAfter(adentro);
+        rango.collapse(true);
+      } else rango.deleteContents();
       rango.insertNode(dato);
     } else {
       if (/\S$/.test(leerAviso(c))) c.append(" ");
@@ -80,7 +90,9 @@ export function EditorAviso(props: {
 
   const faltan = datosQueFaltan(valor);
   const sinPatente = faltan.some((d) => d.marca === "patente") ? "Falta la patente: agregala para que el cliente sepa qué auto es." : undefined;
-  const mensaje = error ?? sinPatente;
+  // El teclado del celular puede pasarse del máximo sin que se lo pueda frenar.
+  const largo = valor.trim().length > max ? `Es muy largo: hasta ${max} letras. Lo que sobra no se guarda.` : undefined;
+  const mensaje = error ?? sinPatente ?? largo;
   return (
     <div>
       <p id={idRotulo} className="mb-1.5">{rotulo}</p>
