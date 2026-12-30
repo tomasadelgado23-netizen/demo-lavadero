@@ -69,8 +69,8 @@ export type DatosLocal = {
   avisos: Aviso[];
 };
 
-/** Quién entra: el dueño, o el encargado de un local (su número). */
-export type Rol = "dueno" | LocalId;
+/** Quién entra: el dueño, quien hizo el sistema (puede lo mismo que el dueño), o el encargado de un local (su número). */
+export type Rol = "dueno" | "desarrollador" | LocalId;
 
 export type Estado = {
   /** El nombre del negocio, uno para los dos locales: arriba en la app y en los mensajes ({negocio}). */

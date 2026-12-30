@@ -14,8 +14,8 @@ import {
 import { user } from "./auth";
 
 /**
- * Quién es cada usuario para el lavadero (S3): el dueño ve todo; un encargado,
- * solo su local. Sin fila acá, la cuenta no tiene acceso a nada.
+ * Quién es cada usuario para el lavadero (S3): el dueño y el desarrollador
+ * ven todo; un encargado, solo su local. Sin fila acá, la cuenta no tiene acceso a nada.
  */
 export const perfiles = pgTable(
   "perfiles",
@@ -23,13 +23,13 @@ export const perfiles = pgTable(
     usuarioId: text("usuario_id")
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
-    rol: text("rol", { enum: ["dueno", "encargado"] }).notNull(),
+    rol: text("rol", { enum: ["dueno", "desarrollador", "encargado"] }).notNull(),
     local: smallint("local"),
   },
   (t) => [
     check(
       "perfiles_rol_local",
-      sql`(${t.rol} = 'dueno' AND ${t.local} IS NULL) OR (${t.rol} = 'encargado' AND ${t.local} IN (1, 2))`,
+      sql`(${t.rol} IN ('dueno', 'desarrollador') AND ${t.local} IS NULL) OR (${t.rol} = 'encargado' AND ${t.local} IN (1, 2))`,
     ),
   ],
 );

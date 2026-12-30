@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { veTodo } from "@/lib/acceso";
 import type { ResultadoGasto } from "@/lib/acciones";
 import { probar, type Pedido } from "@/lib/comandos";
 import { efectoDelGasto } from "@/lib/consultas";
@@ -91,7 +92,7 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Ro
           <legend className={ROTULO}>Del día o fijo</legend>
           <Fichas nombre="tipo-gasto-fijo" valor={tipo} alCambiar={setTipo} opciones={["diario", "fijo"] as const} texto={(t) => (t === "fijo" ? "Costo fijo" : "Del día")} />
         </fieldset>
-        {rol === "dueno" ? (
+        {veTodo(rol) ? (
           <fieldset className="min-w-0">
             <legend className={ROTULO}>De qué local</legend>
             <Fichas nombre="local-gasto" valor={local} alCambiar={setLocal} opciones={[delLocal, "ambos"] as const} texto={(l) => (l === "ambos" ? "Los dos locales" : nombreLocal(estado, l))} />

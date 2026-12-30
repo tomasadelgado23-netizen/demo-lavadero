@@ -2,7 +2,7 @@ import { getDb } from "@/lib/servidor/db";
 import { contextoDelPedido } from "@/lib/servidor/sesion";
 import { atenderUsuarios } from "@/lib/servidor/usuarios";
 
-/** Cambiar el rol: `{ rol }` («dueno», 1 o 2). */
+/** Cambiar el rol: `{ rol }` («dueno», «desarrollador», 1 o 2). */
 export async function PATCH(request: Request, { params }: RouteContext<"/api/usuarios/[id]">) {
   const ctx = await contextoDelPedido(request);
   const cuerpo = await request.json().catch(() => null);

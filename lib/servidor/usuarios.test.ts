@@ -86,7 +86,7 @@ describe("crearUsuario", () => {
     await expect(crearUsuario(base.db, { ...valido, nombre: "  " })).rejects.toThrow(new UsuarioInvalido("Falta el nombre."));
     await expect(crearUsuario(base.db, { ...valido, email: "sin-arroba" })).rejects.toThrow(new UsuarioInvalido("El mail no es válido."));
     await expect(crearUsuario(base.db, { ...valido, clave: "corta" })).rejects.toThrow(new UsuarioInvalido("La clave tiene que tener al menos 8 caracteres."));
-    await expect(crearUsuario(base.db, { ...valido, rol: 3 as never })).rejects.toThrow(new UsuarioInvalido("El rol es «dueno», 1 o 2."));
+    await expect(crearUsuario(base.db, { ...valido, rol: 3 as never })).rejects.toThrow(new UsuarioInvalido("El rol es «dueno», «desarrollador», 1 o 2."));
     expect((await base.db.select().from(user)).length).toBe(antes);
   });
 });
@@ -200,7 +200,7 @@ describe("usuarios desde la app", () => {
     const casos: [unknown, string][] = [
       [{ nombre: "", email: "z@lavadero.test", rol: 1 }, "Falta el nombre."],
       [{ nombre: "Z", email: "sin-arroba", rol: 1 }, "El mail no es válido."],
-      [{ nombre: "Z", email: "z@lavadero.test", rol: 3 }, "El rol es «dueno», 1 o 2."],
+      [{ nombre: "Z", email: "z@lavadero.test", rol: 3 }, "El rol es «dueno», «desarrollador», 1 o 2."],
       [null, "Falta el nombre."],
       [{ nombre: "Otro", email: "MARCOS@lavadero.test", rol: 2 }, "Ya hay una cuenta con el mail marcos@lavadero.test."],
       [{ nombre: "Sistema", email: "sistema@lavadero.invalid", rol: "dueno" }, "Ya hay una cuenta con el mail sistema@lavadero.invalid."],
@@ -230,7 +230,7 @@ describe("usuarios desde la app", () => {
   it("cambiar rol: rol inválido o usuario sin acceso no cambian nada", async () => {
     let r = await pedir(jefe, { accion: "rol", id: encId, cuerpo: { rol: 7 } });
     expect(r.status).toBe(400);
-    expect(await json(r)).toEqual({ error: "El rol es «dueno», 1 o 2." });
+    expect(await json(r)).toEqual({ error: "El rol es «dueno», «desarrollador», 1 o 2." });
     r = await pedir(jefe, { accion: "rol", id: "usr_sinperfil@lavadero.test", cuerpo: { rol: 1 } });
     expect(r.status).toBe(404);
     expect(await json(r)).toEqual({ error: "Ese usuario no existe o ya no tiene acceso." });

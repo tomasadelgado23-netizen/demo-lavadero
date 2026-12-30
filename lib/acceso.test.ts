@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localesDe, localQueVe, puedeCambiarLocal, puedeVer, seccionesDelMenu, vistaQueVe, type Seccion } from "./acceso";
+import { localesDe, localQueVe, nombreRol, puedeCambiarLocal, puedeEditarUsuario, puedeVer, rolesQueDa, seccionesDelMenu, vistaQueVe, type Seccion } from "./acceso";
 
 const TODAS: Seccion[] = ["mostrador", "detailing", "avisos", "clientes", "caja", "finanzas", "ajustes"];
 
@@ -49,5 +49,28 @@ describe("S10: lo que la pantalla muestra a cada rol", () => {
   it("el menú del dueño tiene todo y puede cambiar de local", () => {
     expect(seccionesDelMenu("dueno")).toEqual(TODAS);
     expect(puedeCambiarLocal("dueno")).toBe(true);
+  });
+});
+
+describe("el desarrollador", () => {
+  it("ve lo mismo que el dueño, con su propio nombre de rol", () => {
+    for (const s of TODAS) expect(vistaQueVe("desarrollador", s)).toBe(s);
+    expect(seccionesDelMenu("desarrollador")).toEqual(seccionesDelMenu("dueno"));
+    expect(localesDe("desarrollador")).toEqual([1, 2]);
+    expect(puedeCambiarLocal("desarrollador")).toBe(true);
+    expect(localQueVe("desarrollador", 2)).toBe(2);
+    expect(localQueVe("desarrollador", null)).toBeNull();
+    expect(nombreRol("desarrollador", { locales: {} as never })).toBe("Desarrollador");
+  });
+
+  it("el rol lo da solo otro desarrollador, y el dueño no lo edita", () => {
+    expect(rolesQueDa("desarrollador")).toEqual([1, 2, "dueno", "desarrollador"]);
+    expect(rolesQueDa("dueno")).toEqual([1, 2, "dueno"]);
+    expect(rolesQueDa(1)).toEqual([]);
+    expect(puedeEditarUsuario("dueno", "desarrollador")).toBe(false);
+    expect(puedeEditarUsuario("dueno", "dueno")).toBe(true);
+    expect(puedeEditarUsuario("dueno", 1)).toBe(true);
+    expect(puedeEditarUsuario("desarrollador", "desarrollador")).toBe(true);
+    expect(puedeEditarUsuario(1, 2)).toBe(false);
   });
 });

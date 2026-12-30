@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { nombreRol } from "@/lib/acceso";
+import { nombreRol, puedeEditarUsuario, rolesQueDa } from "@/lib/acceso";
 import type { Estado, Rol } from "@/lib/tipos";
 import { agregarUsuario, cambiarRol, darDeBaja, restablecerClave, traerUsuarios, type UsuarioDeLaLista } from "@/lib/usuarios-cliente";
 
@@ -7,6 +7,7 @@ const ROLES: { valor: string; rol: Rol }[] = [
   { valor: "1", rol: 1 },
   { valor: "2", rol: 2 },
   { valor: "dueno", rol: "dueno" },
+  { valor: "desarrollador", rol: "desarrollador" },
 ];
 const leerRol = (valor: string): Rol => ROLES.find((r) => r.valor === valor)?.rol ?? 1;
 const valorDe = (rol: Rol) => String(rol);
@@ -18,7 +19,7 @@ const LISTA = "lista";
 type Temporal = { donde: string; email: string; clave: string };
 
 /**
- * Los usuarios (onboarding S1), solo del dueño: quién entra y con qué rol.
+ * Los usuarios (onboarding S1), solo del dueño y del desarrollador: quién entra y con qué rol.
  * Las claves nuevas son temporales y se ven una sola vez. No pasa por la cola:
  * sin internet no se puede.
  */
@@ -31,6 +32,9 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
   const [editando, setEditando] = useState<{ id: string; valor: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [alta, setAlta] = useState({ nombre: "", email: "", rol: "1" });
+
+  const miRol = lista?.usuarios.find((u) => u.id === lista.yo)?.rol ?? "dueno";
+  const roles = ROLES.filter((r) => rolesQueDa(miRol).includes(r.rol));
 
   const mostrar = (r: Awaited<ReturnType<typeof traerUsuarios>>) => (r.ok ? setLista(r.datos) : setError({ donde: LISTA, texto: r.error }));
   useEffect(() => {
@@ -128,7 +132,7 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
                   <div className="min-w-0 flex-1 basis-60">
                     <label htmlFor="rol-editado" className="mb-1.5 block">Rol de {u.nombre}</label>
                     <select id="rol-editado" value={editando.valor} onChange={(e) => setEditando({ ...editando, valor: e.target.value })} autoFocus className="campo w-full">
-                      {ROLES.map((r) => (
+                      {roles.map((r) => (
                         <option key={r.valor} value={r.valor}>{nombreRol(r.rol, estado)}</option>
                       ))}
                     </select>
@@ -148,15 +152,19 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
                       <span>{nombreRol(u.rol, estado)}</span>
                     </p>
                   </div>
-                  {/* El propio rol y la propia baja no se tocan. */}
+                  {/* El propio rol y la propia baja no se tocan; a un desarrollador, el dueño solo lo da de baja. */}
                   {soyYo ? null : (
                     <span className="flex flex-wrap gap-1">
-                      <button type="button" disabled={ocupado} onClick={() => setEditando({ id: u.id, valor: valorDe(u.rol) })} className="boton text-tinta-suave hover:text-tinta" aria-label={`Cambiar rol de ${u.nombre}`}>
-                        Cambiar rol
-                      </button>
-                      <button type="button" disabled={ocupado} onClick={() => restablecer(u)} className="boton text-tinta-suave hover:text-tinta" aria-label={`Restablecer clave de ${u.nombre}`}>
-                        Restablecer clave
-                      </button>
+                      {puedeEditarUsuario(miRol, u.rol) ? (
+                        <>
+                          <button type="button" disabled={ocupado} onClick={() => setEditando({ id: u.id, valor: valorDe(u.rol) })} className="boton text-tinta-suave hover:text-tinta" aria-label={`Cambiar rol de ${u.nombre}`}>
+                            Cambiar rol
+                          </button>
+                          <button type="button" disabled={ocupado} onClick={() => restablecer(u)} className="boton text-tinta-suave hover:text-tinta" aria-label={`Restablecer clave de ${u.nombre}`}>
+                            Restablecer clave
+                          </button>
+                        </>
+                      ) : null}
                       <button type="button" disabled={ocupado} onClick={() => bajar(u)} className="boton text-tinta-suave hover:text-tinta" aria-label={`Dar de baja a ${u.nombre}`}>
                         Dar de baja
                       </button>
@@ -181,7 +189,7 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
         <div className="min-w-0">
           <label htmlFor="usuario-rol" className="mb-1.5 block">Rol</label>
           <select id="usuario-rol" value={alta.rol} onChange={(e) => escribirAlta({ rol: e.target.value })} className="campo w-full">
-            {ROLES.map((r) => (
+            {roles.map((r) => (
               <option key={r.valor} value={r.valor}>{nombreRol(r.rol, estado)}</option>
             ))}
           </select>

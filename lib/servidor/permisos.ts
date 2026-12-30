@@ -1,3 +1,4 @@
+import { veTodo } from "@/lib/acceso";
 import type { Comando, DatosDe, TipoComando } from "@/lib/comandos";
 import type { Estado, LocalDelGasto, LocalId, Rol } from "@/lib/tipos";
 
@@ -117,8 +118,8 @@ export const NO_EXISTE = "Eso ya no está (o no es de ese local).";
 
 /**
  * Si el rol puede mandar el comando: `null` si puede, o el motivo. Lo que
- * nombra algo que no existe en ese local no entra para nadie. El dueño puede
- * todo (menos lo del sistema); el encargado, su local y lo compartido. El
+ * nombra algo que no existe en ese local no entra para nadie. El dueño y el
+ * desarrollador pueden todo (menos lo del sistema); el encargado, su local y lo compartido. El
  * sistema (`"sistema"`), solo el cierre de las 21.
  */
 export function autorizar(rol: Rol | "sistema", e: Estado, c: Comando): string | null {
@@ -126,8 +127,8 @@ export function autorizar(rol: Rol | "sistema", e: Estado, c: Comando): string |
   if (SOLO_SISTEMA.has(c.tipo) !== (rol === "sistema")) return SOLO_EL_SISTEMA;
   if (rol === "sistema") return null;
   const toca = tocaDe(e, c);
-  if (toca.includes(undefined)) return rol === "dueno" || !SOLO_DUENO.has(c.tipo) ? NO_EXISTE : SOLO_EL_DUENO;
-  if (rol === "dueno") return null;
+  if (toca.includes(undefined)) return veTodo(rol) || !SOLO_DUENO.has(c.tipo) ? NO_EXISTE : SOLO_EL_DUENO;
+  if (veTodo(rol)) return null;
   if (SOLO_DUENO.has(c.tipo)) return SOLO_EL_DUENO;
   // Un gasto conjunto («ambos») es del dueño.
   if (toca.includes("ambos")) return SOLO_EL_DUENO;

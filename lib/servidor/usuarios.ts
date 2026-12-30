@@ -3,8 +3,9 @@ import { randomInt } from "node:crypto";
 import { isAPIError } from "better-auth/api";
 import { asc, eq, sql } from "drizzle-orm";
 
+import { puedeEditarUsuario, rolesQueDa, veTodo } from "@/lib/acceso";
 import type { LocalId } from "@/lib/tipos/basicos";
-import { SIN_PERFIL, USUARIO_SISTEMA, type Base, type Contexto, type Rol, type SinPerfil } from "./acceso";
+import { rolDePerfil, SIN_PERFIL, USUARIO_SISTEMA, type Base, type Contexto, type Rol, type SinPerfil } from "./acceso";
 import { armarAuth } from "./auth";
 import { perfiles, user } from "./esquema";
 
@@ -37,10 +38,10 @@ class UsuarioSinAcceso extends Error {
   }
 }
 
-/** Quien pide ya no es dueño cuando le toca el turno (403). */
+/** Quien pide no puede hacer eso: ya no es dueño cuando le toca el turno, o es cosa de un desarrollador (403). */
 class SinPermiso extends Error {
-  constructor() {
-    super("Solo el dueño maneja los usuarios.");
+  constructor(motivo = "Solo el dueño maneja los usuarios.") {
+    super(motivo);
     this.name = "SinPermiso";
   }
 }
@@ -57,26 +58,32 @@ function esDuplicado(e: unknown): boolean {
 const CLAVE_MINIMA = 8;
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOCALES: readonly LocalId[] = [1, 2];
-const ROL_INVALIDO = "El rol es «dueno», 1 o 2.";
-const esRol = (rol: unknown): rol is Rol => rol === "dueno" || LOCALES.includes(rol as LocalId);
+const ROL_INVALIDO = "El rol es «dueno», «desarrollador», 1 o 2.";
+const SOLO_DEV_DA = "Solo un desarrollador puede dar ese rol.";
+const SOLO_DEV_CAMBIA = "A un desarrollador solo lo cambia otro desarrollador.";
+const esRol = (rol: unknown): rol is Rol => rol === "dueno" || rol === "desarrollador" || LOCALES.includes(rol as LocalId);
 
 /** Las altas, bajas, cambios de rol y claves restablecidas, de a uno: así dos dueños a la vez no dejan el negocio sin dueño. */
 const CANDADO_USUARIOS = 7_150_002;
 
 const valoresDePerfil = (usuarioId: string, rol: Rol) =>
-  rol === "dueno" ? { usuarioId, rol: "dueno" as const, local: null } : { usuarioId, rol: "encargado" as const, local: rol };
+  veTodo(rol) ? { usuarioId, rol, local: null } : { usuarioId, rol: "encargado" as const, local: rol };
 
 type Transaccion = Parameters<Parameters<Base["transaction"]>[0]>[0];
 
+const tomarCandado = (tx: Transaccion) => tx.execute(sql`SELECT pg_advisory_xact_lock(${CANDADO_USUARIOS})`);
+
 /**
- * Toma el candado: lo primero de la transacción, antes de leer nada. Con
- * `autor`, revisa adentro que siga siendo dueño (el contexto se armó antes de esperar).
+ * Toma el candado: lo primero de la transacción, antes de leer nada. Del
+ * `autor`, revisa adentro que siga siendo dueño o desarrollador (el contexto se
+ * armó antes de esperar) y devuelve su rol de ahora.
  */
-async function enTurno(tx: Transaccion, autor?: string) {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${CANDADO_USUARIOS})`);
-  if (autor === undefined) return;
-  const [perfil] = await tx.select({ rol: perfiles.rol }).from(perfiles).where(eq(perfiles.usuarioId, autor));
-  if (perfil?.rol !== "dueno") throw new SinPermiso();
+async function enTurno(tx: Transaccion, autor: string) {
+  await tomarCandado(tx);
+  const [perfil] = await tx.select({ rol: perfiles.rol, local: perfiles.local }).from(perfiles).where(eq(perfiles.usuarioId, autor));
+  const rol = perfil ? rolDePerfil(perfil) : null;
+  if (rol === null || !veTodo(rol)) throw new SinPermiso();
+  return rol;
 }
 
 /** `autor`: el dueño que da el alta desde la app; sin él (el script), no se revisa quién. */
@@ -100,7 +107,8 @@ export async function crearUsuario(db: Base, datos: DatosUsuario, autor?: string
 
 async function alta(db: Base, { nombre, email, clave, rol }: DatosUsuario, autor?: string) {
   return db.transaction(async (tx) => {
-    await enTurno(tx, autor);
+    if (autor === undefined) await tomarCandado(tx);
+    else if (!rolesQueDa(await enTurno(tx, autor)).includes(rol)) throw new SinPermiso(SOLO_DEV_DA);
     // Better Auth armado sobre la transacción: si falla el perfil, se deshace también el usuario.
     const ctx = await armarAuth(tx).$context;
     const existente = await ctx.internalAdapter.findUserByEmail(email);
@@ -140,7 +148,7 @@ async function listar(db: Base, id?: string): Promise<UsuarioDeLaLista[]> {
     id: f.id,
     nombre: f.nombre,
     email: f.email,
-    rol: f.rol === "dueno" ? "dueno" : (f.local as LocalId),
+    rol: rolDePerfil(f),
     alta: f.alta.toISOString(),
   }));
 }
@@ -152,13 +160,13 @@ function claveTemporal() {
   return `${grupo()}-${grupo()}-${grupo()}`;
 }
 
-/** Sobre un usuario con acceso, de a uno por vez y si el que pide sigue siendo dueño. Devuelve su rol de ahora. */
-async function conUsuario<T>(db: Base, ctx: Contexto, id: string, hacer: (tx: Transaccion, rol: Rol) => Promise<T>) {
+/** Sobre un usuario con acceso, de a uno por vez y si el que pide sigue siendo dueño. Le pasa a `hacer` su rol de ahora y el de quien pide. */
+async function conUsuario<T>(db: Base, ctx: Contexto, id: string, hacer: (tx: Transaccion, rol: Rol, autor: Rol) => Promise<T>) {
   return db.transaction(async (tx) => {
-    await enTurno(tx, ctx.usuarioId);
+    const autor = await enTurno(tx, ctx.usuarioId);
     const [perfil] = await tx.select({ rol: perfiles.rol, local: perfiles.local }).from(perfiles).where(eq(perfiles.usuarioId, id));
     if (!perfil) throw new UsuarioSinAcceso();
-    return hacer(tx, perfil.rol === "dueno" ? "dueno" : (perfil.local as LocalId));
+    return hacer(tx, rolDePerfil(perfil), autor);
   });
 }
 
@@ -171,9 +179,11 @@ async function quedaOtroDueno(tx: Transaccion, rolActual: Rol) {
 
 async function cambiarRol(db: Base, ctx: Contexto, id: string, rol: unknown) {
   if (!esRol(rol)) throw new UsuarioInvalido(ROL_INVALIDO);
-  await conUsuario(db, ctx, id, async (tx, actual) => {
+  await conUsuario(db, ctx, id, async (tx, actual, autor) => {
     if (rol === actual) return;
-    if (id === ctx.usuarioId) throw new UsuarioInvalido("No podés sacarte el rol de dueño.");
+    if (id === ctx.usuarioId) throw new UsuarioInvalido(actual === "dueno" ? "No podés sacarte el rol de dueño." : "No podés cambiar tu propio rol.");
+    if (!puedeEditarUsuario(autor, actual)) throw new SinPermiso(SOLO_DEV_CAMBIA);
+    if (!rolesQueDa(autor).includes(rol)) throw new SinPermiso(SOLO_DEV_DA);
     if (rol !== "dueno") await quedaOtroDueno(tx, actual);
     const { rol: tipo, local } = valoresDePerfil(id, rol);
     await tx.update(perfiles).set({ rol: tipo, local }).where(eq(perfiles.usuarioId, id));
@@ -184,7 +194,8 @@ async function cambiarRol(db: Base, ctx: Contexto, id: string, rol: unknown) {
 /** Clave temporal nueva y afuera de todos lados: la vieja ya no entra. */
 async function restablecerClave(db: Base, ctx: Contexto, id: string) {
   const clave = claveTemporal();
-  await conUsuario(db, ctx, id, async (tx) => {
+  await conUsuario(db, ctx, id, async (tx, actual, autor) => {
+    if (!puedeEditarUsuario(autor, actual)) throw new SinPermiso(SOLO_DEV_CAMBIA);
     const auth = await armarAuth(tx).$context;
     const hash = await auth.password.hash(clave);
     if (await auth.internalAdapter.findCredentialAccount(id)) await auth.internalAdapter.updatePassword(id, hash);
@@ -224,13 +235,13 @@ const texto = (cuerpo: unknown, nombre: string) => {
 };
 
 /**
- * `app/api/usuarios/**`, sin HTTP. Todo es del dueño: 401 sin sesión, 403 si
+ * `app/api/usuarios/**`, sin HTTP. Todo es del dueño y del desarrollador: 401 sin sesión, 403 si
  * no es dueño (también si dejó de serlo mientras esperaba su turno), 400 con
  * el motivo, 404 si el usuario no tiene acceso.
  */
 export async function atenderUsuarios(db: Base, ctx: Contexto | SinPerfil | null, pedido: PedidoUsuarios): Promise<Response> {
   if (!ctx) return error(401, "Hay que entrar.");
-  if (ctx === SIN_PERFIL || ctx.rol !== "dueno" || ctx.sistema) return error(403, "Solo el dueño maneja los usuarios.");
+  if (ctx === SIN_PERFIL || !veTodo(ctx.rol) || ctx.sistema) return error(403, "Solo el dueño maneja los usuarios.");
   try {
     switch (pedido.accion) {
       case "listar":

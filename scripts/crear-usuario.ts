@@ -11,7 +11,7 @@ import { crearUsuario, UsuarioInvalido } from "@/lib/servidor/usuarios";
  *   DATABASE_URL='<connection string de Neon>' npx tsx scripts/crear-usuario.ts \
  *     --nombre 'Juan Pérez' --email juan@ejemplo.com --rol 1
  *
- * `--rol` es `dueno`, `1` o `2` (encargado de ese local). Lo que falte se
+ * `--rol` es `dueno`, `desarrollador`, `1` o `2` (encargado de ese local). Lo que falte se
  * pregunta; la clave se pregunta siempre, sin mostrarla, para que no quede en
  * el historial de la terminal. DATABASE_URL va en la terminal: el script no
  * lee ningún `.env` (D4).
@@ -42,7 +42,7 @@ async function preguntar(texto: string, oculto = false) {
 }
 
 function leerRol(texto: string): Rol | null {
-  if (texto === "dueno") return "dueno";
+  if (texto === "dueno" || texto === "desarrollador") return texto;
   if (texto === "1" || texto === "2") return Number(texto) as 1 | 2;
   return null;
 }
@@ -50,13 +50,13 @@ function leerRol(texto: string): Rol | null {
 async function main() {
   const nombre = values.nombre ?? (await preguntar("Nombre: "));
   const email = values.email ?? (await preguntar("Mail: "));
-  const rol = leerRol(values.rol ?? (await preguntar("Rol (dueno, 1 o 2): ")));
-  if (rol === null) throw new UsuarioInvalido("El rol es «dueno», 1 o 2.");
+  const rol = leerRol(values.rol ?? (await preguntar("Rol (dueno, desarrollador, 1 o 2): ")));
+  if (rol === null) throw new UsuarioInvalido("El rol es «dueno», «desarrollador», 1 o 2.");
   const clave = await preguntar("Clave (mínimo 8 caracteres): ", true);
   if ((await preguntar("Repetí la clave: ", true)) !== clave) throw new UsuarioInvalido("Las claves no coinciden.");
 
   const creado = await crearUsuario(getDb(), { nombre, email, clave, rol });
-  console.log(`Listo: ${creado.email} (${creado.rol === "dueno" ? "dueño" : `encargado del local ${creado.rol}`}).`);
+  console.log(`Listo: ${creado.email} (${creado.rol === "dueno" ? "dueño" : creado.rol === "desarrollador" ? "desarrollador" : `encargado del local ${creado.rol}`}).`);
 }
 
 main().then(

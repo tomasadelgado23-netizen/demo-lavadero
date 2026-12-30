@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, gt, inArray, isNull, max, or } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 
+import { veTodo } from "@/lib/acceso";
+import type { Rol } from "@/lib/tipos";
 import type { LocalId } from "@/lib/tipos/basicos";
 import * as esquema from "./esquema";
 
@@ -14,8 +16,11 @@ const { acciones, instantaneas, perfiles } = esquema;
 
 export type Base = PgDatabase<PgQueryResultHKT, typeof esquema>;
 
-/** El dueño ve todo; un encargado es el número de su local. */
-export type Rol = "dueno" | LocalId;
+export type { Rol };
+
+/** El rol de una fila de `perfiles`: el encargado es el número de su local. */
+export const rolDePerfil = (perfil: Pick<typeof perfiles.$inferSelect, "rol" | "local">): Rol =>
+  perfil.rol === "encargado" ? (perfil.local as LocalId) : perfil.rol;
 
 declare const marca: unique symbol;
 
@@ -59,9 +64,9 @@ export class AccesoDenegado extends Error {
   }
 }
 
-/** Un encargado toca su local y lo compartido (local null); el dueño, todo. */
+/** Un encargado toca su local y lo compartido (local null); el dueño y el desarrollador, todo. */
 function puedeTocar(ctx: Contexto, local: number | null) {
-  return ctx.rol === "dueno" || local === null || local === ctx.rol;
+  return veTodo(ctx.rol) || local === null || local === ctx.rol;
 }
 
 export function accesoA(db: Base) {
@@ -74,9 +79,7 @@ export function accesoA(db: Base) {
         .where(eq(perfiles.usuarioId, sesion.user.id));
       if (!perfil) return null;
 
-      const rol: Rol =
-        perfil.rol === "dueno" ? "dueno" : (perfil.local as LocalId);
-      return { usuarioId: sesion.user.id, rol } as Contexto;
+      return { usuarioId: sesion.user.id, rol: rolDePerfil(perfil) } as Contexto;
     },
 
     /**
@@ -191,7 +194,7 @@ export function accesoA(db: Base) {
     /** Lo posterior a `seq`, en orden. Un encargado nunca recibe el otro local. */
     async accionesDesde(ctx: Contexto, seq: number) {
       const visible =
-        ctx.rol === "dueno"
+        veTodo(ctx.rol)
           ? undefined
           : or(eq(acciones.local, ctx.rol), isNull(acciones.local));
       return db
