@@ -20,7 +20,7 @@ export function PantallaLogin(props: { negocio: string; entrar: (email: string, 
   };
 
   return (
-    <main className="sin-barra flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-8 sm:justify-center sm:py-10">
+    <main className="barra-con-mouse flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-8 sm:justify-center sm:py-10">
       <section aria-labelledby="entrar" className="flex w-full max-w-[22rem] flex-col items-center gap-7">
         <h1 id="entrar" className="titulo-pantalla text-center wrap-anywhere">{negocio}</h1>
         {aviso ? <p role="status" className="text-center text-tinta-suave">{aviso}</p> : null}

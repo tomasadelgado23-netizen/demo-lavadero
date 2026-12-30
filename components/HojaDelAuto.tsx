@@ -76,7 +76,7 @@ function Paso({ estado, hacer, lavado: l, paso, ir, cerrar }: { estado: Estado; 
   const volver = (ev: Pick<MouseEvent, "timeStamp">) => ir(ev, l, "detalle");
 
   return (
-    <div ref={raiz} data-paso={paso} tabIndex={-1} className="sin-barra outline-none grid min-h-0 flex-1 content-start gap-5.5 overflow-y-auto px-7 pt-2 pb-6 max-lg:px-4">
+    <div ref={raiz} data-paso={paso} tabIndex={-1} className="barra-con-mouse outline-none grid min-h-0 flex-1 content-start gap-5.5 overflow-y-auto px-7 pt-2 pb-6 max-lg:px-4">
       {paso === "detalle" ? (
         <DetalleDelAuto lavado={l} estado={estado} hacer={hacerYCerrar} ir={ir} />
       ) : (

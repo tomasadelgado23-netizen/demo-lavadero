@@ -68,7 +68,7 @@ export function Secciones(props: { seccion: Seccion; estado: Estado; local: Loca
   const enDetailing = useBorradorAuto(estado, SERVICIO_DETAILING);
   return (
     // Con la `key`, cambiar de sección arranca arriba de todo.
-    <main key={seccion} tabIndex={-1} className="outline-none @container max-lg:sin-barra lg:barra-visible relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
+    <main key={seccion} tabIndex={-1} className="outline-none @container barra-con-mouse relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
       {seccion === "finanzas" ? (
         <PantallaFinanzas estado={estado} local={local} />
       ) : seccion === "ajustes" ? (

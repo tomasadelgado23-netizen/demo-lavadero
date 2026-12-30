@@ -9,7 +9,7 @@ import type { Hacer } from "./tipos-app";
 import { Error } from "./ErrorDeCampo";
 
 const ROTULO = "mb-1.5 block";
-const CUERPO = "sin-barra grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-7 py-4 max-lg:px-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]";
+const CUERPO = "barra-con-mouse grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-7 py-4 max-lg:px-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]";
 const diferencia = (d: number) => (d === 0 ? "Coincide" : `${d < 0 ? "Faltan" : "Sobran"} ${pesos(Math.abs(d))}`);
 const Dato = ({ texto, valor }: { texto: string; valor: string }) => (
   <div className="flex justify-between gap-4">

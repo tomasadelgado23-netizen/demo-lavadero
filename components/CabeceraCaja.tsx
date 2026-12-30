@@ -85,7 +85,7 @@ export function CobradoPorMedio({ estado, local }: { estado: Estado; local: Loca
     )
     .filter((f) => f.monto > 0);
   return (
-    <div className="sin-barra min-h-0 flex-1 overflow-y-auto px-7 py-4 max-lg:px-4">
+    <div className="barra-con-mouse min-h-0 flex-1 overflow-y-auto px-7 py-4 max-lg:px-4">
       <ListaMontos titulo="Total" total={c.cobrado} filas={filas} />
     </div>
   );
