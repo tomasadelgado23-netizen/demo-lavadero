@@ -200,6 +200,11 @@ describe("S4: la duración reemplaza al promedio de su servicio", () => {
     expect(listo(reloj(e, 10, 50), l)).toBe("10:50");
     expect(hora(puedeEstar(e, 1, null, 60))).toBe("11:00");
   });
+  it("con un secado más largo que la duración, tampoco se corre", () => {
+    const { e, l } = cargado(conSecado(base(1), 40), { duracion: 30 });
+    expect(listo(e, l)).toBe("10:30");
+    expect(listo(reloj(e, 10, 12), l)).toBe("10:30");
+  });
   it("en Secado, lo de hoy: desde que pasó más el secado del local", () => {
     const { e, l } = cargado(base(), { duracion: 90 });
     expect(listo(pasarASecado(reloj(e, 10, 40), l.id), l)).toBe("10:55");
