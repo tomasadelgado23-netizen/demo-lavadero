@@ -81,8 +81,6 @@ export type Lavado = {
   salida?: number;
   /** Minutos que va a tardar hasta estar listo, con el secado incluido, si se eligió al cargar. Reemplaza al promedio de su servicio (`tiemposDe`). */
   duracion?: number;
-  /** La hora de retiro la calculó la app («Duración», «Puede estar» o «Espera en el local»), no la puso el encargado (`semaforo`). */
-  horaCalculada?: true;
   /** «Espera en el local»: el cliente se queda esperando; su salida es la hora sugerida al cargar. */
   esperaEnLocal?: true;
   /** Cuándo pasó a secado: ahí libera su lugar de lavado y ocupa uno de secado. */

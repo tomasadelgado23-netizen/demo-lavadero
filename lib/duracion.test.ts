@@ -182,6 +182,7 @@ describe("S4: la duración reemplaza al promedio de su servicio", () => {
     const { e, l } = cargado(base(), { duracion: 90, salida: "11:30" });
     expect(listo(e, l)).toBe("11:30");
     expect(listo(reloj(e, 11), l)).toBe("11:30");
+    expect(semaforo(l.salida, listoDe(e, l) as number)).toBe("justo");
     // Pasó la hora de secarlo y sigue en Lavando: como hoy, le falta el secado.
     expect(listo(reloj(e, 11, 20), l)).toBe("11:35");
   });
@@ -294,31 +295,4 @@ it("lo guardado antes se rearma igual: instantánea y comandos sin duración", a
     entro: a(10, 5), esperando: true, listo: null, cobro: null,
   });
   expect([listo(estado, antes.l), listo(estado, estado.lavados[1])]).toEqual(["10:45", "11:35"]);
-});
-
-describe("el color de una hora que calculó la app", () => {
-  const color = (e: Estado, l: Lavado) => horaDeSalida(e, e.lavados.find((x) => x.id === l.id) as Lavado)?.semaforo;
-  it("blanco mientras venga bien, rojo si se atrasa; la puesta a mano con poco margen, amarillo", () => {
-    const { e, l } = cargado(base(), { duracion: 90, salida: "11:30", horaCalculada: true });
-    expect([color(e, l), color(reloj(e, 11), l), color(reloj(e, 11, 20), l)]).toEqual(["sale", "sale", "noLlega"]);
-    const mano = cargado(base(), { duracion: 90, salida: "11:30" });
-    expect(color(mano.e, mano.l)).toBe("justo");
-    expect(mano.l).not.toHaveProperty("horaCalculada");
-  });
-  it.each<[string, true | undefined, Paso[]]>([
-    ["duración", true, [elegir("1 h 30")]],
-    ["«Puede estar» sin duración", true, [enHora("Puede estar 10:45")]],
-    ["«Espera en el local»", true, [enHora("Espera en el local")]],
-    ["duración y después a mano", undefined, [elegir("1 h 30"), escribirHora("11:35")]],
-    ["«Puede estar» y después a mano", undefined, [enHora("Puede estar 10:45"), escribirHora("10:50")]],
-    ["hora rápida", undefined, [enHora("11:00")]],
-  ])("se manda si la calculó la app: %s", (_, esperada, pasos) => {
-    expect(carga(base(), completar, persona, ...pasos, enviar).datos?.horaCalculada).toBe(esperada);
-  });
-  it("con otro servicio deja de valer: esa hora era para el otro trabajo", () => {
-    const { e, l } = cargado(base(), { duracion: 90, salida: "11:30", horaCalculada: true });
-    const r = cambiarServicio(e, l.id, "premium", []);
-    if (!r.ok) throw new Error("no cambió");
-    expect(r.estado.lavados[0]).not.toHaveProperty("horaCalculada");
-  });
 });

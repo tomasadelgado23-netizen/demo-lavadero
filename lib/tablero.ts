@@ -17,7 +17,7 @@ export type HoraDeSalida = { hora: string; /** «del 26/12», solo si es de otro
 export function horaDeSalida(e: Estado, l: Lavado): HoraDeSalida | null {
   if (l.salida === undefined) return null;
   const listo = l.listo === null ? listoDe(e, l) : null;
-  const s = listo === null ? null : semaforo(l.salida, listo, l.horaCalculada);
+  const s = listo === null ? null : semaforo(l.salida, listo);
   const dia = diasEntre(l.salida, e.ahora) === 0 ? null : `del ${diaMes(l.salida)}`;
   const h = { hora: hora(l.salida), dia };
   const sale = `sale ${h.hora}${dia ? ` ${dia}` : ""}`;
