@@ -48,7 +48,7 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Ro
 
   return (
     <>
-      <form id="form-gasto" onSubmit={enviar} noValidate className="sin-barra grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-7 py-4 max-lg:px-4">
+      <form id="form-gasto" onSubmit={enviar} noValidate className="barra-con-mouse grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-7 py-4 max-lg:px-4">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
           <div>
             <label htmlFor="campo-concepto" className={ROTULO}>En qué</label>

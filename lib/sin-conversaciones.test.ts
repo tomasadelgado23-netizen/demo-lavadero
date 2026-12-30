@@ -50,7 +50,7 @@ describe("la pantalla no tiene conversaciones (S22)", () => {
   });
 });
 
-describe("sin barras de desplazamiento a la vista (S22)", () => {
+describe("barras de desplazamiento (S22, corregido 2026-12-30)", () => {
   it("existe la utilidad sin-barra y oculta la barra en todos los navegadores", () => {
     const css = readFileSync("app/estilos/utilidades.css", "utf8");
     const bloque = css.slice(css.indexOf("@utility sin-barra"));
@@ -58,11 +58,22 @@ describe("sin barras de desplazamiento a la vista (S22)", () => {
     expect(bloque).toMatch(/::-webkit-scrollbar\s*\{\s*display:\s*none/);
   });
 
-  it("toda zona que se desplaza por dentro lleva sin-barra", () => {
+  it("con mouse, la de las hojas se ve: en la notebook del local nadie encontraba «Hora de retiro»", () => {
+    const css = readFileSync("app/estilos/utilidades.css", "utf8");
+    const bloque = css.slice(css.indexOf("@utility barra-con-mouse"));
+    const conDedo = bloque.indexOf("@media (pointer: coarse)");
+    // Con las propiedades estándar, Chrome y Edge ignoran `::-webkit-scrollbar` y Windows la puede esconder.
+    expect(bloque.slice(0, bloque.indexOf("@supports not")).replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/scrollbar-(width|color)/);
+    expect(bloque.slice(0, conDedo)).toMatch(/::-webkit-scrollbar\s*\{\s*display:\s*block;\s*width:\s*14px/);
+    expect(bloque.slice(conDedo)).toMatch(/::-webkit-scrollbar\s*\{\s*display:\s*none/);
+    for (const [n, f] of fuentes) if (/overflow-y-auto/.test(f) && !n.includes("Lateral")) expect([n, /barra-con-mouse/.test(f)]).toEqual([n, true]);
+  });
+
+  it("toda zona que se desplaza por dentro dice cómo va su barra", () => {
     const desplazan = fuentes.flatMap(([n, f]) =>
       (f.match(/className=[^>]*overflow-(?:[xy]-)?(?:auto|scroll)[^>]*/g) ?? []).map((c) => [n, c] as const),
     );
     expect(desplazan.length).toBeGreaterThan(3);
-    expect(desplazan.filter(([, c]) => !/\bsin-barra\b/.test(c)).map(([n]) => n)).toEqual([]);
+    expect(desplazan.filter(([, c]) => !/\b(?:sin-barra|barra-con-mouse)\b/.test(c)).map(([n]) => n)).toEqual([]);
   });
 });

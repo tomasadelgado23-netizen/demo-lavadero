@@ -129,29 +129,6 @@
   }
 }
 
-/* Barra para bajar a la vista, del color de la app (la página principal en la computadora). */
-@utility barra-visible {
-  scrollbar-width: auto;
-  scrollbar-color: var(--borde-fuerte) transparent;
-  &::-webkit-scrollbar {
-    display: block;
-    width: 12px;
-  }
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: var(--borde-fuerte);
-    border-radius: 999px;
-    border: 3px solid transparent;
-    background-clip: padding-box;
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    background: var(--tinta-tenue, var(--borde-fuerte));
-    background-clip: padding-box;
-  }
-}
-
 /* El mensaje que llega: el único movimiento con protagonismo. */
 @utility llega {
   animation: llega 260ms var(--ease-salida) both;
@@ -167,6 +144,42 @@
   @keyframes llega {
     from {
       opacity: 0;
+    }
+  }
+}
+
+/*
+ * Lo que se baja por dentro (las hojas y las pantallas). Con mouse, la barra a la
+ * vista: en la notebook del local, con la pantalla ampliada, nadie sabía que
+ * «Hora de retiro» estaba más abajo. Con el dedo no hace falta. Mira el mouse y no
+ * el ancho: ampliada al 150 %, una notebook mide lo mismo que una tablet.
+ */
+@utility barra-con-mouse {
+  /* Sin `scrollbar-width` ni `scrollbar-color`: con ellos Chrome y Edge ignoran lo de abajo y el sistema puede esconderla. */
+  &::-webkit-scrollbar {
+    display: block;
+    width: 14px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--tinta-tenue);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--tinta-suave);
+    background-clip: padding-box;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-color: var(--tinta-tenue) transparent;
+  }
+  @media (pointer: coarse) {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
     }
   }
 }

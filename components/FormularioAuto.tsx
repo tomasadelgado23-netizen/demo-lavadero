@@ -123,7 +123,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
 
   return (
     <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="@container sin-barra grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-7 pb-2 max-lg:px-4 bajita:gap-3">
+      <div className="@container barra-con-mouse grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-7 pb-2 max-lg:px-4 bajita:gap-3">
         <div className="grid grid-cols-2 gap-x-3 max-[340px]:grid-cols-1">
           <CampoPatente
             patente={b.patente}
