@@ -158,7 +158,22 @@
   /* Sin `scrollbar-width` ni `scrollbar-color`: con ellos Chrome y Edge ignoran lo de abajo y el sistema puede esconderla. */
   &::-webkit-scrollbar {
     display: block;
-    width: 14px;
+    width: 22px;
+  }
+  /* Las flechas de arriba y abajo, para bajar tocando con el mouse si no anda la rueda. */
+  &::-webkit-scrollbar-button:single-button {
+    display: block;
+    height: 32px;
+    background: var(--hundido) center / 16px no-repeat;
+  }
+  &::-webkit-scrollbar-button:single-button:hover {
+    background-color: var(--hundido-hover);
+  }
+  &::-webkit-scrollbar-button:single-button:vertical:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ededed' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 15 7-7 7 7'/%3E%3C/svg%3E");
+  }
+  &::-webkit-scrollbar-button:single-button:vertical:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ededed' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E");
   }
   &::-webkit-scrollbar-track {
     background: transparent;
@@ -166,7 +181,7 @@
   &::-webkit-scrollbar-thumb {
     background: var(--tinta-tenue);
     border-radius: 999px;
-    border: 3px solid transparent;
+    border: 6px solid transparent;
     background-clip: padding-box;
   }
   &::-webkit-scrollbar-thumb:hover {
