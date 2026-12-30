@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import { pedir, probar } from "@/lib/comandos";
+import { abrirWhatsApp } from "@/lib/abrir-whatsapp";
 import { enlaceParaMandar } from "@/lib/consultas";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
@@ -10,15 +11,12 @@ import type { Hacer } from "./tipos-app";
  * clientes que esperan en el local, y un aviso al equivocado no se borra.
  */
 export function PanelAvisar({ lavado, estado, hacer }: { lavado: Lavado; estado: Estado; hacer: Hacer }) {
-  // El aviso se manda desde el WhatsApp del teléfono (S7): la confirmación lo abre con el texto escrito.
+  // El aviso se manda desde el WhatsApp del teléfono (S7): el mismo toque lo abre con el texto escrito.
   const avisar = (ev: MouseEvent) => {
     if (!toques.accion(ev.timeStamp)) return;
     const pedido = pedir("marcarListo", { lavadoId: lavado.id, avisar: true });
     const r = probar(estado, pedido);
-    hacer(pedido, {
-      texto: `${lavado.patente} listo. Mandale el aviso desde WhatsApp.`,
-      enlace: r.ok ? enlaceParaMandar(r.estado, lavado.local, lavado.clienteId) : null,
-    });
+    hacer(pedido, abrirWhatsApp(r.ok ? enlaceParaMandar(r.estado, lavado.local, lavado.clienteId) : null, `${lavado.patente} listo.`));
   };
   const sinAvisar = (ev: MouseEvent) => {
     if (toques.accion(ev.timeStamp)) hacer({ tipo: "marcarListo", datos: { lavadoId: lavado.id, avisar: false } }, { texto: `${lavado.patente} listo, sin avisar al cliente.` });

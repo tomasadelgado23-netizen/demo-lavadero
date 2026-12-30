@@ -1,6 +1,6 @@
 // QA final, S3 y S4: un doble toque no pasa dos autos ni abre y cierra la pregunta de «Listo».
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MediosDePago } from "@/components/MediosDePago";
 import { PanelAvisar } from "@/components/PanelAvisar";
 import { BotonDelAuto } from "@/components/TarjetaDelAuto";
@@ -10,6 +10,10 @@ import { vacio } from "./pruebas/locales";
 import { hayBoton, tocar, usar } from "./pruebas/tocar";
 import { crearFreno, crearToques } from "./toques";
 import type { Estado, Lavado } from "./tipos";
+
+// «Listo y avisar» y los avisos abren WhatsApp en el mismo toque: acá no hay navegador.
+beforeAll(() => void vi.stubGlobal("window", { open: () => ({}) }));
+afterAll(() => void vi.unstubAllGlobals());
 
 /** Cada prueba, un minuto después de la anterior: la pausa es de toda la pantalla. */
 let reloj = 0;

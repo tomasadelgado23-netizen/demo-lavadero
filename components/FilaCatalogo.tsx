@@ -11,7 +11,9 @@ export type DatosItem = { nombre: string; descripcion: string; precio: string; m
 const descripcionDe = (x: Item) => ("descripcion" in x ? x.descripcion : "");
 
 /** Un servicio o adicional: toda la fila lo abre para editarlo. El toque de más de «Guardar cambios» no abre la que sube (QA total, S13). */
-export function FilaCatalogo({ id, item, conDescripcion, abrir }: { id: string; item: Item; conDescripcion: boolean; abrir: () => void }) {
+export function FilaCatalogo({ id, item, conDescripcion, minutos, abrir }: { id: string; item: Item; conDescripcion: boolean; minutos?: number; abrir: () => void }) {
+  // A la vista sin abrirlo: nadie encontraba dónde se cambiaba.
+  const tarda = minutos === undefined ? null : `${minutos} min`;
   return (
     <button
       id={id}
@@ -20,11 +22,15 @@ export function FilaCatalogo({ id, item, conDescripcion, abrir }: { id: string; 
         if (toques.abrir(ev.timeStamp)) abrir();
       }}
       className={`-mx-3 grid min-h-14 w-[calc(100%+1.5rem)] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 rounded-[10px] px-3 py-2 text-left hover:bg-superficie @3xl:gap-x-5 ${
-        conDescripcion ? "@3xl:grid-cols-[11rem_minmax(0,1fr)_7rem_6.5rem_auto]" : "@3xl:grid-cols-[minmax(0,1fr)_7rem_6.5rem_auto]"
+        conDescripcion ? "@3xl:grid-cols-[11rem_minmax(0,1fr)_4.5rem_7rem_6.5rem_auto]" : "@3xl:grid-cols-[minmax(0,1fr)_7rem_6.5rem_auto]"
       }`}
     >
-      <span className={`min-w-0 font-medium wrap-anywhere ${item.activo ? "" : "text-tinta-suave"}`}>{item.nombre}</span>
+      <span className={`min-w-0 font-medium wrap-anywhere ${item.activo ? "" : "text-tinta-suave"}`}>
+        {item.nombre}
+        {tarda ? <span className="block font-normal text-tinta-suave tabular-nums @3xl:hidden">{tarda}</span> : null}
+      </span>
       {conDescripcion ? <span className="hidden min-w-0 text-tinta-suave @3xl:block">{descripcionDe(item)}</span> : null}
+      {conDescripcion ? <span className="hidden text-right text-tinta-suave tabular-nums @3xl:block" title="Minutos de lavado, sin el secado">{tarda}</span> : null}
       <span className="text-right font-medium tabular-nums">{pesos(item.precio)}</span>
       <span className="text-tinta-suave @max-3xl:order-last @max-3xl:col-span-2 @max-3xl:empty:hidden">{item.activo ? null : "No se ofrece"}</span>
       <Flecha />

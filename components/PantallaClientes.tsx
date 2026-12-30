@@ -15,6 +15,15 @@ type Filtro = "todos" | "seguimiento" | "promos";
 /** Los clientes se muestran de a tantos. */
 const TANDA = 50;
 
+/** Con más autos, los demás se cuentan («+1») y todos se ven en su ficha: así cada cliente ocupa un renglón. */
+export const PATENTES_A_LA_VISTA = 2;
+/** Las primeras; la que se está buscando, siempre. */
+export function patentesALaVista(autos: string[], buscar: string): string[] {
+  const buscada = buscar.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const coincide = (p: string) => buscada !== "" && p.includes(buscada);
+  return autos.toSorted((a, b) => Number(coincide(b)) - Number(coincide(a))).slice(0, PATENTES_A_LA_VISTA);
+}
+
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Los clientes del local: los que lavaron ahí o le escribieron a su WhatsApp. El que fue a los dos está en los dos, igual que el importado que todavía no vino. */
@@ -89,14 +98,19 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
                 <button
                   type="button"
                   onClick={() => setFichaId(c.id)}
-                  className="-mx-3 grid min-h-15 w-[calc(100%+1.5rem)] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-1.5 rounded-[10px] px-3 py-2.5 text-left hover:bg-superficie @4xl:grid-cols-[minmax(0,1fr)_8rem_14.5rem_8rem_auto] @4xl:gap-x-5"
+                  className="-mx-3 grid min-h-15 w-[calc(100%+1.5rem)] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-1.5 rounded-[10px] px-3 py-2.5 text-left hover:bg-superficie @4xl:grid-cols-[minmax(0,1fr)_8rem_17rem_8rem_auto] @4xl:gap-x-5"
                 >
                   <span className={`min-w-0 truncate font-medium ${c.nombre ? "" : "tabular-nums @4xl:col-span-2"}`}>{c.nombre ?? c.telefono}</span>
                   {c.nombre ? <span className="text-tinta-suave tabular-nums @max-4xl:order-4 @max-4xl:col-span-3">{c.telefono}</span> : null}
-                  <span className="flex flex-wrap gap-2 @max-4xl:order-5 @max-4xl:col-span-3">
-                    {c.autos.map((p) => (
+                  <span className="flex flex-wrap items-center gap-2 @max-4xl:order-5 @max-4xl:col-span-3">
+                    {patentesALaVista(c.autos, buscar).map((p) => (
                       <Chapa key={p} patente={p} />
                     ))}
+                    {c.autos.length > PATENTES_A_LA_VISTA ? (
+                      <span className="text-tinta-suave" title={c.autos.join(", ")}>
+                        +{c.autos.length - PATENTES_A_LA_VISTA}<span className="sr-only"> autos más</span>
+                      </span>
+                    ) : null}
                     {c.autos.length === 0 && c.modelo ? <span className="text-tinta-suave">{c.modelo}</span> : null}
                   </span>
                   <span className="text-tinta-suave @max-4xl:order-2">{cuandoVino(c.id)}</span>
