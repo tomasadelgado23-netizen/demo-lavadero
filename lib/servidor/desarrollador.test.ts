@@ -11,8 +11,8 @@ import { atenderUsuarios, crearUsuario, UsuarioInvalido, type PedidoUsuarios } f
 
 /**
  * El rol «Desarrollador» (Tomás y Ezequiel): puede lo mismo que un dueño, pero
- * no cuenta como dueño. El dueño lo ve y lo puede dar de baja; el rol lo da
- * solo otro desarrollador.
+ * no cuenta como dueño. El dueño lo ve en la lista, pero no lo toca: el rol, la
+ * clave y la baja son cosa de otro desarrollador.
  */
 
 sinEntornoDeAuth();
@@ -94,9 +94,16 @@ describe("quién maneja a los desarrolladores", () => {
     expect(await perfilDe(ids.dev)).toEqual({ usuarioId: ids.dev, ...DEV });
   });
 
-  it("el dueño lo puede dar de baja", async () => {
-    expect((await pedir("dueno", { accion: "baja", id: ids.dev })).status).toBe(204);
-    expect(await perfilDe(ids.dev)).toBeNull();
+  it("el dueño no lo puede dar de baja: 403 y sigue entrando; otro desarrollador, sí", async () => {
+    expect(await pedir("dueno", { accion: "baja", id: ids.dev })).toEqual({ status: 403, cuerpo: { error: SOLO_DEV_CAMBIA } });
+    expect(await perfilDe(ids.dev)).toEqual({ usuarioId: ids.dev, ...DEV });
+    const otro = await crearUsuario(b!.db, { nombre: "Eze", email: "eze@lavadero.test", clave: "clave-larga-123", rol: "desarrollador" });
+    expect((await pedir("dev", { accion: "baja", id: otro.id })).status).toBe(204);
+    expect(await perfilDe(otro.id)).toBeNull();
+  });
+  it("el dueño sigue dando de baja a un encargado", async () => {
+    expect((await pedir("dueno", { accion: "baja", id: ids.enc })).status).toBe(204);
+    expect(await perfilDe(ids.enc)).toBeNull();
   });
 
   it("un desarrollador da el rol, lo cambia y restablece la clave de otro", async () => {
@@ -129,6 +136,7 @@ describe("quién maneja a los desarrolladores", () => {
     const pedidos: PedidoUsuarios[] = [
       { accion: "clave", id: otro.id },
       { accion: "rol", id: otro.id, cuerpo: { rol: 1 } },
+      { accion: "baja", id: otro.id },
       { accion: "rol", id: ids.enc, cuerpo: { rol: "desarrollador" } },
     ];
     for (const p of pedidos) expect((await atenderUsuarios(b!.db, viejo, p)).status).toBe(403);

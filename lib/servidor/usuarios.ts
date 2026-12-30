@@ -210,8 +210,9 @@ async function restablecerClave(db: Base, ctx: Contexto, id: string) {
  * queda, porque las acciones que hizo la nombran; un alta con su mail lo vuelve a habilitar.
  */
 async function darDeBaja(db: Base, ctx: Contexto, id: string) {
-  await conUsuario(db, ctx, id, async (tx, actual) => {
+  await conUsuario(db, ctx, id, async (tx, actual, autor) => {
     if (id === ctx.usuarioId) throw new UsuarioInvalido("No podés darte de baja a vos mismo.");
+    if (!puedeEditarUsuario(autor, actual)) throw new SinPermiso(SOLO_DEV_CAMBIA);
     await quedaOtroDueno(tx, actual);
     await tx.delete(perfiles).where(eq(perfiles.usuarioId, id));
     const auth = await armarAuth(tx).$context;
