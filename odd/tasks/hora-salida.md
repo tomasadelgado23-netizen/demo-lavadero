@@ -12,7 +12,7 @@ S5 — «4. Aviso 30 min antes si el auto todavía no está en Secado» — una 
 S6 — «5. Hora obligatoria, con botón «Espera en el local»».
 S7 — Tomás: «me gusta el 1 pero tiene mucha información» → «si colocale franja simple» (la 05).
 
-Supuestos (cambiables): secado = 15 min, editable en Ajustes → Cupos («Minutos de secado»); semáforo: Llega con ≥ 10 min de margen, Justo entre 0 y 9, No llega si no le da el tiempo; el campo de hora va debajo de Servicio; el link «Avisar por WhatsApp» queda. Los autos ya cargados sin hora siguen andando (la hora obligatoria vale para las cargas nuevas, en la aceptación, nunca en la reconstrucción de lo guardado).
+Supuestos (cambiables): secado = 15 min, editable en Ajustes → Cupos («Minutos de secado»); semáforo: Llega con ≥ 10 min de margen, Justo entre 0 y 9, No llega si no le da el tiempo; (2026-12-30, Tomás: sin «justo», la hora va en blanco y en rojo solo si no llega); el campo de hora va debajo de Servicio; el link «Avisar por WhatsApp» queda. Los autos ya cargados sin hora siguen andando (la hora obligatoria vale para las cargas nuevas, en la aceptación, nunca en la reconstrucción de lo guardado).
 
 ## Tasks
 

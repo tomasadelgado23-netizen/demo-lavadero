@@ -29,8 +29,15 @@ export function clientesALaVista(e: Estado, local: LocalId): Cliente[] {
 /** El chat del cliente con el WhatsApp de ese local. */
 export const chatDe = (e: Estado, local: LocalId, clienteId: string): Mensaje[] => e.locales[local].chats[clienteId] ?? [];
 
-/** Lo que espera al equipo de ese local, en el orden en que llegó. */
-export const avisosAbiertos = (e: Estado, local: LocalId) => e.locales[local].avisos.filter((a) => !a.resuelto);
+/**
+ * Lo que espera al equipo de ese local, en el orden en que llegó. Al que no recibe
+ * promos no se le ofrece mandar nada: queda solo su pedido de baja. Se mira acá y no
+ * se cierra el aviso, así lo ya guardado se reaplica igual y vuelve si vuelve a recibir.
+ */
+export function avisosAbiertos(e: Estado, local: LocalId) {
+  const sinPromos = new Set(e.clientes.filter((c) => c.sinPromos).map((c) => c.id));
+  return e.locales[local].avisos.filter((a) => !a.resuelto && (a.tipo === "baja" || !sinPromos.has(a.clienteId)));
+}
 
 /**
  * Los clientes con ese celular, como lo escriba el encargado. Vacío si no es un

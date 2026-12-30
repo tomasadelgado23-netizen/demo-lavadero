@@ -7,8 +7,8 @@ el encargado. Al entrar pregunta **¿En qué local estás?**, con un botón por 
 cuántos autos tiene sin cobrar); todo lo que se ve después es de ese local (cada uno
 con su WhatsApp, sus clientes, sus precios y sus avisos), y se acuerda: el encargado lo elige
 una sola vez. Se cambia tocando el nombre del local, arriba a la izquierda (también en el
-celular). Los dos juntos, en Finanzas. Cada vez que hay un WhatsApp para mandar, abajo,
-si el cliente tiene un celular real, aparece **Abrir en WhatsApp** con el mensaje escrito. No hay chats en pantalla: lo que contesta el cliente lo lee el local en su WhatsApp. Antes de empezar, abrí la demo en una pestaña nueva: cada pestaña arranca con los datos de cero (no olvida el
+celular). Los dos juntos, en Finanzas. Cada vez que hay un WhatsApp para mandar, el mismo
+botón abre WhatsApp con el mensaje escrito. No hay chats en pantalla: lo que contesta el cliente lo lee el local en su WhatsApp. Antes de empezar, abrí la demo en una pestaña nueva: cada pestaña arranca con los datos de cero (no olvida el
 local elegido). Poné el
 navegador en pantalla completa, con el zoom en 100%.
 
@@ -20,10 +20,10 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 |---|---|---|
 | 1 | En **¿En qué local estás?**, tocá **Local 2** (si ya estás adentro en el Local 1, tocá el nombre del local arriba a la izquierda). En **Inicio** (el tablero del día: **En cola → Lavando → Secado → Listos**), tocá **Cargar auto**: se abre la carga al costado. Escribí la patente, pedile el celular y el nombre (si ya vino, el nombre aparece solo), elegí un servicio, poné la **Hora de retiro** y tocá **Cargar auto**. La hoja se cierra y el auto aparece en **Lavando**. Si cerrás la hoja a la mitad (Esc), lo escrito queda: el botón dice «Seguir con …». | "Cada local entra al suyo, con su WhatsApp. Esto es todo lo que carga tu empleado." |
 | 2 | En **Lavando**, tocá **A secado** en su auto; en **Secado**, tocá **Listo** y después **Listo y avisar**: pasa a **Listos**. Ahí mismo tocá **Cobrar** y **Efectivo**: sale de la lista (abajo, **Deshacer** lo devuelve). También se cobra desde **Caja**, en «Falta cobrar» *(corregido 2026-12-15, S23)*. Mostrá en **Ajustes → Mensajes** que el texto lo escribe él, y que arriba se cambia el **Nombre del negocio** (por ejemplo «Lavadero Sierras»): cambia la cabecera y los mensajes de los dos locales. | "Nadie tuvo que escribir nada, y el mensaje dice lo que vos dirías." |
-| 3 | Abajo, tocá **Abrir en WhatsApp** (sale si cargaste un celular real; con los de ejemplo, no): se abre tu WhatsApp con el aviso escrito para ese cliente, y lo mandás vos. Le llega a su teléfono. | "En la versión real el aviso sale solo, desde el número de cada local. Lo que te contesten lo lee y lo contesta tu gente desde el WhatsApp del local, no un robot." |
+| 3 | Al tocar **Listo y avisar** se abre tu WhatsApp con el aviso escrito para ese cliente, y lo mandás vos. Le llega a su teléfono. | "En la versión real el aviso sale solo, desde el número de cada local. Lo que te contesten lo lee y lo contesta tu gente desde el WhatsApp del local, no un robot." |
 | 4 | Abrí **Caja**: una sola pantalla con **Efectivo en caja**, Cobrado y Gastos arriba, y **Falta cobrar** y **Movimientos** abajo. Si dejaste un auto listo sin cobrar, está en **Falta cobrar**: tocá **Cobrar** y **Efectivo**, y mirá cómo sube **Efectivo en caja** (si te equivocaste de medio, **⋯** en su fila y **Deshacer**). Tocá **Cargar gasto**, cargá uno por transferencia: el efectivo en caja no se mueve; uno en efectivo, sí lo baja. Los filtros **Cobros** y **Gastos** muestran cada cosa por separado. *(corregido 2026-12-15, S23)* | "Al final del día ya sabés cuánto es efectivo, cuánto transferencia, cuánto tarjeta y en qué se gastó. Sin sumar a mano." |
 | 5 | Abrí **Clientes** y buscá su patente o su celular. Tocalo y se abre su ficha: sus autos y todo lo que se le hizo en ese local, con cuánto y cómo pagó. | "La base se arma sola, la de cada local. Si va a los dos, está en los dos, con lo de cada uno. Lo primero que le preguntes al cliente te trae su historial." |
-| 6 | En **Avisos**, en uno que se pasó de su ritmo, tocá **Mandar recordatorio** y después, abajo, **Abrir en WhatsApp**. | "Cada cliente tiene su ritmo. Cuando se pasa, le llega un recordatorio suave, sin descuento. Si contesta, le contesta tu gente. Si lavó en el otro local, está al día: no le llega nada." |
+| 6 | En **Avisos**, en uno que se pasó de su ritmo, tocá **Mandar recordatorio**: se abre WhatsApp con el mensaje. | "Cada cliente tiene su ritmo. Cuando se pasa, le llega un recordatorio suave, sin descuento. Si contesta, le contesta tu gente. Si lavó en el otro local, está al día: no le llega nada." |
 | 7 | Abrí **Avisos**: en el Local 2 a un cliente se le venció la cera del premium (en el Local 1, a dos más). Tocá **Ofrecer premium**. | "El sistema le avisa a tu gente a quién venderle un premium. Nadie tiene que acordarse." |
 | 8 | Abrí **Clientes → Promos**, elegí **Traé tu auto** y tocá **Mandar a N clientes** (o activá una promo y avisala desde **Promos activas**). Abajo, **Abrir en WhatsApp** abre el mensaje escrito para mandarlo a los clientes que no pidieron la baja. | "El WhatsApp es para avisar y para promos. Si alguien contesta una promo, no le responde un robot: le contesta tu gente." |
 | 9 | En **Avisos**, en uno que no vuelve, tocá **Mandar promo**. Después abrí **Clientes → Seguimiento**: quién se pasó de su ritmo y los perdidos. | "Hoy, ¿cómo te enterás de quién dejó de venir? Acá te avisa." |
@@ -39,7 +39,7 @@ locales. Según la respuesta, quedate más tiempo en ese paso.
 
 - **Ningún WhatsApp sale solo.** Salen de tu propio WhatsApp y los mandás vos: aclaralo.
 - Antes de mostrarla, probá el emoji: cargá un auto con **tu** celular, tocá **A secado**, **Listo**,
-  **Listo y avisar** y después **Abrir en WhatsApp** desde el teléfono, y mandátelo a vos
+  **Listo y avisar** desde el teléfono, y mandátelo a vos
   mismo (o a un WhatsApp de prueba). Tiene que llegar el 🚗, no un «�». Lo mismo con
   **Mandar resumen por WhatsApp** en Finanzas.
 - Los clientes, los precios y los números son inventados. El auto que cargás sí se

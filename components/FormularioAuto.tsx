@@ -70,6 +70,11 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const horaElegida = horaCalculada ? hora(desde) : b.salida;
   // Las sugerencias van de 5 en 5 min: 23:59 solo sale del tope de hoy.
   const tope = haySugerida && desde === ultimaHora(estado.ahora);
+  /** En el celular la hora queda abajo: al elegir la duración se la trae a la vista, que es lo que se le promete al cliente. */
+  const elegirDuracion = (minutos?: number) => {
+    b.setDuracion(minutos);
+    if (minutos !== undefined) document.getElementById("campo-salida")?.scrollIntoView({ block: "nearest" });
+  };
   const [motivo, setMotivo] = useState<string | null>(null);
   // «Espera en el local» (S6): lo retira a la hora sugerida. El detailing no pide hora: puede quedarse días.
   const esperaEnLocal = b.esperaEnLocal && !detailing;
@@ -141,7 +146,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
 
         <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />
         {/* El detailing no pide hora ni duración: puede quedarse varios días. */}
-        {detailing ? null : <CampoDuracion duracion={duracion} setDuracion={b.setDuracion} />}
+        {detailing ? null : <CampoDuracion duracion={duracion} setDuracion={elegirDuracion} />}
         {detailing ? null : (
           <CampoHoraSalida
             sugerida={haySugerida ? desde : null}
