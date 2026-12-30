@@ -122,6 +122,20 @@ describe("quién maneja a los desarrolladores", () => {
     expect(await perfilDe(ids.dev)).toEqual({ usuarioId: ids.dev, ...DEV });
   });
 
+  it("vale el rol de ahora, no el del pedido: un desarrollador que pasó a dueño no maneja desarrolladores", async () => {
+    const viejo = await ctx("dev");
+    const otro = await crearUsuario(b!.db, { nombre: "Eze", email: "eze@lavadero.test", clave: "clave-larga-123", rol: "desarrollador" });
+    await b!.db.update(perfiles).set({ rol: "dueno" }).where(eq(perfiles.usuarioId, ids.dev));
+    const pedidos: PedidoUsuarios[] = [
+      { accion: "clave", id: otro.id },
+      { accion: "rol", id: otro.id, cuerpo: { rol: 1 } },
+      { accion: "rol", id: ids.enc, cuerpo: { rol: "desarrollador" } },
+    ];
+    for (const p of pedidos) expect((await atenderUsuarios(b!.db, viejo, p)).status).toBe(403);
+    expect(await perfilDe(otro.id)).toEqual({ usuarioId: otro.id, ...DEV });
+    expect(await perfilDe(ids.enc)).toEqual({ usuarioId: ids.enc, rol: "encargado", local: 1 });
+  });
+
   it("un encargado no maneja usuarios: 403", async () => {
     expect((await pedir("enc", { accion: "baja", id: ids.dev })).status).toBe(403);
     expect(await perfilDe(ids.dev)).toEqual({ usuarioId: ids.dev, ...DEV });
