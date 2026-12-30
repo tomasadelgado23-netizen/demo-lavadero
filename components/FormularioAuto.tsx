@@ -89,7 +89,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     if (!toques.vale(evento.timeStamp)) return;
     const { patente, telefono, servicio, extras, nota, nombre, modelo } = b;
     const salida = esperaEnLocal ? hora(desde) : horaElegida;
-    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(duracion === undefined ? {} : { duracion }), ...(esperaEnLocal ? { esperaEnLocal } : {}) });
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(duracion === undefined ? {} : { duracion }), ...(!detailing && (esperaEnLocal || horaCalculada || b.tomada) ? { horaCalculada: true } : {}), ...(esperaEnLocal ? { esperaEnLocal } : {}) });
     const resultado = probar(estado, pedido);
     // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
     const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
@@ -148,7 +148,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
             rapidas={horasRapidas(desde)}
             salida={horaElegida}
             setSalida={b.setSalida}
-            alSugerida={duracion === undefined ? undefined : b.calcularHora}
+            alSugerida={duracion === undefined ? () => b.tomarHora(hora(desde)) : b.calcularHora}
             esperaEnLocal={b.esperaEnLocal}
             setEsperaEnLocal={b.setEsperaEnLocal}
             error={b.errores.salida}

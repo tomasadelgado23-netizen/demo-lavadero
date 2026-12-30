@@ -95,6 +95,7 @@ const FORMAS: Record<TipoComando, Regla> = {
     salida: opcional(texto),
     esperaEnLocal: opcional(booleano),
     duracion: opcional(numero),
+    horaCalculada: opcional(booleano),
     detailing: opcional(booleano),
   }),
   pasarASecado: objeto({ lavadoId: texto }),

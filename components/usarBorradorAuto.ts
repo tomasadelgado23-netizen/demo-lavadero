@@ -55,6 +55,8 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   // Cuánto va a tardar, en minutos. `horaCalculada`: la hora de retiro sale de ahí y no de `salida`, hasta que se escribe otra.
   const [duracion, setDuracion] = useState<number>();
   const [horaCalculada, setHoraCalculada] = useState(false);
+  // La hora que se tomó de «Puede estar» sin duración: también la calculó la app, mientras no se cambie.
+  const [horaTomada, setHoraTomada] = useState("");
   // «Espera en el local» (hora de salida, S6): la salida es la hora sugerida al cargar.
   const [esperaEnLocal, setEsperaEnLocal] = useState(false);
   // El último nombre que precargamos: si el encargado no lo tocó, se puede reemplazar.
@@ -103,6 +105,10 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const escribirSalida = (valor: string) => {
     setSalida(valor);
     setHoraCalculada(false);
+  };
+  const tomarHora = (valor: string) => {
+    escribirSalida(valor);
+    setHoraTomada(valor);
   };
   const calcularHora = () => {
     setSalida("");
@@ -159,6 +165,7 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     setSalida("");
     setDuracion(undefined);
     setHoraCalculada(false);
+    setHoraTomada("");
     setEsperaEnLocal(false);
     setPrecargado("");
     setErrores({});
@@ -174,9 +181,9 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 
   return {
-    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, duracion, horaCalculada, esperaEnLocal, masAbierto, errores,
+    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, duracion, horaCalculada, tomada: salida !== "" && salida === horaTomada, esperaEnLocal, masAbierto, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida: escribirSalida, setDuracion: elegirDuracion, calcularHora, setEsperaEnLocal, setServicio: elegirServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar, alPasar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida: escribirSalida, setDuracion: elegirDuracion, calcularHora, tomarHora, setEsperaEnLocal, setServicio: elegirServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar, alPasar,
   };
 }
 

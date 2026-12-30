@@ -30,6 +30,8 @@ export type DatosAuto = {
   esperaEnLocal?: boolean;
   /** Cuánto va a tardar hasta estar listo, en minutos y con el secado incluido. Qué valores entran lo mira `admitir` (`duracionInvalida`). */
   duracion?: number;
+  /** La hora de `salida` la calculó la app, no la puso el encargado. */
+  horaCalculada?: boolean;
   /** Va a la pestaña Detailing, con su cupo (reunión 16/12, S3). Elegir el servicio «Detailing» también lo marca. */
   detailing?: boolean;
 };
@@ -96,6 +98,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         entro: e.ahora,
         ...(modelo ? { modelo } : {}),
         ...(salida !== null ? { salida } : {}),
+        ...(salida !== null && datos.horaCalculada === true && !detailing ? { horaCalculada: true as const } : {}),
         ...(datos.duracion !== undefined && !detailing ? { duracion: datos.duracion } : {}),
         ...(datos.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),
         ...(detailing ? { detailing: true as const } : {}),
