@@ -172,3 +172,13 @@ describe("Ajustes → Servicios: «Minutos de lavado»", () => {
     expect(buscarNodo(x, (n) => n.props.id === `${f.prefijo}-minutos`).props).toMatchObject({ valor: "0", error: ERROR });
   });
 });
+
+it("cada local usa sus minutos: los del 1 no mueven la estimación ni el cierre del 2", () => {
+  const e = bien(editarServicio(base(), 1, "premium", { minutos: "90" }));
+  const r = cargarAuto(e, { patente: "AB123CD", telefono: "3515551234", nombre: "Rita", servicio: "premium", local: 2 });
+  if (!r.ok) throw new Error("no cargó");
+  expect(tarda(e, "premium", 2)).toBe(65);
+  expect(listoDe(r.estado, r.estado.lavados[0])).toBe(e.ahora + 65 * MINUTO);
+  const alas21 = { ...r.estado, ahora: inicioDelDia(e.ahora) + 21 * 60 * MINUTO };
+  expect(terminarTodos(alas21, false).lavados[0].listo).toBe(e.ahora + 50 * MINUTO);
+});
