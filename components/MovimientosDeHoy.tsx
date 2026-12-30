@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { veTodo } from "@/lib/acceso";
 import { filtrarMovimientos, movimientosDeHoy, porCobrarDe, sinCobrar, type FiltroMovimientos } from "@/lib/consultas";
 import { cuentasDe } from "@/lib/cuentas";
 import { pesos } from "@/lib/formato";
@@ -75,7 +76,7 @@ export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; rol: R
                 <FilaCobro key={m.id} mov={m} trabajo={trabajoDe(estado, m.lavado)}
                   deshacer={() => hacer({ tipo: "deshacerCobro", datos: { lavadoId: m.id } }, { texto: `${m.lavado.patente}: cobro deshecho, vuelve a Falta cobrar.` })} />
               ) : (
-                <FilaGasto key={m.id} mov={m} corregible={!m.conjunto || rol === "dueno"} editar={() => editar(m.gasto)}
+                <FilaGasto key={m.id} mov={m} corregible={!m.conjunto || veTodo(rol)} editar={() => editar(m.gasto)}
                   anular={() => hacer({ tipo: "anularGasto", datos: { gastoId: m.id } }, { texto: `Gasto anulado: ${m.gasto.concepto}, ${pesos(m.monto)}.` })} />
               ),
             )}

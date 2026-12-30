@@ -9,18 +9,31 @@ import type { Estado, LocalId, Rol } from "./tipos";
 const SECCIONES = ["mostrador", "detailing", "avisos", "clientes", "caja", "finanzas", "ajustes"] as const;
 export type Seccion = (typeof SECCIONES)[number];
 
+/** El dueño y el desarrollador: los dos locales y todas las secciones. Los demás roles son el número de su local. */
+export const veTodo = (rol: Rol): rol is "dueno" | "desarrollador" => rol === "dueno" || rol === "desarrollador";
+
+/** Los roles que puede dar cada uno: el de desarrollador, solo otro desarrollador. */
+export const rolesQueDa = (rol: Rol): Rol[] => (rol === "desarrollador" ? [1, 2, "dueno", "desarrollador"] : rol === "dueno" ? [1, 2, "dueno"] : []);
+
+/**
+ * Cambiarle el rol o la clave a otro usuario. A un desarrollador, solo otro:
+ * con su clave se entraría como él. Darlo de baja sí puede el dueño.
+ */
+export const puedeEditarUsuario = (yo: Rol, otro: Rol) => veTodo(yo) && (yo === "desarrollador" || otro !== "desarrollador");
+
 /** «Encargado del Local 1»; con el nombre que le puso el dueño, «Encargado de Sucursal Alvear». */
 export function nombreRol(rol: Rol, e: Pick<Estado, "locales">) {
   if (rol === "dueno") return "Dueño";
+  if (rol === "desarrollador") return "Desarrollador";
   const nombre = nombreLocal(e, rol);
   return nombre === nombreDeArranque(rol) ? `Encargado del ${nombre}` : `Encargado de ${nombre}`;
 }
 
-/** Finanzas y Ajustes son del dueño; lo demás, de cualquiera. */
-export const puedeVer = (rol: Rol, seccion: Seccion) => rol === "dueno" || (seccion !== "finanzas" && seccion !== "ajustes");
+/** Finanzas y Ajustes son del dueño (y del desarrollador); lo demás, de cualquiera. */
+export const puedeVer = (rol: Rol, seccion: Seccion) => veTodo(rol) || (seccion !== "finanzas" && seccion !== "ajustes");
 
 /** El dueño ve los dos locales; el encargado, solo el suyo. */
-export const localesDe = (rol: Rol): readonly LocalId[] => (rol === "dueno" ? LOCALES : [rol]);
+export const localesDe = (rol: Rol): readonly LocalId[] => (veTodo(rol) ? LOCALES : [rol]);
 
 /** La sección que se muestra: lo que el rol no ve (Finanzas y Ajustes para el encargado) vuelve a Inicio. */
 export const vistaQueVe = (rol: Rol, vista: Seccion): Seccion => (puedeVer(rol, vista) ? vista : "mostrador");
@@ -32,4 +45,4 @@ export const seccionesDelMenu = (rol: Rol): Seccion[] => SECCIONES.filter((s) =>
 export const puedeCambiarLocal = (rol: Rol) => localesDe(rol).length > 1;
 
 /** El local que se muestra: el encargado siempre el suyo; el dueño, el que eligió (`null`: todavía no eligió). */
-export const localQueVe = (rol: Rol, elegido: LocalId | null): LocalId | null => (rol === "dueno" ? elegido : rol);
+export const localQueVe = (rol: Rol, elegido: LocalId | null): LocalId | null => (veTodo(rol) ? elegido : rol);

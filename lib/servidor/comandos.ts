@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 
+import { veTodo } from "@/lib/acceso";
 import { admitir, esTipoComando, intentar, type Comando } from "@/lib/comandos";
 import { AVISO_LISTO_ORIGINAL, CATALOGO_INICIAL, DIAS_CERA, HORARIO_INICIAL, LUGARES_NEGOCIO_NUEVO, NEGOCIO, SEGUIMIENTO_INICIAL } from "@/lib/negocio";
 import { proyeccion } from "@/lib/proyeccion";
@@ -243,8 +244,8 @@ export async function procesarComandos(db: Base, ctx: Contexto, lote: Crudo[], r
       const pared = horaDePared(real);
       const c = crudo.hora !== null && crudo.hora > pared + ADELANTO_MAXIMO ? { ...crudo, hora: pared } : crudo;
       const v = decidir(ctx, estado, c);
-      // Lo rechazado queda en el local de quien lo mandó (el dueño: sin local); nunca en uno ajeno.
-      const local = v.ok ? v.comando.local : ctx.rol === "dueno" ? null : ctx.rol;
+      // Lo rechazado queda en el local de quien lo mandó (el dueño y el desarrollador: sin local); nunca en uno ajeno.
+      const local = v.ok ? v.comando.local : veTodo(ctx.rol) ? null : ctx.rol;
       // Sin datos se guarda el JSON `null` (la columna no acepta NULL). Los demasiado grandes, tampoco se guardan.
       const datos = v.ok || v.motivo !== DATOS_GRANDES ? (c.datos ?? JSON_NULL()) : JSON_NULL();
       // Con la hora mala se guarda la del servidor: la columna no acepta una fuera de rango.

@@ -1,0 +1,2 @@
+ALTER TABLE "perfiles" DROP CONSTRAINT "perfiles_rol_local";--> statement-breakpoint
+ALTER TABLE "perfiles" ADD CONSTRAINT "perfiles_rol_local" CHECK (("perfiles"."rol" IN ('dueno', 'desarrollador') AND "perfiles"."local" IS NULL) OR ("perfiles"."rol" = 'encargado' AND "perfiles"."local" IN (1, 2)));
