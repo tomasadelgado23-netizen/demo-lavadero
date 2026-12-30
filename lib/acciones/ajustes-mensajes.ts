@@ -34,8 +34,8 @@ export function nombrarLocal(e: Estado, local: LocalId, texto: string): Resultad
 /** El dueño cambia el aviso de auto listo. Sin {patente}, el cliente no sabría qué auto: no se guarda. */
 export function editarAvisoListo(e: Estado, local: LocalId, texto: string): ResultadoMensajes {
   const aviso = recortar(texto.trim(), 600);
-  if (aviso === "") return { ok: false, errores: { aviso: "Escribí el aviso, por ejemplo: {saludo} Tu auto {patente} ya está listo." } };
-  if (!aviso.includes("{patente}")) return { ok: false, errores: { aviso: "El aviso tiene que decir qué auto es: dejá {patente} en el texto." } };
+  if (aviso === "") return { ok: false, errores: { aviso: "Escribí el aviso, con la patente del auto." } };
+  if (!aviso.includes("{patente}")) return { ok: false, errores: { aviso: "Falta la patente: agregala para que el cliente sepa qué auto es." } };
   return { ok: true, estado: cambiarLocal(e, local, { avisoListo: aviso }) };
 }
 

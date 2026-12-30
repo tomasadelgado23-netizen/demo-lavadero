@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "chosen": "01-sobre-el-mensaje.html",
+  "handoffs": {
+    "01-sobre-el-mensaje.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-30T03:40:24.334Z",
+      "startedAt": "2026-12-30T03:40:47.722Z",
+      "implementedAt": null
+    }
+  }
+}

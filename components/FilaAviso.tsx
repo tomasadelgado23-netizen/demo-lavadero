@@ -1,4 +1,5 @@
 import { useId, type MouseEvent } from "react";
+import { abrirWhatsApp } from "@/lib/abrir-whatsapp";
 import { probar, type Pedido } from "@/lib/comandos";
 import { enlaceParaMandar } from "@/lib/consultas";
 import { patenteDelAviso, razonDelAviso } from "@/lib/razon-aviso";
@@ -25,17 +26,14 @@ export function FilaAviso({ aviso, estado, local, hacer }: { aviso: Aviso; estad
   const alCliente = (tipo: "aprobarRecordatorio" | "mandarPromoRecontacto" | "ofrecerPremium", que: string) => {
     const pedido: Pedido = { tipo, datos: delAviso };
     const r = probar(estado, pedido);
-    hacer(pedido, { texto: `${que} para ${nombre}: mandáselo desde WhatsApp.`, enlace: r.ok ? enlaceParaMandar(r.estado, local, aviso.clienteId) : null });
+    hacer(pedido, abrirWhatsApp(r.ok ? enlaceParaMandar(r.estado, local, aviso.clienteId) : null, `${que} para ${nombre}.`));
   };
   /** «Escribirle» abre su chat en el WhatsApp propio; queda anotado como recontactado. */
   const chat = cliente ? enlaceChat(cliente.telefono) : null;
   const escribir = () =>
     hacer(
       { tipo: "escribirle", datos: delAviso },
-      {
-        texto: chat ? `Anotado: le escribís a ${nombre} desde tu WhatsApp.` : `Anotado: le escribís a ${nombre} desde tu WhatsApp (${cliente?.telefono ?? ""}).`,
-        enlace: chat,
-      },
+      abrirWhatsApp(chat, `Anotado: le escribís a ${nombre} desde tu WhatsApp.`),
     );
   /** La acción exacta de cada aviso. La baja no le escribe al cliente (S14). */
   const accion = {

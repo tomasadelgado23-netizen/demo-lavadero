@@ -40,9 +40,9 @@ describe("aviso de auto listo editable (S24)", () => {
     const e = crearSemilla(HOY);
     expect(editarAvisoListo(e, 2, "Ya está tu auto")).toEqual({
       ok: false,
-      errores: { aviso: "El aviso tiene que decir qué auto es: dejá {patente} en el texto." },
+      errores: { aviso: "Falta la patente: agregala para que el cliente sepa qué auto es." },
     });
-    expect(editarAvisoListo(e, 2, "   ")).toEqual({ ok: false, errores: { aviso: "Escribí el aviso, por ejemplo: {saludo} Tu auto {patente} ya está listo." } });
+    expect(editarAvisoListo(e, 2, "   ")).toEqual({ ok: false, errores: { aviso: "Escribí el aviso, con la patente del auto." } });
   });
 
   it("volver al original", () => {
