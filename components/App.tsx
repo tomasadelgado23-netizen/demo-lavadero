@@ -16,6 +16,7 @@ import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { crearFreno } from "@/lib/toques";
+import { moverConFlechas, zonaQueSeBaja } from "@/lib/flechas";
 import { BarraNovedad } from "./BarraNovedad";
 import { CambiarClave } from "./CambiarClave";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
@@ -94,7 +95,13 @@ export function App() {
     // En la captura: también frena los menús del navegador (`popover`) y los enlaces.
     const frenar = crearFreno();
     window.addEventListener("click", frenar, true);
-    return () => window.removeEventListener("click", frenar, true);
+    // Las flechas del teclado bajan la hoja o la pantalla: en la notebook del local no anda la rueda del mouse.
+    const flechas = (ev: KeyboardEvent) => moverConFlechas(ev, zonaQueSeBaja(document));
+    window.addEventListener("keydown", flechas);
+    return () => {
+      window.removeEventListener("click", frenar, true);
+      window.removeEventListener("keydown", flechas);
+    };
   }, []);
   const [novedad, setNovedad] = useState<Novedad | null>(null);
   const sync = useSincronizacion((rechazos, estado) => setNovedad({ texto: textoDeRechazos(rechazos, estado) }));

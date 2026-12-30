@@ -1,11 +1,7 @@
-// Duración al cargar (Tomás: «que pongan una hora y media de duración y que el
-// sistema calcule solo el horario de salida»). La hora de retiro sale de la
-// duración y el auto la lleva guardada: reemplaza al promedio de su servicio.
-import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { CampoDuracion, CampoHoraSalida } from "@/components/DatosOpcionalesAuto";
-import { FormularioAuto } from "@/components/FormularioAuto";
-import { useBorradorAuto, type BorradorAuto } from "@/components/usarBorradorAuto";
+// Los autos cargados con una duración (el campo estuvo unas horas el 30/12/2026 y
+// se sacó: en el local no les servía). La siguen llevando guardada: reemplaza al
+// promedio de su servicio.
+import { describe, expect, it } from "vitest";
 import { cargarAuto, pasarASecado, type DatosAuto } from "./acciones";
 import { cambiarServicio } from "./acciones/cambiar-servicio";
 import { terminarTodos } from "./acciones/cierre";
@@ -14,14 +10,11 @@ import { admitir, intentar, pedir, probar, type Comando } from "./comandos";
 import { SERVICIO_DETAILING } from "./detailing";
 import { MINUTO, hora, inicioDelDia } from "./formato";
 import { vacio } from "./pruebas/locales";
-import { buscarNodo, nodos, tocar, usar, type Nodo } from "./pruebas/tocar";
 import { cargarEstado } from "./servidor/comandos";
 import { formaValida } from "./servidor/forma";
 import { enlaceDeDemora, horaDeSalida } from "./tablero";
 import type { Estado, Lavado } from "./tipos";
 
-afterEach(() => vi.unstubAllGlobals());
-const nada = () => {};
 const DIA_0 = inicioDelDia(vacio().ahora);
 const a = (h: number, m = 0) => DIA_0 + (h * 60 + m) * MINUTO;
 /** A las 10:00, sin nadie adentro, con `lugares` de lavado. El secado, 15. */
@@ -44,64 +37,7 @@ function cargado(e: Estado, cambio: Partial<DatosAuto> = {}) {
 const listo = (e: Estado, l: Lavado) => hora(listoDe(e, e.lavados.find((x) => x.id === l.id) as Lavado) as number);
 const cerrado = (e: Estado, l: Lavado) => terminarTodos(e, false).lavados.find((x) => x.id === l.id) as Lavado;
 
-type Paso = (b: BorradorAuto, arbol: ReactNode) => void;
-let toque = 0;
-/** La carga entera: el borrador de verdad con su formulario. */
-function carga(estado: Estado, ...pasos: Paso[]) {
-  const hacer = vi.fn();
-  vi.stubGlobal("document", { getElementById: () => null, querySelector: () => null });
-  let b!: BorradorAuto;
-  const Carga = () => {
-    b = useBorradorAuto(estado);
-    return FormularioAuto({ estado, hacer, local: 1, borrador: b, alCargar: nada });
-  };
-  const arbol = usar(Carga, {}, ...pasos.map((p) => (x: ReactNode) => p(b, x)));
-  return { b, hacer, arbol, datos: hacer.mock.calls[0]?.[0].datos as DatosAuto | undefined };
-}
-const campo = (x: ReactNode, C: unknown) => nodos(x).find((y) => y.type === C) as Nodo | undefined;
-const dibujado = <P>(x: ReactNode, C: (p: P) => ReactNode) => C(buscarNodo(x, (y) => y.type === C).props as P);
-const elegir = (texto: string): Paso => (_, x) => tocar(dibujado(x, CampoDuracion), texto);
-const enHora = (texto: string): Paso => (_, x) => tocar(dibujado(x, CampoHoraSalida), texto);
-const escribirHora = (valor: string): Paso => (_, x) =>
-  (buscarNodo(dibujado(x, CampoHoraSalida), (y) => y.type === "input").props.onChange as (ev: unknown) => void)({ target: { value: valor } });
-const horaVisible = (x: ReactNode) => buscarNodo(dibujado(x, CampoHoraSalida), (y) => y.type === "input").props.value;
-const elegidas = (x: ReactNode) => nodos(dibujado(x, CampoDuracion)).filter((y) => y.props["aria-pressed"] === true).map((y) => y.props.children);
-const completar: Paso = (b) => {
-  b.escribirPatente("AB123CD");
-  b.setServicio("tradicional");
-};
-const persona: Paso = (b) => {
-  b.escribirTelefono("3516120000");
-  b.escribirNombre("Rita");
-};
-const enviar: Paso = (_, x) => (buscarNodo(x, (y) => y.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada, timeStamp: (toque += 60_000) });
-
-describe("S1: el campo «Duración»", () => {
-  it("está justo arriba de «Hora de retiro», con seis opciones de un toque, y lo demás queda", () => {
-    const { arbol } = carga(base());
-    const tipos = nodos(arbol).map((y) => y.type);
-    expect(tipos.indexOf(CampoHoraSalida as never)).toBe(tipos.indexOf(CampoDuracion as never) + 1);
-    const x = dibujado(arbol, CampoDuracion);
-    expect(nodos(x).filter((y) => y.type === "button").map((y) => y.props.children)).toEqual(["30 min", "45 min", "1 h", "1 h 30", "2 h", "3 h"]);
-    expect(nodos(x).some((y) => y.props.children === "Duración")).toBe(true);
-    expect(nodos(dibujado(arbol, CampoHoraSalida)).filter((y) => y.type === "button").length).toBe(3);
-    expect(elegidas(arbol)).toEqual([]);
-  });
-  it("tocar la elegida la saca, y con ella la hora que salió de ahí", () => {
-    const con = carga(base(), elegir("1 h 30"));
-    expect(elegidas(con.arbol)).toEqual(["1 h 30"]);
-    expect(horaVisible(con.arbol)).toBe("11:30");
-    const sin = carga(base(), elegir("1 h 30"), elegir("1 h 30"));
-    expect(elegidas(sin.arbol)).toEqual([]);
-    expect(horaVisible(sin.arbol)).toBe("");
-  });
-  it("es opcional: sin duración, la carga manda lo mismo que antes", () => {
-    const { datos: d } = carga(base(), completar, persona, enHora("11:00"), enviar);
-    expect(d).toEqual({ patente: "AB123CD", telefono: "3516120000", servicio: "tradicional", local: 1, extras: [], nombre: "Rita", modelo: "", salida: "11:00" });
-  });
-});
-
-describe("S2 y S5: la hora calculada", () => {
+describe("la hora posible con esa duración", () => {
   it("con lugar: ahora más la duración, que ya incluye el secado, de 5 en 5", () => {
     expect(hora(puedeEstar(base(), 1, "tradicional", 90))).toBe("11:30");
     expect(hora(puedeEstar(base(), 1, null, 90))).toBe("11:30");
@@ -114,62 +50,13 @@ describe("S2 y S5: la hora calculada", () => {
     const dos = cargado(uno, { servicio: "intermedio" }).e; // de 10:30 a 11:10
     expect(hora(puedeEstar(dos, 1, null, 60))).toBe("12:10");
   });
-  it("nunca pasa de 23:59, y el formulario lo dice", () => {
+  it("nunca pasa de 23:59", () => {
     const tarde = reloj(base(), 22, 30);
     expect(puedeEstar(tarde, 1, null, 180)).toBe(a(23, 59));
-    const { arbol } = carga(tarde, elegir("3 h"));
-    expect(horaVisible(arbol)).toBe("23:59");
-    expect(nodos(arbol).some((y) => String(y.props.children).includes("Hoy no llega antes de medianoche"))).toBe(true);
   });
   it("sin duración, «Puede estar» da lo de siempre", () => {
     expect(hora(puedeEstar(base(), 1, "tradicional"))).toBe("10:45");
     expect(puedeEstar(base(), 1, null)).toBe(a(10));
-  });
-  it("en el formulario: la hora se ve al tocar, sigue editable y «Puede estar» dice la misma", () => {
-    const { arbol, b } = carga(base(), elegir("2 h"));
-    expect(horaVisible(arbol)).toBe("12:00");
-    expect(campo(arbol, CampoHoraSalida)?.props.sugerida).toBe(a(12));
-    expect(buscarNodo(dibujado(arbol, CampoHoraSalida), (y) => y.type === "input").props.disabled).toBe(false);
-    expect(b.aMedias).toBe("la carga");
-  });
-  it("saca el error de la hora que faltaba", () => {
-    expect(carga(base(), completar, persona, enviar).b.errores.salida).toBeTruthy();
-    expect(carga(base(), completar, persona, enviar, elegir("1 h")).b.errores.salida).toBeUndefined();
-  });
-});
-
-describe("S3: al día hasta cargar; la hora puesta a mano gana", () => {
-  const cambia = (vivo: Estado, otro: Estado): Paso => () => void Object.assign(vivo, otro);
-  it("sigue al reloj y a la fila, y se manda la última", () => {
-    const vivo = base(1);
-    const { arbol, datos: d } = carga(vivo, completar, persona, elegir("1 h 30"), cambia(vivo, reloj(vivo, 10, 20)), enviar);
-    expect(d).toMatchObject({ salida: "11:50", duracion: 90 });
-    expect(horaVisible(arbol)).toBe(""); // vaciada después de cargar
-    const lleno = base(1);
-    expect(horaVisible(carga(lleno, elegir("1 h"), cambia(lleno, cargado(lleno).e)).arbol)).toBe("11:30");
-  });
-  it.each([["escrita", escribirHora("17:10"), "17:10"], ["rápida", enHora("13:00"), "13:00"]] as const)("%s: queda y la duración sigue elegida", (_, poner, esperada) => {
-    const vivo = base();
-    const { arbol, datos: d } = carga(vivo, completar, persona, elegir("2 h"), poner, cambia(vivo, reloj(vivo, 10, 40)), enviar);
-    expect(d).toMatchObject({ salida: esperada, duracion: 120 });
-    expect(elegidas(arbol)).toEqual([]);
-    const sinMandar = carga(base(), elegir("2 h"), poner);
-    expect(elegidas(sinMandar.arbol)).toEqual(["2 h"]);
-    expect(horaVisible(sinMandar.arbol)).toBe(esperada);
-  });
-  it("vale lo último que se tocó: elegir una duración vuelve a calcular; sacarla deja la hora a mano; «Puede estar» vuelve a la calculada", () => {
-    expect(horaVisible(carga(base(), elegir("2 h"), escribirHora("17:10"), elegir("1 h")).arbol)).toBe("11:00");
-    expect(horaVisible(carga(base(), escribirHora("17:10"), elegir("1 h 30")).arbol)).toBe("11:30");
-    expect(horaVisible(carga(base(), elegir("2 h"), escribirHora("17:10"), elegir("2 h")).arbol)).toBe("17:10");
-    const vivo = base();
-    expect(horaVisible(carga(vivo, elegir("2 h"), escribirHora("17:10"), enHora("Puede estar 12:00"), cambia(vivo, reloj(vivo, 10, 10))).arbol)).toBe("12:10");
-  });
-  it("borrar la hora a mano la deja vacía, no la vuelve a poner", () => {
-    expect(horaVisible(carga(base(), elegir("2 h"), escribirHora("")).arbol)).toBe("");
-  });
-  it("con «Espera en el local» va la calculada", () => {
-    const { datos: d } = carga(base(), completar, persona, elegir("1 h"), enHora("Espera en el local"), enviar);
-    expect(d).toMatchObject({ salida: "11:00", esperaEnLocal: true, duracion: 60 });
   });
 });
 
@@ -239,13 +126,6 @@ describe("S6: cambiar el servicio y Detailing", () => {
     expect(listo(otro.estado, l)).toBe("11:05");
     const extra = cambiarServicio(e, l.id, "tradicional", ["motor"]);
     expect(extra.ok && extra.estado.lavados[0].duracion).toBe(180);
-  });
-  it("Detailing no la muestra ni la manda", () => {
-    const { arbol } = carga(base(), (b) => b.setServicio(SERVICIO_DETAILING));
-    expect(campo(arbol, CampoDuracion)).toBeUndefined();
-    const { datos: d } = carga(base(), completar, persona, elegir("1 h"), (b) => b.setServicio(SERVICIO_DETAILING), enviar);
-    expect(d).toMatchObject({ servicio: SERVICIO_DETAILING, salida: "" });
-    expect(d).not.toHaveProperty("duracion");
   });
   it("Detailing no la acepta", () => {
     for (const d of [datos({ servicio: SERVICIO_DETAILING, duracion: 60 }), datos({ detailing: true, duracion: 60 })]) {
