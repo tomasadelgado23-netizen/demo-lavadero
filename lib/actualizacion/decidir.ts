@@ -6,6 +6,8 @@
 
 /** Sin que nadie toque la pantalla, para recargarse sola. */
 export const QUIETA_MS = 60_000;
+/** Un menú o una promo elegida que nadie toca hace esto quedó olvidado: ya no la hace esperar. */
+export const OLVIDADA_MS = 10 * 60_000;
 /** Esperando un buen momento, hasta mostrar el botón. */
 export const ESPERA_BOTON_MS = 10 * 60_000;
 
@@ -18,8 +20,10 @@ export type Situacion = {
   enLinea: boolean;
   /** Hay cambios que el servidor no confirmó. */
   sinMandar: boolean;
-  /** `aMedias`: hay algo que se perdería; `mirando`: algo abierto que no se pierde, pero mejor no cortarlo. */
-  ocupada: "libre" | "mirando" | "aMedias";
+  /** El servidor viene fallando con esos cambios, y están guardados en el equipo: esperar no alcanza y al recargar no se pierden. */
+  trabados: boolean;
+  /** `aMedias`: hay algo que se perdería; `mirando`: algo que alguien tiene que ver; `abierta`: algo abierto que no se pierde, y se puede olvidar. */
+  ocupada: "libre" | "abierta" | "mirando" | "aMedias";
   /** Entre lo que se perdería, hay un auto a medio cargar: puede estar en otra sección. */
   autoAMedias: boolean;
   /** Hace cuánto que nadie la toca, y hace cuánto que hay versión nueva. */
@@ -34,16 +38,18 @@ export const hayNueva = (s: Pick<Situacion, "propia" | "servidor">) => Boolean(s
 export type Freno = "sinInternet" | "sinMandar" | "auto" | "aMedias";
 
 /** Lo que no deja recargar ni tocando «Actualizar»: se perdería algo. */
-export function queLaFrena(s: Pick<Situacion, "enLinea" | "sinMandar" | "ocupada" | "autoAMedias">): Freno | null {
+export function queLaFrena(s: Pick<Situacion, "enLinea" | "sinMandar" | "trabados" | "ocupada" | "autoAMedias">): Freno | null {
   if (!s.enLinea) return "sinInternet";
-  if (s.sinMandar) return "sinMandar";
+  if (s.sinMandar && !s.trabados) return "sinMandar";
   if (s.ocupada === "aMedias") return s.autoAMedias ? "auto" : "aMedias";
   return null;
 }
 
 export function decidir(s: Situacion): "nada" | "esperar" | "boton" | "recargar" {
   if (!hayNueva(s) || !s.adentro) return "nada";
-  if (queLaFrena(s) === null && s.ocupada === "libre" && s.quietaMs >= QUIETA_MS && !s.yaRecargo) return "recargar";
+  const suelta = s.ocupada === "libre" ? s.quietaMs >= QUIETA_MS : s.ocupada === "abierta" && s.quietaMs >= OLVIDADA_MS;
+  // Sola, nunca con cambios sin mandar, aunque estén trabados: eso lo decide quien toca «Actualizar».
+  if (queLaFrena(s) === null && !s.sinMandar && suelta && !s.yaRecargo) return "recargar";
   return s.esperaMs >= ESPERA_BOTON_MS ? "boton" : "esperar";
 }
 

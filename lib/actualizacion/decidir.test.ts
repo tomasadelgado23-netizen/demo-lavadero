@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { entornoDe } from "@/components/usarActualizacion";
 import { ESPERA_BOTON_MS, QUIETA_MS, decidir, queLaFrena, textoDelFreno, type Situacion } from "./decidir";
 
 /** Hay versión nueva y nada la frena: cada prueba cambia una sola cosa. */
 const LISTA: Situacion = {
-  propia: "aaa", servidor: "bbb", adentro: true, enLinea: true, sinMandar: false, ocupada: "libre", autoAMedias: false,
+  propia: "aaa", servidor: "bbb", adentro: true, enLinea: true, sinMandar: false, trabados: false, ocupada: "libre", autoAMedias: false,
   quietaMs: QUIETA_MS, esperaMs: 0, yaRecargo: false,
 };
 const con = (cambio: Partial<Situacion>) => decidir({ ...LISTA, ...cambio });
@@ -59,5 +60,36 @@ describe("S4: qué frena al botón", () => {
     expect(texto({ ocupada: "aMedias" })).toBe("Primero terminá lo que quedó a medias.");
     expect(texto({ ocupada: "aMedias", autoAMedias: true })).toBe("Primero terminá el auto que quedó a medio cargar.");
     expect(texto({})).toBeNull();
+  });
+});
+
+describe("lo olvidado y lo trabado no la frenan para siempre", () => {
+  const caso = (c: Partial<Situacion>): Situacion => ({
+    propia: "aaa", servidor: "bbb", adentro: true, enLinea: true, sinMandar: false, trabados: false, ocupada: "libre", autoAMedias: false,
+    quietaMs: 60_000, esperaMs: 0, yaRecargo: false, ...c,
+  });
+  it("un menú o una promo elegida esperan 10 minutos sin que nadie toque; lo que hay que leer o se perdería, siempre", () => {
+    expect(decidir(caso({ ocupada: "abierta", quietaMs: 599_999 }))).toBe("esperar");
+    expect(decidir(caso({ ocupada: "abierta", quietaMs: 600_000 }))).toBe("recargar");
+    for (const ocupada of ["mirando", "aMedias"] as const) expect(decidir(caso({ ocupada, quietaMs: 86_400_000 }))).toBe("esperar");
+  });
+  it("con cambios que el servidor no acepta, sola no recarga, pero «Actualizar» sí deja: están en el equipo", () => {
+    expect(queLaFrena(caso({ sinMandar: true }))).toBe("sinMandar");
+    expect(queLaFrena(caso({ sinMandar: true, trabados: true }))).toBeNull();
+    expect(decidir(caso({ sinMandar: true, trabados: true }))).toBe("esperar");
+    expect(queLaFrena(caso({ sinMandar: true, trabados: true, ocupada: "aMedias" }))).toBe("aMedias");
+  });
+  it("de la sincronización: qué es estar adentro, en línea, sin mandar y trabado", () => {
+    vi.stubGlobal("navigator", { onLine: true });
+    const foto = { modo: "servidor" as const, conectado: true, guardando: false, pendientes: 0, trabados: 0, sinGuardarEnEquipo: false };
+    expect(entornoDe(foto)).toMatchObject({ adentro: true, enLinea: true, sinMandar: false, trabados: false });
+    expect(entornoDe({ ...foto, modo: "entrar" }).adentro).toBe(false);
+    expect(entornoDe({ ...foto, conectado: false }).enLinea).toBe(false);
+    expect(entornoDe({ ...foto, guardando: true }).sinMandar).toBe(true);
+    expect(entornoDe({ ...foto, pendientes: 1 })).toMatchObject({ sinMandar: true, trabados: false });
+    expect(entornoDe({ ...foto, pendientes: 1, trabados: 1 }).trabados).toBe(true);
+    // Si no quedaron guardados en el equipo, recargar los perdería.
+    expect(entornoDe({ ...foto, pendientes: 1, trabados: 1, sinGuardarEnEquipo: true }).trabados).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

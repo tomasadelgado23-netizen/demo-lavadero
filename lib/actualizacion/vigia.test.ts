@@ -8,7 +8,7 @@ const memoria = (inicial: Record<string, string> = {}) => {
   const m = new Map(Object.entries(inicial));
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 };
-const ENTORNO = { servidor: "bbb" as string | null, adentro: true, enLinea: true, sinMandar: false };
+const ENTORNO = { servidor: "bbb" as string | null, adentro: true, enLinea: true, sinMandar: false, trabados: false };
 
 let t = 0;
 let recargar = vi.fn<() => void>();
@@ -154,7 +154,7 @@ describe("lo que ocupa la pantalla", () => {
     const o = crearOcupaciones();
     expect(o.estado()).toEqual({ ocupada: "libre", autoAMedias: false });
     const menu = o.registrar("menu");
-    expect(o.estado().ocupada).toBe("mirando");
+    expect(o.estado().ocupada).toBe("abierta");
     const campos = o.registrar("campos");
     const otros = o.registrar("campos");
     expect(o.estado().ocupada).toBe("aMedias");
@@ -171,7 +171,14 @@ describe("lo que ocupa la pantalla", () => {
     o.registrar(m);
     expect(o.estado()).toEqual({ ocupada: "aMedias", autoAMedias: m === "auto" });
   });
-  it.each<Motivo>(["menu", "formulario", "promo", "novedad", "saliendo", "impresion"])("«%s» solo hace esperar", (m) => {
+  it.each<Motivo>(["menu", "formulario", "promo"])("«%s» está abierto y se puede olvidar", (m) => {
+    const o = crearOcupaciones();
+    o.registrar(m);
+    expect(o.estado().ocupada).toBe("abierta");
+    o.registrar("novedad");
+    expect(o.estado().ocupada).toBe("mirando");
+  });
+  it.each<Motivo>(["novedad", "saliendo", "impresion"])("«%s» solo hace esperar", (m) => {
     const o = crearOcupaciones();
     o.registrar(m);
     expect(o.estado().ocupada).toBe("mirando");

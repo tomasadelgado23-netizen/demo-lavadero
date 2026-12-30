@@ -18,11 +18,12 @@ const obtener = () =>
     recargar: () => location.reload(),
   }));
 
-const entornoDe = (f: Foto): Entorno => ({
+export const entornoDe = (f: Pick<Foto, "modo" | "conectado" | "pendientes" | "guardando" | "trabados" | "sinGuardarEnEquipo">): Entorno => ({
   servidor: versionDelServidor(),
   adentro: f.modo === "servidor",
   enLinea: navigator.onLine && f.conectado,
   sinMandar: f.pendientes > 0 || f.guardando,
+  trabados: f.trabados > 0 && !f.sinGuardarEnEquipo,
 });
 
 /** La app se actualiza sola en un buen momento; si no lo encuentra, `boton` pide mostrar «Actualizar». */

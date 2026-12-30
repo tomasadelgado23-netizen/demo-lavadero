@@ -36,7 +36,7 @@ export function crearIntentos(almacen: () => Pick<Storage, "getItem" | "setItem"
 }
 
 /** Lo que cambia afuera: lo que dijo el servidor y cómo está la conexión. */
-export type Entorno = Pick<Situacion, "servidor" | "adentro" | "enLinea" | "sinMandar">;
+export type Entorno = Pick<Situacion, "servidor" | "adentro" | "enLinea" | "sinMandar" | "trabados">;
 export type FotoActualizar = { boton: boolean; aviso: string | null };
 export const SIN_BOTON: FotoActualizar = { boton: false, aviso: null };
 

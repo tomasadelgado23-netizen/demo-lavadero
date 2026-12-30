@@ -5,35 +5,35 @@ import type { Situacion } from "./decidir";
  * `useOcupado`): un formulario nuevo que guarda lo escrito en su propio estado
  * también tiene que anotarse, o una actualización se lo lleva.
  */
-export type Motivo = keyof typeof SE_PIERDE;
+export type Motivo = keyof typeof CUANTO;
 
-/** Si al recargar se perdería. Lo que no, igual espera: está abierto o alguien lo tiene que leer. */
-const SE_PIERDE = {
+/** `aMedias`: al recargar se perdería. `mirando`: alguien lo tiene que leer. `abierta`: solo está abierto, y se puede olvidar. */
+const CUANTO = {
   /** El auto a medio cargar, también con la hoja cerrada. */
-  auto: true,
+  auto: "aMedias",
   /** Cualquier hoja al costado: cargar auto, gasto, contar la caja, el auto, cambiar la clave. */
-  hoja: true,
+  hoja: "aMedias",
   /** Los medios de pago a la vista. */
-  cobro: true,
+  cobro: "aMedias",
   /** Lo escrito en Ajustes (local, mensajes, seguimiento, catálogo) o en la ficha del cliente. */
-  campos: true,
-  cuenta: true,
+  campos: "aMedias",
+  cuenta: "aMedias",
   /** El alta, el cambio de rol o un pedido de Usuarios en camino. */
-  usuario: true,
+  usuario: "aMedias",
   /** Se muestra una sola vez. */
-  claveTemporal: true,
+  claveTemporal: "aMedias",
   /** «Cambiar mi clave» en camino. */
-  clave: true,
-  mensajeLibre: true,
-  menu: false,
+  clave: "aMedias",
+  mensajeLibre: "aMedias",
+  menu: "abierta",
   /** Un servicio o adicional abierto, sin nada escrito. */
-  formulario: false,
+  formulario: "abierta",
   /** Una promo elegida sin activar. */
-  promo: false,
+  promo: "abierta",
   /** Un aviso de abajo que no vuelve a salir: un rechazo o un WhatsApp sin mandar. */
-  novedad: false,
-  saliendo: false,
-  impresion: false,
+  novedad: "mirando",
+  saliendo: "mirando",
+  impresion: "mirando",
 } as const;
 
 export function crearOcupaciones() {
@@ -48,7 +48,8 @@ export function crearOcupaciones() {
     estado(): Pick<Situacion, "ocupada" | "autoAMedias"> {
       const motivos = [...anotadas.values()];
       return {
-        ocupada: motivos.some((m) => SE_PIERDE[m]) ? "aMedias" : motivos.length > 0 ? "mirando" : "libre",
+        // La más fuerte de las que haya.
+        ocupada: (["aMedias", "mirando", "abierta"] as const).find((c) => motivos.some((m) => CUANTO[m] === c)) ?? "libre",
         autoAMedias: motivos.includes("auto"),
       };
     },
