@@ -8,28 +8,11 @@ import type { Estado, LocalDelGasto, LocalId, Rol } from "@/lib/tipos";
  * `c.local`: ese lo pone el equipo y no prueba nada.
  */
 
-/** Lo que el dueño arma para el negocio: el nombre (del negocio y de cada local), las cuentas, el catálogo, los ajustes de cada local y el alta de clientes de la planilla. */
-const SOLO_DUENO = new Set<TipoComando>([
-  "editarNegocio",
-  "nombrarLocal",
-  "agregarCuenta",
-  "editarCuenta",
-  "quitarCuenta",
-  "restaurarCuentas",
-  "crearServicio",
-  "editarServicio",
-  "ofrecerServicio",
-  "crearAdicional",
-  "editarAdicional",
-  "ofrecerAdicional",
-  "editarHorario",
-  "editarCupos",
-  "editarMinutosSecado",
-  "editarAvisoListo",
-  "editarDiasCera",
-  "editarSeguimiento",
-  "altaCliente",
-]);
+/**
+ * Lo que manda solo el dueño (o el desarrollador). Ajustes es también del
+ * encargado, en su local (Tomás, 30/12/2026): queda el alta de clientes de la planilla.
+ */
+const SOLO_DUENO = new Set<TipoComando>(["altaCliente"]);
 
 /** Los locales que toca (vacío: algo compartido o general). `undefined`: lo nombrado no existe (o no es de ese local). */
 type Toca = (LocalDelGasto | undefined)[];
