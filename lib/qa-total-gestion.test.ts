@@ -61,7 +61,11 @@ const aplicar = (e: Estado, tipo: TipoComando, datos: unknown, hora = e.ahora) =
   return r.estado;
 };
 
-beforeEach(() => vi.stubGlobal("document", { getElementById: () => null }));
+beforeEach(() => {
+  vi.stubGlobal("document", { getElementById: () => null });
+  // Los avisos abren WhatsApp en el mismo toque.
+  vi.stubGlobal("window", { open: () => ({}) });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("S13: un doble toque actúa una sola vez", () => {

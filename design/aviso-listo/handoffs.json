@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "01-sobre-el-mensaje.html",
+  "handoffs": {
+    "01-sobre-el-mensaje.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-30T03:40:24.334Z",
+      "startedAt": "2026-12-30T03:40:47.722Z",
+      "implementedAt": "2026-12-30T03:57:33.213Z",
+      "note": "Implementado en Ajustes → Mensajes (PR #45). La vista pide entrar con el usuario de prueba.",
+      "previewUrl": "http://localhost:3130/"
+    }
+  }
+}

@@ -25,7 +25,7 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 
 ## 5. Marcarlo listo
 1. Todo auto pasa por secado: en **Secado**, tocá **Listo**. La app pregunta si le avisa al cliente.
-2. **Listo y avisar**: abajo aparece **Abrir en WhatsApp**. Tocalo: se abre WhatsApp con el mensaje ya escrito. **Solo tocá enviar.**
+2. **Listo y avisar**: se abre WhatsApp con el mensaje ya escrito. **Solo tocá enviar.**
 3. **Listo sin avisar**: si el cliente está esperando en el local.
 4. Si lo tocaste sin querer, cerrá con la **✕**.
 

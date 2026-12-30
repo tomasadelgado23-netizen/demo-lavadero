@@ -1,14 +1,11 @@
 import { MAX_NEGOCIO } from "@/lib/acciones";
 import type { Pedido } from "@/lib/comandos";
-import { autoListo } from "@/lib/mensajes";
+import { datosDeAutoListo } from "@/lib/mensajes";
 import { AVISO_LISTO_ORIGINAL, nombreLocal, precioCon, serviciosOfrecidos } from "@/lib/negocio";
 import type { Errores } from "@/lib/probar-todos";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
 import { Campo, useCampos } from "./AjustesCampos";
-import { Burbuja } from "./Burbuja";
-import { Error } from "./ErrorDeCampo";
-
-const MARCAS = ["{saludo}", "{patente}", "{local}", "{negocio}", "{trabajo}", "{precio}"];
+import { EditorAviso } from "./EditorAviso";
 
 /** Un auto inventado, en ese local, para mostrar cómo queda el aviso mientras el dueño lo escribe. */
 const ejemplo = (e: Estado, local: LocalId): { cliente: Cliente; lavado: Lavado } => {
@@ -64,38 +61,28 @@ export function AjustesMensajes({ estado, local, aplicar }: { estado: Estado; lo
           alCambiar={escribir("negocio")}
           error={errores.negocio}
           max={MAX_NEGOCIO}
-          titulo="El de los dos locales. Se ve en los mensajes, con {negocio}"
+          titulo="El de los dos locales. Se ve en los mensajes"
         />
       </div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-        <div>
-          <label htmlFor="aviso-listo" className="mb-1.5 block">Aviso de auto listo</label>
-          <textarea
-            id="aviso-listo"
-            value={valores.aviso}
-            onChange={(ev) => escribir("aviso")(ev.target.value)}
-            rows={6}
-            maxLength={600}
-            aria-invalid={Boolean(errores.aviso)}
-            aria-describedby="aviso-listo-marcas aviso-listo-error"
-            className="campo block h-auto py-2 leading-snug"
-          />
-          <Error id="aviso-listo-error" texto={errores.aviso} />
-          <p id="aviso-listo-marcas" className="mt-1.5 font-mono text-sm text-tinta-suave" title="Se completan solas con cada auto. {patente} no se puede sacar">
-            {MARCAS.join(" ")}
-          </p>
-          {avisoListo !== AVISO_LISTO_ORIGINAL ? (
-            <button type="button" onClick={volverAlOriginal} className="boton -ml-4.5 text-tinta-suave hover:text-tinta">
-              Volver al original
-            </button>
-          ) : null}
-        </div>
-        <div>
-          <p className="mb-1.5">Así le llega</p>
-          <div className="rounded-lg bg-chat p-3">
-            <Burbuja texto={autoListo(cliente, lavado, valores.aviso.trim() || " ", estado.locales[local].catalogo, valores.negocio.trim(), nombreLocal(estado, local))} />
-          </div>
-        </div>
+      <div>
+        <EditorAviso
+          id="aviso-listo"
+          rotulo="Aviso de auto listo"
+          valor={valores.aviso}
+          datos={datosDeAutoListo(cliente, lavado, estado.locales[local].catalogo, valores.negocio.trim(), nombreLocal(estado, local))}
+          alCambiar={(v) => {
+            escribir("aviso")(v);
+            // El error era de lo de antes: si lo de ahora también está mal, lo dice al guardar.
+            if (errores.aviso) setErrores({ ...errores, aviso: undefined });
+          }}
+          max={600}
+          error={errores.aviso}
+        />
+        {avisoListo !== AVISO_LISTO_ORIGINAL ? (
+          <button type="button" onClick={volverAlOriginal} className="boton -ml-4.5 text-tinta-suave hover:text-tinta">
+            Volver al original
+          </button>
+        ) : null}
       </div>
       <div className="w-56">
         <Campo

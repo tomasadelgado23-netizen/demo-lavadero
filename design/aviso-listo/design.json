@@ -1,0 +1,27 @@
+{
+  "title": "Aviso de auto listo, más simple",
+  "brief": "Que el dueño cambie el aviso de auto listo sin ver marcas como {saludo} ni poder romperlo",
+  "artboards": [
+    {
+      "file": "01-sobre-el-mensaje.html",
+      "title": "A · Escribir sobre el mensaje (recomendada)",
+      "tradeoff": "Una sola cosa en pantalla: se toca el mensaje y se escribe. Los datos resaltados se completan solos. Hay que notar que se puede tocar",
+      "width": 1100,
+      "height": 520
+    },
+    {
+      "file": "02-etiquetas.html",
+      "title": "B · Texto con etiquetas",
+      "tradeoff": "La más parecida a hoy, con nombres en vez de llaves. Sigue habiendo dos cajas para mirar",
+      "width": 1100,
+      "height": 520
+    },
+    {
+      "file": "03-interruptores.html",
+      "title": "C · Elegir qué lleva",
+      "tradeoff": "La más fácil e imposible de romper. No deja reescribir el mensaje, solo sumar una frase",
+      "width": 1100,
+      "height": 520
+    }
+  ]
+}
