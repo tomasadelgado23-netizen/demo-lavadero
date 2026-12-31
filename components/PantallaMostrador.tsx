@@ -25,7 +25,7 @@ const VISTAS = [
 ] as const;
 
 /**
- * Inicio (S4): los autos por etapa (En cola → Lavando → Secado → Listos) o por
+ * Inicio (S4): los autos por etapa (En espera → Lavando → Secado → Listos) o por
  * hora de salida, y la carga en una hoja aparte. Tocar un auto abre su hoja. El
  * orden de cada columna es solo de la pantalla. En el celular, una etapa por
  * vez con pestañas y «Cargar vehículo» fijo abajo.
@@ -57,7 +57,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
       {autos[id].map((l) => <TarjetaDelAuto key={l.id} lavado={l} estado={estado} hacer={hacer} abrir={abrir} />)}
     </Carril>
   );
-  const TITULO: Record<Paso, string> = { esperando: "En cola", lavando: "Lavando", secado: "Secado", retirar: "Listos" };
+  const TITULO: Record<Paso, string> = { esperando: "En espera", lavando: "Lavando", secado: "Secado", retirar: "Listos" };
   const abrirCarga = () => setCargando(true);
 
   return (
@@ -72,7 +72,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
       {porHora ? (
         <ListaSalidas estado={estado} local={local} hacer={hacer} abrir={abrir} />
       ) : escritorio ? (
-        // Siempre las cuatro: si «En cola» apareciera y se fuera, las tarjetas se correrían debajo del dedo.
+        // Siempre las cuatro: si «En espera» apareciera y se fuera, las tarjetas se correrían debajo del dedo.
         <div className="grid grid-cols-2 items-start gap-5 xl:grid-cols-4">
           {carril("esperando", TITULO.esperando)}
           {carril("lavando", TITULO.lavando)}

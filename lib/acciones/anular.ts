@@ -19,7 +19,7 @@ export const SIN_LUGAR_DETAILING = "Detailing lleno";
 const no = (lavado: string): ResultadoEtapa => ({ ok: false, errores: { lavado } });
 
 /** Lo que pregunta la tarjeta antes de anular. */
-export const textoAnular = (patente: string) => `¿Anular el lavado de ${patente}? Sale de la cola y de la caja.`;
+export const textoAnular = (patente: string) => `¿Anular el lavado de ${patente}? Sale de la lista y de la caja.`;
 
 /** Sale de donde estaba y, si ocupaba lugar, entra el que espera (como al tocar «Listo»). */
 export function anularLavado(e: Estado, lavadoId: string, motivo?: string): ResultadoEtapa {
@@ -45,7 +45,7 @@ export function etapaAnterior(l: Lavado): "Lavando" | "Secado" | "Detailing" | n
   return l.secado === undefined ? "Lavando" : "Secado";
 }
 
-/** «Volver a la cola»: un auto en Lavando, por un «Lavar» tocado por error (cola-y-carga, S1). */
+/** «Volver a la espera»: un auto en Lavando, por un «Lavar» tocado por error (cola-y-carga, S1). */
 export const vuelveALaCola = (l: Lavado) => !l.detailing && estadoDe(l) === "lavando";
 
 /** Queda como recién cargado, esperando «Lavar»; en su lugar entra el que entra solo. */

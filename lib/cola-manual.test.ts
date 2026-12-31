@@ -67,7 +67,7 @@ const bien = (r: { ok: true; estado: Estado } | { ok: false }): Estado => {
 };
 const lavar = (e: Estado, l: Lavado) => bien(mandar(e, pedir("pasarALavado", { lavadoId: l.id })));
 
-describe("S1: todo auto de lavado queda en cola", () => {
+describe("S1: todo auto de lavado queda en espera", () => {
   it("con lugar libre también, ordenado por la hora de retiro", () => {
     const a = aCola(base(), { salida: "19:00" });
     const b = aCola(a.e, { salida: "17:00" });
@@ -96,7 +96,7 @@ describe("S1: todo auto de lavado queda en cola", () => {
     const e = pasarASecado(viejo.e, adentro.l.id);
     expect([etapa(e, manual.l), etapa(e, viejo.l)]).toEqual(["esperando", "lavando"]);
   });
-  it("el cierre de las 21 no lo empieza ni lo termina: sigue en la cola al otro día", () => {
+  it("el cierre de las 21 no lo empieza ni lo termina: sigue en espera al otro día", () => {
     const adentro = cargado(base(1));
     const { e, l } = aCola(adentro.e);
     const cerrado = cerrarDiaDelSistema({ ...e, ahora: inicioDelDia(e.ahora) + 21 * 60 * MINUTO + MINUTO }, inicioDelDia(e.ahora), false);
@@ -112,7 +112,7 @@ describe("S1: todo auto de lavado queda en cola", () => {
     const { e, l } = cargado(base(), { servicio: SERVICIO_DETAILING });
     const r = bien(cambiarServicio(e, l.id, "tradicional", [], { salida: "18:00", colaManual: true }));
     expect(de(r, l.id)).toMatchObject({ esperando: true, colaManual: true });
-    expect(textoCambioServicio(e, r, l.id)).toContain("Quedó en cola.");
+    expect(textoCambioServicio(e, r, l.id)).toContain("Quedó en espera.");
     const vuelta = de(bien(cambiarServicio(r, l.id, SERVICIO_DETAILING, [], { colaManual: true })), l.id);
     expect(vuelta).toMatchObject({ detailing: true });
     expect(vuelta).not.toHaveProperty("colaManual");
@@ -227,16 +227,16 @@ describe("en la pantalla", () => {
     const det = cargado(cargado(base(), { servicio: SERVICIO_DETAILING }).e, { servicio: SERVICIO_DETAILING });
     expect(usar(BotonDelAuto, { lavado: det.l, estado: det.e, hacer: nada, abrir: nada })).toBeNull();
   });
-  it("en la hoja de uno que se lava, «Volver a la cola»; un detailing no lo tiene", () => {
+  it("en la hoja de uno que se lava, «Volver a la espera»; un detailing no lo tiene", () => {
     const { e, l } = aCola(base());
     const estado = lavar(e, l);
     const hacer = vi.fn();
-    usar(DetalleDelAuto, { lavado: de(estado, l.id), estado, hacer, ir: nada }, (x) => tocar(x, "Volver a la cola", inicio()));
-    expect(hacer.mock.calls).toEqual([[{ tipo: "volverEtapa", datos: { lavadoId: l.id, aCola: true } }, { texto: `${l.patente} volvió a la cola.` }]]);
+    usar(DetalleDelAuto, { lavado: de(estado, l.id), estado, hacer, ir: nada }, (x) => tocar(x, "Volver a la espera", inicio()));
+    expect(hacer.mock.calls).toEqual([[{ tipo: "volverEtapa", datos: { lavadoId: l.id, aCola: true } }, { texto: `${l.patente} volvió a la espera.` }]]);
     const det = cargado(base(), { servicio: SERVICIO_DETAILING });
-    expect(hayBoton(usar(DetalleDelAuto, { lavado: det.l, estado: det.e, hacer: nada, ir: nada }), "Volver a la cola")).toBe(false);
+    expect(hayBoton(usar(DetalleDelAuto, { lavado: det.l, estado: det.e, hacer: nada, ir: nada }), "Volver a la espera")).toBe(false);
   });
-  it("al cargar manda la marca, dice que queda en cola y no que entra solo", () => {
+  it("al cargar manda la marca, dice que queda en espera y no que entra solo", () => {
     vi.stubGlobal("document", { getElementById: () => null, querySelector: () => null });
     const estado = cargado(base(1)).e;
     const hacer = vi.fn();
@@ -251,13 +251,13 @@ describe("en la pantalla", () => {
       (x) => (borrador(x, "setSalida").setSalida as (v: string) => void)("18:00"),
       (x) => (buscarNodo(x, (y) => y.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada, timeStamp: inicio() }));
     expect(hacer.mock.calls[0][0].datos).toMatchObject({ patente: "AB123CD", colaManual: true });
-    expect(hacer.mock.calls[0][1]).toEqual({ texto: "AB123CD cargado en Local 1: queda en cola." });
+    expect(hacer.mock.calls[0][1]).toEqual({ texto: "AB123CD cargado en Local 1: queda en espera." });
     expect(alCargar.mock.calls).toEqual([[true]]);
     expect(texto(renderToStaticMarkup(fin))).not.toMatch(/lugares? ocupado|se libere/);
   });
-  it("en el celular, la pestaña «En cola» está siempre", () => {
+  it("en el celular, la pestaña «En espera» está siempre", () => {
     const h = html(PestanasMostrador, { paso: "lavando", elegir: nada, cuentas: { esperando: 0, lavando: 3, secado: 0, retirar: 0 } });
-    expect(texto(h)).toBe("En cola 0 Lavando 3 Secado 0 Listos 0");
+    expect(texto(h)).toBe("En espera 0 Lavando 3 Secado 0 Listos 0");
   });
   it("y queda elegida después de cargar, aunque la cola se vacíe", () => {
     pantalla.escritorio = false;

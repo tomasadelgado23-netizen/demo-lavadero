@@ -12,16 +12,16 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 3. Elegí el **Servicio** y los **Adicionales**. Lo que haya que saber del auto va en **Nota**. El orden en que aparecen se cambia en **Ajustes**: abrí uno y elegí **Lugar en la lista**.
 4. Poné la **Hora de retiro**, que es obligatoria: **Puede estar** la completa con la hora posible. O tocá **Espera en el local** si el cliente se queda. Una hora que ya pasó no vale.
 5. El **Total** se calcula solo. Si arreglaron otro precio, escribilo ahí; **Volver al de lista** lo deja como estaba.
-6. Tocá **Cargar vehículo**. Queda **En cola**, ordenado por la hora de retiro, haya o no lugar.
+6. Tocá **Cargar vehículo**. Queda **En espera**, ordenado por la hora de retiro, haya o no lugar.
 
 ## 3. Ver los autos
-- **Por etapa**: **En cola**, **Lavando**, **Secado** y **Listos**.
+- **Por etapa**: **En espera**, **Lavando**, **Secado** y **Listos**.
 - **Por hora**: los que siguen adentro, primero el que se retira antes.
 - Cada auto muestra la patente, el nombre y el teléfono del cliente, el modelo, el trabajo y la nota. Mirá el teléfono para saber a quién se lo entregás. Tocá el auto para ver su detalle.
 - El color de la hora: **blanco**, llega bien; **rojo**, no llega. En rojo aparece el botón de WhatsApp: tocalo para avisarle al cliente.
 
 ## 4. Lavar y pasar a secado
-1. Cuando el auto va a lavado, tocá **Lavar** en la cola. Nunca pasa solo: elegís vos cuál. Si dice **Sin lugar**, Lavando está lleno.
+1. Cuando el auto va a lavado, tocá **Lavar**. Nunca pasa solo: elegís vos cuál. Si dice **Sin lugar**, Lavando está lleno.
 2. En el auto que está en **Lavando**, tocá **A secado**. Se libera el lugar de lavado.
 3. Si el botón dice **Secado lleno**, el auto sigue en Lavando hasta que se libere un lugar.
 
@@ -41,8 +41,8 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 ## 7. Corregir un auto
 Tocá el auto. Abajo del detalle están:
 - **Cambiar servicio**: cambia el servicio o los adicionales. Un total escrito a mano vuelve al de lista.
-- **Volver a …**: lo vuelve a la etapa anterior. Si tocaste **Lavar** sin querer, **Volver a la cola**.
-- **Anular lavado**: si se cargó por error o el cliente se fue. Sale de la cola y de la caja.
+- **Volver a …**: lo vuelve a la etapa anterior. Si tocaste **Lavar** sin querer, **Volver a la espera**.
+- **Anular lavado**: si se cargó por error o el cliente se fue. Sale de la lista y de la caja.
 
 ## 8. Corregir un cliente
 1. En **Clientes**, buscalo y tocalo.

@@ -108,7 +108,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       return;
     }
     const donde = detailing ? `Detailing de ${nombreLocal(estado, local)}` : nombreLocal(estado, local);
-    const espera = !detailing ? ": queda en cola." : resultado.esperando ? ". Detailing lleno: queda en cola." : ".";
+    const espera = !detailing ? ": queda en espera." : resultado.esperando ? ". Detailing lleno: queda en espera." : ".";
     setMotivo(null);
     // La hoja se cierra: el segundo toque le caería a la barra de abajo (S3).
     toques.accion(evento.timeStamp);

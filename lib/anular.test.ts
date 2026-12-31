@@ -126,7 +126,7 @@ describe("anular un lavado (S2)", () => {
   });
 
   it("la confirmación dice qué pasa", () => {
-    expect(textoAnular("AB123CD")).toBe("¿Anular el lavado de AB123CD? Sale de la cola y de la caja.");
+    expect(textoAnular("AB123CD")).toBe("¿Anular el lavado de AB123CD? Sale de la lista y de la caja.");
   });
 });
 
