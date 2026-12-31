@@ -165,3 +165,19 @@ export function ofrecerAdicional(e: Estado, local: LocalId, extra: ExtraId, ofre
   const extras = catalogo.extras.map((x) => (x.id === extra ? { ...x, activo: ofrecer } : x));
   return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, extras } }) };
 }
+
+/**
+ * Lo pone después de otro, o primero (`null`): es el orden en que se ofrecen al
+ * cargar. Va el vecino y no la posición: si otro equipo agregó uno, cae igual al lado.
+ */
+function mover(e: Estado, tipo: Tipo, local: LocalId, id: string, despuesDe: string | null): ResultadoCatalogo {
+  const { catalogo } = delLocal(e, local);
+  const lista: { id: string }[] = catalogo[tipo];
+  const actual = lista.find((x) => x.id === id);
+  const resto = lista.filter((x) => x.id !== id);
+  const previo = despuesDe === null ? -1 : resto.findIndex((x) => x.id === despuesDe);
+  if (!actual || (despuesDe !== null && previo < 0)) return noEsta(e, tipo, local);
+  return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, [tipo]: resto.toSpliced(previo + 1, 0, actual) } }) };
+}
+export const moverServicio = (e: Estado, local: LocalId, servicio: ServicioId, despuesDe: ServicioId | null) => mover(e, "servicios", local, servicio, despuesDe);
+export const moverAdicional = (e: Estado, local: LocalId, extra: ExtraId, despuesDe: ExtraId | null) => mover(e, "extras", local, extra, despuesDe);
