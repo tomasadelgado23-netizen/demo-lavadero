@@ -52,11 +52,12 @@ Tocá el auto. Abajo del detalle están:
 1. Va en su pestaña **Detailing**: tocá **Cargar auto** ahí.
 2. Puede quedarse varios días. No pide hora de retiro ni pasa por secado. **Listo** y **Cobrar** funcionan igual que en Inicio.
 
-## 10. Cargar un gasto
+## 10. Gastos y sueldos
 1. En **Caja**, tocá **Cargar gasto**.
 2. Completá **En qué**, **Cuánto**, **Pagado con** y **Tipo**.
-3. Elegí **Del día** (agua, gaseosas) o **Costo fijo** (luz, adelantos de sueldo).
-4. Tocá **Cargar gasto**.
+3. Elegí **Del día** (agua, gaseosas) o **Costo fijo** (luz, alquiler). Tocá **Cargar gasto**.
+4. Para un sueldo, tocá **Pagar sueldo**: **Empleado**, **Qué le pagás**, **Cuánto** y **Pagado con**. Si ya cobró esta semana, te dice cuánto.
+5. En efectivo salen de la caja; por transferencia, no. En **Movimientos**, con **⋯**, se editan o se anulan.
 
 ## 11. Cerrar la caja
 1. En **Caja**, al lado de **Efectivo en caja**, tocá **Contar la caja**.

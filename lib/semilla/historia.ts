@@ -27,7 +27,7 @@ export const crearHistoria = (hoy: number, clientes: Cliente[]): Lavado[] =>
 /**
  * Gastos de ejemplo de esos días, del orden de los de un lavadero de dos locales:
  * insumos y viandas a diario, la compra grande de productos los lunes y los
- * servicios una vez en el mes. Sin sueldos ni alquiler, como dice Finanzas.
+ * servicios una vez en el mes. Sin sueldos ni alquiler.
  * Dos son conjuntos, de los dos locales (S33): el contador y la publicidad.
  * Las facturas del mes (luz, agua, contador) son costos fijos; lo demás, del día (S8).
  */

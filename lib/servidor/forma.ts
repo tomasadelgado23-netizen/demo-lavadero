@@ -56,6 +56,14 @@ const gasto = objeto({
   categoria: unoDe("insumos", "personal", "servicios", "otro"),
   tipo: opcional(unoDe("diario", "fijo")),
 });
+/** Un sueldo no puede ser de los dos locales ni pagarse con tarjeta. */
+const sueldo = {
+  empleado: texto,
+  pago: unoDe("dia", "semana", "extra", "adelanto"),
+  monto: texto,
+  detalle: opcional(texto),
+  medio: unoDe("efectivo", "transferencia"),
+};
 // `minutos` es opcional también al crear: los comandos de antes no lo traen.
 const servicio = { nombre: texto, descripcion: texto, precio: texto, minutos: opcional(texto) };
 const adicional = { nombre: texto, precio: texto };
@@ -110,6 +118,8 @@ const FORMAS: Record<TipoComando, Regla> = {
   cargarGasto: gasto,
   editarGasto: objeto({ gastoId: texto, datos: gasto }),
   anularGasto: objeto({ gastoId: texto }),
+  pagarSueldo: deLocal(sueldo),
+  editarSueldo: objeto({ sueldoId: texto, datos: objeto(sueldo) }),
   arquear: deLocal({ contado: texto, nota: texto, esperado: opcional(numero) }),
   crearServicio: deLocal({ datos: objeto(servicio) }),
   editarServicio: deLocal({ servicio: texto, datos: parcial(servicio) }),

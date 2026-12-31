@@ -31,7 +31,7 @@ export const filasDeGastos = (f: Finanzas): FilaMonto[] => [
   })),
 ];
 
-export type HojaDeFinanzas = Pick<Finanzas, "ganancia" | "ingresos" | "gastos" | "autos" | "porCobrar" | "porTipo"> & {
+export type HojaDeFinanzas = Pick<Finanzas, "ganancia" | "ingresos" | "gastos" | "sueldos" | "autos" | "porCobrar" | "porTipo"> & {
   negocio: string;
   /** Va después de «Finanzas de». */
   local: string;
@@ -47,9 +47,9 @@ export type HojaDeFinanzas = Pick<Finanzas, "ganancia" | "ingresos" | "gastos" |
 /** Finanzas para imprimir: los mismos números que la pantalla, del local y el período elegidos. */
 export function hojaDeFinanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): HojaDeFinanzas {
   const f = finanzas(e, local, periodo);
-  const { ganancia, ingresos, gastos, autos, porCobrar, porTipo } = f;
+  const { ganancia, ingresos, gastos, sueldos, autos, porCobrar, porTipo } = f;
   return {
-    ganancia, ingresos, gastos, autos, porCobrar, porTipo,
+    ganancia, ingresos, gastos, sueldos, autos, porCobrar, porTipo,
     negocio: e.negocio,
     local: local === "ambos" ? "los dos locales" : nombreLocal(e, local),
     fecha: f.desde === inicioDelDia(e.ahora) ? fechaLarga(e.ahora) : `Del ${diaCorto(f.desde)} al ${diaCorto(e.ahora)}`,

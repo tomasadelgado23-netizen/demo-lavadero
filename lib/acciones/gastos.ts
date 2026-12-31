@@ -7,6 +7,9 @@ export type DatosGasto = { local: LocalDelGasto; concepto: string; monto: string
 type ErroresGasto = Partial<Record<"concepto" | "monto", string>>;
 export type ResultadoGasto = { ok: true; estado: Estado } | { ok: false; errores: ErroresGasto };
 
+/** Vale también para un sueldo. */
+export const MONTO_EN_CERO = "Poné el monto en pesos, por ejemplo 12.500.";
+
 /** La misma validación para cargar y para editar: un gasto no entra distinto por un lado que por otro. */
 function leerGasto(datos: DatosGasto): { ok: true; concepto: string; monto: number } | { ok: false; errores: ErroresGasto } {
   const concepto = datos.concepto.trim();
@@ -14,7 +17,7 @@ function leerGasto(datos: DatosGasto): { ok: true; concepto: string; monto: numb
   const errores: ErroresGasto = {};
   if (concepto === "") errores.concepto = "Escribí en qué se gastó.";
   if (!lectura.ok) errores.monto = lectura.error;
-  else if (lectura.pesos === 0) errores.monto = "Poné el monto en pesos, por ejemplo 12.500.";
+  else if (lectura.pesos === 0) errores.monto = MONTO_EN_CERO;
   if (!lectura.ok || Object.keys(errores).length > 0) return { ok: false, errores };
   return { ok: true, concepto, monto: lectura.pesos };
 }

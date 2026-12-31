@@ -37,7 +37,7 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId }) {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-tinta-suave" title="Ingresos menos los gastos cargados. No descuenta sueldos ni alquiler.">Ganancia</p>
+          <p className="text-tinta-suave" title="Ingresos menos los gastos y los sueldos cargados.">Ganancia</p>
           <p className={`text-[2.5rem] leading-tight font-semibold tracking-tight tabular-nums lg:text-[3.25rem] ${f.ganancia < 0 ? "text-error" : ""}`}>{pesos(f.ganancia)}</p>
           {f.porCobrar > 0 ? (
             <p className="text-tinta-suave tabular-nums" title="Todo lo que se debe hoy, de cualquier día. No está en los ingresos.">Falta cobrar {pesos(f.porCobrar)}</p>
@@ -66,7 +66,10 @@ export function PantallaFinanzas(props: { estado: Estado; local: LocalId }) {
 
       <div className="mt-6 grid gap-x-14 gap-y-6 md:grid-cols-2">
         <ListaMontos titulo="Ingresos" total={f.ingresos} detalle={f.autos === 1 ? "1 auto cobrado" : `${f.autos} autos cobrados`} filas={filasDeIngresos(f)} />
-        <ListaMontos titulo="Gastos" total={f.gastos} detalle={`Del día ${pesos(f.porTipo.diario)}, costos fijos ${pesos(f.porTipo.fijo)}`} filas={filasDeGastos(f)} />
+        <div className="grid content-start gap-6">
+          <ListaMontos titulo="Gastos" total={f.gastos} detalle={`Del día ${pesos(f.porTipo.diario)}, costos fijos ${pesos(f.porTipo.fijo)}`} filas={filasDeGastos(f)} />
+          <ListaMontos titulo="Sueldos" total={f.sueldos} filas={[]} />
+        </div>
       </div>
     </div>
   );

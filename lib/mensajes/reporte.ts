@@ -30,6 +30,7 @@ export function reporte(r: Resumen, ahora: number, recontactar: number, c: Cierr
     ...n.locales.flatMap((l) => [lineaCaja(l, nombreLocal(e, l.local)), ...(l.detalle ? [`↳ ${l.detalle}`] : [])]),
     // Los gastos conjuntos no son de ningún local (S33).
     ...(n.conjuntos > 0 ? [`Gastos conjuntos: ${pesos(n.conjuntos)} (no salen de ninguna caja)`] : []),
+    ...(n.sueldos > 0 ? [`Sueldos: ${pesos(n.sueldos)}`] : []),
     ...(recontactar > 0 ? [paraRecontactar(recontactar)] : []),
     ...(hayRaro ? [] : ["Detalle en Finanzas."]),
   ].join("\n");

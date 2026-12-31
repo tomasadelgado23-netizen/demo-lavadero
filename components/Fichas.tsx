@@ -1,5 +1,6 @@
 const ficha = (elegida: boolean) =>
-  `flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] bg-hundido px-3 text-center leading-tight transition-colors hover:bg-hundido-hover has-focus-visible:outline-3 has-focus-visible:outline-tinta ${
+  // `relative`: el radio invisible queda adentro; si no, al enfocarlo la hoja se corre en el celular.
+  `relative flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] bg-hundido px-3 text-center leading-tight transition-colors hover:bg-hundido-hover has-focus-visible:outline-3 has-focus-visible:outline-tinta ${
     elegida ? "ring-2 ring-tinta ring-inset" : ""
   }`;
 

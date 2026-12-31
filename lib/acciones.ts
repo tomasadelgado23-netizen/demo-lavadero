@@ -19,6 +19,7 @@ export {
 } from "./acciones/catalogo";
 export { corregirTelefono, nombrarCliente, pasarAuto, recibirPromos } from "./acciones/clientes";
 export { anularGasto, cargarGasto, editarGasto, type DatosGasto, type ResultadoGasto } from "./acciones/gastos";
+export { editarSueldo, pagarSueldo, type DatosSueldo, type ResultadoSueldo } from "./acciones/sueldos";
 export { arquear, type DatosArqueo, type ResultadoArqueo } from "./acciones/arqueo";
 export { cerrarDia, cerrarDiaDelSistema } from "./acciones/cierre";
 export { ofrecerPremium } from "./acciones/premium";

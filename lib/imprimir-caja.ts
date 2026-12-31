@@ -19,6 +19,7 @@ export type HojaDeCaja = {
   faltaCobrar: { autos: number; total: number };
   gastosDelDia: number;
   costosFijos: number;
+  sueldos: number;
   /** El efectivo que tiene que haber en la caja. */
   esperado: number;
   /** `null` si no se contó o hay que volver a contar (QA total, S15): en la hoja queda el lugar para escribirlo. */
@@ -42,6 +43,7 @@ export function hojaDeCaja(e: Estado, local: LocalId): HojaDeCaja {
     faltaCobrar: porCobrarDe(e, local),
     gastosDelDia: c.porTipo.diario,
     costosFijos: c.porTipo.fijo,
+    sueldos: c.sueldos,
     esperado: c.enCaja,
     contado: conteo?.contado ?? null,
     diferencia: conteo?.diferencia ?? null,
