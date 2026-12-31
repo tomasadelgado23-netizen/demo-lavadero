@@ -19,7 +19,7 @@ S6 — Compatibilidad: lo ya guardado se reaplica idéntico (los gastos «Person
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 | S1–S6 | worker | 3bacf9c |
-| T2 | todas | verificador + navegador + revisión nativa + PR | commit de arreglos |
+| T2 | todas | verificador + navegador + revisión nativa + PR | 24a94ef |
 
 ## Log
 
