@@ -4,7 +4,7 @@ import { SERVICIO_DETAILING } from "@/lib/detailing";
 import { MINUTOS_SIN_DATO, minutosDeLavado, nombreLocal } from "@/lib/negocio";
 import type { Errores } from "@/lib/probar-todos";
 import type { Adicional, Estado, LocalId, Servicio } from "@/lib/tipos";
-import { FilaCatalogo, FormularioCatalogo, type DatosItem, type Item } from "./FilaCatalogo";
+import { FilaCatalogo, FormularioCatalogo, type DatosItem, type Item, type Lugar } from "./FilaCatalogo";
 
 /** Lo que está abierto cuando se agrega uno. */
 export const NUEVO = "nuevo";
@@ -35,6 +35,10 @@ export function ListaCatalogo(props: Props) {
   const minutosDe = (x: Item) =>
     esServicio && x.id !== SERVICIO_DETAILING ? minutosDeLavado(estado.locales[local].catalogo, x.id) : undefined;
 
+  const seVen = items.filter((x) => x.activo);
+  const lugarDe = (x: Item): Lugar | undefined =>
+    x.activo && seVen.length > 1 ? { actual: seVen[seVen.indexOf(x) - 1]?.id ?? "", otros: seVen.filter((o) => o !== x) } : undefined;
+
   // Al cerrar el formulario, el foco vuelve a la fila (o al botón) que lo abrió.
   const previo = useRef(abierto);
   useEffect(() => {
@@ -44,11 +48,16 @@ export function ListaCatalogo(props: Props) {
 
   const cerrar = () => abrir(null);
   /** Manda solo lo que cambió: lo demás, como lo tenga guardado cualquier equipo (QA total, S21). */
-  const editar = (x: Item, { nombre }: DatosItem, datos: Partial<DatosItem>) => {
-    const pedido: Pedido = esServicio
-      ? { tipo: "editarServicio", datos: { local, servicio: x.id, datos } }
-      : { tipo: "editarAdicional", datos: { local, extra: x.id, datos } };
-    return aplicar([pedido], `${nombre.trim()}: guardado.`);
+  const editar = (x: Item, { nombre }: DatosItem, { lugar, ...datos }: Partial<DatosItem>) => {
+    const pedidos: Pedido[] = [];
+    if (Object.keys(datos).length > 0) {
+      pedidos.push(esServicio ? { tipo: "editarServicio", datos: { local, servicio: x.id, datos } } : { tipo: "editarAdicional", datos: { local, extra: x.id, datos } });
+    }
+    if (lugar !== undefined) {
+      const despuesDe = lugar || null;
+      pedidos.push(esServicio ? { tipo: "moverServicio", datos: { local, servicio: x.id, despuesDe } } : { tipo: "moverAdicional", datos: { local, extra: x.id, despuesDe } });
+    }
+    return aplicar(pedidos, `${nombre.trim()}: guardado.`);
   };
   const crear = (datos: DatosItem) => {
     const { nombre, precio } = datos;
@@ -81,6 +90,7 @@ export function ListaCatalogo(props: Props) {
                 boton="Guardar cambios"
                 guardar={(datos, cambios) => editar(x, datos, cambios)}
                 cerrar={cerrar}
+                lugar={lugarDe(x)}
                 accion={{ texto: x.activo ? "Dejar de ofrecer" : "Volver a ofrecer", hacer: () => ofrecer(x, !x.activo) }}
               />
             ) : (

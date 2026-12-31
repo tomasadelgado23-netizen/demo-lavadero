@@ -67,7 +67,7 @@ export function NavegacionMovil({ vista, irA, pendientes }: { vista: Seccion; ir
             key={id}
             type="button"
             aria-current={vista === id ? "page" : undefined}
-            // El segundo toque de «Cargar auto» cae acá al cerrarse la hoja (QA total, S3).
+            // El segundo toque de «Cargar vehículo» cae acá al cerrarse la hoja (QA total, S3).
             onClick={(ev) => {
               if (toques.vale(ev.timeStamp)) irA(id);
             }}

@@ -60,7 +60,7 @@ function useNombreDeUsuario(adentro: boolean) {
 }
 
 /**
- * La sección elegida. Lo escrito en «Cargar auto» vive acá, uno para Inicio y
+ * La sección elegida. Lo escrito en «Cargar vehículo» vive acá, uno para Inicio y
  * otro para Detailing: ir a otra sección no lo pierde (QA total, S4).
  */
 export function Secciones(props: { seccion: Seccion; estado: Estado; local: LocalId; rol: Rol; hacer: Hacer; cambiarClave: () => void; limpiarNovedad: () => void }) {

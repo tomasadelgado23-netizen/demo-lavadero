@@ -52,6 +52,8 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   crearAdicional: suLocal,
   editarAdicional: conExtra,
   ofrecerAdicional: conExtra,
+  moverServicio: conServicio,
+  moverAdicional: conExtra,
   editarHorario: suLocal,
   editarCupos: suLocal,
   editarMinutosSecado: suLocal,

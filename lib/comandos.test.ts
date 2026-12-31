@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, editarSueldo, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pagarSueldo, pasarALavado, pasarASecado, pasarAuto, recibirPromos, terminarPromo } from "./acciones";
+import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, editarSueldo, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, moverAdicional, moverServicio, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pagarSueldo, pasarALavado, pasarASecado, pasarAuto, recibirPromos, terminarPromo } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
 import { anularLavado, volverEtapa } from "./acciones/anular";
@@ -109,6 +109,8 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   crearAdicional: { datos: { local: 1, datos: { nombre: "Cera", precio: "5.000" } }, directo: (e, id) => bien(crearAdicional(e, 1, { nombre: "Cera", precio: "5.000" }, id)) },
   editarAdicional: { datos: { local: 1, extra: "motor", datos: { nombre: "Motor", precio: "7.000" } }, directo: (e) => bien(editarAdicional(e, 1, "motor", { nombre: "Motor", precio: "7.000" })) },
   ofrecerAdicional: { datos: { local: 1, extra: "motor", ofrecer: false }, directo: (e) => bien(ofrecerAdicional(e, 1, "motor", false)) },
+  moverServicio: { datos: { local: 1, servicio: "premium", despuesDe: null }, directo: (e) => bien(moverServicio(e, 1, "premium", null)) },
+  moverAdicional: { datos: { local: 1, extra: "optica", despuesDe: "motor" }, directo: (e) => bien(moverAdicional(e, 1, "optica", "motor")) },
   editarHorario: {
     datos: { local: 1, datos: { abre: "8", cierra: "20", cerrados: [0], lugares: "3" } },
     directo: (e) => bien(editarHorario(e, 1, { abre: "8", cierra: "20", cerrados: [0], lugares: "3" })),
@@ -176,6 +178,8 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "suLocal" | "todos" | "sist
   crearAdicional: "suLocal",
   editarAdicional: "suLocal",
   ofrecerAdicional: "suLocal",
+  moverServicio: "suLocal",
+  moverAdicional: "suLocal",
   editarHorario: "suLocal",
   editarCupos: "suLocal",
   editarMinutosSecado: "suLocal",

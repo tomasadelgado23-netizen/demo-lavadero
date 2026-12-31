@@ -65,9 +65,9 @@ function deQueEs({ comando }: Rechazo, e: Estado | null, todos: Rechazo[]): stri
     const quien = deCliente(e?.locales[d.local as LocalId]?.avisos.find((a) => a.id === d.avisoId)?.clienteId);
     return quien ? `el aviso de ${quien}` : "un aviso";
   }
-  if (tipo === "crearServicio" || tipo === "editarServicio" || tipo === "ofrecerServicio")
+  if (tipo === "crearServicio" || tipo === "editarServicio" || tipo === "ofrecerServicio" || tipo === "moverServicio")
     return `el servicio ${(catalogo && servicioDe(catalogo, texto(d.servicio))?.nombre) ?? texto(adentro.nombre)}`.trim();
-  if (tipo === "crearAdicional" || tipo === "editarAdicional" || tipo === "ofrecerAdicional")
+  if (tipo === "crearAdicional" || tipo === "editarAdicional" || tipo === "ofrecerAdicional" || tipo === "moverAdicional")
     return `el adicional ${(catalogo && adicionalDe(catalogo, texto(d.extra))?.nombre) ?? texto(adentro.nombre)}`.trim();
   if (tipo === "agregarCuenta" || tipo === "editarCuenta" || tipo === "quitarCuenta") return `la cuenta ${texto(d.anterior ?? d.nombre)}`.trim();
   return COSA[tipo] ?? "un cambio";

@@ -24,6 +24,8 @@ import {
   marcarListo,
   nombrarCliente,
   nombrarLocal,
+  moverAdicional,
+  moverServicio,
   ofrecerAdicional,
   ofrecerPremium,
   ofrecerServicio,
@@ -104,6 +106,8 @@ const ACCIONES = {
   ofrecerServicio: (e: Estado, d: Local & { servicio: ServicioId; ofrecer: boolean }) => ofrecerServicio(e, d.local, d.servicio, d.ofrecer),
   crearAdicional: (e: Estado, d: Local & { datos: DatosAdicional }, id: string) => crearAdicional(e, d.local, d.datos, id),
   editarAdicional: (e: Estado, d: Local & { extra: ExtraId; datos: Partial<DatosAdicional> }) => editarAdicional(e, d.local, d.extra, d.datos),
+  moverServicio: (e: Estado, d: Local & { servicio: ServicioId; despuesDe: ServicioId | null }) => moverServicio(e, d.local, d.servicio, d.despuesDe),
+  moverAdicional: (e: Estado, d: Local & { extra: ExtraId; despuesDe: ExtraId | null }) => moverAdicional(e, d.local, d.extra, d.despuesDe),
   ofrecerAdicional: (e: Estado, d: Local & { extra: ExtraId; ofrecer: boolean }) => ofrecerAdicional(e, d.local, d.extra, d.ofrecer),
   // Ajustes → horario, cupos, mensajes, seguimiento y cuentas
   editarHorario: (e: Estado, d: Local & { datos: CambioHorario }) => editarHorario(e, d.local, d.datos),

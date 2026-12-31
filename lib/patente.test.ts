@@ -32,7 +32,7 @@ describe("normalizarPatente — mayúsculas, sin espacios, guiones ni puntos", (
   });
 });
 
-describe("analizarPatente — los dos formatos que se cargan", () => {
+describe("analizarPatente — los formatos que se cargan", () => {
   it("auto viejo AAA999", () => {
     expect(analizarPatente("abc 123")).toEqual({ normalizada: "ABC123", formato: "auto_viejo", error: null });
   });
@@ -40,12 +40,17 @@ describe("analizarPatente — los dos formatos que se cargan", () => {
   it("auto Mercosur AA999AA", () => {
     expect(analizarPatente("ab-123-cd")).toEqual({ normalizada: "AB123CD", formato: "auto_mercosur", error: null });
   });
+
+  it("moto vieja 999AAA y moto Mercosur A999AAA", () => {
+    expect(analizarPatente("123 abc")).toEqual({ normalizada: "123ABC", formato: "moto_vieja", error: null });
+    expect(analizarPatente("a 123 bcd")).toEqual({ normalizada: "A123BCD", formato: "moto_mercosur", error: null });
+  });
 });
 
 describe("analizarPatente — lo que no encaja frena la carga (S1, revisión del 14/12)", () => {
-  const ERROR = "La patente tiene que ser como AAA 000 o AA 000 AA.";
+  const ERROR = "Revisá la patente. Auto o camioneta: AAA 000 o AA 000 AA. Moto: 000 AAA o A 000 AAA.";
 
-  it.each(["123 abc", "a 123 bcd", "ab 12 c", "ABC1234", "Q 7", "1234567"])("%j es inválida, normalizada igual", (entrada) => {
+  it.each(["12 abc", "a 123 bc", "ab 12 c", "ABC1234", "Q 7", "1234567"])("%j es inválida, normalizada igual", (entrada) => {
     expect(analizarPatente(entrada)).toEqual({ normalizada: normalizarPatente(entrada), formato: "invalida", error: ERROR });
   });
 

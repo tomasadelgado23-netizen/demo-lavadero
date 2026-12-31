@@ -18,7 +18,7 @@ export function HojaCarga(props: {
   ancha?: boolean;
   children: React.ReactNode;
 }) {
-  const { abierta, cerrar, primerCampo, titulo = "Cargar auto", cerrarTexto = "Cerrar; lo escrito queda", ancha = false, children } = props;
+  const { abierta, cerrar, primerCampo, titulo = "Cargar vehículo", cerrarTexto = "Cerrar; lo escrito queda", ancha = false, children } = props;
   const idTitulo = useId();
   const hoja = useRef<HTMLDialogElement>(null);
   // Al cerrar, el foco vuelve al botón que la abrió.

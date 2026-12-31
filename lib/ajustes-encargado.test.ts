@@ -19,6 +19,8 @@ const DE_SU_LOCAL: [TipoComando, object][] = [
   ["crearAdicional", { datos: { nombre: "Llantas", precio: "5000" } }],
   ["editarAdicional", { extra: e.locales[1].catalogo.extras[0].id, datos: { precio: "9000" } }],
   ["ofrecerAdicional", { extra: e.locales[1].catalogo.extras[0].id, ofrecer: false }],
+  ["moverServicio", { servicio: "premium", despuesDe: null }],
+  ["moverAdicional", { extra: e.locales[1].catalogo.extras[1].id, despuesDe: null }],
   ["editarHorario", { datos: { lugares: "4" } }],
   ["editarMinutosSecado", { minutos: "25" }],
   ["editarAvisoListo", { texto: "Listo {patente}" }],

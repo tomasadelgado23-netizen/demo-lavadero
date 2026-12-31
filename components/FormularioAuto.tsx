@@ -52,8 +52,8 @@ function otroConEseTelefono(estado: Estado, patente: string, escrito: string): C
 const COLUMNA = "@container grid min-w-0 content-start gap-5 bajita:gap-3";
 
 /**
- * La carga del auto, dentro de la hoja «Cargar auto»: los campos se desplazan y
- * abajo quedan siempre a la vista el total y «Cargar auto». `alCargar` corre después
+ * La carga del auto, dentro de la hoja «Cargar vehículo»: los campos se desplazan y
+ * abajo quedan siempre a la vista el total y «Cargar vehículo». `alCargar` corre después
  * de cargar y dice si quedó en la cola de Inicio.
  */
 export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; borrador: BorradorAuto; alCargar: (esperando: boolean) => void }) {
@@ -127,7 +127,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
             <CampoPatente
               patente={b.patente}
               escribirPatente={b.escribirPatente}
-              // Apenas se escribe: si ya está en Listos, no espera a «Cargar auto».
+              // Apenas se escribe: si ya está en Listos, no espera a «Cargar vehículo».
               error={b.errores.patente ?? yaParaRetirar(estado, local, b.patente) ?? undefined}
               ayuda={b.conocido && b.ultimo?.listo ? `Vino ${haceCuanto(b.ultimo.listo, estado.ahora)}` : null}
             />
@@ -174,7 +174,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           <div className="min-w-0 flex-[1_1_13.5rem]">
             <TotalTrabajo catalogo={catalogo} servicio={b.servicio} extras={b.extras} descuento={descuento} escrito={b.total} setEscrito={b.setTotal} error={b.errores.importe} />
           </div>
-          <button type="submit" className="boton boton-principal ml-auto shrink-0 whitespace-nowrap">Cargar auto</button>
+          <button type="submit" className="boton boton-principal ml-auto shrink-0 whitespace-nowrap">Cargar vehículo</button>
         </div>
       </div>
     </form>
