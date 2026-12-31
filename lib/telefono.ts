@@ -15,8 +15,15 @@ export function normalizarTelefono(entrada: string): string | null {
   return d.length === 10 ? d : null;
 }
 
-/** «351 555 0142»: de a partes, para compararlo con el del cliente. */
-export const telefonoLegible = (telefono: string) => telefono.replace(/^(?:(11)(\d{4})|(\d{3})(\d{3}))(\d{4})$/, (_, a, b, c, d, fin) => `${a ?? c} ${b ?? d} ${fin}`);
+/** Las características de tres cifras. Fuera de estas y del 11, tienen cuatro (Carlos Paz, 3541). */
+const DE_TRES = /^(?:22[013]|23[067]|249|26[01346]|280|29[1789]|336|34[1-358]|35[138]|36[24]|37[069]|38[013578])/;
+
+/** «351 555 0142», «3541 55 0142»: de a partes, para compararlo con el del cliente. */
+export function telefonoLegible(telefono: string): string {
+  if (!/^\d{10}$/.test(telefono)) return telefono;
+  const area = telefono.startsWith("11") ? 2 : DE_TRES.test(telefono) ? 3 : 4;
+  return `${telefono.slice(0, area)} ${telefono.slice(area, 6)} ${telefono.slice(6)}`;
+}
 
 /**
  * Va directo a api.whatsapp.com y no por wa.me: la redirección de wa.me vuelve a

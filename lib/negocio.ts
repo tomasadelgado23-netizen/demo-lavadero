@@ -136,9 +136,8 @@ export const nombreTrabajo = (catalogo: Catalogo, servicio: ServicioId, extras: 
     ...extras.map((x) => (adicionalDe(catalogo, x)?.nombre ?? x).toLowerCase()),
   ].join(" + ");
 
-/** El de lista para comparar al cobrar: si se cargó con un precio a mano, el de hoy; si no, el que se calculó al cargarlo. */
-export const precioDeLista = (e: Estado, l: Lavado) =>
-  l.precioAMano ? precioCon(e.locales[l.local].catalogo, l.servicio, l.extras, null) : l.importe;
+/** El de lista para comparar al cobrar: el que calculó la app al cargarlo, con la promo, aunque se haya escrito otro a mano. */
+export const precioDeLista = (l: Lavado) => l.precioCalculado ?? l.importe;
 
 /** El trabajo de un lavado, con los nombres del local donde se hizo. */
 export const trabajoDe = (e: Estado, l: Lavado) => nombreTrabajo(e.locales[l.local].catalogo, l.servicio, l.extras);

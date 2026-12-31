@@ -28,7 +28,7 @@ S4 — Precio editable. «hacemos que el precio sea editable cuando viene el cli
 - Al cobrar (hoja del auto y Caja → Falta cobrar): el mismo campo de total antes de elegir el medio. Lo cobrado es lo que suman Caja, Finanzas y el resumen.
 - Vale pesos enteros mayores que cero, con el tope que ya usa el catálogo. Inválido: error en el campo y no se guarda nada; el servidor también lo rechaza.
 - «Deshacer» un cobro vuelve al importe de antes de cobrar.
-- Al corregir el servicio de un auto con precio a mano, el importe vuelve a calcularse de lista (el precio a mano no se interpreta como un descuento).
+- Al corregir el servicio de un auto con precio a mano, el importe vuelve a calcularse de lista, con la promo que tenía (el precio a mano no se interpreta como un descuento).
 
 S5 — Tarjeta. «El más importante es la patente, después tenemos el nombre abajo, y después el vehículo que es»; «acá falta el teléfono también»: controlan a quién le entregan el auto.
 - La tarjeta y «Por hora» muestran patente, nombre, teléfono, modelo, trabajo y nota. Sin nombre no queda un renglón vacío.
@@ -49,3 +49,5 @@ L2 — Tomás: «Si que todos vean todo porq son de confianza. ahi te respondo l
 L3 — Sobre el diseño, Tomás: «Si dale [imagen: «Volver al de lista» subrayado] sacale ese subrayado esta bien».
 L4 — Sueldos, Tomás reenviando a Ezequiel: «Parte de los sueldos, lo queremos agregar a lo quiso agregar a la caja porque hay veces que Marcos como tienen empleados muy muy variables Marco no paga directamente ahí o sea y si te tantas horas esta semana te pago el sueldo y tantas horas extra quiere esas cosas quiero ir a la caja porque también se descuenta eso de la caja no mensual porque hay empleados que se manejan semanales O hasta del día, por eso quería agregar aparte un gastos y aparte de tener gastos tener un sueldo al lado». Va en su propia rama, después de esta; primero la pantalla.
 L5 — T1–T3: `npm run verificar` exit 0 (122 archivos, 1780 tests). Marca por comando: `colaManual`, `aCola`, `importe`. Assess: riesgo alto (ítem 3).
+L6 — Revisión nativa por commit (4863531, 2d2379c, 8c41501): aprobada, solo observaciones. Verificador independiente: S1, S2 y S5 cumplen (150.000 comandos viejos, 0 diferencias); S3 y S4 con un defecto cada uno, corregidos con test: la hoja se corría en el celular y «De lista» perdía la promo al cobrar. También: teléfonos con característica de cuatro cifras y una frase de la guía.
+L7 — Conocido, sin cambiar: dos equipos sin internet que ocupan el último lugar a la vez; al volver, el segundo «Lavar» se rechaza y también lo que siguió con ese auto (hay que cobrarlo de nuevo). Con «A secado» ya pasaba igual.

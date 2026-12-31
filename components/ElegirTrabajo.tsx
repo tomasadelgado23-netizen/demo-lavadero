@@ -16,7 +16,7 @@ type Props = {
 };
 
 const opcion = (elegida: boolean) =>
-  `flex min-h-11.5 cursor-pointer flex-wrap items-center justify-between gap-x-2 rounded-[10px] bg-hundido px-3.5 py-1.5 leading-tight transition-colors hover:bg-hundido-hover has-focus-visible:outline-3 has-focus-visible:outline-tinta max-sm:px-2.5 lg:min-h-13 lg:flex-col lg:items-start lg:justify-center lg:px-3 lg:py-1 ${
+  `relative flex min-h-11.5 cursor-pointer flex-wrap items-center justify-between gap-x-2 rounded-[10px] bg-hundido px-3.5 py-1.5 leading-tight transition-colors hover:bg-hundido-hover has-focus-visible:outline-3 has-focus-visible:outline-tinta max-sm:px-2.5 lg:min-h-13 lg:flex-col lg:items-start lg:justify-center lg:px-3 lg:py-1 ${
     elegida ? "ring-2 ring-tinta ring-inset" : ""
   }`;
 /** En la computadora, de a tres y el precio abajo (cola-y-carga, S3). */

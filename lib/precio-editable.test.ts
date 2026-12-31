@@ -59,21 +59,24 @@ const cambiado = (e: Estado, l: Lavado, servicio: string, extras: string[] = [])
 
 describe("al cargar", () => {
   it("con `importe`, vale ese y queda marcado; sin él, el de lista con la promo, sin marca", () => {
-    expect(cargado(base(), { importe: 25000 }).l).toMatchObject({ importe: 25000, precioAMano: true });
-    expect(cargado(conPromo(), { importe: 25000 }).l.importe).toBe(25000);
+    expect(cargado(base(), { importe: 25000 }).l).toMatchObject({ importe: 25000, precioCalculado: 30000 });
+    expect(cargado(conPromo(), { importe: 25000 }).l).toMatchObject({ importe: 25000, precioCalculado: 24000 });
     const { l } = cargado(conPromo());
     expect(l.importe).toBe(24000);
-    expect(l).not.toHaveProperty("precioAMano");
+    expect(l).not.toHaveProperty("precioCalculado");
   });
   it("corregir el servicio de un precio a mano vuelve a la lista: no lo toma como un descuento", () => {
     // 24.000 es justo un 20 % menos que la lista.
     const { e, l } = cargado(base(), { importe: 24000 });
     const r = cambiado(e, l, "premium");
     expect(r.importe).toBe(58000);
-    expect(r).not.toHaveProperty("precioAMano");
+    expect(r).not.toHaveProperty("precioCalculado");
     // El descuento de verdad se sigue conservando.
     const promo = cargado(conPromo());
     expect(cambiado(promo.e, promo.l, "premium").importe).toBe(46400);
+    // También si además se escribió el precio a mano: la promo era suya.
+    const aMano = cargado(conPromo(), { importe: 22000 });
+    expect(cambiado(aMano.e, aMano.l, "premium").importe).toBe(46400);
   });
   it("sin cambiar nada, el precio a mano queda", () => {
     const { e, l } = cargado(base(), { importe: 25000 });
@@ -226,6 +229,11 @@ describe("Cargar auto", () => {
     const { b } = carga(base(), (x) => x.setServicio("tradicional"), (x) => x.setTotal("0"), enviar);
     expect(Object.keys(b.errores)).toEqual(expect.arrayContaining(["patente", "salida", "importe"]));
   });
+  it("sin hora ni servicio, el foco va a la hora, que está primero", () => {
+    const r = carga(base(), ...completar.slice(0, 3), enviar);
+    expect(Object.keys(r.b.errores)).toEqual(expect.arrayContaining(["salida", "servicio"]));
+    expect(r.enfocado.mock.calls).toEqual([["campo-salida"]]);
+  });
 });
 
 describe("Cobrar", () => {
@@ -277,6 +285,14 @@ describe("Cobrar", () => {
     expect(h).toContain('value="$25.000"');
     expect(texto(h)).toContain("De lista $30.000");
   });
+  it("con promo y precio a mano, el de lista es el mismo que al cargar, en la hoja y en Caja", () => {
+    const c = cargado(conPromo(), { importe: 22000 });
+    const listo = secarYListo(c.e, c.l.id, false);
+    const h = html(HojaDelAuto, { estado: listo, hacer: nada, vista: { lavado: de(listo, c.l.id), paso: "cobrar" }, ir: nada, cerrar: nada });
+    expect(texto(h)).toContain("De lista $24.000");
+    const caja = usar(MovimientosDeHoy, { estado: listo, local: 1 as const, rol: 1 as const, hacer: nada, editar: nada }, (x) => (buscarNodo(x, (n) => "alAbrir" in n.props).props.alAbrir as (ev: unknown) => void)({ timeStamp: 1 }));
+    expect(texto(renderToStaticMarkup(caja))).toContain("De lista $24.000");
+  });
 });
 
 describe("en el servidor (PGlite)", () => {
@@ -314,7 +330,7 @@ describe("en el servidor (PGlite)", () => {
     expect(await mandar(nuevo, comando("pasarASecado", suyo), comando("marcarListo", { ...suyo, avisar: false }), comando("cobrar", { ...suyo, medio: "efectivo", importe: 40000 }))).toEqual([null, null, null, null]);
     expect(de(await estado(), nuevo.id).importe).toBe(40000);
     await mandar(comando("deshacerCobro", suyo));
-    expect(de(await estado(), nuevo.id)).toMatchObject({ importe: 45000, precioAMano: true, cobro: null });
+    expect(de(await estado(), nuevo.id)).toMatchObject({ importe: 45000, precioCalculado: 24000, cobro: null });
     expect((await estado()).fallidas).toBeUndefined();
   });
 });

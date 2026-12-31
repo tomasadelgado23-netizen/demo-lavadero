@@ -94,7 +94,7 @@ function Paso({ estado, hacer, lavado: l, paso, ir, cerrar }: { estado: Estado; 
               <CobrarAuto
                 id={`medios-${l.id}`}
                 lavado={l}
-                lista={precioDeLista(estado, l)}
+                lista={precioDeLista(l)}
                 cuentas={cuentasDe(estado)}
                 angosto
                 alCobrar={(ev, medio, cuenta, importe) => {

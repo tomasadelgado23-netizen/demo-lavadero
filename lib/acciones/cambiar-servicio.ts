@@ -26,15 +26,15 @@ export const VOLVER_ANTES = "Volvelo a una etapa anterior primero.";
 /**
  * El descuento (en %) que tuvo al cargarlo: no se guarda aparte, sale del
  * importe y del precio de lista de lo que se cargó. Si el precio de lista
- * cambió desde la carga y ya no cierra, se toma sin descuento. Un precio
- * escrito a mano no es un descuento: vuelve a la lista (cola-y-carga, S4).
+ * cambió desde la carga y ya no cierra, se toma sin descuento. Con un
+ * precio escrito a mano se mira el que había calculado la app (cola-y-carga, S4).
  */
 function descuentoDeLaCarga(catalogo: Catalogo, l: Lavado): number | null {
-  if (l.precioAMano) return null;
   const lista = precioCon(catalogo, l.servicio, l.extras, null);
-  if (lista <= 0 || l.importe >= lista) return null;
-  const porcentaje = Math.round((1 - l.importe / lista) * 100);
-  return precioCon(catalogo, l.servicio, l.extras, porcentaje) === l.importe ? porcentaje : null;
+  const importe = l.precioCalculado ?? l.importe;
+  if (lista <= 0 || importe >= lista) return null;
+  const porcentaje = Math.round((1 - importe / lista) * 100);
+  return precioCon(catalogo, l.servicio, l.extras, porcentaje) === importe ? porcentaje : null;
 }
 
 /** Lavando o Detailing, para saber si el cambio lo pasa al otro tablero. */
@@ -62,7 +62,7 @@ export function cambiarServicio(e: Estado, lavadoId: string, servicio: ServicioI
     ...(salida !== null ? { salida } : {}),
     ...(hora.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),
   };
-  delete cambiado.precioAMano;
+  delete cambiado.precioCalculado;
   // La duración elegida al cargar era de ese trabajo: con otro servicio vuelve a valer el promedio. La hora de retiro queda.
   if (servicio !== lavado.servicio) delete cambiado.duracion;
   if (cruza) {

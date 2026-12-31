@@ -17,7 +17,7 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 ## 3. Ver los autos
 - **Por etapa**: **En cola**, **Lavando**, **Secado** y **Listos**.
 - **Por hora**: los que siguen adentro, primero el que se retira antes.
-- Cada auto muestra la patente, el nombre y el teléfono del cliente, el modelo, el trabajo y la nota. Mirá el teléfono para saber a quién se lo entregás. Tocalo para ver su detalle.
+- Cada auto muestra la patente, el nombre y el teléfono del cliente, el modelo, el trabajo y la nota. Mirá el teléfono para saber a quién se lo entregás. Tocá el auto para ver su detalle.
 - El color de la hora: **blanco**, llega bien; **rojo**, no llega. En rojo aparece el botón de WhatsApp: tocalo para avisarle al cliente.
 
 ## 4. Lavar y pasar a secado

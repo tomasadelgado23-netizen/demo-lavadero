@@ -37,6 +37,11 @@ describe("S3: cargar en un solo panel", () => {
     expect(h).toMatch(/lg:grid-cols-\[[^\]]+\]/);
     expect(h.match(/class="grid grid-cols-2 [^"]*lg:grid-cols-3/g)).toHaveLength(2);
   });
+  it("lo oculto de cada opción queda dentro de ella: suelto, en el celular corría la hoja entera", () => {
+    const opciones = [...h.matchAll(/<label[^>]*class="([^"]*)"[^>]*><input[^>]*class="sr-only"/g)].map((m) => m[1].split(" "));
+    expect(opciones.length).toBeGreaterThan(8);
+    expect(opciones.every((c) => c.includes("relative"))).toBe(true);
+  });
   it("solo la hoja de cargar es ancha", () => {
     const ancho = (props: object) => /class="([^"]*)"/.exec(html(HojaCarga, { abierta: true, cerrar: nada, primerCampo: "x", children: null, ...props }))![1].split(" ").filter((c) => c.startsWith("lg:w-"));
     expect(ancho({})).toEqual(["lg:w-[30rem]"]);
@@ -77,5 +82,7 @@ describe("S5: la tarjeta y «Por hora» dicen a quién se le entrega", () => {
   });
   it("el teléfono se lee de a partes", () => {
     expect([telefonoLegible("3515550142"), telefonoLegible("1145550142"), telefonoLegible("123")]).toEqual(["351 555 0142", "11 4555 0142", "123"]);
+    // Las de cuatro cifras: Carlos Paz es 3541.
+    expect([telefonoLegible("3541550142"), telefonoLegible("2215550142")]).toEqual(["3541 55 0142", "221 555 0142"]);
   });
 });

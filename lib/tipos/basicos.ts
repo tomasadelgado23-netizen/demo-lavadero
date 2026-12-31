@@ -65,8 +65,8 @@ export type Lavado = {
   extras: ExtraId[];
   /** Pesos enteros, con el descuento ya aplicado. */
   importe: number;
-  /** El importe se escribió a mano al cargar (cola-y-carga, S4): no sale de la lista ni dice qué descuento tuvo. */
-  precioAMano?: true;
+  /** Solo si el importe se escribió a mano al cargar (cola-y-carga, S4): el que había calculado la app, con la promo. */
+  precioCalculado?: number;
   /** Cuándo llegó al local. */
   entro: number;
   /**

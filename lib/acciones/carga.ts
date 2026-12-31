@@ -74,6 +74,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
   const detailing = datos.detailing === true || servicio === SERVICIO_DETAILING;
   const colaManual = datos.colaManual === true && !detailing;
   const esperando = detailing ? detailingLibre(e, local) === 0 : colaManual || lugaresLibres(e, local) === 0;
+  const calculado = precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null);
   const usoPersonal = descuento !== null && descuento.porcentaje === conocido?.descuento && descuento.motivo === "promo para que vuelva";
   const estado: Estado = {
     ...e,
@@ -97,8 +98,8 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         servicio,
         extras,
         // Los precios del local donde se carga, salvo que se haya escrito a mano.
-        importe: datos.importe ?? precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null),
-        ...(datos.importe !== undefined ? { precioAMano: true as const } : {}),
+        importe: datos.importe ?? calculado,
+        ...(datos.importe !== undefined ? { precioCalculado: calculado } : {}),
         entro: e.ahora,
         ...(modelo ? { modelo } : {}),
         ...(salida !== null ? { salida } : {}),
