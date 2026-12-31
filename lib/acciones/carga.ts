@@ -104,7 +104,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         ...(datos.importe !== undefined ? { precioCalculado: calculado } : {}),
         entro: e.ahora,
         ...(modelo ? { modelo } : {}),
-        ...(datos.notaVisita?.trim() ? { nota: datos.notaVisita.trim() } : {}),
+        ...(datos.notaVisita?.trim() ? { notaVisita: datos.notaVisita.trim() } : {}),
         ...(salida !== null ? { salida } : {}),
         ...(datos.duracion !== undefined && !detailing ? { duracion: datos.duracion } : {}),
         ...(datos.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),

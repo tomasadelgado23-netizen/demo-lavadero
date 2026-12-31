@@ -82,7 +82,7 @@ export type Lavado = {
   /** Modelo del auto en texto libre («Mobi», «Gol»): el equipo los reconoce así. */
   modelo?: string;
   /** Lo que hay que saber en esta visita: «no tocar el baúl». La fija es la del cliente. */
-  nota?: string;
+  notaVisita?: string;
   /** Hora a la que el cliente lo quiere retirar. Obligatoria al cargar desde la hora de salida (S6); los de antes pueden no tenerla: sin hora va al final. */
   salida?: number;
   /** Minutos que va a tardar hasta estar listo, con el secado incluido, si se eligió al cargar. Reemplaza al promedio de su servicio (`tiemposDe`). */

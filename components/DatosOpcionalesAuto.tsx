@@ -28,7 +28,19 @@ export function CampoNota({ visita, fija, fijaTocada }: { visita: Nota; fija: No
       {conCampo ? (
         <div className="mt-3">
           <label htmlFor="campo-nota-fija" className="mb-1.5 block">Nota fija, para todas sus visitas</label>
-          <input id="campo-nota-fija" value={fija.valor} onChange={(e) => fija.cambiar(e.target.value)} maxLength={80} autoComplete="off" autoFocus={abierta} className="campo" />
+          <input
+            id="campo-nota-fija"
+            value={fija.valor}
+            onChange={(e) => {
+              // Si vuelve a quedar como estaba, no se cierra mientras se escribe.
+              setAbierta(true);
+              fija.cambiar(e.target.value);
+            }}
+            maxLength={80}
+            autoComplete="off"
+            autoFocus={abierta}
+            className="campo"
+          />
         </div>
       ) : fija.valor ? (
         <p className="mt-1 text-sm wrap-anywhere text-ambar-texto">Siempre: {fija.valor}</p>

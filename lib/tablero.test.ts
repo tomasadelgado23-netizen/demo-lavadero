@@ -98,7 +98,7 @@ describe("Inicio, por etapa (S4)", () => {
   });
   it("la nota del cliente queda a la vista, en ámbar, mientras el auto está adentro", () => {
     const a = cargado(base(), { salida: "18:00", nota: "No tocar el baúl" });
-    expect(inicio(a.e)).toMatch(/text-ambar-texto[^>]*>(<span[^>]*>Nota: <\/span>)?No tocar el baúl/);
+    expect(inicio(a.e)).toMatch(/text-ambar-texto[^>]*>(<span[^>]*>Nota fija: <\/span>)?No tocar el baúl/);
   });
   it("sin la franja, el aviso de arriba ni palabras de antes", () => {
     const t = texto(inicio(cargado(base(), { salida: "10:20" }).e));

@@ -26,17 +26,17 @@ const cargado = (e: Estado, cambio: Partial<DatosAuto> = {}) => {
 
 it("la de la visita queda en ese lavado y no en el cliente; la fija, como siempre", () => {
   const { e, l, c } = cargado(vacio(), { nota: "Sin siliconas", notaVisita: "  No tocar el baúl " });
-  expect(l.nota).toBe("No tocar el baúl");
+  expect(l.notaVisita).toBe("No tocar el baúl");
   expect(c.nota).toBe("Sin siliconas");
   const otra = cargado(secarYListo(e, l.id, false));
-  expect(otra.l).not.toHaveProperty("nota");
+  expect(otra.l).not.toHaveProperty("notaVisita");
   expect(otra.c.nota).toBe("Sin siliconas");
 });
 
 it("vacía no se guarda, y un comando de antes da lo mismo que antes", () => {
-  expect(cargado(vacio(), { notaVisita: "  " }).l).not.toHaveProperty("nota");
+  expect(cargado(vacio(), { notaVisita: "  " }).l).not.toHaveProperty("notaVisita");
   const { l, c } = cargado(vacio(), { nota: "Rayón" });
-  expect(l).not.toHaveProperty("nota");
+  expect(l).not.toHaveProperty("notaVisita");
   expect(c.nota).toBe("Rayón");
   expect(formaValida("cargarAuto", { ...DATOS, notaVisita: "x" })).toBe(true);
   expect(formaValida("cargarAuto", { ...DATOS, notaVisita: 3 })).toBe(false);
@@ -45,7 +45,7 @@ it("vacía no se guarda, y un comando de antes da lo mismo que antes", () => {
 it("la tarjeta, «Por hora» y el detalle muestran las dos; con una sola, esa", () => {
   const { e, l } = cargado(vacio(), { nota: "Sin siliconas", notaVisita: "No tocar el baúl" });
   for (const h of [createElement(TarjetaDelAuto, { lavado: l, estado: e, hacer: nada, abrir: nada }), createElement(ListaSalidas, { estado: e, local: 1, hacer: nada, abrir: nada })]) {
-    expect(texto(renderToStaticMarkup(h))).toMatch(/No tocar el baúl .*Sin siliconas/);
+    expect(texto(renderToStaticMarkup(h))).toMatch(/Nota: No tocar el baúl .*Nota fija: Sin siliconas/);
   }
   const detalle = texto(renderToStaticMarkup(createElement(DetalleDelAuto, { lavado: l, estado: e, hacer: nada, ir: nada } as never)));
   expect(detalle).toContain("Nota No tocar el baúl");
@@ -80,5 +80,10 @@ it("la nota fija se abre desde el rótulo, y tocada queda a la vista", () => {
   expect(abierta).toMatch(/id="campo-nota-fija"[^>]*value="Sin siliconas"/);
   expect(abierta).not.toContain("Siempre:");
   expect(renderToStaticMarkup(usar(CampoNota, { ...props, fijaTocada: true }))).toContain("campo-nota-fija");
+  // Vaciarla para escribirla de nuevo no la cierra debajo del dedo.
+  let valor = "Sin";
+  const Viva = () => CampoNota({ ...props, fija: { valor, cambiar: (v) => void (valor = v) }, fijaTocada: valor !== "" });
+  const x = usar(Viva, {}, (y) => (buscarNodo(y, (n) => n.props.id === "campo-nota-fija").props.onChange as (ev: unknown) => void)({ target: { value: "" } }));
+  expect(renderToStaticMarkup(x)).toContain("campo-nota-fija");
   expect(texto(renderToStaticMarkup(usar(CampoNota, { ...props, fija: { valor: "", cambiar: nada } })))).toBe("Nota de esta visita Agregar nota fija");
 });

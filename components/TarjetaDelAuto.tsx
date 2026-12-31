@@ -125,8 +125,8 @@ const Abre = ({ lavado, estado, abrir }: { lavado: Lavado; estado: Estado; abrir
 /** Las notas, la de la visita y la fija del cliente, son un aviso para el que lava: quedan a la vista mientras el auto está adentro. */
 function Nota({ lavado, estado }: { lavado: Lavado; estado: Estado }) {
   if (lavado.listo !== null) return null;
-  const notas = [lavado.nota, estado.clientes.find((c) => c.id === lavado.clienteId)?.nota].filter(Boolean);
-  return notas.map((nota, i) => <p key={i} className="text-sm wrap-anywhere text-ambar-texto"><span className="sr-only">Nota: </span>{nota}</p>);
+  const notas = [["Nota", lavado.notaVisita], ["Nota fija", estado.clientes.find((c) => c.id === lavado.clienteId)?.nota]] as const;
+  return notas.map(([cual, nota]) => (nota ? <p key={cual} className="text-sm wrap-anywhere text-ambar-texto"><span className="sr-only">{cual}: </span>{nota}</p> : null));
 }
 
 /** A quién se le entrega (cola-y-carga, S5): el nombre, si lo tenemos, y el teléfono. */
