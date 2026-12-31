@@ -166,10 +166,10 @@ describe("DEF-B1: las pestañas de etapa en el celular", () => {
     for (const b of botones) expect(b).toContain("shrink-0");
   });
 
-  it("cada una dice su etapa y cuántos hay; «En cola» se oculta vacía", () => {
+  it("cada una dice su etapa y cuántos hay; «En cola» está siempre (cola-y-carga, S1)", () => {
     expect(texto(html)).toBe("En cola 1 Lavando 3 Secado 1 Listos 2");
     const vacia = renderToStaticMarkup(createElement(PestanasMostrador, { paso: "lavando", elegir: () => {}, cuentas: { esperando: 0, lavando: 3, secado: 0, retirar: 0 } }));
-    expect(texto(vacia)).toBe("Lavando 3 Secado 0 Listos 0");
+    expect(texto(vacia)).toBe("En cola 0 Lavando 3 Secado 0 Listos 0");
   });
 });
 

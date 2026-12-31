@@ -59,7 +59,7 @@ export function CambiarServicio(props: {
   const [revisarHora, setRevisarHora] = useState(false);
   const aLavado = Boolean(lavado.detailing) && servicio !== SERVICIO_DETAILING;
   const sugerida = puedeEstar(estado, lavado.local, servicio);
-  const conHora = aLavado ? { salida: esperaEnLocal ? hora(sugerida) : salida, ...(esperaEnLocal ? { esperaEnLocal } : {}) } : {};
+  const conHora = aLavado ? { salida: esperaEnLocal ? hora(sugerida) : salida, ...(esperaEnLocal ? { esperaEnLocal } : {}), colaManual: true } : {};
   const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras: extrasOfrecidos, ...conHora } };
   const prueba = probar(estado, pedido);
   // Sin hora todavía: el total se ve igual (con la sugerida) y la hora se pide al guardar.

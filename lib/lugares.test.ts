@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_HAY_LUGAR, esperandoEn, estadoDe, lavandoEn, lugaresLibres, lugaresOcupados, textoLugares } from "./lugares";
+import { esperandoEn, estadoDe, lavandoEn, lugaresLibres, lugaresOcupados, textoLugares } from "./lugares";
 import { vacio } from "./pruebas/locales";
 import { carga, cargaVarios, estados } from "./pruebas/lugares";
 import { secarYListo } from "./pruebas/listo";
@@ -27,7 +27,6 @@ describe("cargar un auto (S13)", () => {
     expect(lugaresOcupados(r.e, 2)).toBe(3);
     expect(esperandoEn(r.e, 2).map((l) => l.id)).toEqual([r.l.id]);
     expect(lavandoEn(r.e, 2).map((l) => l.id)).toEqual(lleno.ids);
-    expect(NO_HAY_LUGAR).toBe("No hay lugar: queda en cola. Entra cuando se libere uno.");
   });
 
   it("los lugares son de cada local: con el Local 2 lleno, en el Local 1 entra a Lavando", () => {

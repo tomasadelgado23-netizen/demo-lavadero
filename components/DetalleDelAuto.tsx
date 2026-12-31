@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { etapaAnterior } from "@/lib/acciones/anular";
+import { etapaAnterior, vuelveALaCola } from "@/lib/acciones/anular";
 import { probar, type PedidoDe } from "@/lib/comandos";
 import { pesos } from "@/lib/formato";
 import { adicionalDe, servicioDe } from "@/lib/negocio";
@@ -23,8 +23,9 @@ export function DetalleDelAuto({ lavado: l, estado, hacer, ir }: { lavado: Lavad
   const chat = demora ?? (cliente ? enlaceChat(cliente.telefono) : null);
   const semaforo = horaDeSalida(estado, l)?.semaforo;
 
-  const destino = etapaAnterior(l);
-  const volver: PedidoDe<"volverEtapa"> = { tipo: "volverEtapa", datos: { lavadoId: l.id } };
+  const aCola = vuelveALaCola(l);
+  const destino = aCola ? "la cola" : etapaAnterior(l);
+  const volver: PedidoDe<"volverEtapa"> = { tipo: "volverEtapa", datos: { lavadoId: l.id, ...(aCola ? { aCola } : {}) } };
   const prueba = destino ? probar(estado, volver) : null;
   // Con la etapa anterior llena, el botón dice cuál y no se toca.
   const noVuelve = prueba && !prueba.ok ? (prueba.errores.lavado ?? null) : null;

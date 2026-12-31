@@ -7,7 +7,6 @@ import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, pu
 import { haceCuanto, hora } from "@/lib/formato";
 import { nombreLocal } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
-import { NO_HAY_LUGAR, avisoSinLugar } from "@/lib/lugares";
 import { normalizarTelefono } from "@/lib/telefono";
 import type { Cliente, Estado, LocalId } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
@@ -52,15 +51,15 @@ function otroConEseTelefono(estado: Estado, patente: string, escrito: string): C
 /**
  * La carga del auto, dentro de la hoja «Cargar auto»: los campos se desplazan y
  * abajo quedan siempre a la vista el total y «Cargar auto». `alCargar` corre después
- * de cargar y dice si quedó esperando (S13).
+ * de cargar y dice si quedó en la cola de Inicio.
  */
 export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: LocalId; borrador: BorradorAuto; alCargar: (esperando: boolean) => void }) {
   const { estado, hacer, local, borrador: b, alCargar } = props;
   // Los precios y las promos son los del local donde se carga.
   const { catalogo } = estado.locales[local];
-  // Con todos los lugares ocupados se carga igual, pero queda esperando (S13). El detailing mira su cupo (S3).
   const detailing = b.servicio === SERVICIO_DETAILING;
-  const sinLugar = detailing ? avisoDetailingLleno(estado, local) : avisoSinLugar(estado, local);
+  // El de lavado queda siempre en la cola (cola-y-carga, S1); el detailing entra si hay cupo (S3).
+  const sinLugar = detailing ? avisoDetailingLleno(estado, local) : null;
   // Hora de salida (S4): la hora posible con el tablero de ahora, y las rápidas a partir de ella.
   const desde = puedeEstar(estado, local, b.servicio);
   // Las sugerencias van de 5 en 5 min: 23:59 solo sale del tope de hoy.
@@ -84,7 +83,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     if (!toques.vale(evento.timeStamp)) return;
     const { patente, telefono, servicio, extras, nota, nombre, modelo } = b;
     const salida = esperaEnLocal ? hora(desde) : b.salida;
-    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(esperaEnLocal ? { esperaEnLocal } : {}) });
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(esperaEnLocal ? { esperaEnLocal } : {}), ...(detailing ? {} : { colaManual: true }) });
     const resultado = probar(estado, pedido);
     // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
     const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
@@ -101,11 +100,11 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       return;
     }
     const donde = detailing ? `Detailing de ${nombreLocal(estado, local)}` : nombreLocal(estado, local);
-    const espera = detailing ? " Detailing lleno: queda en cola." : ` ${NO_HAY_LUGAR}`;
+    const espera = !detailing ? ": queda en cola." : resultado.esperando ? ". Detailing lleno: queda en cola." : ".";
     setMotivo(null);
     // La hoja se cierra: el segundo toque le caería a la barra de abajo (S3).
     toques.accion(evento.timeStamp);
-    hacer(pedido, { texto: `${normalizarPatente(patente)} cargado en ${donde}.${resultado.esperando ? espera : ""}` });
+    hacer(pedido, { texto: `${normalizarPatente(patente)} cargado en ${donde}${espera}` });
     b.vaciar();
     // El detailing que espera lo hace en su pestaña, no en la cola de Inicio.
     alCargar(resultado.esperando && !detailing);

@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import { SIN_LUGAR_SECADO, avisoSecadoLleno } from "@/lib/etapas";
 import { pesos } from "@/lib/formato";
-import { estadoDe } from "@/lib/lugares";
+import { SIN_LUGAR_LAVADO, avisoSinLugar, estadoDe } from "@/lib/lugares";
 import { trabajoDe } from "@/lib/negocio";
 import { detalleDeLlegada, diasEnDetailing, enlaceDeDemora, horaDeSalida, listoDeOtroDia, type Semaforo } from "@/lib/tablero";
 import type { Estado, Lavado } from "@/lib/tipos";
@@ -29,7 +29,7 @@ function Hora({ lavado, estado }: { lavado: Lavado; estado: Estado }) {
 }
 
 /**
- * «A secado» saca la tarjeta de la columna y, con teclado, el foco quedaría en
+ * «Lavar» o «A secado» sacan la tarjeta de la columna y, con teclado, el foco quedaría en
  * `body` (QA total, S6): sigue en la acción del auto de al lado, en ese auto o en
  * el contenido. Mira los autos antes de sacarla y mueve el foco después.
  */
@@ -55,26 +55,31 @@ const sinRepetir = (ev: KeyboardEvent) => {
 type Props = { lavado: Lavado; estado: Estado; hacer: Hacer; abrir: AbrirHoja };
 
 /**
- * La acción que sigue: «A secado», «Listo» o «Cobrar» (en la cola, ninguna).
- * Secar es obligatorio (reunión en Alvear): en Lavando no hay «Listo». Con el
- * secado lleno no se puede tocar y dice por qué. «Listo» y «Cobrar» siguen en la hoja.
+ * La acción que sigue: «Lavar», «A secado», «Listo» o «Cobrar» (en la cola de
+ * detailing, ninguna: entra solo). Secar es obligatorio (reunión en Alvear): en
+ * Lavando no hay «Listo». Sin lugar en la etapa que sigue no se puede tocar y
+ * dice por qué. «Listo» y «Cobrar» siguen en la hoja.
  */
 export function BotonDelAuto({ lavado: l, estado, hacer, abrir, principal = false }: Props & { principal?: boolean }) {
   const etapa = estadoDe(l);
-  if (etapa === "esperando" || etapa === "cobrado") return null;
+  if (etapa === "cobrado" || (etapa === "esperando" && l.detailing)) return null;
   const clase = `boton shrink-0 whitespace-nowrap ${principal ? "boton-principal" : "boton-secundario relative min-h-11 px-3 group-hover:bg-hundido-hover"}`;
-  if (etapa === "lavando" && !l.detailing) {
-    const lleno = avisoSecadoLleno(estado, l.local);
+  if (etapa === "esperando" || (etapa === "lavando" && !l.detailing)) {
+    const sigue =
+      etapa === "esperando"
+        ? { tipo: "pasarALavado" as const, texto: "Lavar", hecho: "pasó a Lavando", lleno: avisoSinLugar(estado, l.local), sinLugar: SIN_LUGAR_LAVADO }
+        : { tipo: "pasarASecado" as const, texto: "A secado", hecho: "pasó a secado", lleno: avisoSecadoLleno(estado, l.local), sinLugar: SIN_LUGAR_SECADO };
+    const { lleno } = sigue;
     /** El segundo toque le caería al auto que sube a este lugar (QA final, S3). */
-    const aSecado = (ev: MouseEvent) => {
+    const pasar = (ev: MouseEvent) => {
       if (!toques.accion(ev.timeStamp)) return;
       // En la hoja, el foco lo devuelve ella al cerrarse.
       if (!principal) seguirConElFoco(ev.currentTarget as HTMLElement | null);
-      hacer({ tipo: "pasarASecado", datos: { lavadoId: l.id } }, { texto: `${l.patente} pasó a secado.` });
+      hacer({ tipo: sigue.tipo, datos: { lavadoId: l.id } }, { texto: `${l.patente} ${sigue.hecho}.` });
     };
     return (
-      <button type="button" onClick={aSecado} onKeyDown={sinRepetir} title={lleno ?? undefined} aria-label={lleno ? `${lleno} ${l.patente}` : `A secado, ${l.patente}`} className={`${clase} disabled:opacity-60`} disabled={lleno !== null}>
-        {lleno ? SIN_LUGAR_SECADO : "A secado"}
+      <button type="button" onClick={pasar} onKeyDown={sinRepetir} title={lleno ?? undefined} aria-label={lleno ? `${lleno} ${l.patente}` : `${sigue.texto}, ${l.patente}`} className={`${clase} disabled:opacity-60`} disabled={lleno !== null}>
+        {lleno ? sigue.sinLugar : sigue.texto}
       </button>
     );
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarASecado, pasarAuto, recibirPromos, terminarPromo } from "./acciones";
+import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarALavado, pasarASecado, pasarAuto, recibirPromos, terminarPromo } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
 import { anularLavado, volverEtapa } from "./acciones/anular";
@@ -44,7 +44,9 @@ const datosSeguimiento = (e: Estado, local: LocalId, cambio: Partial<DatosSeguim
 function mundo(): Estado {
   const semilla = nuevo();
   const aMano = bien(editarSeguimiento(semilla, 1, datosSeguimiento(semilla, 1, { automatico: false })));
-  return bien(crearPromo(adelantarDias(aMano, 15), 2, { tipo: "segundoAuto", descuento: 20 }, "promo-base"));
+  const conPromo = bien(crearPromo(adelantarDias(aMano, 15), 2, { tipo: "segundoAuto", descuento: 20 }, "promo-base"));
+  // Uno en la cola manual, que espera «Lavar».
+  return bien(cargarAuto(conPromo, { patente: "AH 900 ZZ", telefono: "351 555 0900", servicio: "tradicional", local: 1, nombre: "En Cola", colaManual: true }, "en-cola"));
 }
 
 const base = mundo();
@@ -55,6 +57,7 @@ const enHora: Estado = { ...base, ahora: HORA };
 const lavando = base.lavados.find((l) => estadoDe(l) === "lavando" && !l.detailing)!;
 /** Secar es obligatorio (reunión en Alvear): «Listo» se toca en Secado. */
 const secando = base.lavados.find((l) => estadoDe(l) === "secado")!;
+const enCola = base.lavados.find((l) => l.id === "en-cola")!;
 const listo = base.lavados.find((l) => estadoDe(l) === "listo")!;
 const cobrado = base.lavados.findLast((l) => estadoDe(l) === "cobrado")!;
 const gasto = base.gastos.at(-1)!;
@@ -75,6 +78,7 @@ const comando = <T extends TipoComando>(tipo: T, datos: DatosDe<T>, local: Local
 type Caso<T extends TipoComando> = { datos: DatosDe<T>; directo: (e: Estado, id: string) => Estado };
 const CASOS: { [T in TipoComando]: Caso<T> } = {
   cargarAuto: { datos: DATOS, directo: (e, id) => bien(cargarAuto(e, DATOS, id)) },
+  pasarALavado: { datos: { lavadoId: enCola.id }, directo: (e) => pasarALavado(e, enCola.id) },
   pasarASecado: { datos: { lavadoId: lavando.id }, directo: (e) => pasarASecado(e, lavando.id) },
   marcarListo: { datos: { lavadoId: secando.id, avisar: true }, directo: (e, id) => marcarListo(e, secando.id, true, id) },
   anularLavado: { datos: { lavadoId: lavando.id, motivo: "Se cargó por error" }, directo: (e) => bien(anularLavado(e, lavando.id, "Se cargó por error")) },
@@ -144,6 +148,7 @@ const TIPOS = Object.keys(CASOS) as TipoComando[];
  */
 const QUIEN: Record<TipoComando, LocalId | "dueno" | "suLocal" | "todos" | "sistema"> = {
   cargarAuto: DATOS.local,
+  pasarALavado: enCola.local,
   pasarASecado: lavando.local,
   marcarListo: secando.local,
   anularLavado: lavando.local,

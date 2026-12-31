@@ -3,7 +3,7 @@
  * normal». Corregir el servicio y los adicionales de un auto cargado. El
  * importe se vuelve a calcular con los precios de hoy del local y el mismo
  * descuento que tuvo al cargarlo. Si cruza entre Detailing y el lavado, pasa al
- * tablero que corresponde: entra si hay lugar y, si no, espera ahí.
+ * tablero que corresponde: a Detailing entra si hay lugar; al lavado, queda en la cola.
  */
 import { NO_CORRESPONDE } from "../comandos";
 import { SERVICIO_DETAILING, hacerLugarDetailing } from "../detailing";
@@ -15,8 +15,11 @@ import type { Catalogo, Estado, ExtraId, Lavado, ServicioId } from "../tipos";
 import { PRIMERO_DESHACER_COBRO } from "./anular";
 
 export type ResultadoCambioServicio = { ok: true; estado: Estado } | { ok: false; errores: { lavado?: string; servicio?: string; extras?: string; salida?: string } };
-/** Al pasar de Detailing al lavado, la hora de retiro (prueba profunda, DEF-B2): como en la carga. Que sea obligatoria lo mira `admitir`. */
-export type SalidaDelCambio = { salida?: string; esperaEnLocal?: boolean };
+/**
+ * Al pasar de Detailing al lavado, la hora de retiro (prueba profunda, DEF-B2): como en la carga. Que sea obligatoria lo mira `admitir`.
+ * `colaManual`: cae en la cola hasta que se toque «Lavar»; los comandos de antes no lo traen y entra solo si hay lugar.
+ */
+export type SalidaDelCambio = { salida?: string; esperaEnLocal?: boolean; colaManual?: boolean };
 
 export const VOLVER_ANTES = "Volvelo a una etapa anterior primero.";
 
@@ -60,15 +63,17 @@ export function cambiarServicio(e: Estado, lavadoId: string, servicio: ServicioI
   // La duración elegida al cargar era de ese trabajo: con otro servicio vuelve a valer el promedio. La hora de retiro queda.
   if (servicio !== lavado.servicio) delete cambiado.duracion;
   if (cruza) {
-    // Pasa a la fila del otro tablero y entra solo si hay lugar, como cualquiera que espera.
+    // Pasa a la fila del otro tablero; sin `colaManual` entra solo si hay lugar, como cualquiera que espera.
     delete cambiado.secado;
     delete cambiado.empezo;
     delete cambiado.detailing;
+    delete cambiado.colaManual;
     cambiado.esperando = true;
     if (esDetailing(servicio)) cambiado.detailing = true;
+    else if (hora.colaManual === true) cambiado.colaManual = true;
   }
   const movido = { ...e, lavados: e.lavados.map((l) => (l.id === lavadoId ? cambiado : l)) };
-  // El lugar que dejó lo ocupa el que esperaba; y él entra si hay lugar donde va.
+  // El lugar que dejó lo ocupa el que esperaba; y él entra si hay lugar donde va y entra solo.
   return { ok: true, estado: cruza ? hacerLugar(hacerLugarDetailing(movido, local), local) : movido };
 }
 

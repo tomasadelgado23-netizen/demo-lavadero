@@ -68,12 +68,14 @@ export type Lavado = {
   /** Cuándo llegó al local. */
   entro: number;
   /**
-   * Los lugares son autos lavándose a la vez (S13). `esperando`: al cargarlo no
-   * había lugar; entra solo cuando se libera uno. `empezo`: cuándo empezó a
-   * lavarse, solo si esperó (si no, es `entro`). Libera su lugar recién al
-   * tocar «Listo» (S16).
+   * Los lugares son autos lavándose a la vez (S13). `esperando`: está en la
+   * cola; entra solo cuando se libera un lugar, salvo con `colaManual`.
+   * `empezo`: cuándo empezó a lavarse, solo si esperó (si no, es `entro`).
+   * Libera su lugar recién al tocar «Listo» (S16).
    */
   esperando?: true;
+  /** Cola manual (cola-y-carga, S1): en la cola hasta que se toque «Lavar». Sin la marca (los de antes), entra solo. */
+  colaManual?: true;
   empezo?: number;
   /** Modelo del auto en texto libre («Mobi», «Gol»): el equipo los reconoce así. */
   modelo?: string;

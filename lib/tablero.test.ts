@@ -133,11 +133,11 @@ it("Detailing (S7): los días que lleva, y en la cola cuándo llegó", () => {
 describe("la hoja del auto (S5, S6)", () => {
   const hoja = (e: Estado, l: Lavado, paso: PasoHoja = "detalle") => html(HojaDelAuto, { estado: e, hacer: () => {}, vista: { lavado: de(e, l.id), paso }, ir: () => {}, cerrar: () => {} });
 
-  it("en cola: sin acción principal ni «Volver a»; se puede cambiar el servicio y anular", () => {
+  it("en cola: «Lavar» (acá, sin lugar), sin «Volver a»; se puede cambiar el servicio y anular", () => {
     const a = cargado(conLugares(base(), 1), { salida: "18:00" });
     const b = cargado(a.e, { salida: "19:00", modelo: "Onix", nombre: "Ana Sosa" });
     const t = texto(hoja(b.e, b.l));
-    for (const x of ["Onix de Ana Sosa", "Sale 19:00.", "Cambiar servicio", "Anular lavado", "Escribir por WhatsApp"]) expect(t).toContain(x);
+    for (const x of ["Onix de Ana Sosa", "Sin lugar", "Sale 19:00.", "Cambiar servicio", "Anular lavado", "Escribir por WhatsApp"]) expect(t).toContain(x);
     for (const x of ["A secado", "Volver a", "Cobrar"]) expect(t).not.toContain(x);
   });
   it("lavando y tarde: «A secado», el aviso de demora, servicio, adicionales, nota y total", () => {

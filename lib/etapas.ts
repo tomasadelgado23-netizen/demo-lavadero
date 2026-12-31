@@ -7,7 +7,7 @@ import type { Estado, LocalId } from "./tipos";
  * Las etapas con cupo de cada local (reunión 16/12, S1 y S4): Lavando usa los
  * `lugares` del local; Secado y Detailing, sus `cupos` (sin dato: 4 y 1).
  * Esperando → Lavando → Secado → Listo. Pasar a secado libera el lugar de
- * lavado y entra el que espera; con el secado lleno, el auto sigue en Lavando.
+ * lavado y entra el que espera, si entra solo; con el secado lleno, el auto sigue en Lavando.
  */
 export const CUPOS_INICIALES = { secado: 4, detailing: 1 } as const;
 
