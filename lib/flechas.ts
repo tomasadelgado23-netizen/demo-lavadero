@@ -36,15 +36,17 @@ export const zonaQueSeBaja = (d: Pick<Document, "querySelector">) =>
 type Medida = Pick<HTMLElement, "scrollHeight" | "clientHeight" | "scrollTop" | "offsetWidth" | "clientWidth"> & { getBoundingClientRect: () => Pick<DOMRect, "top" | "bottom" | "right"> };
 export type LugarFlechas = { top: number; bottom: number; left: number; ancho: number; sube: boolean; baja: boolean };
 
+export const ALTO_FLECHA = 56;
+
 /**
  * Dónde van los botones ▲ y ▼: sobre las puntas de la barra, que ya tiene su hueco
- * y no tapa nada. `null`: entra todo, o no hay barra (con el dedo no hace falta).
+ * y no tapa nada. `null`: entra todo, no entran los dos, o no hay barra (con el dedo no hace falta).
  */
 export function lugarDeLasFlechas(zona: Medida | null): LugarFlechas | null {
   if (!zona) return null;
   const ancho = zona.offsetWidth - zona.clientWidth;
   const resto = zona.scrollHeight - zona.clientHeight;
-  if (ancho < 30 || resto <= 1) return null;
+  if (ancho < 30 || resto <= 1 || zona.clientHeight < 2 * ALTO_FLECHA) return null;
   const { top, bottom, right } = zona.getBoundingClientRect();
   return { top, bottom, left: right - ancho, ancho, sube: zona.scrollTop > 1, baja: zona.scrollTop < resto - 1 };
 }

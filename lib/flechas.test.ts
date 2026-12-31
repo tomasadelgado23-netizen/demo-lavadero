@@ -51,6 +51,9 @@ describe("los botones ▲ y ▼ al lado de lo que se baja", () => {
     expect(lugarDeLasFlechas(medida({ scrollHeight: 500 }))).toBeNull();
     expect(lugarDeLasFlechas(medida({ clientWidth: 844 }))).toBeNull();
     expect(lugarDeLasFlechas(null)).toBeNull();
+    // Tan baja que quedarían uno encima del otro.
+    expect(lugarDeLasFlechas(medida({ clientHeight: 111 }))).toBeNull();
+    expect(lugarDeLasFlechas(medida({ clientHeight: 112 }))).not.toBeNull();
   });
   it("cada toque baja o sube casi una pantalla", () => {
     const z = zona();
