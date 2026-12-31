@@ -15,6 +15,9 @@ export function normalizarTelefono(entrada: string): string | null {
   return d.length === 10 ? d : null;
 }
 
+/** «351 555 0142»: de a partes, para compararlo con el del cliente. */
+export const telefonoLegible = (telefono: string) => telefono.replace(/^(?:(11)(\d{4})|(\d{3})(\d{3}))(\d{4})$/, (_, a, b, c, d, fin) => `${a ?? c} ${b ?? d} ${fin}`);
+
 /**
  * Va directo a api.whatsapp.com y no por wa.me: la redirección de wa.me vuelve a
  * escribir el texto y cambia cada emoji por «�» (lo vio Tomás en el aviso de

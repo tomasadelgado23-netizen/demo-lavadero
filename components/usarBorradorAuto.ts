@@ -58,8 +58,6 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const [precargado, setPrecargado] = useState("");
   // El total escrito a mano (cola-y-carga, S4); `undefined`: el que se calcula. Elegir otro servicio no lo pisa.
   const [total, setTotal] = useState<string>();
-  // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
-  const [masAbierto, setMasAbierto] = useState(false);
   const [errores, setErrores] = useState<ErroresAuto>({});
 
   /** El error se va al corregir su campo (QA total, S5). */
@@ -148,7 +146,6 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     setTotal(undefined);
     setPrecargado("");
     setErrores({});
-    setMasAbierto(false);
   };
 
   // Lo que dice el botón con la carga a medias: «Seguir con AB 123 CD».
@@ -160,9 +157,9 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 
   return {
-    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, esperaEnLocal, total, masAbierto, errores,
+    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, esperaEnLocal, total, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setTotal: escribirTotal, setExtras, setNota, setMasAbierto, setErrores, vaciar, alPasar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setTotal: escribirTotal, setExtras, setNota, setErrores, vaciar, alPasar,
   };
 }
 

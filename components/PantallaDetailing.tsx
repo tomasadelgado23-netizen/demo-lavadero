@@ -46,7 +46,7 @@ export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: 
         <Carril id="detailing-retirar" titulo="Listos" cuenta={listos.length}>{tarjetas(listos)}</Carril>
       </div>
       {escritorio ? null : <CargarAbajo aMedias={borrador.aMedias} abrir={abrirCarga} />}
-      <HojaCarga abierta={cargando} cerrar={() => setCargando(false)} primerCampo={borrador.primerCampo}>
+      <HojaCarga abierta={cargando} cerrar={() => setCargando(false)} primerCampo={borrador.primerCampo} ancha>
         <FormularioAuto estado={estado} hacer={hacer} local={local} borrador={borrador} alCargar={() => setCargando(false)} />
       </HojaCarga>
       <HojaDelAuto estado={estado} hacer={hacer} vista={vista} ir={abrir} cerrar={cerrar} />

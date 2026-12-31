@@ -15,8 +15,8 @@ import type { Hacer } from "./tipos-app";
 import { CampoNombre } from "./CampoNombre";
 import { CampoPatente } from "./CampoPatente";
 import { CampoTelefono } from "./CampoTelefono";
-import { CampoHoraSalida, CampoModelo, DatosOpcionalesAuto } from "./DatosOpcionalesAuto";
-import { ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
+import { CampoHoraSalida, CampoModelo, CampoNota } from "./DatosOpcionalesAuto";
+import { ElegirAdicionales, ElegirServicio, TotalTrabajo } from "./ElegirTrabajo";
 import type { BorradorAuto } from "./usarBorradorAuto";
 
 /** Los errores de los campos, sin las reglas de lo nuevo (`admitir`). */
@@ -48,6 +48,8 @@ function otroConEseTelefono(estado: Estado, patente: string, escrito: string): C
   if (!telefono || !cliente || cliente.telefono === telefono) return undefined;
   return estado.clientes.find((c) => c.id !== cliente.id && c.telefono === telefono);
 }
+
+const COLUMNA = "@container grid min-w-0 content-start gap-5 bajita:gap-3";
 
 /**
  * La carga del auto, dentro de la hoja «Cargar auto»: los campos se desplazan y
@@ -99,7 +101,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
       b.setErrores(errores);
       setMotivo(motivo);
       if (motivo) return;
-      const primero = (["patente", "telefono", "nombre", "modelo", "servicio", "salida", "extras", "importe"] as const).find((c) => errores[c]);
+      const primero = (["patente", "telefono", "nombre", "modelo", "salida", "servicio", "extras", "importe"] as const).find((c) => errores[c]);
       if (primero === "servicio") document.querySelector<HTMLInputElement>('input[name="servicio"]')?.focus();
       else if (primero === "extras") document.querySelector<HTMLInputElement>('input[name="adicionales"]')?.focus();
       else document.getElementById(`campo-${primero}`)?.focus();
@@ -118,55 +120,50 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
 
   return (
     <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="@container barra-con-mouse grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-7 pb-2 max-lg:px-4 bajita:gap-3">
-        <div className="grid grid-cols-2 gap-x-3 max-[340px]:grid-cols-1">
-          <CampoPatente
-            patente={b.patente}
-            escribirPatente={b.escribirPatente}
-            // Apenas se escribe: si ya está en Listos, no espera a «Cargar auto».
-            error={b.errores.patente ?? yaParaRetirar(estado, local, b.patente) ?? undefined}
-            ayuda={b.conocido && b.ultimo?.listo ? `Vino ${haceCuanto(b.ultimo.listo, estado.ahora)}` : null}
-          />
-          <CampoTelefono
-            telefono={b.telefono}
-            setTelefono={b.escribirTelefono}
-            error={b.errores.telefono ?? deOtro.telefono}
-            pasar={otro ? { a: otro.nombre ?? "ese cliente", hacer: pasarAlOtro(otro) } : null}
-            porTelefono={b.porTelefono}
-            escribirPatente={b.escribirPatente}
-          />
-          <CampoNombre nombre={b.nombre} setNombre={b.escribirNombre} guardado={b.guardado} error={b.errores.nombre} />
-          <CampoModelo modelo={b.modelo} setModelo={b.setModelo} errorModelo={b.errores.modelo} />
+      {/* En la computadora, todo a la vista en dos columnas (cola-y-carga, S3); en el celular, una abajo de la otra. */}
+      <div className="barra-con-mouse grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-7 pb-2 max-lg:px-4 lg:grid-cols-[19.5rem_minmax(0,1fr)] lg:gap-x-8 bajita:gap-y-3">
+        <div className={COLUMNA}>
+          <div className="grid grid-cols-2 gap-x-3 max-[340px]:grid-cols-1">
+            <CampoPatente
+              patente={b.patente}
+              escribirPatente={b.escribirPatente}
+              // Apenas se escribe: si ya está en Listos, no espera a «Cargar auto».
+              error={b.errores.patente ?? yaParaRetirar(estado, local, b.patente) ?? undefined}
+              ayuda={b.conocido && b.ultimo?.listo ? `Vino ${haceCuanto(b.ultimo.listo, estado.ahora)}` : null}
+            />
+            <CampoTelefono
+              telefono={b.telefono}
+              setTelefono={b.escribirTelefono}
+              error={b.errores.telefono ?? deOtro.telefono}
+              pasar={otro ? { a: otro.nombre ?? "ese cliente", hacer: pasarAlOtro(otro) } : null}
+              porTelefono={b.porTelefono}
+              escribirPatente={b.escribirPatente}
+            />
+            <CampoNombre nombre={b.nombre} setNombre={b.escribirNombre} guardado={b.guardado} error={b.errores.nombre} />
+            <CampoModelo modelo={b.modelo} setModelo={b.setModelo} errorModelo={b.errores.modelo} />
+          </div>
+          {/* El detailing no pide hora: puede quedarse varios días. */}
+          {detailing ? null : (
+            <CampoHoraSalida
+              sugerida={b.servicio ? desde : null}
+              rapidas={horasRapidas(desde)}
+              salida={b.salida}
+              setSalida={b.setSalida}
+              esperaEnLocal={b.esperaEnLocal}
+              setEsperaEnLocal={b.setEsperaEnLocal}
+              error={b.errores.salida}
+              limpiarError={() => b.setErrores((previos) => ({ ...previos, salida: undefined }))}
+            />
+          )}
+          {tope && !detailing ? (
+            <p className="text-tinta-suave">Hoy no llega antes de medianoche: la sugerencia queda en {hora(desde)}.</p>
+          ) : null}
+          <CampoNota nota={b.nota} setNota={b.setNota} />
         </div>
-
-        <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />
-        {/* El detailing no pide hora: puede quedarse varios días. */}
-        {detailing ? null : (
-          <CampoHoraSalida
-            sugerida={b.servicio ? desde : null}
-            rapidas={horasRapidas(desde)}
-            salida={b.salida}
-            setSalida={b.setSalida}
-            esperaEnLocal={b.esperaEnLocal}
-            setEsperaEnLocal={b.setEsperaEnLocal}
-            error={b.errores.salida}
-            limpiarError={() => b.setErrores((previos) => ({ ...previos, salida: undefined }))}
-          />
-        )}
-        {tope && !detailing ? (
-          <p className="text-tinta-suave">Hoy no llega antes de medianoche: la sugerencia queda en {hora(desde)}.</p>
-        ) : null}
-
-        <DatosOpcionalesAuto
-          catalogo={catalogo}
-          extras={b.extras}
-          setExtras={b.setExtras}
-          errorExtras={b.errores.extras}
-          nota={b.nota}
-          setNota={b.setNota}
-          masAbierto={b.masAbierto}
-          setMasAbierto={b.setMasAbierto}
-        />
+        <div className={`${COLUMNA} lg:pt-2 bajita:pt-1.5`}>
+          <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />
+          <ElegirAdicionales catalogo={catalogo} extras={b.extras} error={b.errores.extras} onExtras={b.setExtras} />
+        </div>
       </div>
 
       <div className="grid gap-y-1.5 px-7 pt-3 pb-5 max-lg:px-4 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -174,10 +171,10 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
         {motivo ? <p role="alert" className="text-error">{motivo}</p> : null}
         {/* En un celular angosto (320 px), «Cargar» baja abajo del total en vez de salirse de la hoja. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_13.5rem]">
             <TotalTrabajo catalogo={catalogo} servicio={b.servicio} extras={b.extras} descuento={descuento} escrito={b.total} setEscrito={b.setTotal} error={b.errores.importe} />
           </div>
-          <button type="submit" className="boton boton-principal shrink-0 whitespace-nowrap">Cargar auto</button>
+          <button type="submit" className="boton boton-principal ml-auto shrink-0 whitespace-nowrap">Cargar auto</button>
         </div>
       </div>
     </form>

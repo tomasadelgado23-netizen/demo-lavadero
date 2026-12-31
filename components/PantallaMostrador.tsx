@@ -90,7 +90,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
         </>
       )}
       {escritorio ? null : <CargarAbajo aMedias={borrador.aMedias} abrir={abrirCarga} />}
-      <HojaCarga abierta={cargando} cerrar={() => setCargando(false)} primerCampo={borrador.primerCampo}>
+      <HojaCarga abierta={cargando} cerrar={() => setCargando(false)} primerCampo={borrador.primerCampo} ancha>
         <FormularioAuto
           estado={estado}
           hacer={hacer}

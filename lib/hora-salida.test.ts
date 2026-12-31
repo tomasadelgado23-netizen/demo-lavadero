@@ -195,12 +195,12 @@ describe("al cargar: «Puede estar» y horas rápidas (S4)", () => {
     const temprano = renderToStaticMarkup(createElement(FormularioAuto, { estado: base(), hacer: () => {}, local: 1, borrador: borrador({ servicio: "tradicional" }), alCargar: () => {} }));
     expect(texto(temprano)).not.toContain("medianoche");
   });
-  it("el formulario pregunta la hora abajo de Servicio, con la sugerencia, las rápidas y «Espera en el local»", () => {
+  it("el formulario pregunta la hora con los datos, antes de Servicio (cola-y-carga, S3), con la sugerencia, las rápidas y «Espera en el local»", () => {
     const e = base();
     const b = borrador({ servicio: "tradicional" });
     const html = renderToStaticMarkup(createElement(FormularioAuto, { estado: e, hacer: () => {}, local: 1, borrador: b, alCargar: () => {} }));
     const t = texto(html);
-    expect(t.indexOf("Servicio")).toBeLessThan(t.indexOf("Hora de retiro"));
+    expect(t.indexOf("Hora de retiro")).toBeLessThan(t.indexOf("Servicio"));
     expect(t).toContain("Puede estar 10:45");
     expect(t).toContain("11:00");
     expect(t).toContain("12:00");

@@ -9,7 +9,7 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 ## 2. Cargar un auto
 1. En **Inicio**, tocá **Cargar auto**. (Si dejaste uno a medias dice **Seguir con …**.)
 2. Completá **Patente**, **WhatsApp** y **Nombre**. Si el cliente ya vino, la app lo reconoce. Si lo trae otra persona, ofrece **Pasar el auto a …**. El **Modelo** es opcional.
-3. Elegí el **Servicio**. Los extras van en **Agregar adicional o nota**.
+3. Elegí el **Servicio** y los **Adicionales**. Lo que haya que saber del auto va en **Nota**.
 4. Poné la **Hora de retiro**, que es obligatoria: **Puede estar** la completa con la hora posible. O tocá **Espera en el local** si el cliente se queda. Una hora que ya pasó no vale.
 5. El **Total** se calcula solo. Si arreglaron otro precio, escribilo ahí; **Volver al de lista** lo deja como estaba.
 6. Tocá **Cargar auto**. Queda **En cola**, ordenado por la hora de retiro, haya o no lugar.
@@ -17,7 +17,7 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 ## 3. Ver los autos
 - **Por etapa**: **En cola**, **Lavando**, **Secado** y **Listos**.
 - **Por hora**: los que siguen adentro, primero el que se retira antes.
-- Tocá un auto para ver su detalle.
+- Cada auto muestra la patente, el nombre y el teléfono del cliente, el modelo, el trabajo y la nota. Mirá el teléfono para saber a quién se lo entregás. Tocalo para ver su detalle.
 - El color de la hora: **blanco**, llega bien; **rojo**, no llega. En rojo aparece el botón de WhatsApp: tocalo para avisarle al cliente.
 
 ## 4. Lavar y pasar a secado

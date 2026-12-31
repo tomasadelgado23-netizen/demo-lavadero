@@ -1,56 +1,22 @@
 import { hora } from "@/lib/formato";
 import { MAX_MODELO } from "@/lib/salida";
-import type { Catalogo, ExtraId } from "@/lib/tipos";
-import { ElegirAdicionales } from "./ElegirTrabajo";
 import { Error } from "./ErrorDeCampo";
 import { Renglon } from "./Renglon";
 
-/** Adicionales y nota, plegados para que la carga entre sin bajar. El nombre va arriba, con la patente (S1). */
-export function DatosOpcionalesAuto(props: {
-  catalogo: Catalogo;
-  extras: ExtraId[];
-  setExtras: (extras: ExtraId[]) => void;
-  errorExtras?: string;
-  nota: string;
-  setNota: (valor: string) => void;
-  masAbierto: boolean;
-  setMasAbierto: (abierto: boolean) => void;
-}) {
-  const { catalogo, extras, setExtras, errorExtras, nota, setNota, masAbierto, setMasAbierto } = props;
-  // Lo que ya trae algo está a la vista; escribir lo deja abierto aunque se borre.
-  if (!(masAbierto || extras.length > 0 || nota !== "" || errorExtras)) {
-    return (
-      <button type="button" onClick={() => setMasAbierto(true)} className="boton boton-quieto -ml-4.5 min-h-11 justify-self-start">
-        Agregar adicional o nota
-      </button>
-    );
-  }
+/** La nota del cliente («sin siliconas»), siempre a la vista (cola-y-carga, S3). */
+export function CampoNota({ nota, setNota }: { nota: string; setNota: (valor: string) => void }) {
   return (
-    <div className="grid gap-1.5">
-      <ElegirAdicionales
-        catalogo={catalogo}
-        extras={extras}
-        onExtras={(x) => {
-          setMasAbierto(true);
-          setExtras(x);
-        }}
+    <Renglon rotulo="Nota" para="campo-nota">
+      <input
+        id="campo-nota"
+        value={nota}
+        title="Queda en la ficha del cliente"
+        onChange={(e) => setNota(e.target.value)}
+        maxLength={80}
+        autoComplete="off"
+        className="campo"
       />
-      <Error id="error-extras" texto={errorExtras} />
-      <Renglon rotulo="Nota" para="campo-nota">
-        <input
-          id="campo-nota"
-          value={nota}
-          title="Queda en la ficha del cliente"
-          onChange={(e) => {
-            setMasAbierto(true);
-            setNota(e.target.value);
-          }}
-          maxLength={80}
-          autoComplete="off"
-          className="campo"
-        />
-      </Renglon>
-    </div>
+    </Renglon>
   );
 }
 
@@ -77,7 +43,7 @@ export function CampoModelo(props: { modelo: string; setModelo: (valor: string) 
 const RAPIDA = "boton min-h-11.5 bg-hundido px-2 tabular-nums hover:bg-hundido-hover aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-tinta bajita:min-h-11";
 
 /**
- * «Hora de retiro» (hora de salida, S4 y S6), abajo de Servicio y obligatoria:
+ * «Hora de retiro» (hora de salida, S4 y S6), obligatoria:
  * la hora posible con el tablero de ahora («Puede estar 17:40», un toque la
  * pone), dos horas rápidas y «Espera en el local», que deja la hora sugerida.
  * `sugerida`: `puedeEstar` del servicio elegido; `null` sin servicio. Elegir

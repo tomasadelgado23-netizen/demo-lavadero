@@ -4,6 +4,7 @@ import { pesos } from "@/lib/formato";
 import { SIN_LUGAR_LAVADO, avisoSinLugar, estadoDe } from "@/lib/lugares";
 import { trabajoDe } from "@/lib/negocio";
 import { detalleDeLlegada, diasEnDetailing, enlaceDeDemora, horaDeSalida, listoDeOtroDia, type Semaforo } from "@/lib/tablero";
+import { telefonoLegible } from "@/lib/telefono";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
 import { Chapa } from "./Chapa";
@@ -127,6 +128,18 @@ function Nota({ lavado, estado }: { lavado: Lavado; estado: Estado }) {
   return nota ? <p className="text-sm wrap-anywhere text-ambar-texto"><span className="sr-only">Nota: </span>{nota}</p> : null;
 }
 
+/** A quién se le entrega (cola-y-carga, S5): el nombre, si lo tenemos, y el teléfono. */
+function ClienteDelAuto({ lavado, estado }: { lavado: Lavado; estado: Estado }) {
+  const cliente = estado.clientes.find((c) => c.id === lavado.clienteId);
+  if (!cliente) return null;
+  return (
+    <p className="min-w-0 leading-snug wrap-anywhere">
+      {cliente.nombre ? <span className="block font-medium">{cliente.nombre}</span> : null}
+      <span className="block text-tinta-suave tabular-nums">{telefonoLegible(cliente.telefono)}</span>
+    </p>
+  );
+}
+
 /** Un auto en una columna de Inicio o de Detailing. */
 export function TarjetaDelAuto({ lavado: l, estado, hacer, abrir }: Props) {
   const otroDia = listoDeOtroDia(l, estado.ahora);
@@ -143,10 +156,11 @@ export function TarjetaDelAuto({ lavado: l, estado, hacer, abrir }: Props) {
           <Hora lavado={l} estado={estado} />
         )}
       </div>
+      <ClienteDelAuto lavado={l} estado={estado} />
       {/* Si la palabra más larga no entra al lado del botón, el botón baja de renglón (QA total, S10). */}
       <div className="flex min-h-11 flex-wrap items-center gap-1 leading-snug">
         <p className="max-w-full flex-[1_1_6rem] wrap-break-word">
-          {l.modelo ? <span className="block font-medium">{l.modelo}</span> : null}
+          {l.modelo ? <span className="block">{l.modelo}</span> : null}
           <span className="block text-tinta-suave">{trabajoDe(estado, l)}</span>
           {otroDia ? <span className="block text-tinta-suave">{otroDia}</span> : null}
         </p>
@@ -165,14 +179,18 @@ const ETAPA = { esperando: "En cola", lavando: "Lavando", secado: "Secado", list
 /** Un auto en «Por hora»: la hora primero, y en el celular la acción abajo. */
 export function FilaDelAuto({ lavado: l, estado, hacer, abrir }: Props) {
   return (
-    <li className="group relative grid min-h-14.5 grid-cols-[3.75rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2 leading-snug transition-colors hover:bg-superficie lg:grid-cols-[4.5rem_6.75rem_minmax(0,16rem)_minmax(0,1fr)_11rem_auto] lg:gap-x-5">
+    <li className="group relative grid min-h-14.5 grid-cols-[3.75rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2 leading-snug transition-colors hover:bg-superficie lg:grid-cols-[4.5rem_6.75rem_minmax(0,13rem)_minmax(0,16rem)_minmax(0,1fr)_11rem_auto] lg:gap-x-5">
       <Abre lavado={l} estado={estado} abrir={abrir} />
       <span><Hora lavado={l} estado={estado} /></span>
       <Chapa patente={l.patente} chica />
-      <div className="min-w-0 wrap-anywhere">
-        {l.modelo ? <span className="block font-medium">{l.modelo}</span> : null}
-        <span className="block text-tinta-suave">{trabajoDe(estado, l)}</span>
-        <Nota lavado={l} estado={estado} />
+      {/* En el celular, el cliente arriba del auto; en la computadora, cada uno en su columna. */}
+      <div className="grid min-w-0 gap-1 lg:contents">
+        <ClienteDelAuto lavado={l} estado={estado} />
+        <div className="min-w-0 wrap-anywhere lg:col-start-4">
+          {l.modelo ? <span className="block">{l.modelo}</span> : null}
+          <span className="block text-tinta-suave">{trabajoDe(estado, l)}</span>
+          <Nota lavado={l} estado={estado} />
+        </div>
       </div>
       <span className="text-tinta-suave max-lg:col-span-2 max-lg:row-start-2">{ETAPA[estadoDe(l)]}</span>
       <span className="flex items-center justify-end gap-1 [&>button]:min-w-28 max-lg:col-span-2 max-lg:row-start-2">
