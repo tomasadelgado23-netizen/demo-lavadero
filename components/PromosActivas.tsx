@@ -67,7 +67,7 @@ export function PromosActivas(props: { estado: Estado; promos: Promo[]; local: L
       <h3
         id="promos-activas"
         className="text-lg font-medium"
-        title={`Las de ${nombreLocal(estado, local)}: se aplican solas al cargar el auto. Si dos le tocan al mismo auto, va la mejor: no se suman`}
+        title={`Las de ${nombreLocal(estado, local)}: se aplican solas al cargar el vehículo. Si dos le tocan al mismo auto, va la mejor: no se suman`}
       >
         Promos activas
       </h3>

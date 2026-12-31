@@ -28,7 +28,7 @@ const VISTAS = [
  * Inicio (S4): los autos por etapa (En cola → Lavando → Secado → Listos) o por
  * hora de salida, y la carga en una hoja aparte. Tocar un auto abre su hoja. El
  * orden de cada columna es solo de la pantalla. En el celular, una etapa por
- * vez con pestañas y «Cargar auto» fijo abajo.
+ * vez con pestañas y «Cargar vehículo» fijo abajo.
  */
 export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId; /** El de `Secciones`, que no se pierde al ir a otra (QA total, S4). */ borrador?: BorradorAuto }) {
   const { estado, hacer, local } = props;

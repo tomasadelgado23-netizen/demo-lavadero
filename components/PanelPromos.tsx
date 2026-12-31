@@ -76,7 +76,7 @@ export function PanelPromos({ estado, local, hacer }: { estado: Estado; local: L
     const r = probar(estado, pedido);
     if (!r.ok) return setError(r.errores.promo ?? "Revisá la promo.");
     setError(null);
-    hacer(pedido, { texto: `Promo activa: ${describirPromo(nueva)}. Se aplica sola al cargar el auto.` });
+    hacer(pedido, { texto: `Promo activa: ${describirPromo(nueva)}. Se aplica sola al cargar el vehículo.` });
   };
 
   return (

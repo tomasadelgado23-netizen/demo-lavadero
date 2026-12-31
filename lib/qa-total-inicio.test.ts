@@ -153,7 +153,7 @@ describe("S3: el segundo toque de un doble toque no cambia de pantalla", () => {
     const iconoYTexto = (x: ReactNode) => buscarNodo(x, (n) => n.type === "button" && nodos(n).length > 0 && [n.props.children].flat().includes("Clientes"));
     for (const x of [NavegacionMovil({ vista: "mostrador", irA, pendientes: 0 }), Lateral({ ...lateral, irA })]) (iconoYTexto(x).props.onClick as (ev: unknown) => void)({ timeStamp: t });
   };
-  it("después de «Cargar auto», la barra espera la pausa; un toque a propósito anda", () => {
+  it("después de «Cargar vehículo», la barra espera la pausa; un toque a propósito anda", () => {
     const irA = vi.fn();
     let t = 0;
     const { hacer } = carga({ ...dos(), lavados: [] }, (x) => x.escribirPatente("AB123CD"), completar, (b, x) => {
@@ -186,7 +186,7 @@ describe("S3: el segundo toque de un doble toque no cambia de pantalla", () => {
   it("abrir la carga con doble toque no la manda, y el de cerrar no la vuelve a abrir", () => {
     const abrir = vi.fn();
     const t = inicio();
-    const tocarAbrir = (cuando: number) => tocar(BotonCargar({ aMedias: "", abrir }), "Cargar auto", cuando);
+    const tocarAbrir = (cuando: number) => tocar(BotonCargar({ aMedias: "", abrir }), "Cargar vehículo", cuando);
     tocarAbrir(t);
     const { hacer } = carga({ ...dos(), lavados: [] }, (x) => x.escribirPatente("AB123CD"), completar, (_, x) =>
       (buscarNodo(x, (n) => n.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada, timeStamp: t + 150 }));
@@ -198,7 +198,7 @@ describe("S3: el segundo toque de un doble toque no cambia de pantalla", () => {
     const deshacer = vi.fn();
     const t = inicio();
     const barra = () => BarraNovedad({ novedad: { texto: "Cobrado.", deshacer: { tipo: "deshacerCobro", datos: { lavadoId: "x" } } }, deshacer });
-    tocar(BotonCargar({ aMedias: "", abrir: nada }), "Cargar auto", t);
+    tocar(BotonCargar({ aMedias: "", abrir: nada }), "Cargar vehículo", t);
     tocar(barra(), "Deshacer", t + 100);
     expect(deshacer).not.toHaveBeenCalled();
     tocar(barra(), "Deshacer", t + 800);

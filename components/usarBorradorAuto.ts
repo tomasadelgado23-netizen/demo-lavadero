@@ -34,7 +34,7 @@ function notaAlCambiarCliente(nota: string, guardada: string, antes: Cliente | u
 
 /**
  * Lo que el encargado va escribiendo del auto que entra. Vive arriba de las
- * secciones (QA total, S4): ni cerrar «Cargar auto» ni ir a otra borra lo escrito («Seguir con …»). `servicioInicial`: el que viene
+ * secciones (QA total, S4): ni cerrar «Cargar vehículo» ni ir a otra borra lo escrito («Seguir con …»). `servicioInicial`: el que viene
  * elegido (en Detailing, «Detailing»), también después de vaciar.
  */
 export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | null = null) {

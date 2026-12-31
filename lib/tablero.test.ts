@@ -103,7 +103,7 @@ describe("Inicio, por etapa (S4)", () => {
   it("sin la franja, el aviso de arriba ni palabras de antes", () => {
     const t = texto(inicio(cargado(base(), { salida: "10:20" }).e));
     for (const x of ["Próximas salidas", "sigue en Lavando", "Entra un auto", "Para retirar", "Corregir", "·"]) expect(t).not.toContain(x);
-    expect(t).toContain("Cargar auto");
+    expect(t).toContain("Cargar vehículo");
   });
 });
 

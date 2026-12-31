@@ -70,7 +70,7 @@ export function PantallaClientes(props: { estado: Estado; local: LocalId; hacer:
       </div>
       {filtro === "promos" ? <PanelPromos estado={estado} local={local} hacer={hacer} /> : null}
       {filtro === "seguimiento" ? <PanelSeguimiento estado={estado} local={local} hacer={hacer} verFicha={setFichaId} /> : null}
-      {filtro === "todos" && !hayClientes ? <p className="text-tinta-suave">Todavía no hay clientes. Se suman al cargar un auto.</p> : null}
+      {filtro === "todos" && !hayClientes ? <p className="text-tinta-suave">Todavía no hay clientes. Se suman al cargar un vehículo.</p> : null}
       {filtro === "todos" && hayClientes ? (
         <>
           <label htmlFor="buscar-cliente" className="sr-only">

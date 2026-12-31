@@ -50,7 +50,7 @@ describe("cargarAuto", () => {
     "con la patente %j no carga y dice por qué (bug QA 3)",
     (patente) => {
       const r = cargarAuto(nuevo(), { ...DATOS, patente });
-      expect(r).toEqual({ ok: false, errores: { patente: "La patente tiene que ser como AAA 000 o AA 000 AA." } });
+      expect(r).toEqual({ ok: false, errores: { patente: "Revisá la patente. Auto o camioneta: AAA 000 o AA 000 AA. Moto: 000 AAA o A 000 AAA." } });
     },
   );
 

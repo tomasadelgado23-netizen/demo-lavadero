@@ -1,5 +1,5 @@
 // Alta del auto (S1 de la revisión del 14/12): el nombre es dato principal y
-// la patente frena la carga si no es AAA 000 ni AA 000 AA. Datos inventados.
+// la patente frena la carga si no es una argentina de auto, camioneta o moto. Datos inventados.
 import { describe, expect, it } from "vitest";
 import { cargarAuto, type DatosAuto } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
@@ -11,7 +11,7 @@ import type { Estado, Lavado } from "./tipos";
 import { secarYListo } from "./pruebas/listo";
 
 const NUEVO: DatosAuto = { patente: "AB 123 CD", telefono: "351 555 1234", servicio: "tradicional", local: 1, nombre: "Rita Benítez" };
-const ERROR_PATENTE = "La patente tiene que ser como AAA 000 o AA 000 AA.";
+const ERROR_PATENTE = "Revisá la patente. Auto o camioneta: AAA 000 o AA 000 AA. Moto: 000 AAA o A 000 AAA.";
 
 function cargado(e: Estado, datos: DatosAuto) {
   const r = cargarAuto(e, datos);
@@ -72,8 +72,8 @@ describe("el cliente conocido trae su nombre y se puede corregir", () => {
   });
 });
 
-describe("la patente tiene que ser AAA 000 o AA 000 AA", () => {
-  it.each(["Q 7", "AB 1", "1234567", "ABCDEFG", "QA 004 A", "123 ABC", "A 123 BCD", "ABCD123", "AB 123 C", "QA-004!!", "ABCDEFGHIJKLMNO"])(
+describe("la patente tiene que ser de auto, camioneta o moto", () => {
+  it.each(["Q 7", "AB 1", "1234567", "ABCDEFG", "QA 004 A", "12 ABC", "A 123 BC", "ABCD123", "AB 123 C", "QA-004!!", "ABCDEFGHIJKLMNO"])(
     "con %j no carga, dice cómo es y no toca nada",
     (patente) => {
       const e = nuevo();

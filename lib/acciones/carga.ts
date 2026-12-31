@@ -46,7 +46,7 @@ export type ResultadoCarga = { ok: true; estado: Estado; esperando: boolean } | 
  * `${origen}:cliente`: así salen iguales en cualquier equipo. Sin él, los de la secuencia.
  */
 export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): ResultadoCarga {
-  // Solo AAA 000 o AA 000 AA, celular y nombre (S1).
+  // Solo una patente argentina, celular y nombre (S1).
   const { patente, telefono, nombre, conocido, errores: delCliente } = datosDelCliente(e, datos);
   const { servicio, local, extras = [] } = datos;
   const adentro = patente !== "" && e.lavados.find((l) => l.patente === patente && l.listo === null);
