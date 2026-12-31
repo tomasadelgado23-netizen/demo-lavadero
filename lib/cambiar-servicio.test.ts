@@ -254,7 +254,7 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
       campo().setSalida("18:30");
       boton(armar(), "Guardar cambios").onClick();
       expect(hacer).toHaveBeenCalledTimes(1);
-      expect(hacer.mock.calls[0][0]).toEqual({ tipo: "cambiarServicio", datos: { lavadoId: l.id, servicio: "tradicional", extras: [], salida: "18:30" } });
+      expect(hacer.mock.calls[0][0]).toEqual({ tipo: "cambiarServicio", datos: { lavadoId: l.id, servicio: "tradicional", extras: [], salida: "18:30", colaManual: true } });
       expect(cerrar).toHaveBeenCalledTimes(1);
     } finally {
       manual.activo = false;

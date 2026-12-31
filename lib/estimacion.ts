@@ -38,7 +38,7 @@ export function tiemposDe(e: Estado, { local, servicio, duracion }: Trabajo): { 
  * Cuándo queda listo cada auto de lavado que sigue adentro (Esperando, Lavando,
  * Secado), por id. Lo que ya se pasó de lo que tarda termina ahora, nunca en el
  * pasado. El que espera entra al primer lugar que se libera, en el orden de la
- * fila (el que sale antes primero); `nuevo`, el auto que se está por cargar, al
+ * fila (el que sale antes primero), también el de la cola manual; `nuevo`, el auto que se está por cargar, al
  * final de la fila. El cupo de secado no se simula: secar es corto.
  */
 function simular(e: Estado, local: LocalId, nuevo?: Trabajo): { listos: Map<string, number>; nuevo: number | null } {

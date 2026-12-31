@@ -364,7 +364,7 @@ describe("S9: «Guardando…» no corre la pantalla", () => {
 it("S10: en la tarjeta angosta el botón baja de renglón en vez de partir palabras", () => {
   const e = con(base(), { modelo: "Taos" });
   const h = html(TarjetaDelAuto, { lavado: e.lavados[0], estado: e, hacer: nada, abrir: nada });
-  const [, renglon, dato] = /<div class="([^"]*)"><p class="([^"]*)"><span class="block font-medium">Taos/.exec(h)!;
+  const [, renglon, dato] = /<div class="([^"]*)"><p class="([^"]*)"><span class="block">Taos/.exec(h)!;
   expect(renglon.split(" ")).toContain("flex-wrap");
   expect(dato.split(" ")).toEqual(expect.arrayContaining(["wrap-break-word", "max-w-full"]));
   expect(dato).not.toMatch(/wrap-anywhere|min-w-0/);

@@ -2,7 +2,7 @@
 // Pesos — leer un monto como lo escribe el encargado
 // ============================================================
 //
-// Una sola regla para gastos y arqueo. Antes se borraba todo lo que no fuera
+// Una sola regla para gastos, arqueo y precios. Antes se borraba todo lo que no fuera
 // dígito: "1500,50" quedaba en $150.050 y "-2000" en $2.000. Acá un texto
 // raro no se adivina: se rechaza con un mensaje que dice cómo escribirlo.
 // La plata es en pesos enteros: los centavos no existen en esta demo.
@@ -27,3 +27,15 @@ export function leerPesos(texto: string): LecturaPesos {
   if (monto > TOPE_PESOS) return { ok: false, error: `Es demasiado: el máximo es ${pesos(TOPE_PESOS)}.` };
   return { ok: true, pesos: monto };
 }
+
+/** Un precio (del catálogo o el total de un auto): como un monto, pero cero no vale. */
+export function leerPrecio(texto: string): LecturaPesos {
+  const lectura = leerPesos(texto);
+  return lectura.ok && lectura.pesos === 0 ? { ok: false, error: "Poné el precio en pesos, por ejemplo 30.000." } : lectura;
+}
+
+export const ERROR_IMPORTE = `El precio va en pesos enteros, mayor que cero y hasta ${pesos(TOPE_PESOS)}.`;
+
+/** Qué total escrito a mano entra en una carga o un cobro NUEVO (cola-y-carga, S4). Solo en `admitir`. */
+export const importeInvalido = (importe: number | undefined): string | null =>
+  importe === undefined || (Number.isInteger(importe) && importe > 0 && importe <= TOPE_PESOS) ? null : ERROR_IMPORTE;

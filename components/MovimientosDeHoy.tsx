@@ -3,7 +3,7 @@ import { veTodo } from "@/lib/acceso";
 import { filtrarMovimientos, movimientosDeHoy, porCobrarDe, sinCobrar, type FiltroMovimientos } from "@/lib/consultas";
 import { cuentasDe } from "@/lib/cuentas";
 import { pesos } from "@/lib/formato";
-import { trabajoDe } from "@/lib/negocio";
+import { precioDeLista, trabajoDe } from "@/lib/negocio";
 import type { Estado, Gasto, LocalId, Rol } from "@/lib/tipos";
 import type { Hacer } from "./tipos-app";
 import { FilaGasto } from "./FilaGasto";
@@ -44,8 +44,8 @@ export function MovimientosDeHoy(props: { estado: Estado; local: LocalId; rol: R
           </div>
           <ul className={LISTA}>
             {pendientes.map((l) => (
-              <FilaPendiente key={l.id} lavado={l} ahora={estado.ahora} trabajo={trabajoDe(estado, l)} abierta={cobro.abierta === l.id}
-                alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c) => cobro.cobrarUno(ev, l, m, c)} cuentas={cuentasDe(estado)} />
+              <FilaPendiente key={l.id} lavado={l} ahora={estado.ahora} trabajo={trabajoDe(estado, l)} lista={precioDeLista(l)} abierta={cobro.abierta === l.id}
+                alAbrir={(ev) => cobro.abrir(ev, l.id)} alCerrar={cobro.cerrar} alCobrar={(ev, m, c, importe) => cobro.cobrarUno(ev, l, m, c, importe)} cuentas={cuentasDe(estado)} />
             ))}
           </ul>
         </section>

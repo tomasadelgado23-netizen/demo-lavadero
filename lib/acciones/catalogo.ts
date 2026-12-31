@@ -1,7 +1,7 @@
 import { cambiarLocal, completarCon, delLocal } from "../cambios";
 import { SERVICIO_DETAILING } from "../detailing";
 import { adicionalDe, esDeArranque, nombreLocal, servicioDe } from "../negocio";
-import { leerPesos } from "../pesos";
+import { leerPrecio } from "../pesos";
 import type { Estado, ExtraId, LocalId, Servicio, ServicioId } from "../tipos";
 
 /** `minutos`: cuánto tarda el lavado. Falta en los comandos de antes: no lo cambian. */
@@ -12,14 +12,6 @@ export type ResultadoCatalogo = { ok: true; estado: Estado } | { ok: false; erro
 
 /** Más largo no entra en la tarjeta de Cargar auto. */
 export const MAX_NOMBRE_CATALOGO = 30;
-
-/** El precio, como lo escriba el dueño. Cero no: un servicio no se regala desde el catálogo. */
-function leerPrecio(texto: string): { ok: true; precio: number } | { ok: false; errores: { precio: string } } {
-  const lectura = leerPesos(texto);
-  if (!lectura.ok) return { ok: false, errores: { precio: lectura.error } };
-  if (lectura.pesos === 0) return { ok: false, errores: { precio: "Poné el precio en pesos, por ejemplo 30.000." } };
-  return { ok: true, precio: lectura.pesos };
-}
 
 /**
  * Los minutos de lavado de un servicio. Vacío (`null`) vale solo en los que crea
@@ -64,9 +56,9 @@ function leerItem(
       (igual.activo ? "." : ", que no se ofrece: tocá «Volver a ofrecer».");
   }
   const leido = leerPrecio(datos.precio);
-  if (!leido.ok) errores.precio = leido.errores.precio;
+  if (!leido.ok) errores.precio = leido.error;
   if (!leido.ok || Object.keys(errores).length > 0) return { ok: false, errores };
-  return { ok: true, nombre, precio: leido.precio };
+  return { ok: true, nombre, precio: leido.pesos };
 }
 
 /** Lo de `leerItem` más los minutos, con todos los errores juntos. `minutos` sin dato: el comando no los trae. */

@@ -56,8 +56,8 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const [esperaEnLocal, setEsperaEnLocal] = useState(false);
   // El último nombre que precargamos: si el encargado no lo tocó, se puede reemplazar.
   const [precargado, setPrecargado] = useState("");
-  // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
-  const [masAbierto, setMasAbierto] = useState(false);
+  // El total escrito a mano (cola-y-carga, S4); `undefined`: el que se calcula. Elegir otro servicio no lo pisa.
+  const [total, setTotal] = useState<string>();
   const [errores, setErrores] = useState<ErroresAuto>({});
 
   /** El error se va al corregir su campo (QA total, S5). */
@@ -94,6 +94,11 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const elegirServicio = (id: ServicioId) => {
     setServicio(id);
     corregir("servicio");
+  };
+
+  const escribirTotal = (valor: string | undefined) => {
+    setTotal(valor);
+    corregir("importe");
   };
 
   /** El modelo con que vino la última vez ese auto, si se anotó. */
@@ -138,9 +143,9 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     setModelo("");
     setSalida("");
     setEsperaEnLocal(false);
+    setTotal(undefined);
     setPrecargado("");
     setErrores({});
-    setMasAbierto(false);
   };
 
   // Lo que dice el botón con la carga a medias: «Seguir con AB 123 CD».
@@ -152,9 +157,9 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 
   return {
-    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, esperaEnLocal, masAbierto, errores,
+    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, esperaEnLocal, total, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar, alPasar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setTotal: escribirTotal, setExtras, setNota, setErrores, vaciar, alPasar,
   };
 }
 

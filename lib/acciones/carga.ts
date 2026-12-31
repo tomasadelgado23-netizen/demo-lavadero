@@ -32,9 +32,13 @@ export type DatosAuto = {
   duracion?: number;
   /** Va a la pestaña Detailing, con su cupo (reunión 16/12, S3). Elegir el servicio «Detailing» también lo marca. */
   detailing?: boolean;
+  /** Queda en la cola hasta que se toque «Lavar» (cola-y-carga, S1). Los comandos de antes no lo traen: entran solos si hay lugar. */
+  colaManual?: boolean;
+  /** El total escrito a mano, si no es el calculado (cola-y-carga, S4). Qué valores entran lo mira `admitir` (`importeInvalido`). */
+  importe?: number;
 };
-export type ErroresAuto = Partial<Record<"patente" | "telefono" | "nombre" | "servicio" | "extras" | "modelo" | "salida", string>>;
-/** `esperando`: no había lugar en ese local y quedó esperando (S13). */
+export type ErroresAuto = Partial<Record<"patente" | "telefono" | "nombre" | "servicio" | "extras" | "modelo" | "salida" | "importe", string>>;
+/** `esperando`: quedó en la cola (S13). */
 export type ResultadoCarga = { ok: true; estado: Estado; esperando: boolean } | { ok: false; errores: ErroresAuto };
 
 /**
@@ -66,9 +70,11 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
     id, autos: [patente], telefono, nombre: null, habitual: false, sinPromos: false, descuento: null, promoEn: null, nota,
   };
   const descuento = descuentoPara(e, local, conocido?.id ?? null, patente);
-  // Con todos los lugares ocupados, llega igual pero espera (S13). El detailing espera por su cupo (S3).
+  // Con `colaManual` espera siempre; sin ella, solo con todos los lugares ocupados (S13). El detailing espera por su cupo (S3).
   const detailing = datos.detailing === true || servicio === SERVICIO_DETAILING;
-  const esperando = detailing ? detailingLibre(e, local) === 0 : lugaresLibres(e, local) === 0;
+  const colaManual = datos.colaManual === true && !detailing;
+  const esperando = detailing ? detailingLibre(e, local) === 0 : colaManual || lugaresLibres(e, local) === 0;
+  const calculado = precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null);
   const usoPersonal = descuento !== null && descuento.porcentaje === conocido?.descuento && descuento.motivo === "promo para que vuelva";
   const estado: Estado = {
     ...e,
@@ -91,8 +97,9 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         local,
         servicio,
         extras,
-        // Los precios del local donde se carga.
-        importe: precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null),
+        // Los precios del local donde se carga, salvo que se haya escrito a mano.
+        importe: datos.importe ?? calculado,
+        ...(datos.importe !== undefined ? { precioCalculado: calculado } : {}),
         entro: e.ahora,
         ...(modelo ? { modelo } : {}),
         ...(salida !== null ? { salida } : {}),
@@ -100,6 +107,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         ...(datos.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),
         ...(detailing ? { detailing: true as const } : {}),
         ...(esperando ? { esperando: true as const } : {}),
+        ...(colaManual ? { colaManual: true as const } : {}),
         listo: null,
         cobro: null,
       },
