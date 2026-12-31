@@ -11,7 +11,8 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 2. Completá **Patente**, **WhatsApp** y **Nombre**. Si el cliente ya vino, la app lo reconoce. Si lo trae otra persona, ofrece **Pasar el auto a …**. El **Modelo** es opcional.
 3. Elegí el **Servicio**. Los extras van en **Agregar adicional o nota**.
 4. Poné la **Hora de retiro**, que es obligatoria: **Puede estar** la completa con la hora posible. O tocá **Espera en el local** si el cliente se queda. Una hora que ya pasó no vale.
-5. Tocá **Cargar auto**. Queda **En cola**, ordenado por la hora de retiro, haya o no lugar.
+5. El **Total** se calcula solo. Si arreglaron otro precio, escribilo ahí; **Volver al de lista** lo deja como estaba.
+6. Tocá **Cargar auto**. Queda **En cola**, ordenado por la hora de retiro, haya o no lugar.
 
 ## 3. Ver los autos
 - **Por etapa**: **En cola**, **Lavando**, **Secado** y **Listos**.
@@ -32,13 +33,14 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 
 ## 6. Cobrar
 1. En **Listos**, tocá **Cobrar** en el auto.
-2. Tocá cómo pagó: **Efectivo**, **Débito**, **Crédito** o, en **Transferencia a**, la cuenta a la que entró. Un toque y queda cobrado.
-3. También se cobra desde **Caja**, en **Falta cobrar**.
-4. Lo que no se cobró hoy queda en los dos lugares, con la fecha, hasta que lo cobres.
+2. Si el precio cambió, corregí el **Total** antes de cobrar.
+3. Tocá cómo pagó: **Efectivo**, **Débito**, **Crédito** o, en **Transferencia a**, la cuenta a la que entró. Un toque y queda cobrado.
+4. También se cobra desde **Caja**, en **Falta cobrar**.
+5. Lo que no se cobró hoy queda en los dos lugares, con la fecha, hasta que lo cobres.
 
 ## 7. Corregir un auto
 Tocá el auto. Abajo del detalle están:
-- **Cambiar servicio**: cambia el servicio o los adicionales.
+- **Cambiar servicio**: cambia el servicio o los adicionales. Un total escrito a mano vuelve al de lista.
 - **Volver a …**: lo vuelve a la etapa anterior. Si tocaste **Lavar** sin querer, **Volver a la cola**.
 - **Anular lavado**: si se cargó por error o el cliente se fue. Sale de la cola y de la caja.
 

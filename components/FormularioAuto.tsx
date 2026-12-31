@@ -5,8 +5,9 @@ import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
 import { useState } from "react";
 import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar, ultimaHora } from "@/lib/estimacion";
 import { haceCuanto, hora } from "@/lib/formato";
-import { nombreLocal } from "@/lib/negocio";
+import { nombreLocal, precioCon } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
+import { leerPrecio } from "@/lib/pesos";
 import { normalizarTelefono } from "@/lib/telefono";
 import type { Cliente, Estado, LocalId } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
@@ -68,6 +69,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   // «Espera en el local» (S6): lo retira a la hora sugerida. El detailing no pide hora: puede quedarse días.
   const esperaEnLocal = b.esperaEnLocal && !detailing;
 
+  const descuento = descuentoDeLaCarga(estado, local, b.patente, b.telefono || b.conocido?.telefono || "");
   const otro = otroConEseTelefono(estado, b.patente, b.telefono);
   const deOtro: ErroresAuto = otro ? { telefono: `Ese WhatsApp ya es de ${otro.nombre ?? otro.telefono}.` } : {};
   /** Se vendió, o lo trae otra persona: el auto pasa a su nombre y la carga sigue (S24). */
@@ -83,17 +85,21 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     if (!toques.vale(evento.timeStamp)) return;
     const { patente, telefono, servicio, extras, nota, nombre, modelo } = b;
     const salida = esperaEnLocal ? hora(desde) : b.salida;
-    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(esperaEnLocal ? { esperaEnLocal } : {}), ...(detailing ? {} : { colaManual: true }) });
+    // El total escrito a mano (cola-y-carga, S4) va solo si no es el calculado.
+    const leido = b.total === undefined ? null : leerPrecio(b.total);
+    const errorImporte = leido && !leido.ok ? leido.error : undefined;
+    const aMano = leido?.ok && servicio && leido.pesos !== precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null) ? { importe: leido.pesos } : {};
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(esperaEnLocal ? { esperaEnLocal } : {}), ...(detailing ? {} : { colaManual: true }), ...aMano });
     const resultado = probar(estado, pedido);
     // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
     const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
-    if (!resultado.ok || pasada || deOtro.telefono) {
+    if (!resultado.ok || pasada || deOtro.telefono || errorImporte) {
       const { campos, motivo } = resultado.ok ? { campos: {}, motivo: null } : erroresDelRechazo(estado, pedido.datos, resultado.errores);
-      const errores: ErroresAuto = { ...campos, ...deOtro, ...(pasada ? { salida: ERROR_HORA_PASADA } : {}) };
+      const errores: ErroresAuto = { ...campos, ...deOtro, ...(pasada ? { salida: ERROR_HORA_PASADA } : {}), ...(errorImporte ? { importe: errorImporte } : {}) };
       b.setErrores(errores);
       setMotivo(motivo);
       if (motivo) return;
-      const primero = (["patente", "telefono", "nombre", "modelo", "servicio", "salida", "extras"] as const).find((c) => errores[c]);
+      const primero = (["patente", "telefono", "nombre", "modelo", "servicio", "salida", "extras", "importe"] as const).find((c) => errores[c]);
       if (primero === "servicio") document.querySelector<HTMLInputElement>('input[name="servicio"]')?.focus();
       else if (primero === "extras") document.querySelector<HTMLInputElement>('input[name="adicionales"]')?.focus();
       else document.getElementById(`campo-${primero}`)?.focus();
@@ -169,7 +175,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
         {/* En un celular angosto (320 px), «Cargar» baja abajo del total en vez de salirse de la hoja. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 flex-1">
-            <TotalTrabajo catalogo={catalogo} servicio={b.servicio} extras={b.extras} descuento={descuentoDeLaCarga(estado, local, b.patente, b.telefono || b.conocido?.telefono || "")} />
+            <TotalTrabajo catalogo={catalogo} servicio={b.servicio} extras={b.extras} descuento={descuento} escrito={b.total} setEscrito={b.setTotal} error={b.errores.importe} />
           </div>
           <button type="submit" className="boton boton-principal shrink-0 whitespace-nowrap">Cargar auto</button>
         </div>

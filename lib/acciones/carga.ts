@@ -34,8 +34,10 @@ export type DatosAuto = {
   detailing?: boolean;
   /** Queda en la cola hasta que se toque «Lavar» (cola-y-carga, S1). Los comandos de antes no lo traen: entran solos si hay lugar. */
   colaManual?: boolean;
+  /** El total escrito a mano, si no es el calculado (cola-y-carga, S4). Qué valores entran lo mira `admitir` (`importeInvalido`). */
+  importe?: number;
 };
-export type ErroresAuto = Partial<Record<"patente" | "telefono" | "nombre" | "servicio" | "extras" | "modelo" | "salida", string>>;
+export type ErroresAuto = Partial<Record<"patente" | "telefono" | "nombre" | "servicio" | "extras" | "modelo" | "salida" | "importe", string>>;
 /** `esperando`: quedó en la cola (S13). */
 export type ResultadoCarga = { ok: true; estado: Estado; esperando: boolean } | { ok: false; errores: ErroresAuto };
 
@@ -94,8 +96,9 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         local,
         servicio,
         extras,
-        // Los precios del local donde se carga.
-        importe: precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null),
+        // Los precios del local donde se carga, salvo que se haya escrito a mano.
+        importe: datos.importe ?? precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null),
+        ...(datos.importe !== undefined ? { precioAMano: true as const } : {}),
         entro: e.ahora,
         ...(modelo ? { modelo } : {}),
         ...(salida !== null ? { salida } : {}),

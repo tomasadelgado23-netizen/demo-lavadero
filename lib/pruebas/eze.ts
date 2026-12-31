@@ -18,9 +18,9 @@ export function filasDeSeguimiento(e: Estado, local: LocalId) {
   return seccion.match(/<li/g)?.length ?? 0;
 }
 
-/** Lo que dice el total del formulario de carga. */
-export const totalDelFormulario = (props: ComponentProps<typeof TotalTrabajo>) =>
-  texto(renderToStaticMarkup(createElement(TotalTrabajo, props))).trim();
+/** Lo que dice el total del formulario de carga, sin tocarlo: el monto está en su campo (cola-y-carga, S4). */
+export const totalDelFormulario = (props: Omit<ComponentProps<typeof TotalTrabajo>, "escrito" | "setEscrito">) =>
+  texto(renderToStaticMarkup(createElement(TotalTrabajo, { ...props, escrito: undefined, setEscrito: nada })).replace(/<input[^>]*value="([^"]*)"[^>]*>/g, "$1")).trim();
 
 /** Los avisos del seguimiento abiertos en el local, con los días que dice cada texto. */
 export const avisosAbiertos = (e: Estado, local: LocalId) =>

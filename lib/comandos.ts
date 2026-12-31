@@ -44,6 +44,7 @@ import { primeroSecar } from "./acciones/listo";
 import { yaParaRetirar } from "./consultas/lavados";
 import { duracionInvalida, editarMinutosSecado, faltaHora, faltaHoraAlCambiar } from "./estimacion";
 import { sinLugarParaLavar } from "./lugares";
+import { importeInvalido } from "./pesos";
 import { anularLavado, volverEtapa } from "./acciones/anular";
 import { cambiarServicio, type SalidaDelCambio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
@@ -84,7 +85,7 @@ const ACCIONES = {
   cambiarServicio: (e: Estado, d: { lavadoId: string; servicio: ServicioId; extras: ExtraId[] } & SalidaDelCambio) =>
     cambiarServicio(e, d.lavadoId, d.servicio, d.extras, { salida: d.salida, esperaEnLocal: d.esperaEnLocal, colaManual: d.colaManual }),
   // Caja
-  cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta)),
+  cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string; importe?: number }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta, d.importe)),
   deshacerCobro: (e: Estado, d: { lavadoId: string }) => hecho(deshacerCobro(e, d.lavadoId)),
   cargarGasto: (e: Estado, d: DatosGasto, id: string) => cargarGasto(e, d, id),
   editarGasto: (e: Estado, d: { gastoId: string; datos: DatosGasto }) => editarGasto(e, d.gastoId, d.datos),
@@ -197,7 +198,9 @@ const REGLAS_NUEVAS = {
   pasarALavado: (e: Estado, d: DatosDe<"pasarALavado">) => sinLugarParaLavar(e, d.lavadoId),
   // Hora de salida (S6): «hora obligatoria, con botón Espera en el local». Lo cargado antes sin hora se reaplica igual.
   // «Si bloqueala» (Tomás): la patente que está en «Para retirar» no se carga de nuevo hasta cobrarla.
-  cargarAuto: (e: Estado, d: DatosDe<"cargarAuto">) => yaParaRetirar(e, d.local, d.patente) ?? faltaHora(d) ?? duracionInvalida(d),
+  cargarAuto: (e: Estado, d: DatosDe<"cargarAuto">) => yaParaRetirar(e, d.local, d.patente) ?? faltaHora(d) ?? duracionInvalida(d) ?? importeInvalido(d.importe),
+  // Precio editable (cola-y-carga, S4).
+  cobrar: (_e: Estado, d: DatosDe<"cobrar">) => importeInvalido(d.importe),
   // Prueba profunda, DEF-B2: el que pasa de Detailing al lavado necesita la hora, como una carga nueva.
   cambiarServicio: (e: Estado, d: DatosDe<"cambiarServicio">) => faltaHoraAlCambiar(e, d),
 } satisfies { [T in TipoComando]?: (e: Estado, d: DatosDe<T>) => string | null };

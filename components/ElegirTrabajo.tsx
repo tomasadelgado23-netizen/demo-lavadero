@@ -2,6 +2,7 @@ import { pesos } from "@/lib/formato";
 import { adicionalesOfrecidos, desglose, serviciosOfrecidos } from "@/lib/negocio";
 import type { Descuento } from "@/lib/consultas";
 import type { Catalogo, ExtraId, ServicioId } from "@/lib/tipos";
+import { CampoTotal } from "./CampoTotal";
 import { Error } from "./ErrorDeCampo";
 
 type Props = {
@@ -66,8 +67,10 @@ export function ElegirAdicionales({ catalogo, extras, onExtras }: Pick<Props, "c
 /**
  * Lo que va a pagar. Arriba van los precios de lista; con promo, la rebaja se
  * muestra aparte, para que servicio más adicionales menos la promo dé el total.
+ * El total se puede escribir a mano (`escrito`; cola-y-carga, S4).
  */
-export function TotalTrabajo({ catalogo, servicio, extras, descuento }: Pick<Props, "catalogo" | "servicio" | "extras" | "descuento">) {
+export function TotalTrabajo(props: Pick<Props, "catalogo" | "servicio" | "extras" | "descuento" | "error"> & { escrito: string | undefined; setEscrito: (valor: string | undefined) => void }) {
+  const { catalogo, servicio, extras, descuento, escrito, setEscrito, error } = props;
   if (servicio) {
     const d = desglose(catalogo, servicio, extras, descuento?.porcentaje ?? null);
     return (
@@ -77,7 +80,7 @@ export function TotalTrabajo({ catalogo, servicio, extras, descuento }: Pick<Pro
             {pesos(d.lista)} menos {descuento?.porcentaje}% por {descuento?.motivo}: −{pesos(d.rebaja)}
           </p>
         ) : null}
-        <p className="text-[1.625rem] leading-tight font-semibold tabular-nums"><span className="sr-only">Total </span>{pesos(d.total)}</p>
+        <CampoTotal id="campo-importe" valor={d.total} lista={d.total} escrito={escrito} setEscrito={setEscrito} error={error} />
       </div>
     );
   }

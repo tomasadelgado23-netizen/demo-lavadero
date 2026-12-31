@@ -4,7 +4,8 @@ import { diaCorto, diasEntre, hora, pesos } from "@/lib/formato";
 import { nombreMedio } from "@/lib/negocio";
 import type { Lavado } from "@/lib/tipos";
 import { Chapa } from "./Chapa";
-import { MediosDePago, type AlCobrar } from "./MediosDePago";
+import { CobrarAuto } from "./CobrarAuto";
+import type { AlCobrar } from "./MediosDePago";
 import { MenuDeFila } from "./MenuDeFila";
 
 /**
@@ -26,18 +27,20 @@ export function Fila(props: { patente?: string; texto?: string; titulo?: string;
   );
 }
 
-/** Un auto que falta cobrar, con el día solo si quedó de otro (QA final, S1): «Cobrar» abre los medios en el lugar (S5, dos toques). */
+/** Un auto que falta cobrar, con el día solo si quedó de otro (QA final, S1): «Cobrar» abre el total y los medios en el lugar (S5, dos toques). */
 export function FilaPendiente(props: {
   lavado: Lavado;
   ahora: number;
   trabajo: string;
+  /** El precio de lista, para volver si se cargó a mano. */
+  lista?: number;
   abierta: boolean;
   alAbrir: (ev: MouseEvent) => void;
   alCerrar: () => void;
   alCobrar: AlCobrar;
   cuentas: string[];
 }) {
-  const { lavado: l, ahora, trabajo, abierta, alAbrir, alCerrar, alCobrar, cuentas } = props;
+  const { lavado: l, ahora, trabajo, lista = l.importe, abierta, alAbrir, alCerrar, alCobrar, cuentas } = props;
   const grupo = `medios-${l.id}`;
   const termino = l.listo ?? 0;
   return (
@@ -65,7 +68,7 @@ export function FilaPendiente(props: {
         <div ref={(el) => {
           el?.scrollIntoView({ block: "nearest" });
         }} className="pt-1 pb-3">
-          <MediosDePago id={grupo} patente={l.patente} alCobrar={alCobrar} cuentas={cuentas} />
+          <CobrarAuto id={grupo} lavado={l} lista={lista} alCobrar={alCobrar} cuentas={cuentas} />
         </div>
       ) : null}
     </li>

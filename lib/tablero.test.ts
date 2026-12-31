@@ -174,7 +174,9 @@ describe("la hoja del auto (S5, S6)", () => {
     expect(t).toContain("Listo 10:01, sin avisar.");
     expect(t).toContain("Volver a Secado");
     const medios = texto(hoja(listo, l, "cobrar"));
-    for (const x of ["Cobrar", pesos(l.importe), "Efectivo", "Débito", "Crédito", "Transferencia a", "Naranja X", NOTA_PROMO_NUEVOS]) expect(medios).toContain(x);
+    // El total está en su campo, para poder cambiarlo (cola-y-carga, S4).
+    expect(hoja(listo, l, "cobrar")).toContain(`value="${pesos(l.importe)}"`);
+    for (const x of ["Cobrar", "Total", "Efectivo", "Débito", "Crédito", "Transferencia a", "Naranja X", NOTA_PROMO_NUEVOS]) expect(medios).toContain(x);
     expect(texto(hoja({ ...listo, cuentas: [] }, l, "cobrar"))).toContain("Transferencia");
   });
   it("«Anular lavado» confirma ahí mismo", () => {

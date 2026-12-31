@@ -65,6 +65,8 @@ export type Lavado = {
   extras: ExtraId[];
   /** Pesos enteros, con el descuento ya aplicado. */
   importe: number;
+  /** El importe se escribió a mano al cargar (cola-y-carga, S4): no sale de la lista ni dice qué descuento tuvo. */
+  precioAMano?: true;
   /** Cuándo llegó al local. */
   entro: number;
   /**
@@ -93,8 +95,11 @@ export type Lavado = {
   avisado?: boolean;
   /** `null` mientras está adentro. Solo lo listo factura. */
   listo: number | null;
-  /** `null` mientras no lo pagó: está "por cobrar". `cuenta`: a qué cuenta entró una transferencia. */
-  cobro: { medio: MedioId; hora: number; cuenta?: string } | null;
+  /**
+   * `null` mientras no lo pagó: está "por cobrar". `cuenta`: a qué cuenta entró una transferencia.
+   * `importeAntes`: el de antes de cobrar, si se cambió al cobrar; «Deshacer» vuelve a ese.
+   */
+  cobro: { medio: MedioId; hora: number; cuenta?: string; importeAntes?: number } | null;
   /**
    * Anulado (QA 23/12, S2): se cargó por error o el cliente se fue. No se borra:
    * pasa a `Estado.anulados` con la hora y el motivo, y sale de las colas, la caja y Finanzas.
