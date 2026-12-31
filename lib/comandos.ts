@@ -19,6 +19,7 @@ import {
   editarHorario,
   editarNegocio,
   editarServicio,
+  editarSueldo,
   mandarMensajeLibre,
   marcarListo,
   nombrarCliente,
@@ -26,6 +27,7 @@ import {
   ofrecerAdicional,
   ofrecerPremium,
   ofrecerServicio,
+  pagarSueldo,
   pasarALavado,
   pasarASecado,
   pasarAuto,
@@ -38,9 +40,11 @@ import {
   type DatosCupos,
   type DatosGasto,
   type DatosServicio,
+  type DatosSueldo,
 } from "./acciones";
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { primeroSecar } from "./acciones/listo";
+import { esSueldoNoGasto, sueldoInvalido } from "./acciones/sueldos";
 import { yaParaRetirar } from "./consultas/lavados";
 import { duracionInvalida, editarMinutosSecado, faltaHora, faltaHoraAlCambiar } from "./estimacion";
 import { sinLugarParaLavar } from "./lugares";
@@ -90,6 +94,9 @@ const ACCIONES = {
   cargarGasto: (e: Estado, d: DatosGasto, id: string) => cargarGasto(e, d, id),
   editarGasto: (e: Estado, d: { gastoId: string; datos: DatosGasto }) => editarGasto(e, d.gastoId, d.datos),
   anularGasto: (e: Estado, d: { gastoId: string }) => hecho(anularGasto(e, d.gastoId)),
+  // Sueldos: se anulan con `anularGasto`.
+  pagarSueldo: (e: Estado, d: DatosSueldo & Local, id: string) => pagarSueldo(e, d, id),
+  editarSueldo: (e: Estado, d: { sueldoId: string; datos: DatosSueldo }) => editarSueldo(e, d.sueldoId, d.datos),
   arquear: (e: Estado, d: DatosArqueo) => arquear(e, d),
   // Ajustes → catálogo. Los «editar» de Ajustes traen solo los campos que cambiaron (QA total, S21).
   crearServicio: (e: Estado, d: Local & { datos: DatosServicio }, id: string) => crearServicio(e, d.local, d.datos, id),
@@ -203,6 +210,10 @@ const REGLAS_NUEVAS = {
   cobrar: (_e: Estado, d: DatosDe<"cobrar">) => importeInvalido(d.importe),
   // Prueba profunda, DEF-B2: el que pasa de Detailing al lavado necesita la hora, como una carga nueva.
   cambiarServicio: (e: Estado, d: DatosDe<"cambiarServicio">) => faltaHoraAlCambiar(e, d),
+  // Sueldos en Caja.
+  pagarSueldo: (_e: Estado, d: DatosDe<"pagarSueldo">) => sueldoInvalido(d),
+  editarSueldo: (_e: Estado, d: DatosDe<"editarSueldo">) => sueldoInvalido(d.datos),
+  editarGasto: (e: Estado, d: DatosDe<"editarGasto">) => esSueldoNoGasto(e, d.gastoId),
 } satisfies { [T in TipoComando]?: (e: Estado, d: DatosDe<T>) => string | null };
 /** Lo que da `probar` cuando una regla de lo nuevo no lo deja: solo los tipos que tienen una. */
 type Vetado<T extends TipoComando> = T extends keyof typeof REGLAS_NUEVAS ? { ok: false; errores: { lavado: string } } : never;

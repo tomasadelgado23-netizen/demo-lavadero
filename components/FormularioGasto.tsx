@@ -36,8 +36,9 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Ro
     const pedido: Pedido = editando ? { tipo: "editarGasto", datos: { gastoId: editando.id, datos } } : { tipo: "cargarGasto", datos };
     const r = probar(estado, pedido);
     if (!r.ok) {
-      setErrores(r.errores);
-      document.getElementById(r.errores.concepto ? "campo-concepto" : "campo-monto")?.focus();
+      const e: Errores = "lavado" in r.errores ? { concepto: r.errores.lavado } : r.errores;
+      setErrores(e);
+      document.getElementById(e.concepto ? "campo-concepto" : "campo-monto")?.focus();
       return;
     }
     const gasto = editando ? r.estado.gastos.find((g) => g.id === editando.id) : r.estado.gastos.at(-1);
@@ -88,7 +89,7 @@ export function FormularioGasto(props: { estado: Estado; local: LocalId; rol: Ro
           <legend className={ROTULO}>Tipo</legend>
           <Fichas nombre="tipo-gasto" valor={categoria} alCambiar={setCategoria} opciones={CATEGORIAS_EN_ORDEN} texto={(c) => CATEGORIAS[c].nombre} />
         </fieldset>
-        <fieldset className="min-w-0" title="Del día: agua, gaseosas. Fijo: luz, adelantos de sueldo.">
+        <fieldset className="min-w-0" title="Del día: agua, gaseosas. Fijo: luz, alquiler.">
           <legend className={ROTULO}>Del día o fijo</legend>
           <Fichas nombre="tipo-gasto-fijo" valor={tipo} alCambiar={setTipo} opciones={["diario", "fijo"] as const} texto={(t) => (t === "fijo" ? "Costo fijo" : "Del día")} />
         </fieldset>

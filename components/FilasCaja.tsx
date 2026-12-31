@@ -10,15 +10,18 @@ import { MenuDeFila } from "./MenuDeFila";
 
 /**
  * Una fila de Caja (S9). En la computadora, columnas: patente, qué es, el dato de
- * al lado, monto y acción. En el celular, los tres primeros se apilan a la izquierda.
+ * al lado, monto y acción. `debajo`: una segunda línea chica. En el celular, los tres primeros se apilan a la izquierda.
  */
-export function Fila(props: { patente?: string; texto?: string; titulo?: string; dato?: ReactNode; monto: string; accion: ReactNode }) {
-  const { patente, texto, titulo, dato, monto, accion } = props;
+export function Fila(props: { patente?: string; texto?: string; debajo?: string; titulo?: string; dato?: ReactNode; monto: string; accion: ReactNode }) {
+  const { patente, texto, debajo, titulo, dato, monto, accion } = props;
   return (
     <div className="grid min-h-13.5 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-1.5 lg:grid-cols-[7rem_minmax(0,1fr)_minmax(0,16rem)_8rem_6.5rem] lg:gap-x-4">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 lg:contents">
         <span className={patente ? "flex" : "max-lg:hidden"}>{patente ? <Chapa patente={patente} chica /> : null}</span>
-        <span className="min-w-0 wrap-break-word max-lg:empty:hidden lg:truncate" title={titulo}>{texto}</span>
+        <span className="min-w-0 wrap-break-word max-lg:empty:hidden lg:truncate" title={titulo}>
+          {texto}
+          {debajo ? <span className="block text-sm text-tinta-suave lg:truncate"> {debajo}</span> : null}
+        </span>
         <span className="min-w-0 max-lg:basis-full max-lg:text-sm max-lg:empty:hidden">{dato}</span>
       </div>
       <span className="text-right font-medium tabular-nums">{monto}</span>

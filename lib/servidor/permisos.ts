@@ -19,6 +19,7 @@ type Toca = (LocalDelGasto | undefined)[];
 
 const delLavado = (e: Estado, id: string): Toca => [e.lavados.find((l) => l.id === id)?.local];
 const delGasto = (e: Estado, id: string): Toca => [e.gastos.find((g) => g.id === id)?.local];
+const delSueldo = (e: Estado, id: string): Toca => [e.gastos.find((g) => g.id === id && g.sueldo)?.local];
 const suLocal = (_e: Estado, d: { local: LocalId }): Toca => [d.local];
 const ninguno = (): Toca => [];
 /** Lo nombrado tiene que estar en el local de los datos: un aviso de L2 no se toca con `local: 1`. */
@@ -42,6 +43,8 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   // Moverlo de local toca los dos.
   editarGasto: (e, d) => [...delGasto(e, d.gastoId), d.datos.local],
   anularGasto: (e, d) => delGasto(e, d.gastoId),
+  pagarSueldo: suLocal,
+  editarSueldo: (e, d) => delSueldo(e, d.sueldoId),
   arquear: suLocal,
   crearServicio: suLocal,
   editarServicio: conServicio,

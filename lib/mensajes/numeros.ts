@@ -30,6 +30,8 @@ export type NumerosDelResumen = {
   locales: NumerosLocal[];
   /** Gastos conjuntos de hoy: no salen de ninguna caja (S33). */
   conjuntos: number;
+  /** Sueldos pagados hoy, de los dos locales y con cualquier medio: aparte de los gastos (sueldos, S4). */
+  sueldos: number;
   recontactar: number;
   /** Las 21 de hoy, cuando sale. */
   sale: number;
@@ -61,12 +63,10 @@ function estadoCaja(l: CierreLocal): string[] {
 
 function detalle(l: CierreLocal): string {
   const medios = l.medios.filter((m) => m.id === EFECTIVO || l.porMedio[m.id] > 0).map((m) => `${m.nombre} ${pesos(l.porMedio[m.id])}`);
-  const gastos =
-    l.gastos === 0 ? "Sin gastos"
-    : l.sinEfectivo === 0 ? `Gastos ${pesos(l.gastos)}, todo en efectivo`
-    : l.gastosEfectivo === 0 ? `Gastos ${pesos(l.gastos)}, nada en efectivo`
-    : `Gastos ${pesos(l.gastos)}, ${pesos(l.gastosEfectivo)} en efectivo`;
-  return `${medios.join(", ")}. ${gastos}`;
+  const salio = (que: string, total: number, efectivo: number) =>
+    `${que} ${pesos(total)}, ${efectivo === total ? "todo" : efectivo === 0 ? "nada" : pesos(efectivo)} en efectivo`;
+  const gastos = l.gastos === 0 ? "Sin gastos" : salio("Gastos", l.gastos, l.gastosEfectivo);
+  return [medios.join(", "), gastos, ...(l.sueldos > 0 ? [salio("Sueldos", l.sueldos, l.sueldosEfectivo)] : [])].join(". ");
 }
 
 /**
@@ -92,6 +92,7 @@ export function numerosDelResumen(r: Resumen, ahora: number, recontactar: number
       };
     }),
     conjuntos: c.conjuntos,
+    sueldos: c.sueldos,
     recontactar,
     sale,
     salio: ahora >= sale,

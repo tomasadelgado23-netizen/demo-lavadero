@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pasarALavado, pasarASecado, pasarAuto, recibirPromos, terminarPromo } from "./acciones";
+import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono, crearAdicional, crearPromo, crearServicio, deshacerCobro, editarAdicional, editarAvisoListo, editarCupos, editarDiasCera, editarGasto, editarHorario, editarNegocio, editarServicio, editarSueldo, anularGasto, cerrarDiaDelSistema, marcarListo, mandarMensajeLibre, nombrarCliente, nombrarLocal, ofrecerAdicional, ofrecerPremium, ofrecerServicio, pagarSueldo, pasarALavado, pasarASecado, pasarAuto, recibirPromos, terminarPromo } from "./acciones";
 import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
 import { anularLavado, volverEtapa } from "./acciones/anular";
@@ -36,6 +36,9 @@ const datosSeguimiento = (e: Estado, local: LocalId, cambio: Partial<DatosSeguim
   };
 };
 
+const SUELDO = { local: 1 as const, empleado: "Nahuel", pago: "semana" as const, monto: "15.000", medio: "efectivo" as const };
+const SUELDO_CORREGIDO = { empleado: "Brian", pago: "adelanto" as const, monto: "9.000", detalle: "del lunes", medio: "transferencia" as const };
+
 /**
  * Un día con de todo: el Local 1 aprueba los recordatorios a mano (así queda
  * uno para aprobar), pasaron 15 días (avisos de premium y de recontactar) y el
@@ -45,8 +48,10 @@ function mundo(): Estado {
   const semilla = nuevo();
   const aMano = bien(editarSeguimiento(semilla, 1, datosSeguimiento(semilla, 1, { automatico: false })));
   const conPromo = bien(crearPromo(adelantarDias(aMano, 15), 2, { tipo: "segundoAuto", descuento: 20 }, "promo-base"));
+  // Un sueldo pagado, para corregirlo.
+  const conSueldo = bien(pagarSueldo(conPromo, SUELDO, "sueldo-base"));
   // Uno en la cola manual, que espera «Lavar».
-  return bien(cargarAuto(conPromo, { patente: "AH 900 ZZ", telefono: "351 555 0900", servicio: "tradicional", local: 1, nombre: "En Cola", colaManual: true }, "en-cola"));
+  return bien(cargarAuto(conSueldo, { patente: "AH 900 ZZ", telefono: "351 555 0900", servicio: "tradicional", local: 1, nombre: "En Cola", colaManual: true }, "en-cola"));
 }
 
 const base = mundo();
@@ -60,7 +65,7 @@ const secando = base.lavados.find((l) => estadoDe(l) === "secado")!;
 const enCola = base.lavados.find((l) => l.id === "en-cola")!;
 const listo = base.lavados.find((l) => estadoDe(l) === "listo")!;
 const cobrado = base.lavados.findLast((l) => estadoDe(l) === "cobrado")!;
-const gasto = base.gastos.at(-1)!;
+const gasto = base.gastos.findLast((g) => !g.sueldo)!;
 const clienteId = base.clientes[0].id;
 const aviso = (local: LocalId, tipo: Aviso["tipo"]) => base.locales[local].avisos.find((a) => a.tipo === tipo && !a.resuelto)!;
 const GASTO = { local: 1 as const, concepto: "Agua", monto: "1.500", medio: "efectivo" as const, categoria: "insumos" as const };
@@ -89,6 +94,8 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   cargarGasto: { datos: GASTO, directo: (e, id) => bien(cargarGasto(e, GASTO, id)) },
   editarGasto: { datos: { gastoId: gasto.id, datos: GASTO }, directo: (e) => bien(editarGasto(e, gasto.id, GASTO)) },
   anularGasto: { datos: { gastoId: gasto.id }, directo: (e) => anularGasto(e, gasto.id) },
+  pagarSueldo: { datos: SUELDO, directo: (e, id) => bien(pagarSueldo(e, SUELDO, id)) },
+  editarSueldo: { datos: { sueldoId: "sueldo-base", datos: SUELDO_CORREGIDO }, directo: (e) => bien(editarSueldo(e, "sueldo-base", SUELDO_CORREGIDO)) },
   arquear: { datos: { local: 1, contado: "1", nota: "faltó cambio" }, directo: (e) => bien(arquear(e, { local: 1, contado: "1", nota: "faltó cambio" })) },
   crearServicio: {
     datos: { local: 1, datos: { nombre: "Motos", descripcion: "", precio: "9.000" } },
@@ -160,6 +167,8 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "suLocal" | "todos" | "sist
   // El gasto de la semilla es del Local 2 y el caso lo pasa al 1: toca los dos, solo el dueño.
   editarGasto: "dueno",
   anularGasto: 2,
+  pagarSueldo: 1,
+  editarSueldo: 1,
   arquear: 1,
   crearServicio: "suLocal",
   editarServicio: "suLocal",

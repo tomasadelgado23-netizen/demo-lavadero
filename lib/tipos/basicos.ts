@@ -119,10 +119,20 @@ export type Gasto = {
   /** Solo los de efectivo de un local salen de la caja de ese local. */
   medio: MedioId;
   categoria: CategoriaId;
-  /** Gasto del día (agua, gaseosas) o costo fijo (luz, adelantos de sueldo). Sin dato: diario. */
+  /** Gasto del día (agua, gaseosas) o costo fijo (luz, alquiler). Sin dato: diario. */
   tipo?: TipoGasto;
   hora: number;
+  /**
+   * Solo en un sueldo pagado desde Caja (sueldos, S1). Va en la misma lista que los gastos
+   * para que un equipo con la versión anterior lo descuente de la caja; los totales lo separan con `esSueldo`.
+   */
+  sueldo?: { empleado: string; pago: PagoSueldo; detalle?: string };
 };
+
+/** Qué se le paga a un empleado. */
+export type PagoSueldo = "dia" | "semana" | "extra" | "adelanto";
+/** Un sueldo es siempre de un local y se paga en efectivo o por transferencia. */
+export type Sueldo = Gasto & Required<Pick<Gasto, "sueldo">> & { local: LocalId; medio: "efectivo" | "transferencia" };
 
 export type TipoGasto = "diario" | "fijo";
 

@@ -31,10 +31,11 @@ export function ContenidoFinanzas({ hoja: h }: { hoja: HojaDeFinanzas }) {
         <Filas filas={h.filasIngresos} />
         <Linea texto="Total de ingresos" monto={pesos(h.ingresos)} fuerte />
       </dl>
-      <h2 className="mb-1 font-semibold">Gastos</h2>
+      <h2 className="mb-1 font-semibold">Gastos y sueldos</h2>
       <dl className="mb-4">
         <Filas filas={h.filasGastos} />
         <Linea texto="Total de gastos" monto={pesos(h.gastos)} detalle={`Del día ${pesos(h.porTipo.diario)}, costos fijos ${pesos(h.porTipo.fijo)}`} fuerte />
+        <Linea texto="Total de sueldos" monto={pesos(h.sueldos)} fuerte />
       </dl>
       {h.porDia.length > 0 ? (
         <>
