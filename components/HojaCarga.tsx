@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { toques } from "@/lib/toques";
+import { FlechasDeBajar } from "./FlechasDeBajar";
 import { IconoCerrar } from "./Iconos";
 import { useOcupado } from "./usarOcupado";
 
@@ -72,6 +73,7 @@ export function HojaCarga(props: {
         </button>
       </header>
       {abierta ? children : null}
+      {abierta ? <FlechasDeBajar /> : null}
     </dialog>
   );
 }

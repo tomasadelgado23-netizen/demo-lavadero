@@ -20,6 +20,7 @@ import { moverConFlechas, zonaQueSeBaja } from "@/lib/flechas";
 import { AvisoActualizar } from "./AvisoActualizar";
 import { BarraNovedad } from "./BarraNovedad";
 import { CambiarClave } from "./CambiarClave";
+import { FlechasDeBajar } from "./FlechasDeBajar";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
 import { ElegirLocal } from "./ElegirLocal";
 import { EstadoConexion } from "./EstadoConexion";
@@ -179,6 +180,7 @@ export function App() {
           entrar={entrar}
           aviso={sync.foto.sinBorrarEnEquipo ? "Saliste, pero no se pudo borrar de este equipo lo que había quedado. Se borra cuando entre otra cuenta." : null}
         />
+        <FlechasDeBajar />
       </div>
     );
   }
@@ -242,6 +244,7 @@ export function App() {
       <div className="flex h-dvh flex-col">
         {barra}
         <ElegirLocal estado={estado} elegir={entrarA} salir={salir} saliendo={saliendo} />
+        <FlechasDeBajar />
       </div>
     );
   }
@@ -262,6 +265,7 @@ export function App() {
           <CabeceraMovil lugar={nombreLocal(estado, local)} seccion={izquierda} irA={irA} cambiarLocal={cambiarLocal} rol={rol} usuario={usuario} salir={salir} saliendo={saliendo} cambiarClave={cambiarClave} />
           {/* La `key`: al cambiar de local (o salir) se vacía lo escrito y todo vuelve al local elegido. */}
           <Secciones key={local} seccion={izquierda} estado={estado} local={local} rol={rol} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={() => setNovedad(null)} />
+          <FlechasDeBajar />
         </div>
       </div>
 
