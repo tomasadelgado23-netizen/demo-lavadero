@@ -40,7 +40,7 @@ S5 — Tarjeta. «El más importante es la patente, después tenemos el nombre a
 | T1 | S1, S2 | worker | 4863531 |
 | T2 | S4, S2 | worker | 2d2379c |
 | T3 | S3, S5 | worker | 8c41501 |
-| T4 | todas | verificador independiente + navegador + revisión nativa | |
+| T4 | todas | verificador independiente + navegador + revisión nativa | abd1daa |
 
 ## Log
 
