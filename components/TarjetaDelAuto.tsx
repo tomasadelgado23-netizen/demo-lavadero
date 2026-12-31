@@ -174,7 +174,7 @@ export function TarjetaDelAuto({ lavado: l, estado, hacer, abrir }: Props) {
   );
 }
 
-const ETAPA = { esperando: "En cola", lavando: "Lavando", secado: "Secado", listo: "Listos", cobrado: "" } as const;
+const ETAPA = { esperando: "En espera", lavando: "Lavando", secado: "Secado", listo: "Listos", cobrado: "" } as const;
 
 /** Un auto en «Por hora»: la hora primero, y en el celular la acción abajo. */
 export function FilaDelAuto({ lavado: l, estado, hacer, abrir }: Props) {

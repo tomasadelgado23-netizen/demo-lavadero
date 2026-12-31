@@ -45,7 +45,7 @@ describe("Inicio, por etapa (S4)", () => {
     const seco = [tarde, sin, temprano].reduce((x, a) => pasarASecado(x, a.l.id), temprano.e);
     expect(patentes(columna(inicio(seco), "paso-secado"))).toEqual([temprano.l.patente, tarde.l.patente, sin.l.patente]);
   });
-  it("«En cola» por hora de salida, y siempre en su lugar para que nada se corra; «Lleno» solo si no hay lugar", () => {
+  it("«En espera» por hora de salida, y siempre en su lugar para que nada se corra; «Lleno» solo si no hay lugar", () => {
     const uno = cargado(conLugares(base(), 1), { salida: "18:00" });
     const libre = inicio(conLugares(uno.e, 2));
     expect(patentes(columna(libre, "paso-esperando"))).toEqual([]);
@@ -112,7 +112,7 @@ it("por hora (S4): todos los de adentro, con su etapa y su acción", () => {
   const b = cargado(a.e, { salida: "10:20" });
   const h = html(ListaSalidas, { estado: b.e, local: 1, hacer: () => {}, abrir: () => {} });
   expect(patentes(h)).toEqual([b.l.patente, a.l.patente]);
-  expect(texto(h)).toContain("En cola");
+  expect(texto(h)).toContain("En espera");
   expect(texto(h)).toContain("sale 10:20, no llega");
   expect(h.replace(/<span class="sr-only">[^<]*<\/span>/g, "").replace(/<[^>]+>/g, " ")).not.toMatch(/Justo|No llega/i);
   expect(h).toContain(`A secado, ${a.l.patente}`);

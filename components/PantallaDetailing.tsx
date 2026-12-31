@@ -42,7 +42,7 @@ export function PantallaDetailing(props: { estado: Estado; hacer: Hacer; local: 
       </header>
       <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
         <Carril id="detailing-adentro" titulo="En detailing" cuenta={adentro.length} lleno={lleno}>{tarjetas(adentro)}</Carril>
-        {esperan.length > 0 || escritorio ? <Carril id="detailing-esperando" titulo="En cola" cuenta={esperan.length}>{tarjetas(esperan)}</Carril> : null}
+        {esperan.length > 0 || escritorio ? <Carril id="detailing-esperando" titulo="En espera" cuenta={esperan.length}>{tarjetas(esperan)}</Carril> : null}
         <Carril id="detailing-retirar" titulo="Listos" cuenta={listos.length}>{tarjetas(listos)}</Carril>
       </div>
       {escritorio ? null : <CargarAbajo aMedias={borrador.aMedias} abrir={abrirCarga} />}

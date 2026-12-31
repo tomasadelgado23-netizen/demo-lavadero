@@ -89,5 +89,5 @@ export const SIN_LUGAR_LAVADO = "Sin lugar";
 /** Con Lavando lleno: lo que se le dice al encargado. `null` si hay lugar. */
 export function avisoSinLugar(e: Estado, local: LocalId): string | null {
   if (lugaresLibres(e, local) > 0) return null;
-  return `${SIN_LUGAR_LAVADO} (${textoLugares(lugaresOcupados(e, local), delLocal(e, local).lugares)}): sigue en la cola.`;
+  return `${SIN_LUGAR_LAVADO} (${textoLugares(lugaresOcupados(e, local), delLocal(e, local).lugares)}): sigue en espera.`;
 }
