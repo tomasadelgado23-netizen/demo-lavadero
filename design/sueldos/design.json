@@ -1,0 +1,21 @@
+{
+  "title": "Sueldos en Caja",
+  "brief": "Pagar sueldos desde Caja, al lado de los gastos: por día, por semana, horas extra o adelanto, y que se descuente de la caja.",
+  "feature": "odd/tasks/sueldos.md",
+  "artboards": [
+    {
+      "file": "01-pagar-sueldo.html",
+      "title": "Pagar sueldo",
+      "tradeoff": "Muestra lo que ya cobró en la semana; el total a pagar lo decide quien paga, la app no lo calcula",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-caja.html",
+      "title": "Caja con sueldos aparte",
+      "tradeoff": "Separa sueldos de gastos; suma un botón y un número arriba",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
