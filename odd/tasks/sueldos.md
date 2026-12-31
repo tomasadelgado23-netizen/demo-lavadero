@@ -18,10 +18,11 @@ S6 — Compatibilidad: lo ya guardado se reaplica idéntico (los gastos «Person
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1–S6 | worker, después de cola-y-carga | |
-| T2 | todas | verificador + navegador + revisión nativa + PR | |
+| T1 | S1–S6 | worker | 3bacf9c |
+| T2 | todas | verificador + navegador + revisión nativa + PR | commit de arreglos |
 
 ## Log
 
 L1 — Ezequiel, reenviado por Tomás: «Parte de los sueldos, lo queremos agregar a lo quiso agregar a la caja porque hay veces que Marcos como tienen empleados muy muy variables Marco no paga directamente ahí o sea y si te tantas horas esta semana te pago el sueldo y tantas horas extra quiere esas cosas quiero ir a la caja porque también se descuenta eso de la caja no mensual porque hay empleados que se manejan semanales O hasta del día, por eso quería agregar aparte un gastos y aparte de tener gastos tener un sueldo al lado».
 L2 — Tomás, sobre la pantalla propuesta (el monto lo pone Marcos, la app no calcula horas): «si esta bien».
+L3 — Un sueldo se guarda como `Gasto` con la marca `sueldo`: un equipo con la versión anterior lo ve como gasto «Personal» y su caja da bien. `npm run verificar`: 125 archivos, 1833 tests. Revisión nativa de 3bacf9c: aprobada. Verificador: S1–S6 cumplen (28.000 comandos viejos sin diferencias; 22.499 pasos contra una cuenta aparte). Corregido: aviso si se anuló en otro equipo mientras se corregía, y orden por hora de los pagos de la semana.

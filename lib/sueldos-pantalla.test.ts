@@ -90,6 +90,12 @@ describe("la hoja «Pagar sueldo»", () => {
     expect(texto(renderToStaticMarkup(usar(FormularioSueldo, base(conSueldo()), cambiar("campo-empleado", "Brian"))))).not.toContain("Ya cobró");
   });
 
+  it("los pagos de la semana van por su hora, aunque uno llegue tarde de un equipo sin internet", () => {
+    const e = conSueldo();
+    const tarde = { ...e, gastos: [...e.gastos, { ...e.gastos.find((g) => g.id === "s1")!, id: "s2", monto: 7000, hora: a(9) }] };
+    expect(texto(renderToStaticMarkup(usar(FormularioSueldo, base(tarde), cambiar("campo-empleado", "Nahuel"))))).toMatch(/\$22\.000 .*\$7\.000 .*\$15\.000/);
+  });
+
   it("paga con lo elegido, avisa si salió de la caja y cierra", () => {
     const props = base(conSueldo());
     usar(FormularioSueldo, props, cambiar("campo-empleado", "NAHUEL "), elegir("pago-sueldo", "extra"), cambiar("campo-monto-sueldo", "6.000"), cambiar("campo-detalle", "3 horas"), enviar);
@@ -129,6 +135,22 @@ describe("la hoja «Pagar sueldo»", () => {
       { tipo: "editarSueldo", datos: { sueldoId: "s1", datos: { empleado: "Nahuel", pago: "semana", monto: "16000", detalle: "44 horas", medio: "efectivo" } } },
       { texto: "Sueldo corregido: Nahuel, $16.000." },
     ]]);
+  });
+
+  it("al corregir dice cuánto queda en la caja, sin descontarlo dos veces", () => {
+    const e = conSueldo();
+    const sueldo = e.gastos.find((g) => g.id === "s1") as NonNullable<Parameters<typeof FormularioSueldo>[0]["editando"]>;
+    expect(html(FormularioSueldo, base(e, sueldo))).toContain('title="Sale de la caja: quedan $37.000 en efectivo."');
+    expect(renderToStaticMarkup(usar(FormularioSueldo, base(e, sueldo), cambiar("campo-monto-sueldo", "16000")))).toContain('title="Sale de la caja: quedan $36.000 en efectivo."');
+  });
+
+  it("si se anuló en otro equipo mientras se corregía, lo dice y no guarda", () => {
+    vi.stubGlobal("document", { getElementById: () => null });
+    const sueldo = conSueldo().gastos.find((g) => g.id === "s1") as NonNullable<Parameters<typeof FormularioSueldo>[0]["editando"]>;
+    const props = base(diaSinContar(), sueldo);
+    expect(texto(renderToStaticMarkup(usar(FormularioSueldo, props, enviar)))).toContain("Este sueldo se anuló en otro equipo.");
+    expect(props.hacer).not.toHaveBeenCalled();
+    expect(props.alTerminar).not.toHaveBeenCalled();
   });
 
   it("las fichas encierran su radio invisible: en el celular la hoja no se corre", () => {

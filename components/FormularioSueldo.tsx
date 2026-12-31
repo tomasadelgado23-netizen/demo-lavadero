@@ -31,6 +31,8 @@ export function FormularioSueldo(props: { estado: Estado; local: LocalId; hacer:
 
   const enviar = (evento: React.FormEvent) => {
     evento.preventDefault();
+    // El comando no haría nada y parecería guardado.
+    if (editando && !estado.gastos.some((g) => g.id === editando.id)) return setErrores({ empleado: "Este sueldo se anuló en otro equipo." });
     // Al corregir vale lo escrito: puede ser justo el nombre lo que se corrige.
     const nombre = editando ? empleado.trim() : nombreDeEmpleado(estado, local, empleado);
     const datos = { empleado: nombre, pago, monto, detalle, medio };

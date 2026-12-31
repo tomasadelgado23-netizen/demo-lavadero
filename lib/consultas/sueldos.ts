@@ -26,7 +26,7 @@ export function pagosDeLaSemana(e: Estado, local: LocalId, empleado: string, sin
   const desde = inicioDelPeriodo(e.ahora, "semana");
   const pagos = sueldosDe(e, local).filter(
     (g) => g.id !== sin && clave(g.sueldo.empleado) === clave(empleado) && g.hora >= desde && g.hora < desde + 7 * DIA,
-  );
+  ).toSorted((a, b) => a.hora - b.hora);
   return { total: pagos.reduce((t, g) => t + g.monto, 0), pagos };
 }
 
