@@ -4,7 +4,7 @@ import ErrorDeLaPantalla from "./error";
 import "./globals.css";
 
 /** Si se rompe el layout de arriba de todo: la misma pantalla, con su propio documento (sin las letras del layout). */
-export default function ErrorGlobal(props: { error: unknown; reset: () => void }) {
+export default function ErrorGlobal(props: { error: unknown }) {
   return (
     <html lang="es-AR" className="antialiased">
       <body>

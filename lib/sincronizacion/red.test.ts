@@ -18,7 +18,7 @@ vi.mock("@/lib/auth-cliente", () => ({
     signOut: (...a: unknown[]) => signOut(...a),
   },
 }));
-const { redHttp, relojDelEquipo } = await import("./red");
+const { redHttp, relojDelEquipo, versionDelServidor } = await import("./red");
 
 const fetchFalso = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 beforeEach(() => {
@@ -47,6 +47,33 @@ describe("el reloj del equipo contra el del servidor (prueba profunda, D1)", () 
     conFecha(204, 60_000);
     await redHttp.traer(null);
     expect(relojDelEquipo()).toBeNull();
+  });
+});
+
+describe("la versión del servidor (actualizar sola, S1 y S2)", () => {
+  const conVersion = (status: number, version: string | null, cuerpo?: unknown) =>
+    fetchFalso.mockResolvedValueOnce(new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status, headers: version === null ? {} : { "x-version-app": version } }));
+
+  it("la anota de cada respuesta buena, también de un 204 y de /api/comandos", async () => {
+    conVersion(204, "v1");
+    await redHttp.traer(null);
+    expect(versionDelServidor()).toBe("v1");
+    conVersion(200, "v2", { resultados: [] });
+    await redHttp.enviar([comando]);
+    expect(versionDelServidor()).toBe("v2");
+  });
+
+  it("un 401 o un 500 no la cambian; una buena que no la dice, la borra", async () => {
+    conVersion(204, "v2");
+    await redHttp.traer(null);
+    for (const status of [401, 500]) {
+      conVersion(status, "v3");
+      await expect(redHttp.traer(null)).rejects.toThrow();
+      expect(versionDelServidor()).toBe("v2");
+    }
+    conVersion(204, null);
+    await redHttp.traer(null);
+    expect(versionDelServidor()).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { localQueVe, vistaQueVe, type Seccion } from "@/lib/acceso";
+import { esRolConocido, localQueVe, vistaQueVe, type Seccion } from "@/lib/acceso";
 import { authCliente } from "@/lib/auth-cliente";
 import { admitir, type Comando } from "@/lib/comandos";
 import { avisosAbiertos } from "@/lib/consultas";
@@ -17,6 +17,7 @@ import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { crearFreno } from "@/lib/toques";
 import { moverConFlechas, zonaQueSeBaja } from "@/lib/flechas";
+import { AvisoActualizar } from "./AvisoActualizar";
 import { BarraNovedad } from "./BarraNovedad";
 import { CambiarClave } from "./CambiarClave";
 import { FlechasDeBajar } from "./FlechasDeBajar";
@@ -35,10 +36,15 @@ import { PantallaLogin } from "./PantallaLogin";
 import { PantallaMostrador } from "./PantallaMostrador";
 import { limpiarCacheDeLaApp } from "./RegistrarSW";
 import type { Hacer, Novedad } from "./tipos-app";
+import { useActualizacion } from "./usarActualizacion";
 import { useBorradorAuto } from "./usarBorradorAuto";
 import { irAlHash, useHash } from "./usarHash";
+import { useOcupado } from "./usarOcupado";
 import { useAhora } from "./usarReloj";
 import { useSincronizacion } from "./usarSincronizacion";
+
+/** Le dieron un rol más nuevo que esta versión: al actualizarse lo conoce. */
+const ROL_DESCONOCIDO = "Esta versión de la app no conoce tu rol. Recargá la página.";
 
 /** El nombre de quien entró, para el menú. Sin internet no se sabe: queda «Mi cuenta». */
 function useNombreDeUsuario(adentro: boolean) {
@@ -105,7 +111,9 @@ export function App() {
     };
   }, []);
   const [novedad, setNovedad] = useState<Novedad | null>(null);
-  const sync = useSincronizacion((rechazos, estado) => setNovedad({ texto: textoDeRechazos(rechazos, estado) }));
+  const sync = useSincronizacion((rechazos, estado) => setNovedad({ texto: textoDeRechazos(rechazos, estado), noSeGuardo: true }));
+  // Con una versión nueva en el servidor, se recarga sola en un buen momento.
+  const actualizacion = useActualizacion(sync.foto);
   // La hora de la pantalla es la del reloj del equipo, en Córdoba (S5): avanza sola.
   const ahora = useAhora();
   const delServidor = sync.foto.estado;
@@ -118,6 +126,9 @@ export function App() {
   const elegido = useLocalElegido();
   // «Salir»: uno solo aunque se toque dos veces, con plazo para mandar lo pendiente y «Saliendo…» mientras dura.
   const [saliendo, setSaliendo] = useState(false);
+  useOcupado("saliendo", saliendo);
+  // Lo de abajo que no vuelve a salir: un rechazo o un WhatsApp que falta mandar.
+  useOcupado("novedad", Boolean(novedad?.noSeGuardo || novedad?.enlace));
   // «Cambiar mi clave» (onboarding S1): la hoja, abierta o no.
   const [cambiandoClave, setCambiandoClave] = useState(false);
   // Cerrada la sesión, se borra la caché de la app: en un equipo compartido no queda nada del que se fue.
@@ -187,6 +198,20 @@ export function App() {
     return cargando;
   }
 
+  const barra = (
+    <>
+      <EstadoConexion foto={sync.foto} />
+      <AvisoActualizar {...actualizacion} />
+    </>
+  );
+  if (!esRolConocido(rol))
+    return (
+      <div className="flex h-dvh flex-col">
+        {barra}
+        <PantallaEspera texto={ROL_DESCONOCIDO} salir={cerrarSesion} />
+      </div>
+    );
+
   // El encargado ve siempre su local; el dueño, el que eligió. `null`: todavía no eligió.
   const local = localQueVe(rol, elegido);
   const hacer: Hacer = (pedido, nueva) => {
@@ -194,11 +219,10 @@ export function App() {
     const motivo = admitir(estado, pedido);
     // La hora la pone el equipo: sin internet el comando espera en la cola con la hora en que se hizo.
     const comando = { ...pedido, id: nuevoId(), hora: horaDePared(new Date()), local } as Comando;
-    if (motivo) return setNovedad({ texto: textoDeRechazos([{ comando, motivo }], estado) });
+    if (motivo) return setNovedad({ texto: textoDeRechazos([{ comando, motivo }], estado), noSeGuardo: true });
     sync.hacer(comando);
     setNovedad(nueva ?? null);
   };
-  const barra = <EstadoConexion foto={sync.foto} />;
   const irA = (v: Seccion) => {
     irAlHash(hashDe(v));
     setNovedad(null);

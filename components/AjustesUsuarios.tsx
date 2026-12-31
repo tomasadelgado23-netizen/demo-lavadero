@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { nombreRol, puedeEditarUsuario, rolesQueDa } from "@/lib/acceso";
 import type { Estado, Rol } from "@/lib/tipos";
 import { agregarUsuario, cambiarRol, darDeBaja, restablecerClave, traerUsuarios, type UsuarioDeLaLista } from "@/lib/usuarios-cliente";
+import { useOcupado } from "./usarOcupado";
 
 const ROLES: { valor: string; rol: Rol }[] = [
   { valor: "1", rol: 1 },
@@ -32,6 +33,9 @@ export function AjustesUsuarios({ estado, cambiarClave }: { estado: Estado; camb
   const [editando, setEditando] = useState<{ id: string; valor: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [alta, setAlta] = useState({ nombre: "", email: "", rol: "1" });
+  // Con un pedido en camino también: la respuesta puede traer la clave que se ve una sola vez.
+  useOcupado("usuario", ocupado || editando !== null || alta.nombre.trim() !== "" || alta.email.trim() !== "" || alta.rol !== "1");
+  useOcupado("claveTemporal", temporal !== null);
 
   const miRol = lista?.usuarios.find((u) => u.id === lista.yo)?.rol ?? "dueno";
   const roles = ROLES.filter((r) => rolesQueDa(miRol).includes(r.rol));

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cambiarMiClave } from "@/lib/usuarios-cliente";
 import { HojaCarga } from "./HojaCarga";
+import { useOcupado } from "./usarOcupado";
 
 /**
  * «Cambiar mi clave» (onboarding S1), para cualquiera: la de ahora y la nueva
@@ -10,6 +11,7 @@ export function CambiarClave({ abierta, cerrar }: { abierta: boolean; cerrar: ()
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  useOcupado("clave", enviando);
 
   const alCerrar = () => {
     setError(null);

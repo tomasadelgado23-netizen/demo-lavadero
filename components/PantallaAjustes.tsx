@@ -13,6 +13,7 @@ import { AjustesSeguimiento } from "./AjustesSeguimiento";
 import { AjustesUsuarios } from "./AjustesUsuarios";
 import { Pestanas } from "./Pestanas";
 import { ID_AGREGAR, ListaCatalogo, NUEVO } from "./ListaCatalogo";
+import { useOcupado } from "./usarOcupado";
 
 const PESTANAS = [
   { id: "servicios", texto: "Servicios" },
@@ -30,6 +31,7 @@ export function PantallaAjustes({ estado, local, rol, hacer, cambiarClave, limpi
   const [pestana, setPestana] = useState<Pestana>("servicios");
   /** El servicio o adicional que se edita: de a uno. */
   const [abierto, setAbierto] = useState<string | null>(null);
+  useOcupado("formulario", abierto !== null);
   const { servicios, extras } = estado.locales[local].catalogo;
 
   // Prueba todos los pedidos contra el estado de ahora; si están bien, los manda y avisa. Si no, saca la confirmación anterior (QA final, S10) y devuelve los errores.

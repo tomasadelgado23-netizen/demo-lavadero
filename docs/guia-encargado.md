@@ -75,6 +75,6 @@ Tocá el auto. Abajo del detalle están:
 Tocá tu nombre, abajo a la izquierda (en el celular, **⋯** arriba), y después **Salir**. Ahí también está **Cambiar mi clave**. Si avisa que hay cambios sin guardar, cancelá y esperá a tener internet: si salís igual, se pierden.
 
 ## Si algo no anda
-1. Recargá la página.
+1. Si arriba dice **Actualizar**, tocalo. Si no, recargá la página.
 2. Fijate que haya internet (Wi‑Fi o datos).
 3. Si sigue igual, avisale al dueño.
