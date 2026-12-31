@@ -37,9 +37,9 @@ S5 — Tarjeta. «El más importante es la patente, después tenemos el nombre a
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S2 | worker | |
-| T2 | S4, S2 | worker | |
-| T3 | S3, S5 | worker | |
+| T1 | S1, S2 | worker | 4863531 |
+| T2 | S4, S2 | worker | 2d2379c |
+| T3 | S3, S5 | worker | 8c41501 |
 | T4 | todas | verificador independiente + navegador + revisión nativa | |
 
 ## Log
@@ -47,3 +47,5 @@ S5 — Tarjeta. «El más importante es la patente, después tenemos el nombre a
 L1 — Tomás: «fijate la transcripcion de la implementacion de ezequiel (esta en descargas), para ver que cambios tenemos que hacer y que ideas rondan».
 L2 — Tomás: «Si que todos vean todo porq son de confianza. ahi te respondo los de los sueldpos». Accesos: se resuelve dando el rol Dueño en Ajustes → Usuarios, sin código. Sueldos: aparte, espera el Excel.
 L3 — Sobre el diseño, Tomás: «Si dale [imagen: «Volver al de lista» subrayado] sacale ese subrayado esta bien».
+L4 — Sueldos, Tomás reenviando a Ezequiel: «Parte de los sueldos, lo queremos agregar a lo quiso agregar a la caja porque hay veces que Marcos como tienen empleados muy muy variables Marco no paga directamente ahí o sea y si te tantas horas esta semana te pago el sueldo y tantas horas extra quiere esas cosas quiero ir a la caja porque también se descuenta eso de la caja no mensual porque hay empleados que se manejan semanales O hasta del día, por eso quería agregar aparte un gastos y aparte de tener gastos tener un sueldo al lado». Va en su propia rama, después de esta; primero la pantalla.
+L5 — T1–T3: `npm run verificar` exit 0 (122 archivos, 1780 tests). Marca por comando: `colaManual`, `aCola`, `importe`. Assess: riesgo alto (ítem 3).
