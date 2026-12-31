@@ -1,4 +1,4 @@
-import type { Adicional, AjustesSeguimiento, Catalogo, CategoriaId, DatosLocal, Estado, ExtraId, Horario, Lavado, LocalId, MedioId, Servicio, ServicioId } from "./tipos";
+import type { Adicional, AjustesSeguimiento, Catalogo, CategoriaId, DatosLocal, Estado, ExtraId, Horario, Lavado, LocalId, MedioId, PagoSueldo, Servicio, ServicioId } from "./tipos";
 
 /** Todo inventado (SPEC §3). Los precios son de ejemplo. El nombre con el que arranca; el dueño lo cambia en Ajustes → Mensajes. */
 export const NEGOCIO = "Lavadero";
@@ -61,7 +61,7 @@ export const MEDIOS = Object.keys(NOMBRES_MEDIO) as MedioId[];
 export const esMedio = (medio: string): medio is MedioId => Object.hasOwn(NOMBRES_MEDIO, medio);
 export const nombreMedio = (medio: MedioId) => NOMBRES_MEDIO[medio];
 
-/** En qué se gasta. "Personal" y no "Sueldos": los sueldos no están en la demo. */
+/** En qué se gasta. «Personal» no son los sueldos, que van aparte (`Gasto.sueldo`). */
 export const CATEGORIAS: Record<CategoriaId, { nombre: string }> = {
   insumos: { nombre: "Insumos" },
   personal: { nombre: "Personal" },
@@ -69,6 +69,10 @@ export const CATEGORIAS: Record<CategoriaId, { nombre: string }> = {
   otro: { nombre: "Otro" },
 };
 export const CATEGORIAS_EN_ORDEN = Object.keys(CATEGORIAS) as CategoriaId[];
+
+/** Qué se le paga a un empleado (sueldos, S1), en el orden en que se muestra. */
+export const PAGOS_SUELDO: Record<PagoSueldo, string> = { dia: "Día", semana: "Semana", extra: "Horas extra", adelanto: "Adelanto" };
+export const PAGOS_EN_ORDEN = Object.keys(PAGOS_SUELDO) as PagoSueldo[];
 
 /** Lo que dura la cera de un premium al arrancar (supuesto: el dueño dijo "dos, tres meses"). Se cambia en Ajustes. */
 export const DIAS_CERA = 60;
@@ -135,6 +139,9 @@ export const nombreTrabajo = (catalogo: Catalogo, servicio: ServicioId, extras: 
     servicioDe(catalogo, servicio)?.nombre ?? servicio,
     ...extras.map((x) => (adicionalDe(catalogo, x)?.nombre ?? x).toLowerCase()),
   ].join(" + ");
+
+/** El de lista para comparar al cobrar: el que calculó la app al cargarlo, con la promo, aunque se haya escrito otro a mano. */
+export const precioDeLista = (l: Lavado) => l.precioCalculado ?? l.importe;
 
 /** El trabajo de un lavado, con los nombres del local donde se hizo. */
 export const trabajoDe = (e: Estado, l: Lavado) => nombreTrabajo(e.locales[l.local].catalogo, l.servicio, l.extras);

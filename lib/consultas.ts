@@ -5,4 +5,5 @@ export * from "./consultas/resumen";
 export * from "./consultas/caja";
 export * from "./consultas/movimientos";
 export * from "./consultas/efecto-gasto";
+export * from "./consultas/sueldos";
 export * from "./consultas/descuentos";

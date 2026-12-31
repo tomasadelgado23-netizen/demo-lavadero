@@ -25,10 +25,10 @@ const VISTAS = [
 ] as const;
 
 /**
- * Inicio (S4): los autos por etapa (En cola → Lavando → Secado → Listos) o por
+ * Inicio (S4): los autos por etapa (En espera → Lavando → Secado → Listos) o por
  * hora de salida, y la carga en una hoja aparte. Tocar un auto abre su hoja. El
  * orden de cada columna es solo de la pantalla. En el celular, una etapa por
- * vez con pestañas y «Cargar auto» fijo abajo.
+ * vez con pestañas y «Cargar vehículo» fijo abajo.
  */
 export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: LocalId; /** El de `Secciones`, que no se pierde al ir a otra (QA total, S4). */ borrador?: BorradorAuto }) {
   const { estado, hacer, local } = props;
@@ -38,7 +38,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
   const { porHora } = leerRuta(useHash());
   const { vista, abrir, cerrar } = useHojaDelAuto(estado);
   const [cargando, setCargando] = useState(false);
-  const [elegido, setElegido] = useState<Paso>("lavando");
+  const [paso, setPaso] = useState<Paso>("lavando");
 
   const autos: Record<Paso, Lavado[]> = {
     esperando: esperandoEn(estado, local),
@@ -51,22 +51,13 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
     ...(lugaresLibres(estado, local) === 0 ? { lavando: textoCupo(autos.lavando.length, cupos.lavando) } : {}),
     ...(secadoLibre(estado, local) === 0 ? { secado: textoCupo(autos.secado.length, cupos.secado) } : {}),
   };
-  // En el celular, «En cola» se oculta vacía: si se vació con su pestaña elegida, se ve Lavando y ahí
-  // se queda, aunque entre otro a la cola (la pantalla no cambia sola debajo del dedo).
-  const hayCola = autos.esperando.length > 0;
-  const [habiaCola, setHabiaCola] = useState(hayCola);
-  if (habiaCola !== hayCola) {
-    setHabiaCola(hayCola);
-    if (!hayCola && elegido === "esperando") setElegido("lavando");
-  }
-  const paso = elegido === "esperando" && !hayCola ? "lavando" : elegido;
 
   const carril = (id: Paso, titulo: string) => (
     <Carril id={`paso-${id}`} titulo={titulo} cuenta={autos[id].length} lleno={llenos[id]} marco={escritorio}>
       {autos[id].map((l) => <TarjetaDelAuto key={l.id} lavado={l} estado={estado} hacer={hacer} abrir={abrir} />)}
     </Carril>
   );
-  const TITULO: Record<Paso, string> = { esperando: "En cola", lavando: "Lavando", secado: "Secado", retirar: "Listos" };
+  const TITULO: Record<Paso, string> = { esperando: "En espera", lavando: "Lavando", secado: "Secado", retirar: "Listos" };
   const abrirCarga = () => setCargando(true);
 
   return (
@@ -81,7 +72,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
       {porHora ? (
         <ListaSalidas estado={estado} local={local} hacer={hacer} abrir={abrir} />
       ) : escritorio ? (
-        // Siempre las cuatro: si «En cola» apareciera y se fuera, las tarjetas se correrían debajo del dedo.
+        // Siempre las cuatro: si «En espera» apareciera y se fuera, las tarjetas se correrían debajo del dedo.
         <div className="grid grid-cols-2 items-start gap-5 xl:grid-cols-4">
           {carril("esperando", TITULO.esperando)}
           {carril("lavando", TITULO.lavando)}
@@ -92,14 +83,14 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
         <>
           <PestanasMostrador
             paso={paso}
-            elegir={setElegido}
+            elegir={setPaso}
             cuentas={{ esperando: autos.esperando.length, lavando: autos.lavando.length, secado: autos.secado.length, retirar: autos.retirar.length }}
           />
           {carril(paso, TITULO[paso])}
         </>
       )}
       {escritorio ? null : <CargarAbajo aMedias={borrador.aMedias} abrir={abrirCarga} />}
-      <HojaCarga abierta={cargando} cerrar={() => setCargando(false)} primerCampo={borrador.primerCampo}>
+      <HojaCarga abierta={cargando} cerrar={() => setCargando(false)} primerCampo={borrador.primerCampo} ancha>
         <FormularioAuto
           estado={estado}
           hacer={hacer}
@@ -107,7 +98,7 @@ export function PantallaMostrador(props: { estado: Estado; hacer: Hacer; local: 
           borrador={borrador}
           alCargar={(esperando) => {
             setCargando(false);
-            setElegido(esperando ? "esperando" : "lavando");
+            setPaso(esperando ? "esperando" : "lavando");
           }}
         />
       </HojaCarga>

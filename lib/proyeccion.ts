@@ -28,7 +28,7 @@ function sinClaves(e: Estado): Estado {
 
 /**
  * Lo que el servidor le manda a cada rol (S3, D2). El dueño y el desarrollador, todo. El
- * encargado, su local (lavados, gastos, arqueos y sus `DatosLocal`) y los
+ * encargado, su local (lavados, gastos con los sueldos, arqueos y sus `DatosLocal`) y los
  * clientes, que son de los dos; nunca el chat del dueño ni nada
  * del otro local (tampoco los gastos conjuntos).
  */

@@ -46,7 +46,7 @@ export function hacerLugarDetailing(e: Estado, local: LocalId): Estado {
 /** Antes de cargar un detailing: si el cupo está lleno, el que se cargue va a esperar. */
 export function avisoDetailingLleno(e: Estado, local: LocalId): string | null {
   if (detailingLibre(e, local) > 0) return null;
-  return `Detailing lleno (${textoCupo(detailingEn(e, local).length, cuposDe(e, local).detailing)}): el que cargues queda en cola.`;
+  return `Detailing lleno (${textoCupo(detailingEn(e, local).length, cuposDe(e, local).detailing)}): el que cargues queda en espera.`;
 }
 
 /** El día que entró es el día 1. */

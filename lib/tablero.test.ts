@@ -45,7 +45,7 @@ describe("Inicio, por etapa (S4)", () => {
     const seco = [tarde, sin, temprano].reduce((x, a) => pasarASecado(x, a.l.id), temprano.e);
     expect(patentes(columna(inicio(seco), "paso-secado"))).toEqual([temprano.l.patente, tarde.l.patente, sin.l.patente]);
   });
-  it("«En cola» por hora de salida, y siempre en su lugar para que nada se corra; «Lleno» solo si no hay lugar", () => {
+  it("«En espera» por hora de salida, y siempre en su lugar para que nada se corra; «Lleno» solo si no hay lugar", () => {
     const uno = cargado(conLugares(base(), 1), { salida: "18:00" });
     const libre = inicio(conLugares(uno.e, 2));
     expect(patentes(columna(libre, "paso-esperando"))).toEqual([]);
@@ -103,7 +103,7 @@ describe("Inicio, por etapa (S4)", () => {
   it("sin la franja, el aviso de arriba ni palabras de antes", () => {
     const t = texto(inicio(cargado(base(), { salida: "10:20" }).e));
     for (const x of ["Próximas salidas", "sigue en Lavando", "Entra un auto", "Para retirar", "Corregir", "·"]) expect(t).not.toContain(x);
-    expect(t).toContain("Cargar auto");
+    expect(t).toContain("Cargar vehículo");
   });
 });
 
@@ -112,7 +112,7 @@ it("por hora (S4): todos los de adentro, con su etapa y su acción", () => {
   const b = cargado(a.e, { salida: "10:20" });
   const h = html(ListaSalidas, { estado: b.e, local: 1, hacer: () => {}, abrir: () => {} });
   expect(patentes(h)).toEqual([b.l.patente, a.l.patente]);
-  expect(texto(h)).toContain("En cola");
+  expect(texto(h)).toContain("En espera");
   expect(texto(h)).toContain("sale 10:20, no llega");
   expect(h.replace(/<span class="sr-only">[^<]*<\/span>/g, "").replace(/<[^>]+>/g, " ")).not.toMatch(/Justo|No llega/i);
   expect(h).toContain(`A secado, ${a.l.patente}`);
@@ -133,11 +133,11 @@ it("Detailing (S7): los días que lleva, y en la cola cuándo llegó", () => {
 describe("la hoja del auto (S5, S6)", () => {
   const hoja = (e: Estado, l: Lavado, paso: PasoHoja = "detalle") => html(HojaDelAuto, { estado: e, hacer: () => {}, vista: { lavado: de(e, l.id), paso }, ir: () => {}, cerrar: () => {} });
 
-  it("en cola: sin acción principal ni «Volver a»; se puede cambiar el servicio y anular", () => {
+  it("en cola: «Lavar» (acá, sin lugar), sin «Volver a»; se puede cambiar el servicio y anular", () => {
     const a = cargado(conLugares(base(), 1), { salida: "18:00" });
     const b = cargado(a.e, { salida: "19:00", modelo: "Onix", nombre: "Ana Sosa" });
     const t = texto(hoja(b.e, b.l));
-    for (const x of ["Onix de Ana Sosa", "Sale 19:00.", "Cambiar servicio", "Anular lavado", "Escribir por WhatsApp"]) expect(t).toContain(x);
+    for (const x of ["Onix de Ana Sosa", "Sin lugar", "Sale 19:00.", "Cambiar servicio", "Anular lavado", "Escribir por WhatsApp"]) expect(t).toContain(x);
     for (const x of ["A secado", "Volver a", "Cobrar"]) expect(t).not.toContain(x);
   });
   it("lavando y tarde: «A secado», el aviso de demora, servicio, adicionales, nota y total", () => {
@@ -174,7 +174,9 @@ describe("la hoja del auto (S5, S6)", () => {
     expect(t).toContain("Listo 10:01, sin avisar.");
     expect(t).toContain("Volver a Secado");
     const medios = texto(hoja(listo, l, "cobrar"));
-    for (const x of ["Cobrar", pesos(l.importe), "Efectivo", "Débito", "Crédito", "Transferencia a", "Naranja X", NOTA_PROMO_NUEVOS]) expect(medios).toContain(x);
+    // El total está en su campo, para poder cambiarlo (cola-y-carga, S4).
+    expect(hoja(listo, l, "cobrar")).toContain(`value="${pesos(l.importe)}"`);
+    for (const x of ["Cobrar", "Total", "Efectivo", "Débito", "Crédito", "Transferencia a", "Naranja X", NOTA_PROMO_NUEVOS]) expect(medios).toContain(x);
     expect(texto(hoja({ ...listo, cuentas: [] }, l, "cobrar"))).toContain("Transferencia");
   });
   it("«Anular lavado» confirma ahí mismo", () => {

@@ -8,7 +8,7 @@ export function ElegirLocal(props: { estado: Estado; elegir: (l: LocalId) => voi
   const { estado, elegir, salir, saliendo } = props;
 
   return (
-    <main className="sin-barra flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-8 sm:justify-center sm:py-10">
+    <main className="barra-con-mouse flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-8 sm:justify-center sm:py-10">
       <section aria-labelledby="elegir-local" className="grid w-full max-w-[26rem] gap-6">
         <h1 id="elegir-local" className="titulo-pantalla">¿En qué local estás?</h1>
         <ul className="grid gap-2">

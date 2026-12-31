@@ -45,7 +45,7 @@ describe("pantallas de un negocio nuevo", () => {
   });
 
   it("Clientes dice que todavía no hay, en vez de una búsqueda sin resultados", () => {
-    expect(texto(PANTALLAS.PantallaClientes)).toContain("Todavía no hay clientes. Se suman al cargar un auto.");
+    expect(texto(PANTALLAS.PantallaClientes)).toContain("Todavía no hay clientes. Se suman al cargar un vehículo.");
     expect(texto(PANTALLAS.PantallaClientes)).not.toContain("Nadie con");
   });
 

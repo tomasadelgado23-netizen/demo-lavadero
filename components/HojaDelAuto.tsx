@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { NOTA_PROMO_NUEVOS, promoNoAplicada } from "@/lib/consultas";
 import { cuentasDe } from "@/lib/cuentas";
-import { pesos } from "@/lib/formato";
 import { estadoDe } from "@/lib/lugares";
-import { trabajoDe } from "@/lib/negocio";
+import { precioDeLista, trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
 import { AnularLavado, CambiarServicio } from "./AccionesDelAuto";
 import { Chapa } from "./Chapa";
+import { CobrarAuto } from "./CobrarAuto";
 import { DetalleDelAuto } from "./DetalleDelAuto";
 import { HojaCarga } from "./HojaCarga";
-import { MediosDePago } from "./MediosDePago";
 import { PanelAvisar } from "./PanelAvisar";
 import type { Hacer } from "./tipos-app";
 import { useCobro } from "./usarCobro";
@@ -76,7 +75,7 @@ function Paso({ estado, hacer, lavado: l, paso, ir, cerrar }: { estado: Estado; 
   const volver = (ev: Pick<MouseEvent, "timeStamp">) => ir(ev, l, "detalle");
 
   return (
-    <div ref={raiz} data-paso={paso} tabIndex={-1} className="sin-barra outline-none grid min-h-0 flex-1 content-start gap-5.5 overflow-y-auto px-7 pt-2 pb-6 max-lg:px-4">
+    <div ref={raiz} data-paso={paso} tabIndex={-1} className="barra-con-mouse outline-none grid min-h-0 flex-1 content-start gap-5.5 overflow-y-auto px-7 pt-2 pb-6 max-lg:px-4">
       {paso === "detalle" ? (
         <DetalleDelAuto lavado={l} estado={estado} hacer={hacerYCerrar} ir={ir} />
       ) : (
@@ -91,15 +90,15 @@ function Paso({ estado, hacer, lavado: l, paso, ir, cerrar }: { estado: Estado; 
           {paso === "aviso" ? <PanelAvisar lavado={l} estado={estado} hacer={hacerYCerrar} /> : null}
           {paso === "cobrar" ? (
             <>
-              <p className="text-[3.25rem] leading-none font-semibold tracking-[-0.02em] tabular-nums">{pesos(l.importe)}</p>
               {promoNoAplicada(estado, l) ? <p className="text-tinta-suave">{NOTA_PROMO_NUEVOS}</p> : null}
-              <MediosDePago
+              <CobrarAuto
                 id={`medios-${l.id}`}
-                patente={l.patente}
+                lavado={l}
+                lista={precioDeLista(l)}
                 cuentas={cuentasDe(estado)}
                 angosto
-                alCobrar={(ev, medio, cuenta) => {
-                  if (toques.accion(ev.timeStamp)) cobro.cobrarUno(ev, l, medio, cuenta);
+                alCobrar={(ev, medio, cuenta, importe) => {
+                  if (toques.accion(ev.timeStamp)) cobro.cobrarUno(ev, l, medio, cuenta, importe);
                 }}
               />
             </>

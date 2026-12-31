@@ -166,10 +166,10 @@ describe("DEF-B1: las pestañas de etapa en el celular", () => {
     for (const b of botones) expect(b).toContain("shrink-0");
   });
 
-  it("cada una dice su etapa y cuántos hay; «En cola» se oculta vacía", () => {
-    expect(texto(html)).toBe("En cola 1 Lavando 3 Secado 1 Listos 2");
+  it("cada una dice su etapa y cuántos hay; «En espera» está siempre (cola-y-carga, S1)", () => {
+    expect(texto(html)).toBe("En espera 1 Lavando 3 Secado 1 Listos 2");
     const vacia = renderToStaticMarkup(createElement(PestanasMostrador, { paso: "lavando", elegir: () => {}, cuentas: { esperando: 0, lavando: 3, secado: 0, retirar: 0 } }));
-    expect(texto(vacia)).toBe("Lavando 3 Secado 0 Listos 0");
+    expect(texto(vacia)).toBe("En espera 0 Lavando 3 Secado 0 Listos 0");
   });
 });
 
@@ -241,21 +241,21 @@ describe("el título de la hora dice cuándo entró el auto, no cuándo empezó 
   });
 });
 
-describe("«Esperando» ahora es «En cola» en todo lo que ve el encargado", () => {
-  it("«Por hora» dice «En cola» para el que espera lugar", () => {
+describe("«Esperando» ahora es «En espera» en todo lo que ve el encargado", () => {
+  it("«Por hora» dice «En espera» para el que espera lugar", () => {
     let e = vacio();
     for (let i = 0; i < 3; i++) e = cargado(e).e;
     const cola = cargado(e);
     expect(estadoDe(cola.l)).toBe("esperando");
     const html = renderToStaticMarkup(createElement(ListaSalidas, { estado: cola.e, local: 1, hacer: () => {}, abrir: () => {} }));
-    expect(html).toContain(">En cola</span>");
+    expect(html).toContain(">En espera</span>");
     expect(html).toContain(">Lavando</span>");
     expect(html).not.toContain("Esperando");
   });
 
-  it("la columna de Detailing que espera cupo se llama «En cola»", () => {
+  it("la columna de Detailing que espera cupo se llama «En espera»", () => {
     const html = renderToStaticMarkup(createElement(PantallaDetailing, { estado: cargado(cargado(vacio(), { servicio: SERVICIO_DETAILING }).e, { servicio: SERVICIO_DETAILING }).e, hacer: () => {}, local: 1 }));
-    expect(html).toMatch(/id="detailing-esperando"[^>]*>En cola</);
+    expect(html).toMatch(/id="detailing-esperando"[^>]*>En espera</);
     expect(html).not.toContain("Esperando");
   });
 });

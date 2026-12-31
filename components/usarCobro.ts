@@ -23,13 +23,13 @@ export function useCobro(hacer: Hacer, conDeshacer = false) {
     ultimoAbrir.current = ev.timeStamp;
     setAbierta(abierta === id ? null : id);
   };
-  /** `cuenta`: a qué cuenta entró una transferencia (S7). */
-  const cobrarUno = (ev: MouseEvent, l: Lavado, medio: MedioId, cuenta?: string) => {
+  /** `cuenta`: a qué cuenta entró una transferencia (S7). `importe`: el total, si se cambió al cobrar. */
+  const cobrarUno = (ev: MouseEvent, l: Lavado, medio: MedioId, cuenta?: string, importe?: number) => {
     if (enPausa(ev)) return;
     ultimoCobro.current = ev.timeStamp;
     setAbierta(null);
-    hacer({ tipo: "cobrar", datos: { lavadoId: l.id, medio, ...(cuenta === undefined ? {} : { cuenta }) } }, {
-      texto: `${l.patente}: ${pesos(l.importe)} cobrados, ${nombreMedio(medio)}${cuenta ? ` a ${cuenta}` : ""}.`,
+    hacer({ tipo: "cobrar", datos: { lavadoId: l.id, medio, ...(cuenta === undefined ? {} : { cuenta }), ...(importe === undefined ? {} : { importe }) } }, {
+      texto: `${l.patente}: ${pesos(importe ?? l.importe)} cobrados, ${nombreMedio(medio)}${cuenta ? ` a ${cuenta}` : ""}.`,
       ...(conDeshacer ? { deshacer: { tipo: "deshacerCobro", datos: { lavadoId: l.id } } } : {}),
     });
   };

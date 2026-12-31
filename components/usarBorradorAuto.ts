@@ -35,7 +35,7 @@ function notaAlCambiarCliente(nota: string, guardada: string, antes: Cliente | u
 
 /**
  * Lo que el encargado va escribiendo del auto que entra. Vive arriba de las
- * secciones (QA total, S4): ni cerrar «Cargar auto» ni ir a otra borra lo escrito («Seguir con …»). `servicioInicial`: el que viene
+ * secciones (QA total, S4): ni cerrar «Cargar vehículo» ni ir a otra borra lo escrito («Seguir con …»). `servicioInicial`: el que viene
  * elegido (en Detailing, «Detailing»), también después de vaciar.
  */
 export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | null = null) {
@@ -53,15 +53,12 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const [modelo, setModelo] = useState("");
   // A qué hora lo retira («18:30»): obligatoria en las cargas nuevas de lavado (hora de salida, S6).
   const [salida, setSalida] = useState("");
-  // Cuánto va a tardar, en minutos. `horaCalculada`: la hora de retiro sale de ahí y no de `salida`, hasta que se escribe otra.
-  const [duracion, setDuracion] = useState<number>();
-  const [horaCalculada, setHoraCalculada] = useState(false);
   // «Espera en el local» (hora de salida, S6): la salida es la hora sugerida al cargar.
   const [esperaEnLocal, setEsperaEnLocal] = useState(false);
   // El último nombre que precargamos: si el encargado no lo tocó, se puede reemplazar.
   const [precargado, setPrecargado] = useState("");
-  // Plegado para que la carga entre sin bajar; se abre solo si ya trae algo.
-  const [masAbierto, setMasAbierto] = useState(false);
+  // El total escrito a mano (cola-y-carga, S4); `undefined`: el que se calcula. Elegir otro servicio no lo pisa.
+  const [total, setTotal] = useState<string>();
   const [errores, setErrores] = useState<ErroresAuto>({});
 
   /** El error se va al corregir su campo (QA total, S5). */
@@ -100,21 +97,9 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     corregir("servicio");
   };
 
-  /** Una hora puesta a mano gana sobre la calculada: vale lo último que se tocó. */
-  const escribirSalida = (valor: string) => {
-    setSalida(valor);
-    setHoraCalculada(false);
-  };
-  const calcularHora = () => {
-    setSalida("");
-    setHoraCalculada(true);
-    corregir("salida");
-  };
-  /** Elegir una duración vuelve a calcular la hora. Al sacarla se va la hora que salió de ella, no una puesta a mano. */
-  const elegirDuracion = (minutos?: number) => {
-    setDuracion(minutos);
-    if (minutos === undefined) setHoraCalculada(false);
-    else calcularHora();
+  const escribirTotal = (valor: string | undefined) => {
+    setTotal(valor);
+    corregir("importe");
   };
 
   /** El modelo con que vino la última vez ese auto, si se anotó. */
@@ -158,28 +143,26 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     setNombre("");
     setModelo("");
     setSalida("");
-    setDuracion(undefined);
-    setHoraCalculada(false);
     setEsperaEnLocal(false);
+    setTotal(undefined);
     setPrecargado("");
     setErrores({});
-    setMasAbierto(false);
   };
 
   // Lo que dice el botón con la carga a medias: «Seguir con AB 123 CD».
   const p = analizarPatente(patente);
   const aMedias = p.error === null
     ? (p.normalizada.match(/[A-Z]+|\d+/g) ?? []).join(" ")
-    : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || duracion !== undefined || esperaEnLocal || servicio !== servicioInicial ? "la carga" : "");
+    : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || esperaEnLocal || servicio !== servicioInicial ? "la carga" : "");
   // Lo escrito vive en la memoria: recargar lo perdería, esté o no abierta la hoja.
-  useOcupado("auto", aMedias !== "" || extras.length > 0 || nota.trim() !== notaGuardada.trim());
+  useOcupado("auto", aMedias !== "" || extras.length > 0 || total !== undefined || nota.trim() !== notaGuardada.trim());
   // Al abrir, el cursor va a lo que falta: la patente, el teléfono o, si ya vino, el servicio.
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 
   return {
-    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, duracion, horaCalculada, esperaEnLocal, masAbierto, errores,
+    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, esperaEnLocal, total, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida: escribirSalida, setDuracion: elegirDuracion, calcularHora, setEsperaEnLocal, setServicio: elegirServicio, setExtras, setNota, setMasAbierto, setErrores, vaciar, alPasar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setTotal: escribirTotal, setExtras, setNota, setErrores, vaciar, alPasar,
   };
 }
 

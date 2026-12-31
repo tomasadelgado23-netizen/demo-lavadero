@@ -92,7 +92,7 @@ describe("cupo de detailing (S3, S4)", () => {
 
   it("antes de cargar avisa que está lleno; con lugar, nada", () => {
     expect(avisoDetailingLleno(vacio(), 1)).toBeNull();
-    expect(avisoDetailingLleno(cargado(vacio()).e, 1)).toBe("Detailing lleno (1 de 1): el que cargues queda en cola.");
+    expect(avisoDetailingLleno(cargado(vacio()).e, 1)).toBe("Detailing lleno (1 de 1): el que cargues queda en espera.");
   });
 
   it("cada local tiene su cupo", () => {

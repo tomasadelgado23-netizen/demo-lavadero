@@ -8,34 +8,18 @@ import type { Estado, LocalDelGasto, LocalId, Rol } from "@/lib/tipos";
  * `c.local`: ese lo pone el equipo y no prueba nada.
  */
 
-/** Lo que el dueño arma para el negocio: el nombre (del negocio y de cada local), las cuentas, el catálogo, los ajustes de cada local y el alta de clientes de la planilla. */
-const SOLO_DUENO = new Set<TipoComando>([
-  "editarNegocio",
-  "nombrarLocal",
-  "agregarCuenta",
-  "editarCuenta",
-  "quitarCuenta",
-  "restaurarCuentas",
-  "crearServicio",
-  "editarServicio",
-  "ofrecerServicio",
-  "crearAdicional",
-  "editarAdicional",
-  "ofrecerAdicional",
-  "editarHorario",
-  "editarCupos",
-  "editarMinutosSecado",
-  "editarAvisoListo",
-  "editarDiasCera",
-  "editarSeguimiento",
-  "altaCliente",
-]);
+/**
+ * Lo que manda solo el dueño (o el desarrollador). Ajustes es también del
+ * encargado, en su local (Tomás, 30/12/2026): queda el alta de clientes de la planilla.
+ */
+const SOLO_DUENO = new Set<TipoComando>(["altaCliente"]);
 
 /** Los locales que toca (vacío: algo compartido o general). `undefined`: lo nombrado no existe (o no es de ese local). */
 type Toca = (LocalDelGasto | undefined)[];
 
 const delLavado = (e: Estado, id: string): Toca => [e.lavados.find((l) => l.id === id)?.local];
 const delGasto = (e: Estado, id: string): Toca => [e.gastos.find((g) => g.id === id)?.local];
+const delSueldo = (e: Estado, id: string): Toca => [e.gastos.find((g) => g.id === id && g.sueldo)?.local];
 const suLocal = (_e: Estado, d: { local: LocalId }): Toca => [d.local];
 const ninguno = (): Toca => [];
 /** Lo nombrado tiene que estar en el local de los datos: un aviso de L2 no se toca con `local: 1`. */
@@ -47,6 +31,7 @@ const conExtra = (e: Estado, d: { local: LocalId; extra: string }) => siEsta(d, 
 
 const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   cargarAuto: suLocal,
+  pasarALavado: (e, d) => delLavado(e, d.lavadoId),
   pasarASecado: (e, d) => delLavado(e, d.lavadoId),
   marcarListo: (e, d) => delLavado(e, d.lavadoId),
   anularLavado: (e, d) => delLavado(e, d.lavadoId),
@@ -58,6 +43,8 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   // Moverlo de local toca los dos.
   editarGasto: (e, d) => [...delGasto(e, d.gastoId), d.datos.local],
   anularGasto: (e, d) => delGasto(e, d.gastoId),
+  pagarSueldo: suLocal,
+  editarSueldo: (e, d) => delSueldo(e, d.sueldoId),
   arquear: suLocal,
   crearServicio: suLocal,
   editarServicio: conServicio,
@@ -65,6 +52,8 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   crearAdicional: suLocal,
   editarAdicional: conExtra,
   ofrecerAdicional: conExtra,
+  moverServicio: conServicio,
+  moverAdicional: conExtra,
   editarHorario: suLocal,
   editarCupos: suLocal,
   editarMinutosSecado: suLocal,

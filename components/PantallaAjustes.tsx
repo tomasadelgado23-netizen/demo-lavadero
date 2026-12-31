@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { veTodo } from "@/lib/acceso";
 import type { Pedido } from "@/lib/comandos";
 import { erroresDe } from "@/lib/probar-todos";
 import { avisoDeFallidas } from "@/lib/sincronizacion/conexion";
-import type { Estado, LocalId } from "@/lib/tipos";
+import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
 import type { Hacer } from "./tipos-app";
 import { AjustesCuentas } from "./AjustesCuentas";
@@ -25,8 +26,8 @@ const PESTANAS = [
 ] as const;
 type Pestana = (typeof PESTANAS)[number]["id"];
 
-/** Lo que arma el dueño en cada local: los servicios y sus precios, el horario y los cupos, las cuentas de transferencia, los mensajes, el seguimiento y los usuarios. */
-export function PantallaAjustes({ estado, local, hacer, cambiarClave, limpiarNovedad }: { estado: Estado; local: LocalId; hacer: Hacer; cambiarClave: () => void; limpiarNovedad: () => void }) {
+/** Lo que arma el dueño, o el encargado en el suyo, en cada local: los servicios y sus precios, el horario y los cupos, las cuentas de transferencia, los mensajes, el seguimiento y (solo el dueño) los usuarios. */
+export function PantallaAjustes({ estado, local, rol, hacer, cambiarClave, limpiarNovedad }: { estado: Estado; local: LocalId; rol: Rol; hacer: Hacer; cambiarClave: () => void; limpiarNovedad: () => void }) {
   const [pestana, setPestana] = useState<Pestana>("servicios");
   /** El servicio o adicional que se edita: de a uno. */
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -79,7 +80,7 @@ export function PantallaAjustes({ estado, local, hacer, cambiarClave, limpiarNov
           setPestana(p);
           setAbierto(null);
         }}
-        pestanas={PESTANAS}
+        pestanas={veTodo(rol) ? PESTANAS : PESTANAS.filter((p) => p.id !== "usuarios")}
       />
 
       {pestana === "servicios" ? (

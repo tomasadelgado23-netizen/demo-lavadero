@@ -40,7 +40,7 @@ export function CambiarClave({ abierta, cerrar }: { abierta: boolean; cerrar: ()
 
   return (
     <HojaCarga abierta={abierta} cerrar={alCerrar} primerCampo="#clave-actual" titulo="Cambiar mi clave" cerrarTexto="Cerrar">
-      <div className="sin-barra min-h-0 flex-1 overflow-y-auto px-7 pt-2 pb-5 max-lg:px-4">
+      <div className="barra-con-mouse min-h-0 flex-1 overflow-y-auto px-7 pt-2 pb-5 max-lg:px-4">
         {listo ? (
           <div className="grid gap-4">
             <p role="status" className="font-medium">Listo, tu clave cambió.</p>

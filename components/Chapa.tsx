@@ -5,7 +5,8 @@ import { analizarPatente } from "@/lib/patente";
 /** `mini`: una fila de «Movimientos de hoy» en Caja (S23). */
 export function Chapa(props: { patente: string; grande?: boolean; chica?: boolean; mini?: boolean }) {
   const { patente, grande = false, chica = false, mini = false } = props;
-  const vieja = analizarPatente(patente).formato === "auto_viejo";
+  const { formato } = analizarPatente(patente);
+  const vieja = formato === "auto_viejo" || formato === "moto_vieja";
   const texto = patente.match(/[A-Z]+|\d+/g)?.join(" ") ?? patente;
   return (
     <span

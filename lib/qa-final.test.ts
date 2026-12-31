@@ -279,7 +279,7 @@ describe("S10: un error en Ajustes saca la confirmación anterior", () => {
   it("si el cambio no vale, se limpia; si vale, no", () => {
     const limpiar = vi.fn();
     const manda = vi.fn();
-    const props = { estado: vacio(), local: 1 as const, hacer: manda, cambiarClave: nada, limpiarNovedad: limpiar };
+    const props = { estado: vacio(), local: 1 as const, rol: "dueno" as const, hacer: manda, cambiarClave: nada, limpiarNovedad: limpiar };
     const aplicar = (precio: string) => (x: Parameters<typeof nodos>[0]) =>
       (buscarNodo(x, (y) => "aplicar" in y.props).props.aplicar as (p: unknown, t: string) => unknown)([pedir("crearServicio", { local: 1, datos: { nombre: "Motos", descripcion: "", precio } })], "Listo.");
     usar(PantallaAjustes, props, aplicar("no"));
@@ -306,7 +306,7 @@ describe("S11: la guía del encargado dice lo que hace la app", () => {
     expect(sinNumero(pagina)).toBe(sinNumero(md));
   });
   it("con los nombres y las reglas de hoy", () => {
-    for (const t of ["Cargar auto", "En cola", "Listos", "Avisos", "Hora de retiro", "Agregar adicional o nota", "Espera en el local", "Cambiar servicio", "Volver a …", "Anular lavado", "Guardar cambios", "Contar la caja", "Guardar conteo", "Imprimir caja", "Cambiar mi clave", "blanco, llega bien; rojo, no llega"]) expect(md).toContain(t);
+    for (const t of ["Cargar vehículo", "En espera", "Listos", "Avisos", "Hora de retiro", "Adicionales", "Nota", "Espera en el local", "Cambiar servicio", "Volver a …", "Anular lavado", "Guardar cambios", "Contar la caja", "Guardar conteo", "Imprimir caja", "Cambiar mi clave", "blanco, llega bien; rojo, no llega"]) expect(md).toContain(t);
     for (const t of ["Entra un auto", "Para retirar", "Notificaciones", "¿A qué hora lo retira?", "Corregir en el auto", "Guardar WhatsApp", "Ver ficha", "Esperando", "Igual podés tocar Listo", "Lo retira a las"]) expect(md).not.toContain(t);
   });
 });

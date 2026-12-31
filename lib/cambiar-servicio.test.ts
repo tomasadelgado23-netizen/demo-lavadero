@@ -112,7 +112,7 @@ describe("cambiar el servicio de un auto cargado", () => {
     expect(esperandoDetailing(x, 1)).toEqual([]);
   });
 
-  it("de Detailing a un lavado sin lugar: queda En cola, y la confirmación lo dice así", () => {
+  it("de Detailing a un lavado sin lugar: queda En espera, y la confirmación lo dice así", () => {
     let e = vacio();
     for (let i = 0; i < 3; i++) e = cargado(e).e;
     expect(lugaresLibres(e, 1)).toBe(0);
@@ -120,7 +120,7 @@ describe("cambiar el servicio de un auto cargado", () => {
     const x = hecho(d.e, cambiar(d.l, "tradicional"));
     expect(ids(esperandoEn(x, 1))).toEqual([d.l.id]);
     expect(detailingEn(x, 1)).toEqual([]);
-    expect(textoCambioServicio(d.e, x, d.l.id)).toBe(`${d.l.patente}: ahora Tradicional, ${pesos(precio("tradicional"))}. Quedó en cola.`);
+    expect(textoCambioServicio(d.e, x, d.l.id)).toBe(`${d.l.patente}: ahora Tradicional, ${pesos(precio("tradicional"))}. Quedó en espera.`);
   });
 
   it("de un lavado a Detailing: entra si hay cupo (y en Lavando entra el que esperaba); si no, espera en Detailing", () => {
@@ -254,7 +254,7 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
       campo().setSalida("18:30");
       boton(armar(), "Guardar cambios").onClick();
       expect(hacer).toHaveBeenCalledTimes(1);
-      expect(hacer.mock.calls[0][0]).toEqual({ tipo: "cambiarServicio", datos: { lavadoId: l.id, servicio: "tradicional", extras: [], salida: "18:30" } });
+      expect(hacer.mock.calls[0][0]).toEqual({ tipo: "cambiarServicio", datos: { lavadoId: l.id, servicio: "tradicional", extras: [], salida: "18:30", colaManual: true } });
       expect(cerrar).toHaveBeenCalledTimes(1);
     } finally {
       manual.activo = false;

@@ -6,7 +6,9 @@ import { toques } from "@/lib/toques";
 import { Campo, Flecha, useCampos } from "./AjustesCampos";
 
 export type Item = Servicio | Adicional;
-export type DatosItem = { nombre: string; descripcion: string; precio: string; minutos?: string };
+export type DatosItem = { nombre: string; descripcion: string; precio: string; minutos?: string; /** Después de cuál va, por id; vacío, primero. Solo en los cambios. */ lugar?: string };
+/** «Lugar en la lista»: dónde está y los otros que se ven. */
+export type Lugar = { actual: string; otros: { id: string; nombre: string }[] };
 
 const descripcionDe = (x: Item) => ("descripcion" in x ? x.descripcion : "");
 
@@ -48,16 +50,19 @@ export function FormularioCatalogo(props: {
   boton: string;
   guardar: (datos: DatosItem, cambios: Partial<DatosItem>) => Errores | null;
   cerrar: () => void;
+  /** Sin dato no se pide: uno nuevo va último y uno que no se ofrece no se ve. */
+  lugar?: Lugar;
   /** «Dejar de ofrecer» o «Volver a ofrecer». */
   accion?: { texto: string; hacer: () => Errores | null };
 }) {
-  const { prefijo, item, conDescripcion, minutos, boton, guardar, cerrar, accion } = props;
+  const { prefijo, item, conDescripcion, minutos, boton, guardar, cerrar, lugar, accion } = props;
   // Lo que no se toca sigue a lo guardado: si otro equipo cambia el precio, no se lo pisa.
   const { valores: datos, errores, setErrores, escribir, cambios } = useCampos<Required<DatosItem>>({
     nombre: item?.nombre ?? "",
     descripcion: item ? descripcionDe(item) : "",
     precio: item ? pesos(item.precio).replace("$", "") : "",
     minutos: minutos === undefined ? "" : String(minutos),
+    lugar: lugar?.actual ?? "",
   });
 
   const terminar = (r: Errores | null) => {
@@ -73,7 +78,8 @@ export function FormularioCatalogo(props: {
         evento.preventDefault();
         if (!toques.accion(evento.timeStamp)) return;
         const cambiado = cambios();
-        const { minutos: tiempo, ...resto } = datos;
+        const { nombre, descripcion, precio, minutos: tiempo } = datos;
+        const resto = { nombre, descripcion, precio };
         const escrito: DatosItem = minutos === undefined ? resto : { ...resto, minutos: tiempo };
         terminar(item && Object.keys(cambiado).length === 0 ? null : guardar(escrito, cambiado));
       }}
@@ -111,6 +117,15 @@ export function FormularioCatalogo(props: {
           numerico
           titulo="Promedio, sin el secado. Para calcular a qué hora queda listo cada auto"
         />
+      ) : null}
+      {lugar ? (
+        <div className="col-span-full" title="El orden en que se ven al cargar un vehículo">
+          <label htmlFor={`${prefijo}-lugar`} className="mb-1.5 block">Lugar en la lista</label>
+          <select id={`${prefijo}-lugar`} value={datos.lugar} onChange={(ev) => escribir("lugar")(ev.target.value)} className="campo w-full max-w-90">
+            <option value="">Primero</option>
+            {lugar.otros.map((x) => <option key={x.id} value={x.id}>{`Después de ${x.nombre}`}</option>)}
+          </select>
+        </div>
       ) : null}
       <div className="col-span-full flex flex-wrap gap-2">
         {accion ? (

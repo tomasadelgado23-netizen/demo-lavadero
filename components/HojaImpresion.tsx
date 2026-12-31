@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { pesos } from "@/lib/formato";
-import { hojaDeCaja } from "@/lib/imprimir-caja";
+import { hojaDeCaja, type HojaDeCaja } from "@/lib/imprimir-caja";
 import { autos } from "@/lib/mensajes/comun";
 import type { Estado, LocalId } from "@/lib/tipos";
 
@@ -25,8 +25,11 @@ const EN_BLANCO = "______________";
  */
 export function HojaImpresion({ estado, local }: { estado: Estado; local: LocalId }) {
   if (typeof document === "undefined") return null;
-  const h = hojaDeCaja(estado, local);
-  return createPortal(
+  return createPortal(<ContenidoCaja hoja={hojaDeCaja(estado, local)} />, document.body);
+}
+
+export function ContenidoCaja({ hoja: h }: { hoja: HojaDeCaja }) {
+  return (
     <article className="hoja-impresion">
       <header className="mb-4 border-b-2 border-black pb-2">
         <h1 className="text-2xl font-bold">{h.negocio}</h1>
@@ -48,10 +51,11 @@ export function HojaImpresion({ estado, local }: { estado: Estado; local: LocalI
         <Linea texto="Total cobrado" monto={pesos(h.cobrado)} fuerte />
         <Linea texto={`Falta cobrar (${autos(h.faltaCobrar.autos)})`} monto={pesos(h.faltaCobrar.total)} />
       </dl>
-      <h2 className="mb-1 font-semibold">Gastos</h2>
+      <h2 className="mb-1 font-semibold">Gastos y sueldos</h2>
       <dl className="mb-4">
         <Linea texto="Gastos del día" monto={pesos(h.gastosDelDia)} />
         <Linea texto="Costos fijos" monto={pesos(h.costosFijos)} />
+        <Linea texto="Sueldos" monto={pesos(h.sueldos)} />
       </dl>
       <h2 className="mb-1 font-semibold">Efectivo</h2>
       <dl className="mb-4">
@@ -64,7 +68,6 @@ export function HojaImpresion({ estado, local }: { estado: Estado; local: LocalI
         <p className="border-t border-black pt-1 text-sm">Firma</p>
         <p className="border-t border-black pt-1 text-sm">Aclaración</p>
       </footer>
-    </article>,
-    document.body,
+    </article>
   );
 }

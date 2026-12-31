@@ -56,6 +56,14 @@ const gasto = objeto({
   categoria: unoDe("insumos", "personal", "servicios", "otro"),
   tipo: opcional(unoDe("diario", "fijo")),
 });
+/** Un sueldo no puede ser de los dos locales ni pagarse con tarjeta. */
+const sueldo = {
+  empleado: texto,
+  pago: unoDe("dia", "semana", "extra", "adelanto"),
+  monto: texto,
+  detalle: opcional(texto),
+  medio: unoDe("efectivo", "transferencia"),
+};
 // `minutos` es opcional también al crear: los comandos de antes no lo traen.
 const servicio = { nombre: texto, descripcion: texto, precio: texto, minutos: opcional(texto) };
 const adicional = { nombre: texto, precio: texto };
@@ -96,23 +104,30 @@ const FORMAS: Record<TipoComando, Regla> = {
     esperaEnLocal: opcional(booleano),
     duracion: opcional(numero),
     detailing: opcional(booleano),
+    colaManual: opcional(booleano),
+    importe: opcional(numero),
   }),
+  pasarALavado: objeto({ lavadoId: texto }),
   pasarASecado: objeto({ lavadoId: texto }),
   marcarListo: objeto({ lavadoId: texto, avisar: booleano }),
   anularLavado: objeto({ lavadoId: texto, motivo: opcional(texto) }),
-  volverEtapa: objeto({ lavadoId: texto }),
-  cambiarServicio: objeto({ lavadoId: texto, servicio: texto, extras: lista(texto), salida: opcional(texto), esperaEnLocal: opcional(booleano) }),
-  cobrar: objeto({ lavadoId: texto, medio, cuenta: opcional(texto) }),
+  volverEtapa: objeto({ lavadoId: texto, aCola: opcional(booleano) }),
+  cambiarServicio: objeto({ lavadoId: texto, servicio: texto, extras: lista(texto), salida: opcional(texto), esperaEnLocal: opcional(booleano), colaManual: opcional(booleano) }),
+  cobrar: objeto({ lavadoId: texto, medio, cuenta: opcional(texto), importe: opcional(numero) }),
   deshacerCobro: objeto({ lavadoId: texto }),
   cargarGasto: gasto,
   editarGasto: objeto({ gastoId: texto, datos: gasto }),
   anularGasto: objeto({ gastoId: texto }),
+  pagarSueldo: deLocal(sueldo),
+  editarSueldo: objeto({ sueldoId: texto, datos: objeto(sueldo) }),
   arquear: deLocal({ contado: texto, nota: texto, esperado: opcional(numero) }),
   crearServicio: deLocal({ datos: objeto(servicio) }),
   editarServicio: deLocal({ servicio: texto, datos: parcial(servicio) }),
   ofrecerServicio: deLocal({ servicio: texto, ofrecer: booleano }),
   crearAdicional: deLocal({ datos: objeto(adicional) }),
   editarAdicional: deLocal({ extra: texto, datos: parcial(adicional) }),
+  moverServicio: deLocal({ servicio: texto, despuesDe: nulo(texto) }),
+  moverAdicional: deLocal({ extra: texto, despuesDe: nulo(texto) }),
   ofrecerAdicional: deLocal({ extra: texto, ofrecer: booleano }),
   editarHorario: deLocal({ datos: parcial(horario) }),
   editarCupos: deLocal({ datos: parcial({ secado: texto, detailing: texto }), entran: opcional(booleano) }),

@@ -7,7 +7,7 @@ import { ListaMontos, type FilaMonto } from "./FinanzasSecciones";
 import { IconoFlecha } from "./Iconos";
 
 /** Arriba de Caja: «Imprimir caja» abre la impresión del navegador con la hoja del día (S9). */
-export const CabeceraCaja = ({ cargarGasto }: { cargarGasto: () => void }) => (
+export const CabeceraCaja = ({ cargarGasto, pagarSueldo }: { cargarGasto: () => void; pagarSueldo: () => void }) => (
   <header className="flex flex-wrap items-center gap-2">
     <h1 className="titulo-pantalla mr-auto">Caja</h1>
     <button type="button" onClick={() => window.print()} className="boton px-3 whitespace-nowrap text-tinta-suave hover:bg-hundido hover:text-tinta">
@@ -16,12 +16,15 @@ export const CabeceraCaja = ({ cargarGasto }: { cargarGasto: () => void }) => (
     <button type="button" onClick={cargarGasto} aria-haspopup="dialog" className="boton boton-fuerte whitespace-nowrap max-sm:px-3.5">
       Cargar gasto
     </button>
+    <button type="button" onClick={pagarSueldo} aria-haspopup="dialog" className="boton boton-secundario whitespace-nowrap max-sm:px-3.5">
+      Pagar sueldo
+    </button>
   </header>
 );
 
 /**
  * El efectivo en caja, lo primero que se lee (S9), con cómo está el conteo si hay
- * algo que decir. Al lado, lo cobrado (se toca para verlo por medio y por cuenta) y lo gastado.
+ * algo que decir. Al lado, lo cobrado (se toca para verlo por medio y por cuenta), lo gastado y los sueldos.
  */
 export function EfectivoEnCaja({ estado, local, contar, verCobrado }: { estado: Estado; local: LocalId; contar: () => void; verCobrado: () => void }) {
   const c = cajaDelLocal(estado, local);
@@ -36,7 +39,7 @@ export function EfectivoEnCaja({ estado, local, contar, verCobrado }: { estado: 
   return (
     <section aria-label="Efectivo en caja" className="flex flex-wrap items-end gap-x-7 gap-y-4">
       <div>
-        <p className="text-tinta-suave" title="Lo cobrado en efectivo menos los gastos en efectivo, sin el fondo para dar cambio.">Efectivo en caja</p>
+        <p className="text-tinta-suave" title="Lo cobrado en efectivo menos los gastos y los sueldos en efectivo, sin el fondo para dar cambio.">Efectivo en caja</p>
         <p className="flex flex-wrap items-baseline gap-x-4">
           <span className="text-[2.5rem] leading-tight font-semibold tracking-tight tabular-nums lg:text-[3.25rem]">{pesos(b.enCaja)}</span>
           {b.texto ? (
@@ -51,7 +54,7 @@ export function EfectivoEnCaja({ estado, local, contar, verCobrado }: { estado: 
           {b.boton}
         </button>
       ) : null}
-      <dl className="flex gap-10 max-lg:w-full lg:ml-auto">
+      <dl className="flex flex-wrap gap-x-10 gap-y-2 max-lg:w-full max-lg:gap-x-6 lg:ml-auto">
         <div>
           <dt className="text-tinta-suave">Cobrado</dt>
           <dd className="text-[1.375rem] font-medium tabular-nums">
@@ -69,6 +72,10 @@ export function EfectivoEnCaja({ estado, local, contar, verCobrado }: { estado: 
           <dt className="text-tinta-suave">Gastos</dt>
           <dd className="text-[1.375rem] font-medium tabular-nums">{pesos(c.gastos)}</dd>
         </div>
+        <div title={`En efectivo ${pesos(c.sueldosEfectivo)}, por transferencia ${pesos(c.sueldos - c.sueldosEfectivo)}.`}>
+          <dt className="text-tinta-suave">Sueldos</dt>
+          <dd className="text-[1.375rem] font-medium tabular-nums">{pesos(c.sueldos)}</dd>
+        </div>
       </dl>
     </section>
   );
@@ -85,7 +92,7 @@ export function CobradoPorMedio({ estado, local }: { estado: Estado; local: Loca
     )
     .filter((f) => f.monto > 0);
   return (
-    <div className="sin-barra min-h-0 flex-1 overflow-y-auto px-7 py-4 max-lg:px-4">
+    <div className="barra-con-mouse min-h-0 flex-1 overflow-y-auto px-7 py-4 max-lg:px-4">
       <ListaMontos titulo="Total" total={c.cobrado} filas={filas} />
     </div>
   );

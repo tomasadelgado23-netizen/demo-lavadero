@@ -76,7 +76,7 @@ describe("Finanzas (S12)", () => {
     for (const total of [f.ingresos, f.gastos]) expect(visible.split(`${pesos(total)} `)).toHaveLength(2);
     expect(visible).toContain(pesos(f.ganancia));
     expect(visible).not.toMatch(/·|Resumen de las 21|No incluye/);
-    expect(dibujar(e)).toContain("No descuenta sueldos ni alquiler");
+    expect(dibujar(e)).toContain("Ingresos menos los gastos y los sueldos cargados.");
     expect(dibujar(e)).toContain("Ganancia por día");
   });
   it("«Falta cobrar» solo si hay", () => {

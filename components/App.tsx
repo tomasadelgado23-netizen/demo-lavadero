@@ -16,6 +16,7 @@ import { SIN_LOCAL } from "@/lib/sincronizacion/sincronizador";
 import { horaDePared } from "@/lib/sincronizacion/reloj";
 import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { crearFreno } from "@/lib/toques";
+import { moverConFlechas, zonaQueSeBaja } from "@/lib/flechas";
 import { AvisoActualizar } from "./AvisoActualizar";
 import { BarraNovedad } from "./BarraNovedad";
 import { CambiarClave } from "./CambiarClave";
@@ -65,7 +66,7 @@ function useNombreDeUsuario(adentro: boolean) {
 }
 
 /**
- * La sección elegida. Lo escrito en «Cargar auto» vive acá, uno para Inicio y
+ * La sección elegida. Lo escrito en «Cargar vehículo» vive acá, uno para Inicio y
  * otro para Detailing: ir a otra sección no lo pierde (QA total, S4).
  */
 export function Secciones(props: { seccion: Seccion; estado: Estado; local: LocalId; rol: Rol; hacer: Hacer; cambiarClave: () => void; limpiarNovedad: () => void }) {
@@ -74,11 +75,11 @@ export function Secciones(props: { seccion: Seccion; estado: Estado; local: Loca
   const enDetailing = useBorradorAuto(estado, SERVICIO_DETAILING);
   return (
     // Con la `key`, cambiar de sección arranca arriba de todo.
-    <main key={seccion} tabIndex={-1} className="outline-none @container max-lg:sin-barra lg:barra-visible relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
+    <main key={seccion} tabIndex={-1} className="outline-none @container barra-con-mouse relative min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8 lg:py-7 bajita:py-5">
       {seccion === "finanzas" ? (
         <PantallaFinanzas estado={estado} local={local} />
       ) : seccion === "ajustes" ? (
-        <PantallaAjustes estado={estado} local={local} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={limpiarNovedad} />
+        <PantallaAjustes estado={estado} local={local} rol={rol} hacer={hacer} cambiarClave={cambiarClave} limpiarNovedad={limpiarNovedad} />
       ) : seccion === "clientes" ? (
         <PantallaClientes estado={estado} local={local} hacer={hacer} />
       ) : seccion === "caja" ? (
@@ -100,7 +101,13 @@ export function App() {
     // En la captura: también frena los menús del navegador (`popover`) y los enlaces.
     const frenar = crearFreno();
     window.addEventListener("click", frenar, true);
-    return () => window.removeEventListener("click", frenar, true);
+    // Las flechas del teclado bajan la hoja o la pantalla: en la notebook del local no anda la rueda del mouse.
+    const flechas = (ev: KeyboardEvent) => moverConFlechas(ev, zonaQueSeBaja(document));
+    window.addEventListener("keydown", flechas);
+    return () => {
+      window.removeEventListener("click", frenar, true);
+      window.removeEventListener("keydown", flechas);
+    };
   }, []);
   const [novedad, setNovedad] = useState<Novedad | null>(null);
   const sync = useSincronizacion((rechazos, estado) => setNovedad({ texto: textoDeRechazos(rechazos, estado), noSeGuardo: true }));
@@ -243,7 +250,7 @@ export function App() {
   const cambiarClave = () => setCambiandoClave(true);
 
   const pendientes = avisosAbiertos(estado, local).length;
-  // Lo que el rol no ve (Finanzas y Ajustes para el encargado) vuelve a Inicio.
+  // Lo que el rol no ve (Finanzas para el encargado) vuelve a Inicio.
   const izquierda = vistaQueVe(rol, vista);
 
   return (

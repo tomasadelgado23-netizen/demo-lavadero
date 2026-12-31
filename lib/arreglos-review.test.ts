@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FilaAviso } from "@/components/FilaAviso";
-import { CampoDuracion } from "@/components/DatosOpcionalesAuto";
-import { FormularioAuto } from "@/components/FormularioAuto";
 import { PanelAvisar } from "@/components/PanelAvisar";
-import { useBorradorAuto } from "@/components/usarBorradorAuto";
 import { avisar } from "./cambios";
 import { avisosAbiertos } from "./consultas";
 import { cargarAuto, marcarListo, pasarASecado, recibirPromos } from "./acciones";
 import { conCliente, vacio } from "./pruebas/locales";
-import { buscarNodo, tocar, usar } from "./pruebas/tocar";
+import { tocar, usar } from "./pruebas/tocar";
 import { crearToques, toques } from "./toques";
 import type { Estado } from "./tipos";
 
@@ -66,16 +63,4 @@ describe("si la acción ya no corresponde, WhatsApp no se abre con un mensaje vi
     expect(abrir).not.toHaveBeenCalled();
     expect(hacer).toHaveBeenCalledTimes(1);
   });
-});
-
-it("al elegir la duración, la hora calculada queda a la vista; al sacarla, no se mueve nada", () => {
-  const ver = vi.fn();
-  vi.stubGlobal("document", { getElementById: (id: string) => (id === "campo-salida" ? { scrollIntoView: ver } : null), querySelector: () => null });
-  const estado = vacio();
-  const Carga = () => FormularioAuto({ estado, hacer: () => {}, local: 1, borrador: useBorradorAuto(estado), alCargar: () => {} });
-  const elegir = (x: Parameters<typeof buscarNodo>[0]) => tocar(CampoDuracion(buscarNodo(x, (n) => n.type === CampoDuracion).props as never), "1 h 30");
-  usar(Carga, {}, elegir);
-  expect(ver.mock.calls).toEqual([[{ block: "nearest" }]]);
-  usar(Carga, {}, elegir, elegir);
-  expect(ver).toHaveBeenCalledTimes(2);
 });

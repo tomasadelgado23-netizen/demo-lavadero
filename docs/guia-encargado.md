@@ -6,22 +6,24 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 1. Escribí tu **Mail** y tu **Clave**.
 2. Tocá **Entrar**.
 
-## 2. Cargar un auto
-1. En **Inicio**, tocá **Cargar auto**. (Si dejaste uno a medias dice **Seguir con …**.)
-2. Completá **Patente**, **WhatsApp** y **Nombre**. Si el cliente ya vino, la app lo reconoce. Si lo trae otra persona, ofrece **Pasar el auto a …**. El **Modelo** es opcional.
-3. Elegí el **Servicio**. Los extras van en **Agregar adicional o nota**.
-4. Tocá la **Duración**, cuánto va a tardar hasta estar listo con el secado incluido: la **Hora de retiro** se calcula sola y la podés cambiar. Sin duración, poné la hora, que es obligatoria, o tocá **Espera en el local** si el cliente se queda. Una hora que ya pasó no vale.
-5. Tocá **Cargar auto**. Si no hay lugar, queda **En cola** y entra solo cuando se libera uno: primero el que se retira antes.
+## 2. Cargar un vehículo
+1. En **Inicio**, tocá **Cargar vehículo**. (Si dejaste uno a medias dice **Seguir con …**.)
+2. Completá **Patente**, **WhatsApp** y **Nombre**. Si el cliente ya vino, la app lo reconoce. Si lo trae otra persona, ofrece **Pasar el auto a …**. El **Modelo** es opcional. Sirve para autos, camionetas y motos.
+3. Elegí el **Servicio** y los **Adicionales**. Lo que haya que saber del auto va en **Nota**. El orden en que aparecen se cambia en **Ajustes**: abrí uno y elegí **Lugar en la lista**.
+4. Poné la **Hora de retiro**, que es obligatoria: **Puede estar** la completa con la hora posible. O tocá **Espera en el local** si el cliente se queda. Una hora que ya pasó no vale.
+5. El **Total** se calcula solo. Si arreglaron otro precio, escribilo ahí; **Volver al de lista** lo deja como estaba.
+6. Tocá **Cargar vehículo**. Queda **En espera**, ordenado por la hora de retiro, haya o no lugar.
 
 ## 3. Ver los autos
-- **Por etapa**: **En cola**, **Lavando**, **Secado** y **Listos**.
+- **Por etapa**: **En espera**, **Lavando**, **Secado** y **Listos**.
 - **Por hora**: los que siguen adentro, primero el que se retira antes.
-- Tocá un auto para ver su detalle.
+- Cada auto muestra la patente, el nombre y el teléfono del cliente, el modelo, el trabajo y la nota. Mirá el teléfono para saber a quién se lo entregás. Tocá el auto para ver su detalle.
 - El color de la hora: **blanco**, llega bien; **rojo**, no llega. En rojo aparece el botón de WhatsApp: tocalo para avisarle al cliente.
 
-## 4. Pasar a secado
-1. En el auto que está en **Lavando**, tocá **A secado**. Se libera el lugar de lavado.
-2. Si el botón dice **Secado lleno**, el auto sigue en Lavando hasta que se libere un lugar.
+## 4. Lavar y pasar a secado
+1. Cuando el auto va a lavado, tocá **Lavar**. Nunca pasa solo: elegís vos cuál. Si dice **Sin lugar**, Lavando está lleno.
+2. En el auto que está en **Lavando**, tocá **A secado**. Se libera el lugar de lavado.
+3. Si el botón dice **Secado lleno**, el auto sigue en Lavando hasta que se libere un lugar.
 
 ## 5. Marcarlo listo
 1. Todo auto pasa por secado: en **Secado**, tocá **Listo**. La app pregunta si le avisa al cliente.
@@ -31,29 +33,31 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 
 ## 6. Cobrar
 1. En **Listos**, tocá **Cobrar** en el auto.
-2. Tocá cómo pagó: **Efectivo**, **Débito**, **Crédito** o, en **Transferencia a**, la cuenta a la que entró. Un toque y queda cobrado.
-3. También se cobra desde **Caja**, en **Falta cobrar**.
-4. Lo que no se cobró hoy queda en los dos lugares, con la fecha, hasta que lo cobres.
+2. Si el precio cambió, corregí el **Total** antes de cobrar.
+3. Tocá cómo pagó: **Efectivo**, **Débito**, **Crédito** o, en **Transferencia a**, la cuenta a la que entró. Un toque y queda cobrado.
+4. También se cobra desde **Caja**, en **Falta cobrar**.
+5. Lo que no se cobró hoy queda en los dos lugares, con la fecha, hasta que lo cobres.
 
 ## 7. Corregir un auto
 Tocá el auto. Abajo del detalle están:
-- **Cambiar servicio**: cambia el servicio o los adicionales.
-- **Volver a …**: lo vuelve a la etapa anterior.
-- **Anular lavado**: si se cargó por error o el cliente se fue. Sale de la cola y de la caja.
+- **Cambiar servicio**: cambia el servicio o los adicionales. Un total escrito a mano vuelve al de lista.
+- **Volver a …**: lo vuelve a la etapa anterior. Si tocaste **Lavar** sin querer, **Volver a la espera**.
+- **Anular lavado**: si se cargó por error o el cliente se fue. Sale de la lista y de la caja.
 
 ## 8. Corregir un cliente
 1. En **Clientes**, buscalo y tocalo.
 2. Corregí el **Nombre** o el **WhatsApp** y tocá **Guardar cambios**. Si el número ya es de otro cliente, la app te dice de quién.
 
 ## 9. Detailing
-1. Va en su pestaña **Detailing**: tocá **Cargar auto** ahí.
+1. Va en su pestaña **Detailing**: tocá **Cargar vehículo** ahí.
 2. Puede quedarse varios días. No pide hora de retiro ni pasa por secado. **Listo** y **Cobrar** funcionan igual que en Inicio.
 
-## 10. Cargar un gasto
+## 10. Gastos y sueldos
 1. En **Caja**, tocá **Cargar gasto**.
 2. Completá **En qué**, **Cuánto**, **Pagado con** y **Tipo**.
-3. Elegí **Del día** (agua, gaseosas) o **Costo fijo** (luz, adelantos de sueldo).
-4. Tocá **Cargar gasto**.
+3. Elegí **Del día** (agua, gaseosas) o **Costo fijo** (luz, alquiler). Tocá **Cargar gasto**.
+4. Para un sueldo, tocá **Pagar sueldo**: **Empleado**, **Qué le pagás**, **Cuánto** y **Pagado con**. Si ya cobró esta semana, te dice cuánto.
+5. En efectivo salen de la caja; por transferencia, no. En **Movimientos**, con **⋯**, se editan o se anulan.
 
 ## 11. Cerrar la caja
 1. En **Caja**, al lado de **Efectivo en caja**, tocá **Contar la caja**.

@@ -129,29 +129,6 @@
   }
 }
 
-/* Barra para bajar a la vista, del color de la app (la página principal en la computadora). */
-@utility barra-visible {
-  scrollbar-width: auto;
-  scrollbar-color: var(--borde-fuerte) transparent;
-  &::-webkit-scrollbar {
-    display: block;
-    width: 12px;
-  }
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: var(--borde-fuerte);
-    border-radius: 999px;
-    border: 3px solid transparent;
-    background-clip: padding-box;
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    background: var(--tinta-tenue, var(--borde-fuerte));
-    background-clip: padding-box;
-  }
-}
-
 /* El mensaje que llega: el único movimiento con protagonismo. */
 @utility llega {
   animation: llega 260ms var(--ease-salida) both;
@@ -167,6 +144,57 @@
   @keyframes llega {
     from {
       opacity: 0;
+    }
+  }
+}
+
+/*
+ * Lo que se baja por dentro (las hojas y las pantallas). Con mouse, la barra a la
+ * vista: en la notebook del local, con la pantalla ampliada, nadie sabía que
+ * «Hora de retiro» estaba más abajo. Con el dedo no hace falta. Mira el mouse y no
+ * el ancho: ampliada al 150 %, una notebook mide lo mismo que una tablet.
+ */
+@utility barra-con-mouse {
+  /* Sin `scrollbar-width` ni `scrollbar-color`: con ellos Chrome y Edge ignoran lo de abajo y el sistema puede esconderla. */
+  &::-webkit-scrollbar {
+    display: block;
+    width: 22px;
+  }
+  /* Las flechas de arriba y abajo, para bajar tocando con el mouse si no anda la rueda. */
+  &::-webkit-scrollbar-button:single-button {
+    display: block;
+    height: 32px;
+    background: var(--hundido) center / 16px no-repeat;
+  }
+  &::-webkit-scrollbar-button:single-button:hover {
+    background-color: var(--hundido-hover);
+  }
+  &::-webkit-scrollbar-button:single-button:vertical:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ededed' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 15 7-7 7 7'/%3E%3C/svg%3E");
+  }
+  &::-webkit-scrollbar-button:single-button:vertical:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ededed' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E");
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--tinta-tenue);
+    border-radius: 999px;
+    border: 6px solid transparent;
+    background-clip: padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--tinta-suave);
+    background-clip: padding-box;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-color: var(--tinta-tenue) transparent;
+  }
+  @media (pointer: coarse) {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
     }
   }
 }

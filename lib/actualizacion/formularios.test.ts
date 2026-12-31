@@ -82,7 +82,6 @@ describe("el auto a medio cargar", () => {
   it("vacío, o Detailing con su servicio de siempre, no ocupa", () => {
     expect(conBorrador(null)).toBe(false);
     expect(conBorrador(SERVICIO_DETAILING)).toBe(false);
-    expect(conBorrador(null, (b) => b.setMasAbierto(true))).toBe(false);
   });
   it.each<[string, (b: BorradorAuto) => void]>([
     ["patente", (b) => b.escribirPatente("AB")],
@@ -91,7 +90,7 @@ describe("el auto a medio cargar", () => {
     ["modelo", (b) => b.setModelo("Gol")],
     ["servicio", (b) => b.setServicio("premium")],
     ["hora", (b) => b.setSalida("18:00")],
-    ["duración", (b) => b.setDuracion(30)],
+    ["precio a mano", (b) => b.setTotal("25.000")],
     ["espera en el local", (b) => b.setEsperaEnLocal(true)],
     ["adicional", (b) => b.setExtras(["motor"])],
     ["nota", (b) => b.setNota("ojo")],
@@ -177,9 +176,15 @@ describe("lo escrito sin guardar", () => {
     expect(ocupada("campos")).toBe(false);
     usar(FormularioCatalogo, form, alCambiar("s-nombre", "Motos"));
     expect(ocupada("campos")).toBe(true);
+    // «Lugar en la lista» elegido y sin guardar.
+    const lugar = { actual: "tradicional", otros: [{ id: "tradicional", nombre: "Tradicional" }] };
+    usar(FormularioCatalogo, { ...form, lugar });
+    expect(ocupada("campos")).toBe(false);
+    usar(FormularioCatalogo, { ...form, lugar }, onChange("s-lugar", ""));
+    expect(ocupada("campos")).toBe(true);
   });
   it("el formulario del catálogo abierto, aunque no se haya escrito", () => {
-    const p = { estado, local: 1 as const, hacer: nada, cambiarClave: nada, limpiarNovedad: nada };
+    const p = { estado, local: 1 as const, rol: "dueno" as const, hacer: nada, cambiarClave: nada, limpiarNovedad: nada };
     usar(PantallaAjustes, p);
     expect(ocupada("formulario")).toBe(false);
     usar(PantallaAjustes, p, (x) => tocar(x, "Agregar servicio", (reloj += 60_000)));

@@ -11,11 +11,10 @@ describe("qué ve cada rol", () => {
     expect(localQueVe("dueno", null)).toBeNull();
   });
 
-  it("el encargado no ve Finanzas ni Ajustes", () => {
+  it("el encargado ve todo menos Finanzas", () => {
     for (const rol of [1, 2] as const) {
       expect(puedeVer(rol, "finanzas")).toBe(false);
-      expect(puedeVer(rol, "ajustes")).toBe(false);
-      for (const s of ["mostrador", "detailing", "avisos", "clientes", "caja"] as const) expect(puedeVer(rol, s)).toBe(true);
+      for (const s of ["mostrador", "detailing", "avisos", "clientes", "caja", "ajustes"] as const) expect(puedeVer(rol, s)).toBe(true);
     }
   });
 
@@ -30,18 +29,17 @@ describe("qué ve cada rol", () => {
 
 // Lo que la app, Lateral y BarrasMovil muestran sale de estas funciones: no deciden nada por su cuenta.
 describe("S10: lo que la pantalla muestra a cada rol", () => {
-  it("el encargado que queda en Finanzas o Ajustes vuelve a Inicio; el dueño se queda", () => {
+  it("el encargado que queda en Finanzas vuelve a Inicio; el dueño se queda", () => {
     for (const rol of [1, 2] as const) {
       expect(vistaQueVe(rol, "finanzas")).toBe("mostrador");
-      expect(vistaQueVe(rol, "ajustes")).toBe("mostrador");
-      for (const s of ["mostrador", "detailing", "avisos", "clientes", "caja"] as const) expect(vistaQueVe(rol, s)).toBe(s);
+      for (const s of ["mostrador", "detailing", "avisos", "clientes", "caja", "ajustes"] as const) expect(vistaQueVe(rol, s)).toBe(s);
     }
     for (const s of TODAS) expect(vistaQueVe("dueno", s)).toBe(s);
   });
 
-  it("el menú del encargado no tiene Finanzas, Ajustes ni Cambiar de local", () => {
+  it("el menú del encargado no tiene Finanzas ni Cambiar de local", () => {
     for (const rol of [1, 2] as const) {
-      expect(seccionesDelMenu(rol)).toEqual(["mostrador", "detailing", "avisos", "clientes", "caja"]);
+      expect(seccionesDelMenu(rol)).toEqual(["mostrador", "detailing", "avisos", "clientes", "caja", "ajustes"]);
       expect(puedeCambiarLocal(rol)).toBe(false);
     }
   });

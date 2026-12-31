@@ -48,8 +48,14 @@ function deQueEs({ comando }: Rechazo, e: Estado | null, todos: Rechazo[]): stri
   }
   if (tipo === "cargarAuto" || tipo === "pasarAuto") return normalizarPatente(texto(d.patente)) || "un auto";
   if (tipo === "cargarGasto" || tipo === "editarGasto" || tipo === "anularGasto") {
-    const concepto = e?.gastos.find((g) => g.id === d.gastoId)?.concepto ?? texto(d.concepto);
+    const gasto = e?.gastos.find((g) => g.id === d.gastoId);
+    if (gasto?.sueldo) return `el sueldo de ${gasto.sueldo.empleado}`;
+    const concepto = gasto?.concepto ?? texto(d.concepto);
     return concepto ? `el gasto ${concepto}` : "un gasto";
+  }
+  if (tipo === "pagarSueldo" || tipo === "editarSueldo") {
+    const quien = e?.gastos.find((g) => g.id === d.sueldoId)?.sueldo?.empleado ?? (texto(d.empleado) || texto(adentro.empleado));
+    return quien ? `el sueldo de ${quien}` : "un sueldo";
   }
   if ("clienteId" in d || tipo === "altaCliente") {
     const quien = deCliente(d.clienteId) ?? texto(d.nombre);
@@ -59,9 +65,9 @@ function deQueEs({ comando }: Rechazo, e: Estado | null, todos: Rechazo[]): stri
     const quien = deCliente(e?.locales[d.local as LocalId]?.avisos.find((a) => a.id === d.avisoId)?.clienteId);
     return quien ? `el aviso de ${quien}` : "un aviso";
   }
-  if (tipo === "crearServicio" || tipo === "editarServicio" || tipo === "ofrecerServicio")
+  if (tipo === "crearServicio" || tipo === "editarServicio" || tipo === "ofrecerServicio" || tipo === "moverServicio")
     return `el servicio ${(catalogo && servicioDe(catalogo, texto(d.servicio))?.nombre) ?? texto(adentro.nombre)}`.trim();
-  if (tipo === "crearAdicional" || tipo === "editarAdicional" || tipo === "ofrecerAdicional")
+  if (tipo === "crearAdicional" || tipo === "editarAdicional" || tipo === "ofrecerAdicional" || tipo === "moverAdicional")
     return `el adicional ${(catalogo && adicionalDe(catalogo, texto(d.extra))?.nombre) ?? texto(adentro.nombre)}`.trim();
   if (tipo === "agregarCuenta" || tipo === "editarCuenta" || tipo === "quitarCuenta") return `la cuenta ${texto(d.anterior ?? d.nombre)}`.trim();
   return COSA[tipo] ?? "un cambio";

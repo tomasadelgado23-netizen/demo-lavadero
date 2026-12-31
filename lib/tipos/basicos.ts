@@ -65,15 +65,19 @@ export type Lavado = {
   extras: ExtraId[];
   /** Pesos enteros, con el descuento ya aplicado. */
   importe: number;
+  /** Solo si el importe se escribió a mano al cargar (cola-y-carga, S4): el que había calculado la app, con la promo. */
+  precioCalculado?: number;
   /** Cuándo llegó al local. */
   entro: number;
   /**
-   * Los lugares son autos lavándose a la vez (S13). `esperando`: al cargarlo no
-   * había lugar; entra solo cuando se libera uno. `empezo`: cuándo empezó a
-   * lavarse, solo si esperó (si no, es `entro`). Libera su lugar recién al
-   * tocar «Listo» (S16).
+   * Los lugares son autos lavándose a la vez (S13). `esperando`: está en la
+   * cola; entra solo cuando se libera un lugar, salvo con `colaManual`.
+   * `empezo`: cuándo empezó a lavarse, solo si esperó (si no, es `entro`).
+   * Libera su lugar recién al tocar «Listo» (S16).
    */
   esperando?: true;
+  /** Cola manual (cola-y-carga, S1): en la cola hasta que se toque «Lavar». Sin la marca (los de antes), entra solo. */
+  colaManual?: true;
   empezo?: number;
   /** Modelo del auto en texto libre («Mobi», «Gol»): el equipo los reconoce así. */
   modelo?: string;
@@ -91,8 +95,11 @@ export type Lavado = {
   avisado?: boolean;
   /** `null` mientras está adentro. Solo lo listo factura. */
   listo: number | null;
-  /** `null` mientras no lo pagó: está "por cobrar". `cuenta`: a qué cuenta entró una transferencia. */
-  cobro: { medio: MedioId; hora: number; cuenta?: string } | null;
+  /**
+   * `null` mientras no lo pagó: está "por cobrar". `cuenta`: a qué cuenta entró una transferencia.
+   * `importeAntes`: el de antes de cobrar, si se cambió al cobrar; «Deshacer» vuelve a ese.
+   */
+  cobro: { medio: MedioId; hora: number; cuenta?: string; importeAntes?: number } | null;
   /**
    * Anulado (QA 23/12, S2): se cargó por error o el cliente se fue. No se borra:
    * pasa a `Estado.anulados` con la hora y el motivo, y sale de las colas, la caja y Finanzas.
@@ -112,10 +119,20 @@ export type Gasto = {
   /** Solo los de efectivo de un local salen de la caja de ese local. */
   medio: MedioId;
   categoria: CategoriaId;
-  /** Gasto del día (agua, gaseosas) o costo fijo (luz, adelantos de sueldo). Sin dato: diario. */
+  /** Gasto del día (agua, gaseosas) o costo fijo (luz, alquiler). Sin dato: diario. */
   tipo?: TipoGasto;
   hora: number;
+  /**
+   * Solo en un sueldo pagado desde Caja (sueldos, S1). Va en la misma lista que los gastos
+   * para que un equipo con la versión anterior lo descuente de la caja; los totales lo separan con `esSueldo`.
+   */
+  sueldo?: { empleado: string; pago: PagoSueldo; detalle?: string };
 };
+
+/** Qué se le paga a un empleado. */
+export type PagoSueldo = "dia" | "semana" | "extra" | "adelanto";
+/** Un sueldo es siempre de un local y se paga en efectivo o por transferencia. */
+export type Sueldo = Gasto & Required<Pick<Gasto, "sueldo">> & { local: LocalId; medio: "efectivo" | "transferencia" };
 
 export type TipoGasto = "diario" | "fijo";
 

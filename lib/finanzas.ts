@@ -5,14 +5,15 @@
 // Ingreso es lo cobrado, el día que se cobró: la misma regla que Caja. Por eso
 // «Hoy» da peso por peso lo mismo que la caja del día, y el reporte de las 21
 // no puede contradecir a esta pantalla. Gasto es todo lo cargado, se pague en
-// efectivo o no. No hay sueldos ni alquiler: la ganancia es
-// «después de los gastos cargados», y la pantalla lo dice.
+// efectivo o no. Los sueldos pagados desde Caja van aparte de los gastos y se
+// restan una sola vez: la ganancia es «después de los gastos y los sueldos
+// cargados», y la pantalla lo dice.
 //
 // Los gastos conjuntos (de los dos locales, S33) no se reparten: no cuentan en
 // ningún local y en «Los dos» van una vez, en su propio apartado, sumados al
 // total de gastos.
 
-import { gastosPorTipo, porCobrarDe } from "./consultas/caja";
+import { esSueldo, gastosPorTipo, porCobrarDe } from "./consultas/caja";
 import { transferenciasPorCuenta, type MontoCuenta } from "./cuentas";
 import { DIA, inicioDelDia } from "./formato";
 import { CATEGORIAS_EN_ORDEN, MEDIOS, nombreMedio } from "./negocio";
@@ -34,7 +35,9 @@ export function inicioDelPeriodo(ahora: number, periodo: Periodo): number {
 export type Finanzas = {
   desde: number;
   ingresos: number;
+  /** Sin los sueldos. */
   gastos: number;
+  sueldos: number;
   ganancia: number;
   /** Autos cobrados en el período. */
   autos: number;
@@ -51,7 +54,7 @@ export type Finanzas = {
   conjuntos: { total: number; gastos: Gasto[] };
 };
 
-/** Los cobros y los gastos del período, del local o de los dos. */
+/** Los cobros, los gastos y los sueldos del período, del local o de los dos. */
 function delPeriodo(e: Estado, local: LocalOAmbos, periodo: Periodo) {
   const desde = inicioDelPeriodo(e.ahora, periodo);
   // Hasta el fin de hoy, como Caja: un gasto o un cobro recién hecho lleva la hora
@@ -62,22 +65,23 @@ function delPeriodo(e: Estado, local: LocalOAmbos, periodo: Periodo) {
   const delLocal = (x: { local: LocalId }) => local === "ambos" || x.local === local;
 
   const cobrados = e.lavados.filter((l) => delLocal(l) && l.cobro && enPeriodo(l.cobro.hora));
-  const enElPeriodo = e.gastos.filter((g) => enPeriodo(g.hora));
+  const enElPeriodo = e.gastos.filter((g) => enPeriodo(g.hora) && !esSueldo(g));
+  const sueldos = e.gastos.filter(esSueldo).filter((g) => enPeriodo(g.hora) && delLocal(g));
   const gastos = enElPeriodo.filter((g) => g.local !== "ambos" && delLocal({ local: g.local }));
   const conjuntos = local === "ambos" ? enElPeriodo.filter((g) => g.local === "ambos") : [];
-  return { desde, hasta, cobrados, gastos, conjuntos };
+  return { desde, hasta, cobrados, gastos, conjuntos, sueldos };
 }
 
-/** `null`: ese día no hubo cobros ni gastos. */
+/** `null`: ese día no hubo cobros, gastos ni sueldos. */
 export type GananciaDelDia = { dia: number; ganancia: number | null };
 
 /** La ganancia de cada día del período, hasta hoy (S12): suma lo mismo que `finanzas().ganancia`. */
 export function gananciaPorDia(e: Estado, local: LocalOAmbos, periodo: Periodo): GananciaDelDia[] {
-  const { desde, hasta, cobrados, gastos, conjuntos } = delPeriodo(e, local, periodo);
+  const { desde, hasta, cobrados, gastos, conjuntos, sueldos } = delPeriodo(e, local, periodo);
   const porDia = new Map<number, number>();
   const sumar = (hora: number, monto: number) => porDia.set(inicioDelDia(hora), (porDia.get(inicioDelDia(hora)) ?? 0) + monto);
   for (const l of cobrados) if (l.cobro) sumar(l.cobro.hora, l.importe);
-  for (const g of [...gastos, ...conjuntos]) sumar(g.hora, -g.monto);
+  for (const g of [...gastos, ...conjuntos, ...sueldos]) sumar(g.hora, -g.monto);
   return Array.from({ length: (hasta - desde) / DIA }, (_, i) => {
     const dia = desde + i * DIA;
     return { dia, ganancia: porDia.get(dia) ?? null };
@@ -85,16 +89,18 @@ export function gananciaPorDia(e: Estado, local: LocalOAmbos, periodo: Periodo):
 }
 
 export function finanzas(e: Estado, local: LocalOAmbos, periodo: Periodo): Finanzas {
-  const { desde, cobrados, gastos, conjuntos } = delPeriodo(e, local, periodo);
+  const { desde, cobrados, gastos, conjuntos, sueldos } = delPeriodo(e, local, periodo);
   const sumar = (lista: Gasto[]) => lista.reduce((t, g) => t + g.monto, 0);
   const ingresos = cobrados.reduce((t, l) => t + l.importe, 0);
   const totalGastos = sumar(gastos) + sumar(conjuntos);
+  const totalSueldos = sumar(sueldos);
 
   return {
     desde,
     ingresos,
     gastos: totalGastos,
-    ganancia: ingresos - totalGastos,
+    sueldos: totalSueldos,
+    ganancia: ingresos - totalGastos - totalSueldos,
     autos: cobrados.length,
     porCobrar: porCobrarDe(e, local === "ambos" ? undefined : local).total,
     porMedio: MEDIOS.map((id) => ({

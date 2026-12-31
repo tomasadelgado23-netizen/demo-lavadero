@@ -1,7 +1,7 @@
 export type Paso = "esperando" | "lavando" | "secado" | "retirar";
 
 const PASOS: { id: Paso; texto: string }[] = [
-  { id: "esperando", texto: "En cola" },
+  { id: "esperando", texto: "En espera" },
   { id: "lavando", texto: "Lavando" },
   { id: "secado", texto: "Secado" },
   { id: "retirar", texto: "Listos" },
@@ -10,13 +10,13 @@ const PASOS: { id: Paso; texto: string }[] = [
 /**
  * En el celular, un paso del tablero por vez, con cuántos autos hay. En uno muy
  * angosto no entran las cuatro: se desplazan dentro de su caja, sin cortar la
- * última (prueba profunda, DEF-B1). «En cola» se oculta vacía.
+ * última (prueba profunda, DEF-B1). «En espera» está siempre: ahí cae todo lo que se carga.
  */
 export function PestanasMostrador(props: { paso: Paso; elegir: (p: Paso) => void; cuentas: Record<Paso, number> }) {
   const { paso, elegir, cuentas } = props;
   return (
     <div role="group" aria-label="Etapa" className="sin-barra -mx-2 flex shrink-0 justify-between gap-0.5 overflow-x-auto p-1">
-      {PASOS.filter((p) => p.id !== "esperando" || cuentas.esperando > 0).map((p) => (
+      {PASOS.map((p) => (
         <button
           key={p.id}
           type="button"

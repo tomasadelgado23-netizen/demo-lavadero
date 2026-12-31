@@ -5,7 +5,8 @@ import type { MedioId } from "@/lib/tipos";
 import { PAUSA_TRAS_ABRIR } from "@/lib/toques";
 import { useOcupado } from "./usarOcupado";
 
-export type AlCobrar = (ev: MouseEvent, medio: MedioId, cuenta?: string) => void;
+/** `importe`: el total, si se cambió al cobrar. */
+export type AlCobrar = (ev: MouseEvent, medio: MedioId, cuenta?: string, importe?: number) => void;
 const SIN_TRANSFERENCIA: MedioId[] = ["efectivo", "debito", "credito"];
 
 /**

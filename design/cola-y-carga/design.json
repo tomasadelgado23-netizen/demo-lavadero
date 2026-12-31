@@ -1,0 +1,20 @@
+{
+  "title": "Cola manual y carga en un panel",
+  "brief": "Pedidos de la implementación en el local: todo auto entra en cola por hora de retiro y se pasa a mano a lavado; cargar auto en un panel ancho con adicionales, nota y total editable a la vista; nombre y teléfono en la tarjeta.",
+  "artboards": [
+    {
+      "file": "01-cola.html",
+      "title": "Inicio: todo entra en cola",
+      "tradeoff": "El equipo decide qué auto se lava; suma un toque por auto y tarjetas más altas",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-cargar-auto.html",
+      "title": "Cargar auto: un solo panel",
+      "tradeoff": "Todo a la vista sin bajar; tapa casi todo el tablero mientras se carga",
+      "width": 1366,
+      "height": 650
+    }
+  ]
+}

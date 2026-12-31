@@ -13,7 +13,7 @@ const entero = (texto: string) => (/^\d+$/.test(texto.trim()) ? Number(texto.tri
 
 /**
  * El dueño cambia el horario y cuántos autos se lavan a la
- * vez en un local (S13). Con más lugares entran los que esperan; con menos, no
+ * vez en un local (S13). Con más lugares entran los que esperan (si entran solos); con menos, no
  * se saca a nadie de Lavando: los que llegan esperan hasta que haya lugar.
  */
 export function editarHorario(e: Estado, local: LocalId, cambio: CambioHorario): ResultadoHorario {

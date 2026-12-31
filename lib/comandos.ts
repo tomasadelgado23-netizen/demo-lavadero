@@ -19,13 +19,18 @@ import {
   editarHorario,
   editarNegocio,
   editarServicio,
+  editarSueldo,
   mandarMensajeLibre,
   marcarListo,
   nombrarCliente,
   nombrarLocal,
+  moverAdicional,
+  moverServicio,
   ofrecerAdicional,
   ofrecerPremium,
   ofrecerServicio,
+  pagarSueldo,
+  pasarALavado,
   pasarASecado,
   pasarAuto,
   recibirPromos,
@@ -37,11 +42,15 @@ import {
   type DatosCupos,
   type DatosGasto,
   type DatosServicio,
+  type DatosSueldo,
 } from "./acciones";
 import { altaCliente, type DatosAltaCliente } from "./acciones/alta-cliente";
 import { primeroSecar } from "./acciones/listo";
+import { esSueldoNoGasto, sueldoInvalido } from "./acciones/sueldos";
 import { yaParaRetirar } from "./consultas/lavados";
 import { duracionInvalida, editarMinutosSecado, faltaHora, faltaHoraAlCambiar } from "./estimacion";
+import { sinLugarParaLavar } from "./lugares";
+import { importeInvalido } from "./pesos";
 import { anularLavado, volverEtapa } from "./acciones/anular";
 import { cambiarServicio, type SalidaDelCambio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
@@ -68,22 +77,28 @@ type DelAviso = Local & { avisoId: string };
 const ACCIONES = {
   // Mostrador y Detailing
   cargarAuto: (e: Estado, d: DatosAuto, id: string) => cargarAuto(e, d, id),
+  // Cola manual (cola-y-carga, S1): el encargado elige cuándo se lava. Que haya lugar lo mira `admitir`.
+  pasarALavado: (e: Estado, d: { lavadoId: string }) => hecho(pasarALavado(e, d.lavadoId)),
   pasarASecado: (e: Estado, d: { lavadoId: string }) => hecho(pasarASecado(e, d.lavadoId)),
   // Reunión en Alvear: del lavado, solo desde Secado. Lo frena `admitir` (solo lo nuevo): lo aceptado antes se reaplica igual.
   marcarListo: (e: Estado, d: { lavadoId: string; avisar: boolean }, id: string) => hecho(marcarListo(e, d.lavadoId, d.avisar, id)),
   // QA 23/12, S2: corregir un error de carga o un toque de más.
   anularLavado: (e: Estado, d: { lavadoId: string; motivo?: string }) => anularLavado(e, d.lavadoId, d.motivo),
-  volverEtapa: (e: Estado, d: { lavadoId: string }) => volverEtapa(e, d.lavadoId),
+  // `aCola`: de Lavando a la cola, por un «Lavar» de más.
+  volverEtapa: (e: Estado, d: { lavadoId: string; aCola?: boolean }) => volverEtapa(e, d.lavadoId, d.aCola),
   // Reunión en Alvear: «lo coloqué en detailing y lo quiero pasar a lavado normal».
   // Prueba profunda, DEF-B2: de Detailing al lavado lleva la hora de retiro (la pide `admitir`; lo guardado sin ella se reaplica).
   cambiarServicio: (e: Estado, d: { lavadoId: string; servicio: ServicioId; extras: ExtraId[] } & SalidaDelCambio) =>
-    cambiarServicio(e, d.lavadoId, d.servicio, d.extras, { salida: d.salida, esperaEnLocal: d.esperaEnLocal }),
+    cambiarServicio(e, d.lavadoId, d.servicio, d.extras, { salida: d.salida, esperaEnLocal: d.esperaEnLocal, colaManual: d.colaManual }),
   // Caja
-  cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta)),
+  cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string; importe?: number }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta, d.importe)),
   deshacerCobro: (e: Estado, d: { lavadoId: string }) => hecho(deshacerCobro(e, d.lavadoId)),
   cargarGasto: (e: Estado, d: DatosGasto, id: string) => cargarGasto(e, d, id),
   editarGasto: (e: Estado, d: { gastoId: string; datos: DatosGasto }) => editarGasto(e, d.gastoId, d.datos),
   anularGasto: (e: Estado, d: { gastoId: string }) => hecho(anularGasto(e, d.gastoId)),
+  // Sueldos: se anulan con `anularGasto`.
+  pagarSueldo: (e: Estado, d: DatosSueldo & Local, id: string) => pagarSueldo(e, d, id),
+  editarSueldo: (e: Estado, d: { sueldoId: string; datos: DatosSueldo }) => editarSueldo(e, d.sueldoId, d.datos),
   arquear: (e: Estado, d: DatosArqueo) => arquear(e, d),
   // Ajustes → catálogo. Los «editar» de Ajustes traen solo los campos que cambiaron (QA total, S21).
   crearServicio: (e: Estado, d: Local & { datos: DatosServicio }, id: string) => crearServicio(e, d.local, d.datos, id),
@@ -91,6 +106,8 @@ const ACCIONES = {
   ofrecerServicio: (e: Estado, d: Local & { servicio: ServicioId; ofrecer: boolean }) => ofrecerServicio(e, d.local, d.servicio, d.ofrecer),
   crearAdicional: (e: Estado, d: Local & { datos: DatosAdicional }, id: string) => crearAdicional(e, d.local, d.datos, id),
   editarAdicional: (e: Estado, d: Local & { extra: ExtraId; datos: Partial<DatosAdicional> }) => editarAdicional(e, d.local, d.extra, d.datos),
+  moverServicio: (e: Estado, d: Local & { servicio: ServicioId; despuesDe: ServicioId | null }) => moverServicio(e, d.local, d.servicio, d.despuesDe),
+  moverAdicional: (e: Estado, d: Local & { extra: ExtraId; despuesDe: ExtraId | null }) => moverAdicional(e, d.local, d.extra, d.despuesDe),
   ofrecerAdicional: (e: Estado, d: Local & { extra: ExtraId; ofrecer: boolean }) => ofrecerAdicional(e, d.local, d.extra, d.ofrecer),
   // Ajustes → horario, cupos, mensajes, seguimiento y cuentas
   editarHorario: (e: Estado, d: Local & { datos: CambioHorario }) => editarHorario(e, d.local, d.datos),
@@ -189,11 +206,18 @@ export function aplicar(e: Estado, c: Comando): Estado {
 const REGLAS_NUEVAS = {
   // Reunión en Alvear: «es obligatorio secar los autos».
   marcarListo: (e: Estado, d: DatosDe<"marcarListo">) => primeroSecar(e, d.lavadoId),
+  pasarALavado: (e: Estado, d: DatosDe<"pasarALavado">) => sinLugarParaLavar(e, d.lavadoId),
   // Hora de salida (S6): «hora obligatoria, con botón Espera en el local». Lo cargado antes sin hora se reaplica igual.
   // «Si bloqueala» (Tomás): la patente que está en «Para retirar» no se carga de nuevo hasta cobrarla.
-  cargarAuto: (e: Estado, d: DatosDe<"cargarAuto">) => yaParaRetirar(e, d.local, d.patente) ?? faltaHora(d) ?? duracionInvalida(d),
+  cargarAuto: (e: Estado, d: DatosDe<"cargarAuto">) => yaParaRetirar(e, d.local, d.patente) ?? faltaHora(d) ?? duracionInvalida(d) ?? importeInvalido(d.importe),
+  // Precio editable (cola-y-carga, S4).
+  cobrar: (_e: Estado, d: DatosDe<"cobrar">) => importeInvalido(d.importe),
   // Prueba profunda, DEF-B2: el que pasa de Detailing al lavado necesita la hora, como una carga nueva.
   cambiarServicio: (e: Estado, d: DatosDe<"cambiarServicio">) => faltaHoraAlCambiar(e, d),
+  // Sueldos en Caja.
+  pagarSueldo: (_e: Estado, d: DatosDe<"pagarSueldo">) => sueldoInvalido(d),
+  editarSueldo: (_e: Estado, d: DatosDe<"editarSueldo">) => sueldoInvalido(d.datos),
+  editarGasto: (e: Estado, d: DatosDe<"editarGasto">) => esSueldoNoGasto(e, d.gastoId),
 } satisfies { [T in TipoComando]?: (e: Estado, d: DatosDe<T>) => string | null };
 /** Lo que da `probar` cuando una regla de lo nuevo no lo deja: solo los tipos que tienen una. */
 type Vetado<T extends TipoComando> = T extends keyof typeof REGLAS_NUEVAS ? { ok: false; errores: { lavado: string } } : never;

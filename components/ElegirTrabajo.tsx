@@ -2,6 +2,7 @@ import { pesos } from "@/lib/formato";
 import { adicionalesOfrecidos, desglose, serviciosOfrecidos } from "@/lib/negocio";
 import type { Descuento } from "@/lib/consultas";
 import type { Catalogo, ExtraId, ServicioId } from "@/lib/tipos";
+import { CampoTotal } from "./CampoTotal";
 import { Error } from "./ErrorDeCampo";
 
 type Props = {
@@ -15,10 +16,11 @@ type Props = {
 };
 
 const opcion = (elegida: boolean) =>
-  `flex min-h-11.5 cursor-pointer flex-wrap items-center justify-between gap-x-2 rounded-[10px] bg-hundido px-3.5 py-1.5 leading-tight transition-colors hover:bg-hundido-hover has-focus-visible:outline-3 has-focus-visible:outline-tinta max-sm:px-2.5 bajita:min-h-10 ${
+  `relative flex min-h-11.5 cursor-pointer flex-wrap items-center justify-between gap-x-2 rounded-[10px] bg-hundido px-3.5 py-1.5 leading-tight transition-colors hover:bg-hundido-hover has-focus-visible:outline-3 has-focus-visible:outline-tinta max-sm:px-2.5 lg:min-h-13 lg:flex-col lg:items-start lg:justify-center lg:px-3 lg:py-1 ${
     elegida ? "ring-2 ring-tinta ring-inset" : ""
   }`;
-const OPCIONES = "grid grid-cols-2 gap-1.5 [&>:last-child:nth-child(odd)]:col-span-full";
+/** En la computadora, de a tres y el precio abajo (cola-y-carga, S3). */
+const OPCIONES = "grid grid-cols-2 gap-1.5 max-lg:[&>:last-child:nth-child(odd)]:col-span-full lg:grid-cols-3";
 const PRECIO = "text-tinta-suave tabular-nums";
 
 /** El servicio, con el precio de lista: la promo se descuenta en el total. Solo los que ofrece el local; la descripción, en el título. */
@@ -41,7 +43,7 @@ export function ElegirServicio({ catalogo, servicio, error, onServicio }: Pick<P
 }
 
 /** Los adicionales que ofrece el local, en el orden del catálogo aunque se toquen salteados. */
-export function ElegirAdicionales({ catalogo, extras, onExtras }: Pick<Props, "catalogo" | "extras" | "onExtras">) {
+export function ElegirAdicionales({ catalogo, extras, error, onExtras }: Pick<Props, "catalogo" | "extras" | "error" | "onExtras">) {
   const ofrecidos = adicionalesOfrecidos(catalogo);
   const alternar = (id: ExtraId) =>
     onExtras(extras.includes(id) ? extras.filter((x) => x !== id) : ofrecidos.map((x) => x.id).filter((x) => x === id || extras.includes(x)));
@@ -59,6 +61,7 @@ export function ElegirAdicionales({ catalogo, extras, onExtras }: Pick<Props, "c
           </label>
         ))}
       </div>
+      <Error id="error-extras" texto={error} />
     </fieldset>
   );
 }
@@ -66,8 +69,10 @@ export function ElegirAdicionales({ catalogo, extras, onExtras }: Pick<Props, "c
 /**
  * Lo que va a pagar. Arriba van los precios de lista; con promo, la rebaja se
  * muestra aparte, para que servicio más adicionales menos la promo dé el total.
+ * El total se puede escribir a mano (`escrito`; cola-y-carga, S4).
  */
-export function TotalTrabajo({ catalogo, servicio, extras, descuento }: Pick<Props, "catalogo" | "servicio" | "extras" | "descuento">) {
+export function TotalTrabajo(props: Pick<Props, "catalogo" | "servicio" | "extras" | "descuento" | "error"> & { escrito: string | undefined; setEscrito: (valor: string | undefined) => void }) {
+  const { catalogo, servicio, extras, descuento, escrito, setEscrito, error } = props;
   if (servicio) {
     const d = desglose(catalogo, servicio, extras, descuento?.porcentaje ?? null);
     return (
@@ -77,7 +82,7 @@ export function TotalTrabajo({ catalogo, servicio, extras, descuento }: Pick<Pro
             {pesos(d.lista)} menos {descuento?.porcentaje}% por {descuento?.motivo}: −{pesos(d.rebaja)}
           </p>
         ) : null}
-        <p className="text-[1.625rem] leading-tight font-semibold tabular-nums"><span className="sr-only">Total </span>{pesos(d.total)}</p>
+        <CampoTotal id="campo-importe" valor={d.total} lista={d.total} escrito={escrito} setEscrito={setEscrito} error={error} />
       </div>
     );
   }
