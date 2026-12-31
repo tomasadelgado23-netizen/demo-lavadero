@@ -144,7 +144,7 @@ describe("la hoja del auto (S5, S6)", () => {
     const { e, l } = cargado(base(), { salida: "10:30", extras: ["motor"], nota: "Sin siliconas" });
     const h = hoja(e, l);
     const t = texto(h);
-    for (const x of ["No llega a las 10:30. Va a estar 10:45.", "A secado", "Avisar por WhatsApp", "Servicio Tradicional", "Adicionales Motor", "Nota Sin siliconas", `Total ${pesos(l.importe)}`]) expect(t).toContain(x);
+    for (const x of ["No llega a las 10:30. Va a estar 10:45.", "A secado", "Avisar por WhatsApp", "Servicio Tradicional", "Adicionales Motor", "Nota fija Sin siliconas", `Total ${pesos(l.importe)}`]) expect(t).toContain(x);
     expect(decodeURIComponent(h)).toContain("va a estar listo a las 10:45");
   });
   it("sin adicionales ni nota, esas filas no están", () => {

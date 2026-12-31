@@ -1,22 +1,39 @@
+import { useState } from "react";
 import { hora } from "@/lib/formato";
 import { MAX_MODELO } from "@/lib/salida";
 import { Error } from "./ErrorDeCampo";
 import { Renglon } from "./Renglon";
 
-/** La nota del cliente («sin siliconas»), siempre a la vista (cola-y-carga, S3). */
-export function CampoNota({ nota, setNota }: { nota: string; setNota: (valor: string) => void }) {
+type Nota = { valor: string; cambiar: (valor: string) => void };
+
+/**
+ * La nota de esta visita («no tocar el baúl»), siempre a la vista (cola-y-carga, S3). La
+ * fija del cliente («sin siliconas») se lee debajo si tiene, y se abre desde el rótulo:
+ * otro campo más no entraría sin bajar en la notebook del local.
+ */
+export function CampoNota({ visita, fija, fijaTocada }: { visita: Nota; fija: Nota; fijaTocada: boolean }) {
+  const [abierta, setAbierta] = useState(false);
+  const conCampo = abierta || fijaTocada;
   return (
-    <Renglon rotulo="Nota" para="campo-nota">
-      <input
-        id="campo-nota"
-        value={nota}
-        title="Queda en la ficha del cliente"
-        onChange={(e) => setNota(e.target.value)}
-        maxLength={80}
-        autoComplete="off"
-        className="campo"
-      />
-    </Renglon>
+    <div className="min-w-0 py-2 bajita:py-1.5">
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <label htmlFor="campo-nota">Nota de esta visita</label>
+        {conCampo ? null : (
+          <button type="button" onClick={() => setAbierta(true)} className="-my-2.5 min-h-11 text-tinta-suave hover:text-tinta">
+            {fija.valor ? "Cambiar la fija" : "Agregar nota fija"}
+          </button>
+        )}
+      </div>
+      <input id="campo-nota" value={visita.valor} onChange={(e) => visita.cambiar(e.target.value)} maxLength={80} autoComplete="off" className="campo" />
+      {conCampo ? (
+        <div className="mt-3">
+          <label htmlFor="campo-nota-fija" className="mb-1.5 block">Nota fija, para todas sus visitas</label>
+          <input id="campo-nota-fija" value={fija.valor} onChange={(e) => fija.cambiar(e.target.value)} maxLength={80} autoComplete="off" autoFocus={abierta} className="campo" />
+        </div>
+      ) : fija.valor ? (
+        <p className="mt-1 text-sm wrap-anywhere text-ambar-texto">Siempre: {fija.valor}</p>
+      ) : null}
+    </div>
   );
 }
 

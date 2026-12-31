@@ -100,7 +100,7 @@ export function FichaCliente(props: {
         </button>
       </form>
 
-      {cliente.nota ? <p className="mt-5 wrap-anywhere">Nota: {cliente.nota}</p> : null}
+      {cliente.nota ? <p className="mt-5 wrap-anywhere">Nota fija: {cliente.nota}</p> : null}
 
       <section aria-labelledby="historial" className="mt-8">
         <h3 id="historial" className="text-lg font-medium" title={`Los de ${nombreLocal(estado, local)}`}>

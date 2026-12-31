@@ -128,7 +128,7 @@ export type Demora = { lavado: Lavado; listo: number };
 export function textoDemora(e: Estado, { lavado, listo }: Demora): string {
   const cliente = buscarCliente(e, lavado.clienteId);
   const saludo = cliente ? hola(cliente) : "¡Hola!";
-  return `${saludo} Tu auto ${lavado.patente} va a estar listo a las ${hora(listo)}. Te avisamos apenas esté.`;
+  return `${saludo} Tu vehículo ${lavado.patente} va a estar listo a las ${hora(listo)}. Te avisamos apenas esté.`;
 }
 
 /** El enlace que abre WhatsApp con ese texto, como el aviso de listo. `null` sin cliente. */

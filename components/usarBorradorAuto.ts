@@ -46,6 +46,8 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
   const [servicio, setServicio] = useState<ServicioId | null>(servicioInicial);
   const [extras, setExtras] = useState<ExtraId[]>([]);
   const [nota, setNota] = useState("");
+  // La de esta visita no viene de antes: no depende de a quién se reconozca.
+  const [notaVisita, setNotaVisita] = useState("");
   // La nota del cliente reconocido, como vino: sin tocarla, la carga no la manda.
   const [notaGuardada, setNotaGuardada] = useState("");
   const [nombre, setNombre] = useState("");
@@ -140,6 +142,7 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     setExtras([]);
     setNota("");
     setNotaGuardada("");
+    setNotaVisita("");
     setNombre("");
     setModelo("");
     setSalida("");
@@ -155,14 +158,14 @@ export function useBorradorAuto(estado: Estado, servicioInicial: ServicioId | nu
     ? (p.normalizada.match(/[A-Z]+|\d+/g) ?? []).join(" ")
     : patente.trim() || (telefono.trim() || nombre.trim() || modelo.trim() || salida || esperaEnLocal || servicio !== servicioInicial ? "la carga" : "");
   // Lo escrito vive en la memoria: recargar lo perdería, esté o no abierta la hoja.
-  useOcupado("auto", aMedias !== "" || extras.length > 0 || total !== undefined || nota.trim() !== notaGuardada.trim());
+  useOcupado("auto", aMedias !== "" || extras.length > 0 || total !== undefined || notaVisita.trim() !== "" || nota.trim() !== notaGuardada.trim());
   // Al abrir, el cursor va a lo que falta: la patente, el teléfono o, si ya vino, el servicio.
   const primerCampo = !patente.trim() ? "#campo-patente" : conocido ? 'input[name="servicio"]' : "#campo-telefono";
 
   return {
-    patente, telefono, servicio, extras, nota, notaGuardada, nombre, modelo, salida, esperaEnLocal, total, errores,
+    patente, telefono, servicio, extras, nota, notaGuardada, notaVisita, nombre, modelo, salida, esperaEnLocal, total, errores,
     conocido, ultimo, porTelefono, guardado, aMedias, primerCampo,
-    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setTotal: escribirTotal, setExtras, setNota, setErrores, vaciar, alPasar,
+    escribirPatente, escribirTelefono, escribirNombre, setModelo, setSalida, setEsperaEnLocal, setServicio: elegirServicio, setTotal: escribirTotal, setExtras, setNota, setNotaVisita, setErrores, vaciar, alPasar,
   };
 }
 
