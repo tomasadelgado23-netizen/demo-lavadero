@@ -151,37 +151,27 @@
 /*
  * Lo que se baja por dentro (las hojas y las pantallas). Con mouse, la barra a la
  * vista: en la notebook del local, con la pantalla ampliada, nadie sabía que
- * «Hora de retiro» estaba más abajo. Con el dedo no hace falta. Mira el mouse y no
+ * «Hora de retiro» estaba más abajo. Con el dedo no hace falta. Mira si hay un mouse o un pad (también en una táctil) y no
  * el ancho: ampliada al 150 %, una notebook mide lo mismo que una tablet.
  */
 @utility barra-con-mouse {
   /* Sin `scrollbar-width` ni `scrollbar-color`: con ellos Chrome y Edge ignoran lo de abajo y el sistema puede esconderla. */
   &::-webkit-scrollbar {
     display: block;
-    width: 22px;
+    width: 44px;
   }
-  /* Las flechas de arriba y abajo, para bajar tocando con el mouse si no anda la rueda. */
-  &::-webkit-scrollbar-button:single-button {
-    display: block;
-    height: 32px;
-    background: var(--hundido) center / 16px no-repeat;
-  }
-  &::-webkit-scrollbar-button:single-button:hover {
-    background-color: var(--hundido-hover);
-  }
-  &::-webkit-scrollbar-button:single-button:vertical:decrement {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ededed' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 15 7-7 7 7'/%3E%3C/svg%3E");
-  }
-  &::-webkit-scrollbar-button:single-button:vertical:increment {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ededed' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E");
+  /* En las puntas van ▲ y ▼ (`FlechasDeBajar`): la barra les deja su lugar, y las del sistema no salen. */
+  &::-webkit-scrollbar-button {
+    display: none;
   }
   &::-webkit-scrollbar-track {
+    margin-block: 60px;
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
     background: var(--tinta-tenue);
     border-radius: 999px;
-    border: 6px solid transparent;
+    border: 15px solid transparent;
     background-clip: padding-box;
   }
   &::-webkit-scrollbar-thumb:hover {
@@ -191,7 +181,7 @@
   @supports not selector(::-webkit-scrollbar) {
     scrollbar-color: var(--tinta-tenue) transparent;
   }
-  @media (pointer: coarse) {
+  @media not (any-pointer: fine) {
     scrollbar-width: none;
     &::-webkit-scrollbar {
       display: none;

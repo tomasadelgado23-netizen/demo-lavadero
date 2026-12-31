@@ -61,10 +61,10 @@ describe("barras de desplazamiento (S22, corregido 2026-12-30)", () => {
   it("con mouse, la de las hojas se ve: en la notebook del local nadie encontraba «Hora de retiro»", () => {
     const css = readFileSync("app/estilos/utilidades.css", "utf8");
     const bloque = css.slice(css.indexOf("@utility barra-con-mouse"));
-    const conDedo = bloque.indexOf("@media (pointer: coarse)");
+    const conDedo = bloque.indexOf("@media not (any-pointer: fine)");
     // Con las propiedades estándar, Chrome y Edge ignoran `::-webkit-scrollbar` y Windows la puede esconder.
     expect(bloque.slice(0, bloque.indexOf("@supports not")).replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/scrollbar-(width|color)/);
-    expect(bloque.slice(0, conDedo)).toMatch(/::-webkit-scrollbar\s*\{\s*display:\s*block;\s*width:\s*22px/);
+    expect(bloque.slice(0, conDedo)).toMatch(/::-webkit-scrollbar\s*\{\s*display:\s*block;\s*width:\s*44px/);
     expect(bloque.slice(conDedo)).toMatch(/::-webkit-scrollbar\s*\{\s*display:\s*none/);
     for (const [n, f] of fuentes) if (/overflow-y-auto/.test(f) && !n.includes("Lateral")) expect([n, /barra-con-mouse/.test(f)]).toEqual([n, true]);
   });
