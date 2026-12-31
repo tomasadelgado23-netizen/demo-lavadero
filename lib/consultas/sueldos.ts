@@ -14,7 +14,7 @@ const sueldosDe = (e: Estado, local: LocalId) => e.gastos.filter(esSueldo).filte
 /** Los empleados a los que ya se les pagó en el local, por nombre; cada uno como se escribió la última vez. */
 export function empleadosDe(e: Estado, local: LocalId): string[] {
   const nombres = new Map(sueldosDe(e, local).map((g) => [clave(g.sueldo.empleado), g.sueldo.empleado]));
-  return [...nombres.values()].toSorted((a, b) => a.localeCompare(b, "es"));
+  return [...nombres.values()].sort((a, b) => a.localeCompare(b, "es"));
 }
 
 /** El nombre para guardar al pagar: si ya estaba, como estaba. */
@@ -26,7 +26,7 @@ export function pagosDeLaSemana(e: Estado, local: LocalId, empleado: string, sin
   const desde = inicioDelPeriodo(e.ahora, "semana");
   const pagos = sueldosDe(e, local).filter(
     (g) => g.id !== sin && clave(g.sueldo.empleado) === clave(empleado) && g.hora >= desde && g.hora < desde + 7 * DIA,
-  ).toSorted((a, b) => a.hora - b.hora);
+  ).sort((a, b) => a.hora - b.hora);
   return { total: pagos.reduce((t, g) => t + g.monto, 0), pagos };
 }
 

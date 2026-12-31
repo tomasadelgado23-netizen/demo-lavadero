@@ -177,7 +177,7 @@ function mover(e: Estado, tipo: Tipo, local: LocalId, id: string, despuesDe: str
   const resto = lista.filter((x) => x.id !== id);
   const previo = despuesDe === null ? -1 : resto.findIndex((x) => x.id === despuesDe);
   if (!actual || (despuesDe !== null && previo < 0)) return noEsta(e, tipo, local);
-  return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, [tipo]: resto.toSpliced(previo + 1, 0, actual) } }) };
+  return { ok: true, estado: cambiarLocal(e, local, { catalogo: { ...catalogo, [tipo]: [...resto.slice(0, previo + 1), actual, ...resto.slice(previo + 1)] } }) };
 }
 export const moverServicio = (e: Estado, local: LocalId, servicio: ServicioId, despuesDe: ServicioId | null) => mover(e, "servicios", local, servicio, despuesDe);
 export const moverAdicional = (e: Estado, local: LocalId, extra: ExtraId, despuesDe: ExtraId | null) => mover(e, "extras", local, extra, despuesDe);

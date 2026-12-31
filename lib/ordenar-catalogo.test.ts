@@ -81,6 +81,17 @@ describe("«Lugar en la lista», en Ajustes", () => {
     const editar = { tipo: "editarServicio", datos: { local: 1, servicio: "premium", datos: { precio: "60.000" } } };
     expect(aplicar.mock.calls.map(([p]) => p)).toEqual([[mover], [editar, mover], [editar]]);
   });
+  it("elegir «Primero» y guardar manda solo mover", () => {
+    const { form } = lista(nuevo(), "premium");
+    const guardar = vi.fn(() => null);
+    usar(
+      FormularioCatalogo,
+      { ...form, guardar },
+      (x) => (buscarNodo(x, (n) => n.type === "select").props.onChange as (ev: unknown) => void)({ target: { value: "" } }),
+      (x) => (buscarNodo(x, (n) => n.type === "form").props.onSubmit as (ev: unknown) => void)({ preventDefault: nada, timeStamp: 9e8 }),
+    );
+    expect(guardar.mock.calls).toEqual([[expect.objectContaining({ nombre: "Premium" }), { lugar: "" }]]);
+  });
   it("en los adicionales manda el suyo", () => {
     const { aplicar, form } = lista(nuevo(), "matafuego", "adicionales");
     form.guardar(escrito, { lugar: "motor" });
