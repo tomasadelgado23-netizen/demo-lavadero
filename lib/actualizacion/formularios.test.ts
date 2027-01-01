@@ -94,6 +94,7 @@ describe("el auto a medio cargar", () => {
     ["espera en el local", (b) => b.setEsperaEnLocal(true)],
     ["adicional", (b) => b.setExtras(["motor"])],
     ["nota", (b) => b.setNota("ojo")],
+    ["nota de la visita", (b) => b.setNotaVisita("ojo")],
   ])("con %s ocupa, y vacío otra vez no", (_, paso) => {
     expect(conBorrador(null, paso)).toBe(true);
     expect(conBorrador(null, paso, (b) => b.vaciar())).toBe(false);

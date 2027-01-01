@@ -15,8 +15,10 @@ export type DatosAuto = {
   servicio: ServicioId | null;
   local: LocalId;
   extras?: ExtraId[];
-  /** Sin tocar (`undefined`), se queda la nota que el cliente ya tenía. */
+  /** La fija del cliente. Sin tocar (`undefined`), se queda la que ya tenía. */
   nota?: string;
+  /** La de esta visita: queda en el lavado y no vuelve la próxima. */
+  notaVisita?: string;
   /**
    * Obligatorio si el cliente es nuevo o no tenemos su nombre. Si ya lo tenemos,
    * vacío lo deja como está y otro nombre lo corrige en su ficha (S1).
@@ -102,6 +104,7 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
         ...(datos.importe !== undefined ? { precioCalculado: calculado } : {}),
         entro: e.ahora,
         ...(modelo ? { modelo } : {}),
+        ...(datos.notaVisita?.trim() ? { notaVisita: datos.notaVisita.trim() } : {}),
         ...(salida !== null ? { salida } : {}),
         ...(datos.duracion !== undefined && !detailing ? { duracion: datos.duracion } : {}),
         ...(datos.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),

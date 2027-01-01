@@ -85,13 +85,13 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
     evento.preventDefault();
     // El segundo toque del que abrió la hoja (QA total, S3).
     if (!toques.vale(evento.timeStamp)) return;
-    const { patente, telefono, servicio, extras, nota, nombre, modelo } = b;
+    const { patente, telefono, servicio, extras, nota, notaVisita, nombre, modelo } = b;
     const salida = esperaEnLocal ? hora(desde) : b.salida;
     // El total escrito a mano (cola-y-carga, S4) va solo si no es el calculado.
     const leido = b.total === undefined ? null : leerPrecio(b.total);
     const errorImporte = leido && !leido.ok ? leido.error : undefined;
     const aMano = leido?.ok && servicio && leido.pesos !== precioCon(catalogo, servicio, extras, descuento?.porcentaje ?? null) ? { importe: leido.pesos } : {};
-    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(esperaEnLocal ? { esperaEnLocal } : {}), ...(detailing ? {} : { colaManual: true }), ...aMano });
+    const pedido = pedir("cargarAuto", { patente, telefono, servicio, local, extras, nombre, modelo, salida, ...(nota === b.notaGuardada ? {} : { nota }), ...(notaVisita.trim() ? { notaVisita } : {}), ...(esperaEnLocal ? { esperaEnLocal } : {}), ...(detailing ? {} : { colaManual: true }), ...aMano });
     const resultado = probar(estado, pedido);
     // La hora que ya pasó se mira solo acá, no en `admitir` (QA final, S7). El detailing no pide hora.
     const pasada = !detailing && !esperaEnLocal && horaPasada(salida, estado.ahora);
@@ -158,7 +158,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
           {tope && !detailing ? (
             <p className="text-tinta-suave">Hoy no llega antes de medianoche: la sugerencia queda en {hora(desde)}.</p>
           ) : null}
-          <CampoNota nota={b.nota} setNota={b.setNota} />
+          <CampoNota visita={{ valor: b.notaVisita, cambiar: b.setNotaVisita }} fija={{ valor: b.nota, cambiar: b.setNota }} fijaTocada={b.nota !== b.notaGuardada} />
         </div>
         <div className={`${COLUMNA} lg:pt-2 bajita:pt-1.5`}>
           <ElegirServicio catalogo={catalogo} servicio={b.servicio} error={b.errores.servicio} onServicio={b.setServicio} />

@@ -30,7 +30,7 @@ export type Cliente = {
   /** Porcentaje prometido, que se descuenta en el próximo lavado. */
   descuento: number | null;
   promoEn: number | null;
-  /** Lo que el encargado tiene que saber de este auto: "sin siliconas". */
+  /** La fija, que sale en todas sus visitas: "sin siliconas". */
   nota: string | null;
 };
 
@@ -81,6 +81,8 @@ export type Lavado = {
   empezo?: number;
   /** Modelo del auto en texto libre («Mobi», «Gol»): el equipo los reconoce así. */
   modelo?: string;
+  /** Lo que hay que saber en esta visita: «no tocar el baúl». La fija es la del cliente. */
+  notaVisita?: string;
   /** Hora a la que el cliente lo quiere retirar. Obligatoria al cargar desde la hora de salida (S6); los de antes pueden no tenerla: sin hora va al final. */
   salida?: number;
   /** Minutos que va a tardar hasta estar listo, con el secado incluido, si se eligió al cargar. Reemplaza al promedio de su servicio (`tiemposDe`). */

@@ -98,7 +98,7 @@ describe("Inicio, por etapa (S4)", () => {
   });
   it("la nota del cliente queda a la vista, en ámbar, mientras el auto está adentro", () => {
     const a = cargado(base(), { salida: "18:00", nota: "No tocar el baúl" });
-    expect(inicio(a.e)).toMatch(/text-ambar-texto[^>]*>(<span[^>]*>Nota: <\/span>)?No tocar el baúl/);
+    expect(inicio(a.e)).toMatch(/text-ambar-texto[^>]*>(<span[^>]*>Nota fija: <\/span>)?No tocar el baúl/);
   });
   it("sin la franja, el aviso de arriba ni palabras de antes", () => {
     const t = texto(inicio(cargado(base(), { salida: "10:20" }).e));
@@ -144,7 +144,7 @@ describe("la hoja del auto (S5, S6)", () => {
     const { e, l } = cargado(base(), { salida: "10:30", extras: ["motor"], nota: "Sin siliconas" });
     const h = hoja(e, l);
     const t = texto(h);
-    for (const x of ["No llega a las 10:30. Va a estar 10:45.", "A secado", "Avisar por WhatsApp", "Servicio Tradicional", "Adicionales Motor", "Nota Sin siliconas", `Total ${pesos(l.importe)}`]) expect(t).toContain(x);
+    for (const x of ["No llega a las 10:30. Va a estar 10:45.", "A secado", "Avisar por WhatsApp", "Servicio Tradicional", "Adicionales Motor", "Nota fija Sin siliconas", `Total ${pesos(l.importe)}`]) expect(t).toContain(x);
     expect(decodeURIComponent(h)).toContain("va a estar listo a las 10:45");
   });
   it("sin adicionales ni nota, esas filas no están", () => {

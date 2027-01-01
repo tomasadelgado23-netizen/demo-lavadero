@@ -157,7 +157,7 @@ describe("S7: una hora de retiro que ya pasó", () => {
     const manda = vi.fn();
     const setErrores = vi.fn();
     const borrador = {
-      patente: "AB123CD", telefono: "3516120000", servicio: "tradicional", extras: [], nota: "", nombre: "Rita", modelo: "", salida: "18:29", esperaEnLocal: false,
+      patente: "AB123CD", telefono: "3516120000", servicio: "tradicional", extras: [], nota: "", notaVisita: "", nombre: "Rita", modelo: "", salida: "18:29", esperaEnLocal: false,
       masAbierto: false, errores: {}, porTelefono: [], guardado: "", vaciar: nada, setErrores, ...cambio,
     } as never;
     usar(FormularioAuto, { estado: { ...vacio(), ahora }, hacer: manda, local: 2 as const, borrador, alCargar: nada }, (x) =>

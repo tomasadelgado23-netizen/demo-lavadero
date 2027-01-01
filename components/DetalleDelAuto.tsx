@@ -36,7 +36,8 @@ export function DetalleDelAuto({ lavado: l, estado, hacer, ir }: { lavado: Lavad
   const filas = [
     { dt: "Servicio", dd: servicioDe(catalogo, l.servicio)?.nombre ?? l.servicio },
     { dt: "Adicionales", dd: l.extras.map((x) => adicionalDe(catalogo, x)?.nombre ?? x).join(", ") },
-    { dt: "Nota", dd: cliente?.nota },
+    { dt: "Nota", dd: l.notaVisita },
+    { dt: "Nota fija", dd: cliente?.nota },
     { dt: "Total", dd: pesos(l.importe), fuerte: true },
   ].filter((f) => f.dd);
 

@@ -163,7 +163,7 @@ describe("aviso de demora", () => {
   it("el WhatsApp al cliente dice a qué hora va a estar", () => {
     const a = cargado(base(), { salida: "10:30", nombre: "Sofía Paz", telefono: "3514441234" });
     const demora = { lavado: a.l, listo: aLas(a.e, 10, 45) };
-    expect(textoDemora(a.e, demora)).toBe(`¡Hola, Sofía! Tu auto ${a.l.patente} va a estar listo a las 10:45. Te avisamos apenas esté.`);
+    expect(textoDemora(a.e, demora)).toBe(`¡Hola, Sofía! Tu vehículo ${a.l.patente} va a estar listo a las 10:45. Te avisamos apenas esté.`);
     expect(enlaceDemora(a.e, demora)).toContain(`text=${encodeURIComponent(textoDemora(a.e, demora))}`);
   });
 });

@@ -98,6 +98,7 @@ const FORMAS: Record<TipoComando, Regla> = {
     local,
     extras: opcional(lista(texto)),
     nota: opcional(texto),
+    notaVisita: opcional(texto),
     nombre: opcional(texto),
     modelo: opcional(texto),
     salida: opcional(texto),
