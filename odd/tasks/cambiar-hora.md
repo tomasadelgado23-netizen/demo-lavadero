@@ -18,7 +18,7 @@ S3 — La guía lo dice en una línea y sigue en dos páginas.
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1–S3 | worker | el commit de la función |
+| T1 | S1–S3 | worker | ad282d0 |
 | T2 | todas | revisión nativa + navegador + PR | |
 
 ## Log
