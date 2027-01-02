@@ -73,6 +73,8 @@ export function cargarAuto(antes: Estado, datos: DatosAuto, origen?: string): Re
 
   // Solo con la carga ya válida: sale de la espera del otro local. Antes esto se rechazaba, así que nada de lo ya aceptado pasa por acá.
   for (const l of sinTerminar) {
+    // Esta carga es anterior y llegó tarde, de un equipo sin internet: el que llegó después sí está.
+    if (l.entro > e.ahora) continue;
     const r = anularLavado(e, l.id, `Se cargó en ${nombreLocal(e, local)}`);
     if (r.ok) e = r.estado;
   }

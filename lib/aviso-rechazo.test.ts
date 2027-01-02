@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AvisoSinGuardar } from "@/components/BarraNovedad";
-import { useAvisos } from "@/components/usarAvisos";
+import { guardarSinLeer, leerSinLeer, useAvisos } from "@/components/usarAvisos";
 import { ESPERA_BOTON_MS, QUIETA_MS } from "./actualizacion/decidir";
 import { crearOcupaciones } from "./actualizacion/ocupado";
 import { crearIntentos, crearVigia } from "./actualizacion/vigia";
@@ -48,6 +48,20 @@ describe("queda a la vista hasta «Entendido»", () => {
     usar(() => void (avisos = useAvisos()) as never, {}, () => avisos.rechazar([rechazo("g1", "Hielo")], e, "dueno"), () => avisos.rechazar([rechazo("g2", "Trapos")], e, 1), () => avisos.entendido(1));
     expect(avisos.sinGuardarDe("dueno")[0]).toContain("Gasto Hielo");
     for (const rol of [1, 2, null] as const) expect(avisos.sinGuardarDe(rol)).toEqual([]);
+  });
+  it("sin leer, vuelve al recargar la página; leído o sin lugar donde guardarlo, no", () => {
+    const m = new Map<string, string>();
+    const almacen = () => ({ getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) });
+    const aviso = [{ rol: 1 as const, texto: "No se guardó 1 cambio." }];
+    guardarSinLeer(aviso, almacen);
+    expect(leerSinLeer(almacen)).toEqual(aviso);
+    guardarSinLeer([], almacen);
+    expect(m.size).toBe(0);
+    m.set("lavadero:sin-leer", "{roto");
+    expect(leerSinLeer(almacen)).toEqual([]);
+    const negado = () => { throw new Error("SecurityError"); };
+    expect(() => guardarSinLeer(aviso, negado)).not.toThrow();
+    expect(leerSinLeer(negado)).toEqual([]);
   });
   it("la barra lo dice y trae «Entendido»", () => {
     const entendido = vi.fn();

@@ -72,6 +72,19 @@ describe("S1: el auto olvidado en espera en el otro local", () => {
     await seReaplicaIgual();
   });
 
+  it("una carga de ayer que llega tarde no saca de la espera al que llegó hoy al otro local, y no se pierde su cobro", async () => {
+    const hoy = auto(2, LUNES + DIA);
+    await mandar(enc2, hoy);
+    const ayer = auto(1);
+    const suyo = { lavadoId: ayer.id };
+    const r = await mandar(enc1, ayer, comando("pasarALavado", suyo), comando("pasarASecado", suyo), comando("marcarListo", { ...suyo, avisar: false }), comando("cobrar", { ...suyo, medio: "efectivo" }));
+    expect(r.map((x) => x.motivo)).toEqual([null, null, null, null, null]);
+    const todo = await ve(dueno);
+    expect(todo.anulados ?? []).toEqual([]);
+    expect(todo.lavados.map((l) => [l.local, l.esperando ?? false, l.cobro?.medio])).toEqual([[2, true, undefined], [1, false, "efectivo"]]);
+    await seReaplicaIgual();
+  });
+
   it("si en el otro se está lavando, se rechaza y no cambia nada; el rechazo no se reaplica aunque después entraría", async () => {
     const enDos = auto(2);
     await mandar(enc2, enDos, comando("pasarALavado", { lavadoId: enDos.id }));

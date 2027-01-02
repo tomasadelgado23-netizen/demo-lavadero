@@ -36,7 +36,7 @@ import { PantallaMostrador } from "./PantallaMostrador";
 import { limpiarCacheDeLaApp } from "./RegistrarSW";
 import type { Hacer } from "./tipos-app";
 import { useActualizacion } from "./usarActualizacion";
-import { useAvisos } from "./usarAvisos";
+import { guardarSinLeer, useAvisos } from "./usarAvisos";
 import { useBorradorAuto } from "./usarBorradorAuto";
 import { irAlHash, useHash } from "./usarHash";
 import { useOcupado } from "./usarOcupado";
@@ -134,7 +134,10 @@ export function App() {
   // «Cambiar mi clave» (onboarding S1): la hoja, abierta o no.
   const [cambiandoClave, setCambiandoClave] = useState(false);
   // Cerrada la sesión, se borra la caché de la app: en un equipo compartido no queda nada del que se fue.
-  const cerrarSesion = () => sync.salir().then(() => limpiarCacheDeLaApp());
+  const cerrarSesion = () => sync.salir().then(() => {
+    guardarSinLeer([]);
+    return limpiarCacheDeLaApp();
+  });
   const [salida] = useState(() =>
     crearSalida({
       pendientes: () => sync.pendientesAlSalir(),
