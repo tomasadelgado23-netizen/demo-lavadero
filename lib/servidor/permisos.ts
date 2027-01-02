@@ -37,6 +37,7 @@ const TOCA: { [T in TipoComando]: (e: Estado, d: DatosDe<T>) => Toca } = {
   anularLavado: (e, d) => delLavado(e, d.lavadoId),
   volverEtapa: (e, d) => delLavado(e, d.lavadoId),
   cambiarServicio: (e, d) => delLavado(e, d.lavadoId),
+  cambiarHora: (e, d) => delLavado(e, d.lavadoId),
   cobrar: (e, d) => delLavado(e, d.lavadoId),
   deshacerCobro: (e, d) => delLavado(e, d.lavadoId),
   cargarGasto: (_e, d) => [d.local],

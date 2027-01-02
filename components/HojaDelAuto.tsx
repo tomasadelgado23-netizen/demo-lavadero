@@ -5,7 +5,7 @@ import { estadoDe } from "@/lib/lugares";
 import { precioDeLista, trabajoDe } from "@/lib/negocio";
 import type { Estado, Lavado } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
-import { AnularLavado, CambiarServicio } from "./AccionesDelAuto";
+import { AnularLavado, CambiarHora, CambiarServicio } from "./AccionesDelAuto";
 import { Chapa } from "./Chapa";
 import { CobrarAuto } from "./CobrarAuto";
 import { DetalleDelAuto } from "./DetalleDelAuto";
@@ -14,7 +14,7 @@ import { PanelAvisar } from "./PanelAvisar";
 import type { Hacer } from "./tipos-app";
 import { useCobro } from "./usarCobro";
 
-export type PasoHoja = "detalle" | "aviso" | "cobrar" | "servicio" | "anular";
+export type PasoHoja = "detalle" | "aviso" | "cobrar" | "hora" | "servicio" | "anular";
 export type AbrirHoja = (ev: Pick<MouseEvent, "timeStamp">, lavado: Lavado, paso?: PasoHoja) => void;
 
 /** La etapa con la que se abrió: si otro equipo mueve el auto, el paso ya no vale. */
@@ -40,7 +40,7 @@ export function useHojaDelAuto(estado: Estado) {
   return { vista, abrir, cerrar: () => setHoja(null) };
 }
 
-const TITULO: Record<Exclude<PasoHoja, "detalle">, string> = { aviso: "Listo", cobrar: "Cobrar", servicio: "Cambiar servicio", anular: "Anular lavado" };
+const TITULO: Record<Exclude<PasoHoja, "detalle">, string> = { aviso: "Listo", cobrar: "Cobrar", hora: "Cambiar hora", servicio: "Cambiar servicio", anular: "Anular lavado" };
 
 /** El auto elegido, al costado. Cada paso cambia el contenido de la misma hoja: nunca hay una sobre otra (S5). */
 export function HojaDelAuto(props: { estado: Estado; hacer: Hacer; vista: { lavado: Lavado; paso: PasoHoja } | null; ir: AbrirHoja; cerrar: () => void }) {
@@ -103,6 +103,7 @@ function Paso({ estado, hacer, lavado: l, paso, ir, cerrar }: { estado: Estado; 
               />
             </>
           ) : null}
+          {paso === "hora" ? <CambiarHora lavado={l} estado={estado} hacer={hacerYCerrar} volver={volver} /> : null}
           {paso === "servicio" ? <CambiarServicio lavado={l} estado={estado} hacer={hacer} cerrar={cerrar} volver={volver} /> : null}
           {paso === "anular" ? <AnularLavado lavado={l} hacer={hacerYCerrar} volver={volver} /> : null}
         </>

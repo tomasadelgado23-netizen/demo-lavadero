@@ -114,6 +114,7 @@ const FORMAS: Record<TipoComando, Regla> = {
   anularLavado: objeto({ lavadoId: texto, motivo: opcional(texto) }),
   volverEtapa: objeto({ lavadoId: texto, aCola: opcional(booleano) }),
   cambiarServicio: objeto({ lavadoId: texto, servicio: texto, extras: lista(texto), salida: opcional(texto), esperaEnLocal: opcional(booleano), colaManual: opcional(booleano) }),
+  cambiarHora: objeto({ lavadoId: texto, salida: texto, esperaEnLocal: opcional(booleano) }),
   cobrar: objeto({ lavadoId: texto, medio, cuenta: opcional(texto), importe: opcional(numero) }),
   deshacerCobro: objeto({ lavadoId: texto }),
   cargarGasto: gasto,
