@@ -4,35 +4,34 @@ import type { Rechazo } from "@/lib/sincronizacion/cola";
 import type { Estado, Rol } from "@/lib/tipos";
 import type { Novedad } from "./tipos-app";
 
-/** El mismo pedido frenado por lo mismo: otro toque en el mismo botón. */
-const mismo = (a: Rechazo, b: Rechazo) => a.motivo === b.motivo && a.comando.tipo === b.comando.tipo && JSON.stringify(a.comando.datos) === JSON.stringify(b.comando.datos);
-
 /**
  * Los avisos de abajo. `novedad`: la confirmación de lo último, que se va con la
- * siguiente o al cambiar de sección. Lo que no se guardó va aparte (QA 31/12,
- * S3): se junta y queda hasta «Entendido». Es del rol que lo mandó: si en este
- * equipo entra otro, no ve los montos ajenos.
+ * siguiente o al cambiar de sección. Lo que el servidor no aceptó va aparte (QA
+ * 31/12, S3): cada tanda es un aviso, con sus motivos y montos de ese momento, y
+ * queda hasta «Entendido». Es del rol que lo mandó: si en este equipo entra
+ * otro, no ve los montos ajenos ni los borra.
  */
 export function useAvisos() {
   const [novedad, setNovedad] = useState<Novedad | null>(null);
-  const [perdido, setPerdido] = useState<{ rol: Rol | null; rechazos: Rechazo[]; texto: string } | null>(null);
-  const sumar = (nuevos: Rechazo[], estado: Estado | null, rol: Rol | null, soloDistintos: boolean) => {
-    // La confirmación de lo que al final no se guardó ya no vale.
-    setNovedad(null);
-    setPerdido((p) => {
-      const previos = p?.rol === rol ? p.rechazos : [];
-      const rechazos = [...previos, ...(soloDistintos ? nuevos.filter((n) => !previos.some((x) => mismo(x, n))) : nuevos)];
-      return { rol, rechazos, texto: textoDeRechazos(rechazos, estado) };
-    });
-  };
+  const [sinLeer, setSinLeer] = useState<{ rol: Rol | null; texto: string }[]>([]);
   return {
     novedad,
     setNovedad,
-    sinGuardarDe: (rol: Rol | null) => (perdido && perdido.rol === rol ? perdido.texto : null),
+    /** Los que faltan leer, el más viejo primero. */
+    sinGuardarDe: (rol: Rol | null) => sinLeer.filter((x) => x.rol === rol).map((x) => x.texto),
     /** Lo que no aceptó el servidor. */
-    rechazar: (rechazos: Rechazo[], estado: Estado | null, rol: Rol | null) => sumar(rechazos, estado, rol, false),
-    /** Lo que frenó este equipo antes de encolarlo. */
-    vetar: (rechazo: Rechazo, estado: Estado, rol: Rol) => sumar([rechazo], estado, rol, true),
-    entendido: () => setPerdido(null),
+    rechazar: (rechazos: Rechazo[], estado: Estado | null, rol: Rol | null) => {
+      // La confirmación de lo que al final no se guardó ya no vale.
+      setNovedad(null);
+      setSinLeer((previos) => [...previos, { rol, texto: textoDeRechazos(rechazos, estado) }]);
+    },
+    /** Lo que frenó este equipo antes de encolarlo: no se perdió nada, se dice en el momento. */
+    vetar: (rechazo: Rechazo, estado: Estado) => setNovedad({ texto: textoDeRechazos([rechazo], estado) }),
+    /** Leído el primero de ese rol. */
+    entendido: (rol: Rol | null) =>
+      setSinLeer((previos) => {
+        const primero = previos.findIndex((x) => x.rol === rol);
+        return previos.filter((_, i) => i !== primero);
+      }),
   };
 }

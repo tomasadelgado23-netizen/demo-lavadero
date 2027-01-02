@@ -5,13 +5,15 @@ import type { Novedad } from "./tipos-app";
  * Lo que no se guardó (QA 31/12, S3): queda hasta «Entendido», arriba de la
  * confirmación de lo último, sin taparla ni que la tape.
  */
-export function AvisoSinGuardar({ texto, entendido }: { texto: string | null; entendido: () => void }) {
+export function AvisoSinGuardar({ textos, entendido }: { textos: string[]; entendido: () => void }) {
   return (
     <div role="alert" className="shrink-0">
-      {texto === null ? null : (
+      {textos.length === 0 ? null : (
         <div className="llega flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-borde bg-hundido px-4 py-1.5 lg:px-8">
-          <span className="min-w-0 flex-[1_1_16rem] wrap-anywhere">{texto}</span>
-          <button type="button" onClick={(ev) => toques.vale(ev.timeStamp) && entendido()} className="boton ml-auto min-h-11 shrink-0 bg-hundido-hover">
+          <span className="min-w-0 flex-[1_1_16rem] wrap-anywhere">{textos[0]}</span>
+          {/* De a uno: con varios, la barra no crece. */}
+          {textos.length > 1 ? <span className="shrink-0 text-tinta-suave tabular-nums">1 de {textos.length}</span> : null}
+          <button type="button" onClick={(ev) => toques.accion(ev.timeStamp) && entendido()} className="boton ml-auto min-h-11 shrink-0 bg-hundido-hover">
             Entendido
           </button>
         </div>
