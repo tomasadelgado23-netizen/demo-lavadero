@@ -49,6 +49,11 @@ describe("queda a la vista hasta «Entendido»", () => {
     expect(avisos.sinGuardarDe("dueno")[0]).toContain("Gasto Hielo");
     for (const rol of [1, 2, null] as const) expect(avisos.sinGuardarDe(rol)).toEqual([]);
   });
+  it("al salir se olvidan todos, los de cualquier rol", () => {
+    let avisos!: Avisos;
+    usar(() => void (avisos = useAvisos()) as never, {}, () => avisos.rechazar([rechazo("g1", "Hielo")], e, "dueno"), () => avisos.rechazar([rechazo("g2", "Trapos")], e, 1), () => avisos.olvidar());
+    for (const rol of [1, "dueno"] as const) expect(avisos.sinGuardarDe(rol)).toEqual([]);
+  });
   it("sin leer, vuelve al recargar la página; leído o sin lugar donde guardarlo, no", () => {
     const m = new Map<string, string>();
     const almacen = () => ({ getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) });

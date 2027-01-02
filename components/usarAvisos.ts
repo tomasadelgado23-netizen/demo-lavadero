@@ -51,6 +51,8 @@ export function useAvisos() {
     },
     /** Lo que frenó este equipo antes de encolarlo: no se perdió nada, se dice en el momento. */
     vetar: (rechazo: Rechazo, estado: Estado) => setNovedad({ texto: textoDeRechazos([rechazo], estado) }),
+    /** Al salir: en un equipo compartido no queda nada, tampoco guardado. */
+    olvidar: () => setSinLeer([]),
     /** Leído el primero de ese rol. */
     entendido: (rol: Rol | null) =>
       setSinLeer((previos) => {

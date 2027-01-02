@@ -36,7 +36,7 @@ import { PantallaMostrador } from "./PantallaMostrador";
 import { limpiarCacheDeLaApp } from "./RegistrarSW";
 import type { Hacer } from "./tipos-app";
 import { useActualizacion } from "./usarActualizacion";
-import { guardarSinLeer, useAvisos } from "./usarAvisos";
+import { useAvisos } from "./usarAvisos";
 import { useBorradorAuto } from "./usarBorradorAuto";
 import { irAlHash, useHash } from "./usarHash";
 import { useOcupado } from "./usarOcupado";
@@ -110,7 +110,7 @@ export function App() {
       window.removeEventListener("keydown", flechas);
     };
   }, []);
-  const { novedad, setNovedad, sinGuardarDe, rechazar, vetar, entendido } = useAvisos();
+  const { novedad, setNovedad, sinGuardarDe, rechazar, vetar, entendido, olvidar } = useAvisos();
   const sync = useSincronizacion(rechazar);
   // Con una versión nueva en el servidor, se recarga sola en un buen momento.
   const actualizacion = useActualizacion(sync.foto);
@@ -135,7 +135,7 @@ export function App() {
   const [cambiandoClave, setCambiandoClave] = useState(false);
   // Cerrada la sesión, se borra la caché de la app: en un equipo compartido no queda nada del que se fue.
   const cerrarSesion = () => sync.salir().then(() => {
-    guardarSinLeer([]);
+    olvidar();
     return limpiarCacheDeLaApp();
   });
   const [salida] = useState(() =>
