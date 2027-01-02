@@ -3,6 +3,7 @@ import { arquear, avisarPromo, cargarAuto, cargarGasto, cobrar, corregirTelefono
 import { adelantarDias } from "./pruebas/adelantar";
 import { altaCliente } from "./acciones/alta-cliente";
 import { anularLavado, volverEtapa } from "./acciones/anular";
+import { cambiarHora } from "./acciones/cambiar-hora";
 import { cambiarServicio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
@@ -89,6 +90,7 @@ const CASOS: { [T in TipoComando]: Caso<T> } = {
   anularLavado: { datos: { lavadoId: lavando.id, motivo: "Se cargó por error" }, directo: (e) => bien(anularLavado(e, lavando.id, "Se cargó por error")) },
   volverEtapa: { datos: { lavadoId: listo.id }, directo: (e) => bien(volverEtapa(e, listo.id)) },
   cambiarServicio: { datos: { lavadoId: lavando.id, servicio: "premium", extras: ["motor"] }, directo: (e) => bien(cambiarServicio(e, lavando.id, "premium", ["motor"])) },
+  cambiarHora: { datos: { lavadoId: enCola.id, salida: "19:30", esperaEnLocal: true }, directo: (e) => bien(cambiarHora(e, enCola.id, "19:30", true)) },
   cobrar: { datos: { lavadoId: listo.id, medio: "transferencia", cuenta: "Santander" }, directo: (e) => cobrar(e, listo.id, "transferencia", "Santander") },
   deshacerCobro: { datos: { lavadoId: cobrado.id }, directo: (e) => deshacerCobro(e, cobrado.id) },
   cargarGasto: { datos: GASTO, directo: (e, id) => bien(cargarGasto(e, GASTO, id)) },
@@ -163,6 +165,7 @@ const QUIEN: Record<TipoComando, LocalId | "dueno" | "suLocal" | "todos" | "sist
   anularLavado: lavando.local,
   volverEtapa: listo.local,
   cambiarServicio: lavando.local,
+  cambiarHora: enCola.local,
   cobrar: listo.local,
   deshacerCobro: cobrado.local,
   cargarGasto: GASTO.local,

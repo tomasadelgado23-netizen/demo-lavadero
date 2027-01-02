@@ -1,9 +1,10 @@
 import { useState, type MouseEvent } from "react";
 import { probar, type PedidoDe } from "@/lib/comandos";
 import { textoAnular } from "@/lib/acciones/anular";
+import { textoCambioHora } from "@/lib/acciones/cambiar-hora";
 import { textoCambioServicio } from "@/lib/acciones/cambiar-servicio";
 import { SERVICIO_DETAILING } from "@/lib/detailing";
-import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar } from "@/lib/estimacion";
+import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar, puedeEstarAdentro } from "@/lib/estimacion";
 import { hora, pesos } from "@/lib/formato";
 import { adicionalDe, servicioDe } from "@/lib/negocio";
 import type { Estado, ExtraId, Lavado, ServicioId } from "@/lib/tipos";
@@ -22,6 +23,58 @@ export function AnularLavado({ lavado, hacer, volver }: { lavado: Lavado; hacer:
       <div className="grid gap-2">
         <button type="button" onClick={anular} className="boton boton-secundario text-error">Anular lavado</button>
         <button type="button" onClick={volver} className="boton boton-quieto">No anular</button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Otra hora de retiro para un auto ya cargado, con el mismo campo de la carga. Arranca con la que tiene, también
+ * si espera en el local; sacar y volver a poner esa marca trae la sugerida de ahora.
+ */
+export function CambiarHora({ lavado, estado, hacer, volver }: { lavado: Lavado; estado: Estado; hacer: Hacer; volver: (ev: MouseEvent) => void }) {
+  const [deAntes] = useState(lavado.salida === undefined ? "" : hora(lavado.salida));
+  const [salida, setSalida] = useState(deAntes);
+  const [esperaEnLocal, setEsperaEnLocal] = useState(Boolean(lavado.esperaEnLocal));
+  const [tocada, setTocada] = useState(false);
+  const [revisar, setRevisar] = useState(false);
+  const sugerida = puedeEstarAdentro(estado, lavado);
+  const horaDeEspera = tocada || !deAntes ? hora(sugerida) : deAntes;
+  const elegida = esperaEnLocal ? horaDeEspera : salida;
+  const pedido: PedidoDe<"cambiarHora"> = { tipo: "cambiarHora", datos: { lavadoId: lavado.id, salida: elegida, ...(esperaEnLocal ? { esperaEnLocal } : {}) } };
+  const prueba = probar(estado, pedido);
+  // `probar` copia el estado; si no cambió nada, los lavados son los mismos.
+  const cambio = !prueba.ok || prueba.estado.lavados !== estado.lavados;
+  // La hora que ya pasó se mira solo en el formulario (QA final, S7).
+  const error = !prueba.ok ? (prueba.errores.salida ?? prueba.errores.lavado) : horaPasada(elegida, estado.ahora) ? ERROR_HORA_PASADA : undefined;
+
+  const guardar = (ev: MouseEvent) => {
+    if (!cambio) return;
+    if (!prueba.ok || error) return setRevisar(true);
+    // La hoja se cierra: el segundo toque le caería a la tarjeta de atrás.
+    if (toques.accion(ev.timeStamp)) hacer(pedido, { texto: textoCambioHora(prueba.estado, lavado.id) });
+  };
+
+  return (
+    <>
+      <CampoHoraSalida
+        id={`salida-${lavado.id}`}
+        sugerida={sugerida}
+        rapidas={horasRapidas(sugerida)}
+        salida={salida}
+        setSalida={setSalida}
+        esperaEnLocal={esperaEnLocal}
+        setEsperaEnLocal={(espera) => {
+          setEsperaEnLocal(espera);
+          setTocada(true);
+        }}
+        horaDeEspera={horaDeEspera}
+        error={revisar ? error : undefined}
+        limpiarError={() => setRevisar(false)}
+      />
+      <div className="grid gap-2">
+        <button type="button" onClick={guardar} disabled={!cambio} className="boton boton-principal disabled:opacity-60">Guardar hora</button>
+        <button type="button" onClick={volver} className="boton boton-quieto">Cancelar</button>
       </div>
     </>
   );

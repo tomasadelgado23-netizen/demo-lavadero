@@ -97,8 +97,14 @@ const MARGEN_SUGERIDA = 15 * MINUTO;
  */
 export function puedeEstar(e: Estado, local: LocalId, servicio: ServicioId | null, duracion?: number): number {
   const desde = servicio === null && duracion === undefined ? e.ahora : listoDelNuevo(e, local, servicio, duracion) + MARGEN_SUGERIDA;
-  return Math.min(Math.ceil(desde / CINCO) * CINCO, ultimaHora(e.ahora));
+  return redondaDeHoy(desde, e.ahora);
 }
+
+/** «Puede estar» para uno que ya está adentro: lo que le falta a él, con el mismo margen. */
+export const puedeEstarAdentro = (e: Estado, l: Lavado) => redondaDeHoy((listoDe(e, l) ?? e.ahora) + MARGEN_SUGERIDA, e.ahora);
+
+/** A los 5 min que siguen, sin pasar de hoy. */
+const redondaDeHoy = (t: number, ahora: number) => Math.min(Math.ceil(t / CINCO) * CINCO, ultimaHora(ahora));
 
 /** Cuándo queda listo un auto nuevo, sin el margen. */
 const listoDelNuevo = (e: Estado, local: LocalId, servicio: ServicioId | null, duracion?: number) => simular(e, local, { local, servicio, duracion }).nuevo ?? e.ahora;

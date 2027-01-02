@@ -40,7 +40,8 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 5. Lo que no se cobró hoy queda en los dos lugares, con la fecha, hasta que lo cobres.
 
 ## 7. Corregir un auto
-Tocá el auto. Abajo del detalle están:
+Tocá el auto. En el detalle están:
+- **Cambiar hora** (arriba, al lado de la hora): pone otra hora de retiro y el auto se reordena solo.
 - **Cambiar servicio**: cambia el servicio o los adicionales. Un total escrito a mano vuelve al de lista.
 - **Volver a …**: lo vuelve a la etapa anterior. Si tocaste **Lavar** sin querer, **Volver a la espera**.
 - **Anular lavado**: si se cargó por error o el cliente se fue. Sale de la lista y de la caja.

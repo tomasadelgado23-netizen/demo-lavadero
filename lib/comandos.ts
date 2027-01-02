@@ -52,6 +52,7 @@ import { duracionInvalida, editarMinutosSecado, faltaHora, faltaHoraAlCambiar } 
 import { sinLugarParaLavar } from "./lugares";
 import { importeInvalido } from "./pesos";
 import { anularLavado, volverEtapa } from "./acciones/anular";
+import { cambiarHora } from "./acciones/cambiar-hora";
 import { cambiarServicio, type SalidaDelCambio } from "./acciones/cambiar-servicio";
 import { agregarCuenta, editarCuenta, quitarCuenta, restaurarCuentas } from "./acciones/cuentas";
 import { darDeBaja, resolverAviso } from "./bot";
@@ -90,6 +91,8 @@ const ACCIONES = {
   // Prueba profunda, DEF-B2: de Detailing al lavado lleva la hora de retiro (la pide `admitir`; lo guardado sin ella se reaplica).
   cambiarServicio: (e: Estado, d: { lavadoId: string; servicio: ServicioId; extras: ExtraId[] } & SalidaDelCambio) =>
     cambiarServicio(e, d.lavadoId, d.servicio, d.extras, { salida: d.salida, esperaEnLocal: d.esperaEnLocal, colaManual: d.colaManual }),
+  // La hora de retiro de uno ya cargado: sin `esperaEnLocal`, deja de esperar en el local.
+  cambiarHora: (e: Estado, d: { lavadoId: string; salida: string; esperaEnLocal?: boolean }) => cambiarHora(e, d.lavadoId, d.salida, d.esperaEnLocal),
   // Caja
   cobrar: (e: Estado, d: { lavadoId: string; medio: MedioId; cuenta?: string; importe?: number }) => hecho(cobrar(e, d.lavadoId, d.medio, d.cuenta, d.importe)),
   deshacerCobro: (e: Estado, d: { lavadoId: string }) => hecho(deshacerCobro(e, d.lavadoId)),

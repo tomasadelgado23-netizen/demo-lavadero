@@ -76,7 +76,8 @@ const RAPIDA = "boton min-h-11.5 bg-hundido px-2 tabular-nums hover:bg-hundido-h
  * la hora posible con el tablero de ahora («Puede estar 17:40», un toque la
  * pone), dos horas rápidas y «Espera en el local», que deja la hora sugerida.
  * `sugerida`: `puedeEstar` del servicio elegido; `null` sin servicio. Elegir
- * una hora o «Espera en el local» saca el error (`limpiarError`). `id`: para los
+ * una hora o «Espera en el local» saca el error (`limpiarError`). `horaDeEspera`:
+ * la que va con «Espera en el local», si no es la sugerida. `id`: para los
  * ids de los campos, si hay más de uno en la pantalla (por defecto «salida»).
  */
 export function CampoHoraSalida(props: {
@@ -85,12 +86,14 @@ export function CampoHoraSalida(props: {
   salida: string;
   setSalida: (valor: string) => void;
   esperaEnLocal: boolean;
+  horaDeEspera?: string;
   setEsperaEnLocal: (espera: boolean) => void;
   error?: string;
   limpiarError?: () => void;
   id?: string;
 }) {
   const { sugerida, rapidas, salida, setSalida, esperaEnLocal, setEsperaEnLocal, error, limpiarError, id = "salida" } = props;
+  const horaDeEspera = props.horaDeEspera ?? (sugerida === null ? salida : hora(sugerida));
   const limpiar = () => {
     if (error) limpiarError?.();
   };
@@ -120,7 +123,7 @@ export function CampoHoraSalida(props: {
           id={`campo-${id}`}
           type="time"
           aria-label="Hora de retiro"
-          value={esperaEnLocal && sugerida !== null ? hora(sugerida) : salida}
+          value={esperaEnLocal ? horaDeEspera : salida}
           onChange={(e) => elegir(e.target.value)}
           disabled={esperaEnLocal}
           aria-invalid={Boolean(error)}

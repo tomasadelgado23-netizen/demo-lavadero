@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import { etapaAnterior, vuelveALaCola } from "@/lib/acciones/anular";
+import { conHoraDeRetiro } from "@/lib/acciones/cambiar-hora";
 import { probar, type PedidoDe } from "@/lib/comandos";
 import { pesos } from "@/lib/formato";
 import { adicionalDe, servicioDe } from "@/lib/negocio";
@@ -45,11 +46,16 @@ export function DetalleDelAuto({ lavado: l, estado, hacer, ir }: { lavado: Lavad
     <>
       <div className="grid justify-items-start gap-5">
         <Chapa patente={l.patente} grande />
-        <div>
+        <div className="w-full">
           <p className="text-[1.375rem] leading-tight font-semibold wrap-anywhere">{[l.modelo, cliente?.nombre].filter(Boolean).join(" de ")}</p>
-          <p title={detalleDeLlegada(l, estado.ahora)} className={`mt-1 tabular-nums ${semaforo === "noLlega" ? "text-error" : "text-tinta-suave"}`}>
-            {textoDeLaHora(estado, l)}
-          </p>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p title={detalleDeLlegada(l, estado.ahora)} className={`tabular-nums ${semaforo === "noLlega" ? "text-error" : "text-tinta-suave"}`}>
+              {textoDeLaHora(estado, l)}
+            </p>
+            {conHoraDeRetiro(l) ? (
+              <button type="button" onClick={(ev) => ir(ev, l, "hora")} className="boton boton-secundario min-h-11 shrink-0 px-3">Cambiar hora</button>
+            ) : null}
+          </div>
         </div>
       </div>
       <div className="grid gap-2 empty:hidden">

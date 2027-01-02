@@ -18,9 +18,10 @@ S3 — La guía lo dice en una línea y sigue en dos páginas.
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1–S3 | worker | |
+| T1 | S1–S3 | worker | el commit de la función |
 | T2 | todas | revisión nativa + navegador + PR | |
 
 ## Log
 
 L1 — Tomás: «otra cosa que la hora tambien sea editable. A que se referira?». Se le explicó que lo más probable es la hora de retiro de un auto ya cargado, que hoy no se puede cambiar. Tomás: «Si dale».
+L2 — T1: `npm run verificar` 138 archivos, 2035 tests. Conocido: la sugerencia usa el lugar que el auto tiene en la espera; si la hora nueva lo deja detrás de otro, puede quedar en rojo.
