@@ -4,7 +4,7 @@ import type { Rechazo } from "@/lib/sincronizacion/cola";
 import { guardadoIndexedDB } from "@/lib/sincronizacion/indexeddb";
 import { redHttp } from "@/lib/sincronizacion/red";
 import { crearSincronizador, type Foto, type Sincronizador } from "@/lib/sincronizacion/sincronizador";
-import type { Estado } from "@/lib/tipos";
+import type { Estado, Rol } from "@/lib/tipos";
 
 /** Cada cuánto se pregunta si hay algo nuevo (lo de los otros equipos). */
 const SONDEO_MS = 5000;
@@ -28,9 +28,9 @@ function obtener() {
  * El servidor visto desde la pantalla (S1, S4): el estado con lo pendiente
  * encima, cómo está la conexión y `hacer` para mandar un comando. Sin sesión
  * (o si se vence), `modo` queda en «entrar»: `entrar` y `salir` manejan la
- * cuenta. `alRechazar`: lo que el servidor no aceptó y el estado de ahora, para avisarlo.
+ * cuenta. `alRechazar`: lo que el servidor no aceptó, con el estado y el rol de ahora, para avisarlo.
  */
-export function useSincronizacion(alRechazar: (rechazos: Rechazo[], estado: Estado | null) => void) {
+export function useSincronizacion(alRechazar: (rechazos: Rechazo[], estado: Estado | null, rol: Rol | null) => void) {
   const foto = useSyncExternalStore(
     (o) => obtener().suscribir(o),
     () => obtener().foto(),
@@ -42,7 +42,10 @@ export function useSincronizacion(alRechazar: (rechazos: Rechazo[], estado: Esta
     avisar.current = alRechazar;
   });
   useEffect(() => {
-    const oyente = (rechazos: Rechazo[]) => avisar.current(rechazos, obtener().foto().estado);
+    const oyente = (rechazos: Rechazo[]) => {
+      const { estado, rol } = obtener().foto();
+      avisar.current(rechazos, estado, rol);
+    };
     oyentesDeRechazos.add(oyente);
     if (!iniciado) {
       iniciado = true;

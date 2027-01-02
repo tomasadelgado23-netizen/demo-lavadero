@@ -2,6 +2,7 @@ import { useState } from "react";
 import { pedir, type Pedido } from "@/lib/comandos";
 import { historial } from "@/lib/consultas";
 import { diaMes, diasEntre, fechaLarga, pesos } from "@/lib/formato";
+import { estadoDe } from "@/lib/lugares";
 import { nombreLocal, nombreMedio, trabajoDe } from "@/lib/negocio";
 import { erroresDe } from "@/lib/probar-todos";
 import type { Cliente, Estado, Lavado, LocalId } from "@/lib/tipos";
@@ -14,7 +15,12 @@ import { RecibePromos } from "./RecibePromos";
 /** Los lavados se muestran de a tantos. */
 const TANDA = 20;
 
-const comoPago = (l: Lavado) => (l.cobro ? nombreMedio(l.cobro.medio) : l.listo === null ? "Lavando" : "Sin cobrar");
+const ETAPA = { esperando: "En espera", lavando: "Lavando", secado: "Secado", listo: "Sin cobrar", cobrado: "" } as const;
+function comoPago(l: Lavado) {
+  if (l.cobro) return nombreMedio(l.cobro.medio);
+  const etapa = estadoDe(l);
+  return l.detailing && etapa === "lavando" ? "En detailing" : ETAPA[etapa];
+}
 
 /**
  * Lo que se sabe de una persona: sus autos y lo que se les hizo en el local,

@@ -2,6 +2,25 @@ import { toques } from "@/lib/toques";
 import type { Novedad } from "./tipos-app";
 
 /**
+ * Lo que no se guardó (QA 31/12, S3): queda hasta «Entendido», arriba de la
+ * confirmación de lo último, sin taparla ni que la tape.
+ */
+export function AvisoSinGuardar({ texto, entendido }: { texto: string | null; entendido: () => void }) {
+  return (
+    <div role="alert" className="shrink-0">
+      {texto === null ? null : (
+        <div className="llega flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-borde bg-hundido px-4 py-1.5 lg:px-8">
+          <span className="min-w-0 flex-[1_1_16rem] wrap-anywhere">{texto}</span>
+          <button type="button" onClick={(ev) => toques.vale(ev.timeStamp) && entendido()} className="boton ml-auto min-h-11 shrink-0 bg-hundido-hover">
+            Entendido
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * La confirmación de lo último que se hizo, abajo. Si hay un WhatsApp para
  * mandar, ofrece abrirlo con el texto escrito (S7: todavía no sale nada solo).
  * Con `deshacer`, se puede volver atrás.

@@ -87,16 +87,24 @@ export function listosEstimados(e: Estado, local: LocalId): ReadonlyMap<string, 
 export const listoDe = (e: Estado, l: Lavado) => listosEstimados(e, l.local).get(l.id) ?? null;
 
 const CINCO = 5 * MINUTO;
+/** Lo que se le suma a la hora sugerida: sin esto quedaba en rojo a los minutos de cargarlo (QA 31/12, S2). */
+const MARGEN_SUGERIDA = 15 * MINUTO;
 /**
  * «Puede estar 17:40»: un auto nuevo de ese servicio, al final de la fila de hoy,
- * redondeado a 5 min. Con `duracion` (minutos), tarda eso y no el promedio del servicio.
+ * más el margen y redondeado a 5 min. Con `duracion` (minutos), tarda eso y no el promedio del servicio.
  * Sin servicio ni duración, ahora (redondeado): de ahí salen las horas rápidas.
  * Nunca pasa de hoy: si no llega antes de medianoche, `ULTIMA_HORA` (23:59).
  */
 export function puedeEstar(e: Estado, local: LocalId, servicio: ServicioId | null, duracion?: number): number {
-  const listo = servicio === null && duracion === undefined ? e.ahora : (simular(e, local, { local, servicio, duracion }).nuevo ?? e.ahora);
-  return Math.min(Math.ceil(listo / CINCO) * CINCO, ultimaHora(e.ahora));
+  const desde = servicio === null && duracion === undefined ? e.ahora : listoDelNuevo(e, local, servicio, duracion) + MARGEN_SUGERIDA;
+  return Math.min(Math.ceil(desde / CINCO) * CINCO, ultimaHora(e.ahora));
 }
+
+/** Cuándo queda listo un auto nuevo, sin el margen. */
+const listoDelNuevo = (e: Estado, local: LocalId, servicio: ServicioId | null, duracion?: number) => simular(e, local, { local, servicio, duracion }).nuevo ?? e.ahora;
+
+/** Un auto nuevo de ese servicio no está listo antes de medianoche: lo dice la cuenta, no el margen. */
+export const noLlegaHoy = (e: Estado, local: LocalId, servicio: ServicioId) => listoDelNuevo(e, local, servicio) >= inicioDelDia(e.ahora) + DIA;
 
 /** 23:59 del día de `t`: la última hora de salida que se puede cargar hoy. */
 export const ultimaHora = (t: number) => inicioDelDia(t) + DIA - MINUTO;
@@ -113,7 +121,7 @@ export function horasRapidas(desde: number): number[] {
 
 export type Semaforo = "llega" | "noLlega";
 
-/** Si llega o no a la hora de salida. Sin hora, nada. No hay un «justo»: la hora que calcula la app sale sin margen y casi todos entrarían avisando. */
+/** Si llega o no a la hora de salida. Sin hora, nada. No hay un «justo»: el margen ya va en la hora sugerida. */
 export function semaforo(salida: number | undefined, listo: number): Semaforo | null {
   if (salida === undefined) return null;
   // En minutos enteros, los que se ven: «listo ~» lleva los segundos de la carga y la salida no.

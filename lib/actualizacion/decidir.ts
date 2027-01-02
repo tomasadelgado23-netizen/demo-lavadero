@@ -22,8 +22,8 @@ export type Situacion = {
   sinMandar: boolean;
   /** El servidor viene fallando con esos cambios, y están guardados en el equipo: esperar no alcanza y al recargar no se pierden. */
   trabados: boolean;
-  /** `aMedias`: hay algo que se perdería; `mirando`: algo que alguien tiene que ver; `abierta`: algo abierto que no se pierde, y se puede olvidar. */
-  ocupada: "libre" | "abierta" | "mirando" | "aMedias";
+  /** `sinLeer`: el aviso de lo que no se guardó, que no vuelve a salir; `aMedias`: hay algo que se perdería; `mirando`: algo que alguien tiene que ver; `abierta`: algo abierto que no se pierde, y se puede olvidar. */
+  ocupada: "libre" | "abierta" | "mirando" | "aMedias" | "sinLeer";
   /** Entre lo que se perdería, hay un auto a medio cargar: puede estar en otra sección. */
   autoAMedias: boolean;
   /** Hace cuánto que nadie la toca, y hace cuánto que hay versión nueva. */
@@ -35,10 +35,11 @@ export type Situacion = {
 
 export const hayNueva = (s: Pick<Situacion, "propia" | "servidor">) => Boolean(s.propia && s.servidor && s.propia !== s.servidor);
 
-export type Freno = "sinInternet" | "sinMandar" | "auto" | "aMedias";
+export type Freno = "sinLeer" | "sinInternet" | "sinMandar" | "auto" | "aMedias";
 
 /** Lo que no deja recargar ni tocando «Actualizar»: se perdería algo. */
 export function queLaFrena(s: Pick<Situacion, "enLinea" | "sinMandar" | "trabados" | "ocupada" | "autoAMedias">): Freno | null {
+  if (s.ocupada === "sinLeer") return "sinLeer";
   if (!s.enLinea) return "sinInternet";
   if (s.sinMandar && !s.trabados) return "sinMandar";
   if (s.ocupada === "aMedias") return s.autoAMedias ? "auto" : "aMedias";
@@ -54,6 +55,7 @@ export function decidir(s: Situacion): "nada" | "esperar" | "boton" | "recargar"
 }
 
 const TEXTO: Record<Freno, string> = {
+  sinLeer: "Primero leé el aviso de abajo.",
   sinInternet: "Hace falta internet para actualizar.",
   sinMandar: "Esperá a que se guarden los cambios.",
   auto: "Primero terminá el auto que quedó a medio cargar.",

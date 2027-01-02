@@ -23,7 +23,8 @@ const base = (): Estado => {
   return { ...e, ahora: inicioDelDia(e.ahora) + 10 * 60 * MINUTO };
 };
 const ERROR = "Poné cuántos minutos tarda el lavado, de 1 a 480.";
-const tarda = (e: Estado, servicio: string, local: LocalId = 1) => (puedeEstar(e, local, servicio) - e.ahora) / MINUTO;
+/** Sin los 15 de margen de la hora sugerida (qa-3112, S2). */
+const tarda = (e: Estado, servicio: string, local: LocalId = 1) => (puedeEstar(e, local, servicio) - e.ahora) / MINUTO - 15;
 const servicio = (e: Estado, id: string, local: LocalId = 1) => servicioDe(e.locales[local].catalogo, id);
 const comando = (tipo: TipoComando, datos: object, hora: number, id = "c1") => JSON.parse(JSON.stringify({ id, tipo, datos, hora, local: 1 })) as Comando;
 const editar = (e: Estado, datos: object, id = "premium") => {

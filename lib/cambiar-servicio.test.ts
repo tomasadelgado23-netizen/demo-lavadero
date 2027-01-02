@@ -214,16 +214,16 @@ describe("«⋯ Corregir» → «Cambiar servicio»", () => {
     const mismo = hecho(x, cambiar(l, "premium"));
     expect(textoCambioServicio(x, mismo, l.id)).toBe(`${l.patente}: ahora Premium, ${pesos(precio("premium"))}.`);
   });
-  it("un adicional del auto que ya no se ofrece: arranca sin él, lo avisa y Guardar queda habilitado para sacarlo", () => {
+  it("un adicional del auto que ya no se ofrece: arranca con él, lo avisa y queda en el total (qa-3112, S5)", () => {
     const { e, l } = cargado(vacio(), { extras: ["chasis", "motor"] });
     const r = ofrecerAdicional(e, 1, "chasis", false);
     if (!r.ok) throw new Error("no dejó de ofrecerlo");
     const h = html(r.estado, l);
-    expect(h).not.toContain(">Chasis<");
-    expect(h).toContain("Ya no se ofrece: Chasis. Se saca al guardar.");
+    expect(h).toMatch(/aria-pressed="true"[^>]*>Chasis</);
+    expect(h).toContain("Ya no se ofrece: Chasis. Podés dejarlo; si lo sacás, no se vuelve a poner.");
     expect(h).toMatch(/aria-pressed="true"[^>]*>Motor</);
-    expect(h).not.toMatch(/disabled=""[^>]*>Guardar cambios</);
-    expect(h).toContain(pesos(precio("tradicional", ["motor"])));
+    expect(h).toMatch(/disabled=""[^>]*>Guardar cambios</);
+    expect(h).toContain(pesos(precio("tradicional", ["chasis", "motor"])));
   });
 
   it("de Detailing a lavado, Guardar sin hora no hace nada y pide la hora; con hora, guarda con su salida", () => {

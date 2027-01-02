@@ -7,7 +7,7 @@ import type { Situacion } from "./decidir";
  */
 export type Motivo = keyof typeof CUANTO;
 
-/** `aMedias`: al recargar se perdería. `mirando`: alguien lo tiene que leer. `abierta`: solo está abierto, y se puede olvidar. */
+/** `sinLeer`: no se recarga ni tocando «Actualizar» hasta «Entendido». `aMedias`: al recargar se perdería. `mirando`: alguien lo tiene que leer. `abierta`: solo está abierto, y se puede olvidar. */
 const CUANTO = {
   /** El auto a medio cargar, también con la hoja cerrada. */
   auto: "aMedias",
@@ -30,7 +30,9 @@ const CUANTO = {
   formulario: "abierta",
   /** Una promo elegida sin activar. */
   promo: "abierta",
-  /** Un aviso de abajo que no vuelve a salir: un rechazo o un WhatsApp sin mandar. */
+  /** El aviso de lo que no se guardó (QA 31/12, S3). */
+  rechazo: "sinLeer",
+  /** Un aviso de abajo que no vuelve a salir: un WhatsApp sin mandar. */
   novedad: "mirando",
   saliendo: "mirando",
   impresion: "mirando",
@@ -49,7 +51,7 @@ export function crearOcupaciones() {
       const motivos = [...anotadas.values()];
       return {
         // La más fuerte de las que haya.
-        ocupada: (["aMedias", "mirando", "abierta"] as const).find((c) => motivos.some((m) => CUANTO[m] === c)) ?? "libre",
+        ocupada: (["sinLeer", "aMedias", "mirando", "abierta"] as const).find((c) => motivos.some((m) => CUANTO[m] === c)) ?? "libre",
         autoAMedias: motivos.includes("auto"),
       };
     },

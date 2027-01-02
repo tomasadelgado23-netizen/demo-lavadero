@@ -169,14 +169,14 @@ describe("aviso de demora", () => {
 });
 
 describe("al cargar: «Puede estar» y horas rápidas (S4)", () => {
-  it("con el tablero vacío: ahora + el servicio + el secado, redondeado a 5 min", () => {
+  it("con el tablero vacío: ahora + el servicio + el secado + 15 de margen, redondeado a 5 min", () => {
     const e = reloj(base(), 16, 2);
-    expect(hora(puedeEstar(e, 1, "tradicional"))).toBe("16:50"); // 16:47 → 16:50
+    expect(hora(puedeEstar(e, 1, "tradicional"))).toBe("17:05"); // 17:02 → 17:05
   });
   it("con los lugares ocupados, cuenta la espera", () => {
     let e = { ...base(), locales: { ...base().locales, 1: { ...base().locales[1], lugares: 1 } } };
     e = cargado(e, { servicio: "tradicional" }).e; // libera 10:30
-    expect(hora(puedeEstar(e, 1, "tradicional"))).toBe("11:15");
+    expect(hora(puedeEstar(e, 1, "tradicional"))).toBe("11:30");
   });
   it("las rápidas: las dos horas redondas siguientes, sin pasar de hoy", () => {
     const e = base();
@@ -187,7 +187,7 @@ describe("al cargar: «Puede estar» y horas rápidas (S4)", () => {
   it("no pasa de hoy: si no llega antes de medianoche, sugiere 23:59 y el formulario lo dice", () => {
     const e = reloj(base(), 23, 30);
     const tope = aLas(e, 23, 59);
-    expect(puedeEstar(e, 1, "tradicional")).toBe(tope); // 23:30 + 30 + 15 = 00:15 de mañana
+    expect(puedeEstar(e, 1, "tradicional")).toBe(tope); // 23:30 + 30 + 15 + 15 = 00:30 de mañana
     expect(puedeEstar(reloj(base(), 23, 57), 1, null)).toBe(aLas(e, 23, 59)); // redondear no salta a mañana
     const html = renderToStaticMarkup(createElement(FormularioAuto, { estado: e, hacer: () => {}, local: 1, borrador: borrador({ servicio: "tradicional" }), alCargar: () => {} }));
     expect(texto(html)).toContain("Hoy no llega antes de medianoche: la sugerencia queda en 23:59.");
@@ -201,9 +201,9 @@ describe("al cargar: «Puede estar» y horas rápidas (S4)", () => {
     const html = renderToStaticMarkup(createElement(FormularioAuto, { estado: e, hacer: () => {}, local: 1, borrador: b, alCargar: () => {} }));
     const t = texto(html);
     expect(t.indexOf("Hora de retiro")).toBeLessThan(t.indexOf("Servicio"));
-    expect(t).toContain("Puede estar 10:45");
-    expect(t).toContain("11:00");
+    expect(t).toContain("Puede estar 11:00");
     expect(t).toContain("12:00");
+    expect(t).toContain("13:00");
     expect(t).toContain("Espera en el local");
   });
 });

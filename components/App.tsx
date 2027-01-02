@@ -8,7 +8,6 @@ import { avisosAbiertos } from "@/lib/consultas";
 import { SERVICIO_DETAILING } from "@/lib/detailing";
 import { elegirLocal, useLocalElegido } from "@/lib/local-elegido";
 import { NEGOCIO, nombreLocal } from "@/lib/negocio";
-import { textoDeRechazos } from "@/lib/rechazos";
 import { hashDe, leerRuta } from "@/lib/rutas";
 import { nuevoId } from "@/lib/sincronizacion/id";
 import { crearSalida } from "@/lib/sincronizacion/salida";
@@ -18,7 +17,7 @@ import type { Estado, LocalId, Rol } from "@/lib/tipos";
 import { crearFreno } from "@/lib/toques";
 import { moverConFlechas, zonaQueSeBaja } from "@/lib/flechas";
 import { AvisoActualizar } from "./AvisoActualizar";
-import { BarraNovedad } from "./BarraNovedad";
+import { AvisoSinGuardar, BarraNovedad } from "./BarraNovedad";
 import { CambiarClave } from "./CambiarClave";
 import { FlechasDeBajar } from "./FlechasDeBajar";
 import { CabeceraMovil, NavegacionMovil } from "./BarrasMovil";
@@ -35,8 +34,9 @@ import { PantallaEspera } from "./PantallaEspera";
 import { PantallaLogin } from "./PantallaLogin";
 import { PantallaMostrador } from "./PantallaMostrador";
 import { limpiarCacheDeLaApp } from "./RegistrarSW";
-import type { Hacer, Novedad } from "./tipos-app";
+import type { Hacer } from "./tipos-app";
 import { useActualizacion } from "./usarActualizacion";
+import { useAvisos } from "./usarAvisos";
 import { useBorradorAuto } from "./usarBorradorAuto";
 import { irAlHash, useHash } from "./usarHash";
 import { useOcupado } from "./usarOcupado";
@@ -110,8 +110,8 @@ export function App() {
       window.removeEventListener("keydown", flechas);
     };
   }, []);
-  const [novedad, setNovedad] = useState<Novedad | null>(null);
-  const sync = useSincronizacion((rechazos, estado) => setNovedad({ texto: textoDeRechazos(rechazos, estado), noSeGuardo: true }));
+  const { novedad, setNovedad, sinGuardarDe, rechazar, vetar, entendido } = useAvisos();
+  const sync = useSincronizacion(rechazar);
   // Con una versión nueva en el servidor, se recarga sola en un buen momento.
   const actualizacion = useActualizacion(sync.foto);
   // La hora de la pantalla es la del reloj del equipo, en Córdoba (S5): avanza sola.
@@ -127,8 +127,10 @@ export function App() {
   // «Salir»: uno solo aunque se toque dos veces, con plazo para mandar lo pendiente y «Saliendo…» mientras dura.
   const [saliendo, setSaliendo] = useState(false);
   useOcupado("saliendo", saliendo);
-  // Lo de abajo que no vuelve a salir: un rechazo o un WhatsApp que falta mandar.
-  useOcupado("novedad", Boolean(novedad?.noSeGuardo || novedad?.enlace));
+  // Lo de abajo que no vuelve a salir: lo que no se guardó y un WhatsApp que falta mandar.
+  const sinGuardar = sinGuardarDe(rol);
+  useOcupado("rechazo", sinGuardar !== null);
+  useOcupado("novedad", Boolean(novedad?.enlace));
   // «Cambiar mi clave» (onboarding S1): la hoja, abierta o no.
   const [cambiandoClave, setCambiandoClave] = useState(false);
   // Cerrada la sesión, se borra la caché de la app: en un equipo compartido no queda nada del que se fue.
@@ -204,11 +206,13 @@ export function App() {
       <AvisoActualizar {...actualizacion} />
     </>
   );
+  const sinLeer = <AvisoSinGuardar texto={sinGuardar} entendido={entendido} />;
   if (!esRolConocido(rol))
     return (
       <div className="flex h-dvh flex-col">
         {barra}
         <PantallaEspera texto={ROL_DESCONOCIDO} salir={cerrarSesion} />
+        {sinLeer}
       </div>
     );
 
@@ -219,7 +223,7 @@ export function App() {
     const motivo = admitir(estado, pedido);
     // La hora la pone el equipo: sin internet el comando espera en la cola con la hora en que se hizo.
     const comando = { ...pedido, id: nuevoId(), hora: horaDePared(new Date()), local } as Comando;
-    if (motivo) return setNovedad({ texto: textoDeRechazos([{ comando, motivo }], estado), noSeGuardo: true });
+    if (motivo) return vetar({ comando, motivo }, estado, rol);
     sync.hacer(comando);
     setNovedad(nueva ?? null);
   };
@@ -244,6 +248,7 @@ export function App() {
       <div className="flex h-dvh flex-col">
         {barra}
         <ElegirLocal estado={estado} elegir={entrarA} salir={salir} saliendo={saliendo} />
+        {sinLeer}
         <FlechasDeBajar />
       </div>
     );
@@ -269,6 +274,7 @@ export function App() {
         </div>
       </div>
 
+      {sinLeer}
       <BarraNovedad novedad={novedad} deshacer={() => novedad?.deshacer && hacer(novedad.deshacer, { texto: "Listo, se deshizo." })} />
 
       <NavegacionMovil vista={izquierda} irA={irA} pendientes={pendientes} />

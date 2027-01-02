@@ -206,8 +206,9 @@ describe("corregir y anular (S5)", () => {
 
   it("si no se guarda, el aviso dice de quién era el sueldo", () => {
     const dice = (comando: Comando) => textoDeRechazos([{ comando, motivo: "X" }] as Parameters<typeof textoDeRechazos>[0], e);
-    expect(dice(pago("s9", { empleado: " Brian " }))).toBe("No se guardó el sueldo de Brian: X");
-    for (const c of [comando("editarSueldo", { sueldoId: "s1", datos }), comando("anularGasto", { gastoId: "s1" })]) expect(dice(c)).toBe("No se guardó el sueldo de Nahuel: X");
-    expect(dice(comando("anularGasto", { gastoId: "g1" }))).toBe("No se guardó el gasto Shampoo: X");
+    expect(dice(pago("s9", { empleado: " Brian " }))).toBe("No se guardó 1 cambio. Sueldo de Brian, $15.000 en efectivo. X");
+    expect(dice(comando("editarSueldo", { sueldoId: "s1", datos }))).toMatch(/^No se guardó 1 cambio\. Corrección del sueldo de Nahuel, \$/);
+    expect(dice(comando("anularGasto", { gastoId: "s1" }))).toMatch(/^No se guardó 1 cambio\. Anulación del sueldo de Nahuel, \$/);
+    expect(dice(comando("anularGasto", { gastoId: "g1" }))).toBe("No se guardó 1 cambio. Anulación del gasto Shampoo, $8.000 en efectivo. X");
   });
 });
