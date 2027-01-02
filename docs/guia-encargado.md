@@ -18,12 +18,13 @@ Todo se hace desde la app del lavadero, en el equipo del local. Las secciones es
 - **Por etapa**: **En espera**, **Lavando**, **Secado** y **Listos**.
 - **Por hora**: los que siguen adentro, primero el que se retira antes.
 - Cada auto muestra la patente, el nombre y el teléfono del cliente, el modelo, el trabajo y la nota. Mirá el teléfono para saber a quién se lo entregás. Tocá el auto para ver su detalle.
-- El color de la hora: **blanco**, llega bien; **rojo**, no llega. En rojo aparece el botón de WhatsApp: tocalo para avisarle al cliente.
+- El color de la hora: **blanco**, llega bien; **rojo**, no llega. En rojo aparece el botón de WhatsApp: tocalo para avisarle al cliente. Si espera en el local, no aparece.
 
 ## 4. Lavar y pasar a secado
 1. Cuando el auto va a lavado, tocá **Lavar**. Nunca pasa solo: elegís vos cuál. Si dice **Sin lugar**, Lavando está lleno.
 2. En el auto que está en **Lavando**, tocá **A secado**. Se libera el lugar de lavado.
 3. Si el botón dice **Secado lleno**, el auto sigue en Lavando hasta que se libere un lugar.
+4. A las **21** la app cierra el día sola: los que están en **Lavando** o **Secado** pasan a **Listos**; los que están **En espera** quedan para el otro día.
 
 ## 5. Marcarlo listo
 1. Todo auto pasa por secado: en **Secado**, tocá **Listo**. La app pregunta si le avisa al cliente.
@@ -65,10 +66,11 @@ Tocá el auto. Abajo del detalle están:
 3. Si falta o sobra, anotá **Por qué no coincide**. Tocá **Guardar conteo**.
 4. Tocá **Imprimir caja** arriba y archivá la hoja.
 
-## 12. Los mensajes de arriba
+## 12. Los mensajes de la app
 - **Sin conexión, 3 pendientes**: no hay internet. Seguí trabajando: lo que hiciste se guarda solo cuando vuelve.
 - **Guardando…**: no hace falta hacer nada.
 - **Un cambio no se pudo guardar todavía**: seguí trabajando, se manda solo.
+- **No se guardó…** (abajo): leé qué fue y volvé a cargarlo si hace falta. Queda hasta que toques **Entendido**.
 - Si no aparece nada, está todo guardado.
 
 ## 13. Al terminar

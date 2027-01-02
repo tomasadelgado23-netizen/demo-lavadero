@@ -5,7 +5,7 @@ import { textoCambioServicio } from "@/lib/acciones/cambiar-servicio";
 import { SERVICIO_DETAILING } from "@/lib/detailing";
 import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar } from "@/lib/estimacion";
 import { hora, pesos } from "@/lib/formato";
-import { adicionalDe, adicionalesOfrecidos, serviciosOfrecidos } from "@/lib/negocio";
+import { adicionalDe, servicioDe } from "@/lib/negocio";
 import type { Estado, ExtraId, Lavado, ServicioId } from "@/lib/tipos";
 import { toques } from "@/lib/toques";
 import type { Hacer } from "./tipos-app";
@@ -31,8 +31,8 @@ const ELEGIR = "min-h-11.5 rounded-[10px] bg-hundido px-3.5 text-left leading-ti
 
 /**
  * Otro servicio y adicionales para un auto ya cargado (reunión en Alvear: «lo
- * coloqué en detailing y lo quiero pasar a lavado normal»). Solo lo que ofrece
- * el local; el total es el que va a quedar, con el mismo descuento de la carga.
+ * coloqué en detailing y lo quiero pasar a lavado normal»). Lo que ofrece el
+ * local y lo que el auto ya tiene, aunque no se ofrezca más (QA 31/12, S5); el total es el que va a quedar, con el mismo descuento de la carga.
  * De Detailing al lavado pide la hora de retiro, como la carga (prueba
  * profunda, DEF-B2): la sugerida, las rápidas y «Espera en el local».
  */
@@ -47,20 +47,20 @@ export function CambiarServicio(props: {
 }) {
   const { lavado, estado, hacer, cerrar, volver = cerrar } = props;
   const { catalogo } = estado.locales[lavado.local];
-  const ofrecidos = adicionalesOfrecidos(catalogo);
-  // Arranca con los adicionales del auto que todavía se ofrecen: uno que ya no, trabaría Guardar. Se avisa y se saca al guardar.
-  const sinOfrecer = lavado.extras.filter((x) => !ofrecidos.some((o) => o.id === x));
+  const servicios = catalogo.servicios.filter((s) => s.activo || s.id === lavado.servicio);
+  const adicionales = catalogo.extras.filter((x) => x.activo || lavado.extras.includes(x.id));
+  const sinOfrecer = [servicioDe(catalogo, lavado.servicio), ...lavado.extras.map((x) => adicionalDe(catalogo, x))].filter((x) => x && !x.activo).map((x) => x?.nombre);
   const [servicio, setServicio] = useState<ServicioId>(lavado.servicio);
-  const [extras, setExtras] = useState<ExtraId[]>(() => lavado.extras.filter((x) => !sinOfrecer.includes(x)));
-  // Si otro equipo deja de ofrecer un adicional con la hoja abierta, se saca al guardar (como dice el aviso).
-  const extrasOfrecidos = extras.filter((x) => ofrecidos.some((o) => o.id === x));
+  const [elegidos, setExtras] = useState<ExtraId[]>(lavado.extras);
+  // Uno recién elegido que otro equipo deja de ofrecer con la hoja abierta ya no se ve: tampoco se guarda.
+  const extras = elegidos.filter((x) => adicionales.some((o) => o.id === x));
   const [salida, setSalida] = useState("");
   const [esperaEnLocal, setEsperaEnLocal] = useState(false);
   const [revisarHora, setRevisarHora] = useState(false);
   const aLavado = Boolean(lavado.detailing) && servicio !== SERVICIO_DETAILING;
   const sugerida = puedeEstar(estado, lavado.local, servicio);
   const conHora = aLavado ? { salida: esperaEnLocal ? hora(sugerida) : salida, ...(esperaEnLocal ? { esperaEnLocal } : {}), colaManual: true } : {};
-  const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras: extrasOfrecidos, ...conHora } };
+  const pedido: PedidoDe<"cambiarServicio"> = { tipo: "cambiarServicio", datos: { lavadoId: lavado.id, servicio, extras, ...conHora } };
   const prueba = probar(estado, pedido);
   // Sin hora todavía: el total se ve igual (con la sugerida) y la hora se pide al guardar.
   const sinHora = !prueba.ok && prueba.errores.lavado === ERROR_HORA_OBLIGATORIA;
@@ -71,7 +71,7 @@ export function CambiarServicio(props: {
   const error = conSugerida.ok ? null : (Object.values(conSugerida.errores).find(Boolean) ?? null);
   const total = conSugerida.ok ? conSugerida.estado.lavados.find((l) => l.id === lavado.id)?.importe : undefined;
   const alternar = (id: ExtraId) =>
-    setExtras(extras.includes(id) ? extras.filter((x) => x !== id) : ofrecidos.map((x) => x.id).filter((x) => x === id || extras.includes(x)));
+    setExtras(extras.includes(id) ? extras.filter((x) => x !== id) : adicionales.map((x) => x.id).filter((x) => x === id || extras.includes(x)));
 
   const guardar = (ev?: MouseEvent) => {
     if (errorHora && cambio) setRevisarHora(true);
@@ -85,15 +85,15 @@ export function CambiarServicio(props: {
   return (
     <>
       <div role="group" aria-label="Servicio" className="grid grid-cols-2 gap-1.5">
-        {serviciosOfrecidos(catalogo).map((s) => (
+        {servicios.map((s) => (
           <button key={s.id} type="button" aria-pressed={servicio === s.id} title={s.descripcion} onClick={() => setServicio(s.id)} className={ELEGIR}>{s.nombre}</button>
         ))}
       </div>
-      {ofrecidos.length ? (
+      {adicionales.length ? (
         <div role="group" aria-labelledby="cambiar-adicionales">
           <p id="cambiar-adicionales" className="mb-1.5">Adicionales</p>
           <div className="grid grid-cols-2 gap-1.5">
-            {ofrecidos.map((x) => (
+            {adicionales.map((x) => (
               <button key={x.id} type="button" aria-pressed={extras.includes(x.id)} onClick={() => alternar(x.id)} className={ELEGIR}>{x.nombre}</button>
             ))}
           </div>
@@ -113,7 +113,7 @@ export function CambiarServicio(props: {
         />
       ) : null}
       {sinOfrecer.length ? (
-        <p className="text-tinta-suave">Ya no se ofrece: {sinOfrecer.map((x) => adicionalDe(catalogo, x)?.nombre ?? x).join(", ")}. Se saca al guardar.</p>
+        <p className="text-tinta-suave">{`Ya no se ofrece: ${sinOfrecer.join(", ")}. Podés dejarlo; si lo sacás, no se vuelve a poner.`}</p>
       ) : null}
       {error && cambio ? (
         <p className="font-medium text-error">{error}</p>

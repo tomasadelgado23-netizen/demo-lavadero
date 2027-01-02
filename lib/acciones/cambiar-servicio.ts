@@ -29,7 +29,7 @@ export const VOLVER_ANTES = "Volvelo a una etapa anterior primero.";
  * cambió desde la carga y ya no cierra, se toma sin descuento. Con un
  * precio escrito a mano se mira el que había calculado la app (cola-y-carga, S4).
  */
-function descuentoDeLaCarga(catalogo: Catalogo, l: Lavado): number | null {
+export function porcentajeDeLaCarga(catalogo: Catalogo, l: Lavado): number | null {
   const lista = precioCon(catalogo, l.servicio, l.extras, null);
   const importe = l.precioCalculado ?? l.importe;
   if (lista <= 0 || importe >= lista) return null;
@@ -46,8 +46,10 @@ export function cambiarServicio(e: Estado, lavadoId: string, servicio: ServicioI
   if (lavado.cobro) return { ok: false, errores: { lavado: PRIMERO_DESHACER_COBRO } };
   const { local } = lavado;
   const { catalogo } = e.locales[local];
-  if (!servicioDe(catalogo, servicio)?.activo) return { ok: false, errores: { servicio: `Ese servicio no se ofrece en ${nombreLocal(e, local)}.` } };
-  if (extras.some((x) => !adicionalDe(catalogo, x)?.activo)) return { ok: false, errores: { extras: `Ese adicional no se ofrece en ${nombreLocal(e, local)}.` } };
+  // Lo que el auto ya tiene se puede dejar aunque no se ofrezca más (QA 31/12, S5). Solo afloja un rechazo: lo aceptado se reaplica igual.
+  const vale = (x: { activo: boolean } | undefined, yaLoTiene: boolean) => x !== undefined && (x.activo || yaLoTiene);
+  if (!vale(servicioDe(catalogo, servicio), servicio === lavado.servicio)) return { ok: false, errores: { servicio: `Ese servicio no se ofrece en ${nombreLocal(e, local)}.` } };
+  if (extras.some((x) => !vale(adicionalDe(catalogo, x), lavado.extras.includes(x)))) return { ok: false, errores: { extras: `Ese adicional no se ofrece en ${nombreLocal(e, local)}.` } };
   const cruza = esDetailing(servicio) !== Boolean(lavado.detailing);
   if (cruza && estadoDe(lavado) === "listo") return { ok: false, errores: { lavado: VOLVER_ANTES } };
   const salida = leerSalida(hora.salida ?? "", e.ahora);
@@ -58,7 +60,7 @@ export function cambiarServicio(e: Estado, lavadoId: string, servicio: ServicioI
 
   // `entro` (cuándo llegó) no cambia: el que venía de Detailing llegó cuando se cargó.
   const cambiado: Lavado = {
-    ...lavado, servicio, extras, importe: precioCon(catalogo, servicio, extras, descuentoDeLaCarga(catalogo, lavado)),
+    ...lavado, servicio, extras, importe: precioCon(catalogo, servicio, extras, porcentajeDeLaCarga(catalogo, lavado)),
     ...(salida !== null ? { salida } : {}),
     ...(hora.esperaEnLocal === true ? { esperaEnLocal: true as const } : {}),
   };

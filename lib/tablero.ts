@@ -25,8 +25,9 @@ export function horaDeSalida(e: Estado, l: Lavado): HoraDeSalida | null {
   return { ...h, semaforo: "sale", enPalabras: sale };
 }
 
-/** Con «No llega», el WhatsApp que avisa a qué hora va a estar. Si llega, o sin a quién mandarlo, `null`. */
+/** Con «No llega», el WhatsApp que avisa a qué hora va a estar. Si llega, si espera en el local (ya está ahí) o sin a quién mandarlo, `null`. */
 export function enlaceDeDemora(e: Estado, l: Lavado): string | null {
+  if (l.esperaEnLocal) return null;
   const listo = listoDe(e, l);
   return listo !== null && horaDeSalida(e, l)?.semaforo === "noLlega" ? enlaceDemora(e, { lavado: l, listo }) : null;
 }

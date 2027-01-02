@@ -38,24 +38,24 @@ const listo = (e: Estado, l: Lavado) => hora(listoDe(e, e.lavados.find((x) => x.
 const cerrado = (e: Estado, l: Lavado) => terminarTodos(e, false).lavados.find((x) => x.id === l.id) as Lavado;
 
 describe("la hora posible con esa duración", () => {
-  it("con lugar: ahora más la duración, que ya incluye el secado, de 5 en 5", () => {
-    expect(hora(puedeEstar(base(), 1, "tradicional", 90))).toBe("11:30");
-    expect(hora(puedeEstar(base(), 1, null, 90))).toBe("11:30");
-    expect(hora(puedeEstar(reloj(base(), 10, 2), 1, "premium", 30))).toBe("10:35");
-    expect(hora(puedeEstar(conSecado(base(), 40), 1, "premium", 30))).toBe("10:30");
+  it("con lugar: ahora más la duración, que ya incluye el secado, y 15 de margen, de 5 en 5", () => {
+    expect(hora(puedeEstar(base(), 1, "tradicional", 90))).toBe("11:45");
+    expect(hora(puedeEstar(base(), 1, null, 90))).toBe("11:45");
+    expect(hora(puedeEstar(reloj(base(), 10, 2), 1, "premium", 30))).toBe("10:50");
+    expect(hora(puedeEstar(conSecado(base(), 40), 1, "premium", 30))).toBe("10:45");
   });
   it("sin lugar: desde que se libera uno, contando la fila", () => {
     const uno = cargado(base(1), { servicio: "tradicional" }).e; // libera 10:30
-    expect(hora(puedeEstar(uno, 1, "tradicional", 90))).toBe("12:00");
+    expect(hora(puedeEstar(uno, 1, "tradicional", 90))).toBe("12:15");
     const dos = cargado(uno, { servicio: "intermedio" }).e; // de 10:30 a 11:10
-    expect(hora(puedeEstar(dos, 1, null, 60))).toBe("12:10");
+    expect(hora(puedeEstar(dos, 1, null, 60))).toBe("12:25");
   });
   it("nunca pasa de 23:59", () => {
     const tarde = reloj(base(), 22, 30);
     expect(puedeEstar(tarde, 1, null, 180)).toBe(a(23, 59));
   });
   it("sin duración, «Puede estar» da lo de siempre", () => {
-    expect(hora(puedeEstar(base(), 1, "tradicional"))).toBe("10:45");
+    expect(hora(puedeEstar(base(), 1, "tradicional"))).toBe("11:00");
     expect(puedeEstar(base(), 1, null)).toBe(a(10));
   });
 });
@@ -85,7 +85,7 @@ describe("S4: la duración reemplaza al promedio de su servicio", () => {
     expect(listo(e, l)).toBe("10:30");
     expect(listo(reloj(e, 10, 12), l)).toBe("10:30");
     expect(listo(reloj(e, 10, 50), l)).toBe("10:50");
-    expect(hora(puedeEstar(e, 1, null, 60))).toBe("11:00");
+    expect(hora(puedeEstar(e, 1, null, 60))).toBe("11:15");
   });
   it("con un secado más largo que la duración, tampoco se corre", () => {
     const { e, l } = cargado(conSecado(base(1), 40), { duracion: 30 });

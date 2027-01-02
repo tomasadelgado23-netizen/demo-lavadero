@@ -1,11 +1,12 @@
 import { delLocal } from "../cambios";
 import { descuentoPara } from "../consultas";
 import { SERVICIO_DETAILING, detailingLibre } from "../detailing";
-import { lugaresLibres } from "../lugares";
+import { estadoDe, lugaresLibres } from "../lugares";
 import { adicionalDe, nombreLocal, precioCon, servicioDe } from "../negocio";
 import { ERROR_MODELO, ERROR_SALIDA, leerModelo, leerSalida } from "../salida";
 import { cortarEnLosDos } from "../seguimiento";
-import type { Cliente, Estado, ExtraId, LocalId, ServicioId } from "../tipos";
+import type { Cliente, Estado, ExtraId, Lavado, LocalId, ServicioId } from "../tipos";
+import { anularLavado } from "./anular";
 import { nombrarCliente } from "./clientes";
 import { datosDelCliente } from "./datos-cliente";
 
@@ -47,11 +48,15 @@ export type ResultadoCarga = { ok: true; estado: Estado; esperando: boolean } | 
  * `origen`: el id del comando. El lavado lleva ese id y el cliente nuevo,
  * `${origen}:cliente`: así salen iguales en cualquier equipo. Sin él, los de la secuencia.
  */
-export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): ResultadoCarga {
+export function cargarAuto(antes: Estado, datos: DatosAuto, origen?: string): ResultadoCarga {
+  let e = antes;
   // Solo una patente argentina, celular y nombre (S1).
   const { patente, telefono, nombre, conocido, errores: delCliente } = datosDelCliente(e, datos);
   const { servicio, local, extras = [] } = datos;
-  const adentro = patente !== "" && e.lavados.find((l) => l.patente === patente && l.listo === null);
+  const sinTerminar = patente === "" ? [] : e.lavados.filter((l) => l.patente === patente && l.listo === null);
+  // En espera en el otro local, nunca empezó a lavarse: quedó olvidado y no traba esta carga (QA 31/12, S1).
+  const olvidado = (l: Lavado) => l.local !== local && estadoDe(l) === "esperando";
+  const adentro = sinTerminar.find((l) => !olvidado(l));
 
   const errores: ErroresAuto = { ...delCliente };
   if (!errores.patente && adentro) errores.patente = `Ese auto ya está adentro, en ${nombreLocal(e, adentro.local)}.`;
@@ -65,6 +70,14 @@ export function cargarAuto(e: Estado, datos: DatosAuto, origen?: string): Result
   if (modelo === undefined) errores.modelo = ERROR_MODELO;
   if (Number.isNaN(salida)) errores.salida = ERROR_SALIDA;
   if (Object.keys(errores).length > 0 || !telefono || !servicio) return { ok: false, errores };
+
+  // Solo con la carga ya válida: sale de la espera del otro local. Antes esto se rechazaba, así que nada de lo ya aceptado pasa por acá.
+  for (const l of sinTerminar) {
+    // Esta carga es anterior y llegó tarde, de un equipo sin internet: el que llegó después sí está.
+    if (l.entro > e.ahora) continue;
+    const r = anularLavado(e, l.id, `Se cargó en ${nombreLocal(e, local)}`);
+    if (r.ok) e = r.estado;
+  }
 
   const id = conocido?.id ?? (origen ? `${origen}:cliente` : `n${e.secuencia}`);
   const nota = datos.nota === undefined ? (conocido?.nota ?? null) : datos.nota.trim() || null;

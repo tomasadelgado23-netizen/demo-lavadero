@@ -129,7 +129,7 @@ describe("S1: todo auto de lavado queda en espera", () => {
     const dos = aCola(uno.e, { salida: "12:00" });
     expect(hora(listoDe(dos.e, uno.l)!)).toBe("10:45");
     expect(hora(listoDe(dos.e, dos.l)!)).toBe("11:15");
-    expect(hora(puedeEstar(dos.e, 1, "tradicional"))).toBe("11:45");
+    expect(hora(puedeEstar(dos.e, 1, "tradicional"))).toBe("12:00"); // 11:45 y el margen
   });
 });
 

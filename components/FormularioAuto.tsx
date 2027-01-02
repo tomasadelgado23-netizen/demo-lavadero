@@ -3,7 +3,7 @@ import { pedir, probar } from "@/lib/comandos";
 import { YA_PARA_RETIRAR, clienteDeLaCarga, descuentoDeLaCarga, yaParaRetirar } from "@/lib/consultas";
 import { SERVICIO_DETAILING, avisoDetailingLleno } from "@/lib/detailing";
 import { useState } from "react";
-import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, puedeEstar, ultimaHora } from "@/lib/estimacion";
+import { ERROR_HORA_OBLIGATORIA, ERROR_HORA_PASADA, horaPasada, horasRapidas, noLlegaHoy, puedeEstar } from "@/lib/estimacion";
 import { haceCuanto, hora } from "@/lib/formato";
 import { nombreLocal, precioCon } from "@/lib/negocio";
 import { normalizarPatente } from "@/lib/patente";
@@ -65,8 +65,7 @@ export function FormularioAuto(props: { estado: Estado; hacer: Hacer; local: Loc
   const sinLugar = detailing ? avisoDetailingLleno(estado, local) : null;
   // Hora de salida (S4): la hora posible con el tablero de ahora, y las rápidas a partir de ella.
   const desde = puedeEstar(estado, local, b.servicio);
-  // Las sugerencias van de 5 en 5 min: 23:59 solo sale del tope de hoy.
-  const tope = b.servicio !== null && desde === ultimaHora(estado.ahora);
+  const tope = b.servicio !== null && noLlegaHoy(estado, local, b.servicio);
   const [motivo, setMotivo] = useState<string | null>(null);
   // «Espera en el local» (S6): lo retira a la hora sugerida. El detailing no pide hora: puede quedarse días.
   const esperaEnLocal = b.esperaEnLocal && !detailing;

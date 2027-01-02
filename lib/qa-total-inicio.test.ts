@@ -383,21 +383,21 @@ describe("S12: el aviso de un rechazo dice de qué es", () => {
     const uno = (tipo: string, datos: object) => textoDeRechazos([rechazo(tipo, datos)], e);
     expect(uno("volverEtapa", { lavadoId: rita.id })).toBe("No se guardó AB123CD: Lavando lleno");
     expect(uno("cargarAuto", { patente: "ad 789 fg" })).toBe("No se guardó AD789FG: Lavando lleno");
-    expect(uno("cargarGasto", { concepto: "Shampoo" })).toBe("No se guardó el gasto Shampoo: Lavando lleno");
+    expect(uno("cargarGasto", { concepto: "Shampoo" })).toBe("No se guardó 1 cambio. Gasto Shampoo. Lavando lleno");
     expect(uno("corregirTelefono", { clienteId: nora.clienteId, telefono: "1" })).toBe("No se guardó la ficha de Nora: Lavando lleno");
     expect(uno("editarServicio", { local: 1, servicio: "tradicional", datos: {} })).toBe("No se guardó el servicio Tradicional: Lavando lleno");
     expect(uno("quitarCuenta", { nombre: "Galicia" })).toBe("No se guardó la cuenta Galicia: Lavando lleno");
     expect(uno("editarHorario", { local: 1 })).toBe("No se guardó el horario: Lavando lleno");
   });
   it("un anulado sigue teniendo patente; sin rastro, lo dice sin inventar", () => {
-    expect(textoDeRechazos([rechazo("cobrar", { lavadoId: rita.id })], { ...e, lavados: [], anulados: [rita] })).toBe("No se guardó AB123CD: Lavando lleno");
-    expect(textoDeRechazos([rechazo("cobrar", { lavadoId: "x" })], e)).toBe("No se guardó un auto: Lavando lleno");
-    expect(textoDeRechazos([rechazo("cobrar", { lavadoId: "x" })], null)).toBe("No se guardó un auto: Lavando lleno");
+    expect(textoDeRechazos([rechazo("pasarASecado", { lavadoId: rita.id })], { ...e, lavados: [], anulados: [rita] })).toBe("No se guardó AB123CD: Lavando lleno");
+    expect(textoDeRechazos([rechazo("pasarASecado", { lavadoId: "x" })], e)).toBe("No se guardó un auto: Lavando lleno");
+    expect(textoDeRechazos([rechazo("pasarASecado", { lavadoId: "x" })], null)).toBe("No se guardó un auto: Lavando lleno");
     expect(textoDeRechazos([rechazo("deLaVersionAnterior", {})], e)).toBe("No se guardó un cambio: Lavando lleno");
   });
   it("varios: los nombra, sin repetir; el motivo, si es el mismo", () => {
-    const a = rechazo("cobrar", { lavadoId: rita.id });
-    const b = rechazo("cobrar", { lavadoId: nora.id });
+    const a = rechazo("pasarASecado", { lavadoId: rita.id });
+    const b = rechazo("pasarASecado", { lavadoId: nora.id });
     expect(textoDeRechazos([a, b], e)).toBe("No se guardaron 2 cambios (AB123CD y AC456DE): Lavando lleno");
     expect(textoDeRechazos([a, { ...b, motivo: "Otro." }, rechazo("editarCupos", {})], e)).toBe("No se guardaron 3 cambios: AB123CD, AC456DE y los cupos.");
     const muchos = [a, b, rechazo("editarCupos", {}), rechazo("editarHorario", {}), rechazo("arquear", {})];
